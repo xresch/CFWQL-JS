@@ -1,0 +1,44 @@
+<p>The source direct uses JavaScript objects that have been passed to the query with the method data().
+It only exists in the JavaScript version of the query language.</p>
+
+<p>The following code filters an array of objects:</p>
+<pre><code class="language-javascript">let result = new CFWQuery("| source direct | filter VALUE &gt;= 40 | sort VALUE")
+	.data([
+		  { "FIRSTNAME": "Juno", "VALUE": 29 }
+		, { "FIRSTNAME": "Venus", "VALUE": 46 }
+		, { "FIRSTNAME": "Minerva", "VALUE": 68 }
+	])
+	.execute();</code></pre>
+
+<p>In an editor, the data is defined with the option 'data':</p>
+<pre><code class="language-javascript">CFWQuery.createEditor("#container", { query: "| source direct", data: myArray });</code></pre>
+
+
+<h2>Supported Data</h2>
+<ul>
+	<li><b>Array of objects:&nbsp;</b> Every object is a record. Values that are not objects are ignored, a warning tells how many.</li>
+	<li><b>Single object:&nbsp;</b> Is handled as one record.</li>
+	<li><b>Values in the objects:&nbsp;</b> Strings, numbers, booleans, null, arrays and objects. Functions, and fields without a defined value, are left away. Dates become milliseconds since epoch, NaN and Infinity become null.</li>
+</ul>
+<p>The data is copied, queries never change the original objects. If no data has been passed, the source does not return any records and adds a warning to the messages.</p>
+
+
+<h2>Use Data Multiple Times</h2>
+<p>All queries of a query string can use the data, the source can also be used multiple times:</p>
+<pre><code class="language-cfwquery">| source direct
+| stats by=FIRSTNAME COUNT=count()
+;
+| source direct
+| display as=json</code></pre>
+
+
+<h2>Filter by Time</h2>
+<p>By default, the time frame of the query is ignored. With the parameter timefield, only records in the time frame are returned.
+The parameter timeformat is needed if the time is not in milliseconds since epoch:</p>
+<pre><code class="language-cfwquery">| source direct
+	timefield = "TIME"
+	timeformat = "yyyy-MM-dd'T'HH:mm:ss"</code></pre>
+<pre><code class="language-javascript">new CFWQuery(query)
+	.data([ { "TIME": "2026-02-02T12:10:00", "VALUE": 1 } ])
+	.timeframe({ earliest: new Date("2026-02-01"), latest: new Date("2026-03-01") })
+	.execute();</code></pre>

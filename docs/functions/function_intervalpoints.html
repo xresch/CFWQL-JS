@@ -1,0 +1,21 @@
+<p>This function sets the maximum amount of datapoints used in the calculation by the functions interval() and intervalunit().
+Following an example using the function in combination with the other interval commands: </p>
+
+<pre><code class="language-cfwquery">| source random records = 3000
+| execute intervalpoints(100) # set max number of datapoints
+| crates
+	name=CRATE
+	by=TIME 
+	type=time 
+	step=interval() 
+	timeunit=intervalunit()
+| stats
+	by=[CRATE, LIKES_TIRAMISU]
+	SUM=SUM(VALUE)
+| nullto value="undecided" fields=LIKES_TIRAMISU
+| chart 
+	by=[LIKES_TIRAMISU] 
+	type=bar
+	x=CRATE
+	y=SUM
+	multichart=true</code></pre>

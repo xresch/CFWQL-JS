@@ -1,0 +1,1020 @@
+<h1>Cheat Sheet</h1>
+<p>
+	This cheat sheet gives you a quick introduction to the concepts of the query language and how to use it.
+	You can also find a tutorial on youtube, which is covering many of the topics on this cheat sheet:
+</p>
+<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=U8JH9mVJtxM&t=1s">Youtube</a> </p>
+
+<!-- ============================================================ -->
+<!-- CONCEPTS -->
+<!-- ============================================================ -->
+<h2>Concepts</h2>
+
+<!-- =========================== FIRST ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Queries</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Queries are a combination of one or multiple commands chained together with the pipe "|" symbol.
+			Multiple queries can be combined together by using semicolon ";" to terminate one query and start a new one. 
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Commands</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Commands are used to fetch and process data.
+			The most important command is 'source', as it is the one bringing data into your query.
+			Commands can have aliases, for example instead of 'source', you can as well use 'src'.
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Sources</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Sources are data provider from which the queries are getting their data.
+			The 'source' command is used to choose one of these sources. For example 
+			you can choose the source 'random' which will give you randomized test data:
+			<pre><code class="language-cfwquery">source random records=100</code></pre>
+		</div>
+	</div>
+	
+</div>
+
+<!-- =========================== SECOND ROW ================================= -->
+
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Record</div>
+		</div>
+		<div class="card-body maxvw-40">
+			A set of data that relates to the same thing is considered a record.
+			A record could be the personal data of a human being or the properties of a host.
+			In the table view, a record is represented as a row of the table.
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Fields</div>
+		</div>
+		<div class="card-body maxvw-40">
+			A field is a single property of a record.
+			For example the firstname and lastname of a person are fields of a record.
+			A field has a fieldname and a field value. Fieldnames are used in queries
+			to select the fields to filter by or to which data should be manipulated.
+			Fieldnames are case sensitive.
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Timeframe</div>
+		</div>
+		<div class="card-body maxvw-40">
+			The website defines the time frame for a query with the method timeframe(), the default are the last 30 minutes.
+			It depends on the source if time is actually used and how it is applied. Check the
+			documentation for the source you are using or use the content assist.
+		</div>
+	</div>
+</div>
+
+
+<!-- =========================== THIRD ROW ================================= -->
+
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>In-Memory Processing</div>
+		</div>
+		<div class="card-body maxvw-40">
+			All the data fetched by the query is processed in the memory of the browser and is returned once all data is processed.
+			Therefore queries can be memory intensive. Therefore there are limits on how many data can be processed.
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Limits</div>
+		</div>
+		<div class="card-body maxvw-40">
+			The website can change the limits with CFWQuery.setConfig(). 
+			There is a default and maximum fetch limit on the number of records processed per source.
+			You can change the default limit on the source command using the parameter 'limit':
+			<pre><code class="language-cfwquery">| source random 
+	records=50000 
+	limit=100000</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Processing Order</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Commands and queries are executed one after another. The page does not react while a query is running, so use sources with a reasonable amount of records.
+		</div>
+	</div>
+	
+</div>
+
+
+
+
+
+<!-- ============================================================ -->
+<!-- Debugging -->
+<!-- ============================================================ -->
+<h2>Debugging and Troubleshooting</h2>
+
+<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=9gRHfDtUb6A">Youtube</a> </p>
+
+<!-- =========================== FIRST ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Parsing Errors</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Whenever you get a parsing error, you will get a table containing information what is wrong. 
+			The most useful rows are "Query Before Issue" and "Query After Issue". The issue might not be exactly there,
+			but is definitely somewhere in the "Query Before Issue".
+		</div>
+	</div>
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Set for Debug</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Use the set command to output values for every row to see what is happening:
+			<pre><code class="language-cfwquery">| source random 
+| set test = split("a,b,c", ",")</code></pre>
+		</div>
+	</div>
+		
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Message Function</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Use the message function to add values to the messages of the result:
+			<pre><code class="language-cfwquery">| globals test = {a: "b", c: "d"}
+| source random 
+| set test = message( globals(test).a )</code></pre>
+
+		</div>
+	</div>
+	
+</div>
+
+<!-- =========================== SECOND ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+ 
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Comment /*</div>
+		</div>
+		<div class="card-body maxvw-40">
+			To check what a query is doing up to a certain point, you can disable a whole section using &quot;/* */&quot; comment style.
+			The ending &quot;*/&quot; is not mandatory if you want to comment everything until the end of the query:
+			<pre><code class="language-cfwquery">| source random 
+| set INDEX = INDEX * 5
+/*
+| filter LIKES_TIRAMISU == true
+| stats	by=[TIME, FIRSTNAME] count()
+| display as=csv</code></pre>
+
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>off Comments</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can turn off a specific command typing 'off' before the command:
+			<pre><code class="language-cfwquery">| source random 
+| set INDEX = INDEX * 5
+| off filter LIKES_TIRAMISU == true
+| display as=properties
+</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Parser Details</div>
+		</div>
+		<div class="card-body maxvw-40">	
+		If you want to see details how your query got parsed, add the following hash tags to the first line of your query.	
+		<pre><code class="language-cfwquery">#TRACE #TOKENS #PARTS
+| source random 
+| keep FIRSTNAME
+| set test = [1, 2, 3]</code></pre>
+
+		</div>
+	</div>
+	
+</div>
+
+
+
+
+
+<!-- ============================================================ -->
+<!-- QUERY BASICS -->
+<!-- ============================================================ -->
+<h2>Query Basics</h2>
+
+<!-- =========================== FIRST ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Content Assist</div>
+		</div>
+		<div class="card-body maxvw-40">
+			When entering a query, use the keyboard shortcut 
+			<span class="badge badge-primary">CTRL</span> + <span class="badge badge-primary">Spacebar</span> 
+			to get some help at the cursor position. For example, entering "| di" and using content assist will give you a list of all commands containing "di".
+			Using the shortcut after "| source" will give you a list of available sources.
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Fast Edit and Execute</div>
+		</div>
+		<div class="card-body maxvw-40">
+			With <span class="badge badge-primary">CTRL</span> + <span class="badge badge-primary">Enter</span> 
+			you can execute a query.<br>
+			Using <span class="badge badge-primary">CTRL</span> +<span class="badge badge-primary">ALT</span> + <span class="badge badge-primary">Up</span>/<span class="badge badge-primary">Down</span>
+			you can copy the selected lines.<br>
+			Using <span class="badge badge-primary">ALT</span> + <span class="badge badge-primary">Up</span>/<span class="badge badge-primary">Down</span>
+			you can move the selected lines up or down.
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Filtering</div>
+		</div>
+		<div class="card-body maxvw-40">
+			<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=p-fDGXcPn5I">Youtube</a> </p>
+			To do basic filtering of the records based on field values use the 'filter' command:
+			<pre><code class="language-cfwquery">| source random records=10000
+| filter 
+   LASTNAME ~= ".*son$" 
+   AND LIKES_TIRAMISU != false</code></pre>
+   		Available Operators: == != &lt;= >= &lt; > ~= AND OR
+		</div>
+	</div>
+	
+</div>
+
+<!-- =========================== SECOND ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Set Field Values</div>
+		</div>
+		<div class="card-body maxvw-40">
+			<p><b>Video Tutorial:&nbsp;</b> <a href="https://youtu.be/6aqmGm178Ws">Youtube</a> </p>
+			
+			To set the value of a field or add new fields use the 'set' command. Existing values will be overwritten:
+			<pre><code class="language-cfwquery">| source random 
+	records=100 
+	type=series
+| set 
+	SQUARE=COUNT*COUNT
+	CONCATENATE="Item: "+ITEM</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Rename, Move, Remove Fields</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Use the following commands to change the fields:
+			<pre><code class="language-cfwquery">| source random 
+| rename LAST_LOGIN = "Login Time"
+| move before=ID INDEX, LIKES_TIRAMISU
+| remove URL, LOCATION</code></pre>
+			Use 'keep' command to remove all fields except for the ones to keep:
+			<pre><code class="language-cfwquery">| source random 
+| keep INDEX, FIRSTNAME</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Sorting</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Sorting records is achieved by using the 'sort' command and providing the fields to sort by:
+			<pre><code class="language-cfwquery">| source random records=500
+| sort FIRSTNAME, LASTNAME
+	reverse=false 
+	reversenulls=true</code></pre>
+		</div>
+	</div>
+	
+</div>
+
+<!-- =========================== THIRD ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Unique Values</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can get unique records using the 'distinct' command. Following gives you unique values by Lastname and Tiramisu preference:
+			<pre><code class="language-cfwquery">| source random records=5000
+| distinct 
+	LASTNAME, LIKES_TIRAMISU
+	trim=false 
+| sort 
+	LASTNAME, LIKES_TIRAMISU</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Statistics</div>
+		</div>
+		<div class="card-body maxvw-40">
+			<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=veW82E2phE4">Youtube</a> </p>
+			Use 'stats' command to create statistics for field values. Choose any field with a numerical value to create statistics from:
+			<pre><code class="language-cfwquery">| source random records=10000
+| stats 
+    by=[LASTNAME, LIKES_TIRAMISU] 
+    COUNT=count() 
+	MIN=min(VALUE) 
+	AVG=avg(VALUE) 
+	MAX=max(VALUE)
+	SUM=sum(VALUE)
+	MEDIAN=median(VALUE)
+	"90th"=perc(VALUE, 90)	
+| sort LASTNAME</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Comments</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can use hash for line comments, '/* ... */' for multiline comments or 'comment'/'off' command to make everything until the next pipe a comment:
+			<pre><code class="language-cfwquery"># use hash for line comment
+| source random records=879 
+| off  
+	"applies until next pipe"
+	"same as off"
+| top 20
+| off distinct FIRSTNAME | tail 10
+/* multiline comment
+| display as=panels*/</code></pre>
+		</div>
+	</div>
+</div>
+
+<!-- =========================== FORTH ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Credentials</div>
+		</div>
+		<div class="card-body maxvw-40">
+			<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=raeSbIi18Ks&t=15s">Youtube</a> </p>
+			The <a href="../functions/function_credentials.html" data-manual-type="FUNCTION" data-manual-name="credentials">credentials()</a>-function can be used
+			to read credentials provided by the website, and values prone to changes like URLs, from a central place for easier maintenance:
+			<pre><code class="language-cfwquery">| source empty
+| global CREDS = credentials( "myCreds" )
+| set
+	credentials = g(CREDS) # object with fields
+	account = g(CREDS).account # get account
+	password = g(CREDS).password # get password</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Time</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Time is mainly handled in milliseconds, and there are many function helping you with time. 
+			See <a href="../general/300_query_time.html" data-manual-type="GENERAL" data-manual-name="300_query_time.html">Working with Time</a> to get a good overview about time handling.
+			
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Objects and Arrays</div>  
+		</div>
+		<div class="card-body maxvw-40">
+			This query language supports the concept of objects and arrays. 
+			See <a href="../general/200_query_objects_arrays.html" data-manual-type="GENERAL" data-manual-name="200_query_objects_arrays.html">Using Object and Arrays</a> for detailed information about how to work with these data types.
+			
+		</div>
+	</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FORMATTING AND DISPLAY -->
+<!-- formatfield, formatrecord, display, chart -->
+<!-- ============================================================ -->
+<h2>Formatting and Display</h2>
+
+<!-- =========================== FIRST ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Formatting Fields</div>
+		</div>
+		<div class="card-body maxvw-40">
+			<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=hMf2U8TuqVY">Youtube</a> </p>
+			Use the 'formatfield' command to define how fields should be formatted.
+			Use content assist(Ctrl+spacebar) to get a list of available formatters.
+			Following formats the field 'VALUE' to be uppercase and have a prefix 
+			and a suffix:
+			<pre><code class="language-cfwquery">| source random
+| formatfield 
+	VALUE=uppercase
+	VALUE=[prefix,"Mighty Balance: "]
+	VALUE=[postfix," $"]
+	</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Grouping Formats</div>
+		</div>
+		<div class="card-body maxvw-40">
+			To apply the same formats to multiple fields, you can use arrays on both sides of the assignment. 
+			Following adds a the formatters 'separators' and 'threshold' to the fields 'THOUSANDS,FLOAT,BIG_DECIMAL':
+			<pre><code class="language-cfwquery">| source random type=numbers
+| formatfield 
+	[THOUSANDS,FLOAT,BIG_DECIMAL]=
+		[
+			 [separators]
+			,['threshold'
+				, 0
+				, 1000
+				, 1000^2
+				, 1000^3
+				, 1000^4
+				, "text"
+			]
+		]</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Case Formatter</div>
+		</div>
+		<div class="card-body maxvw-40">
+			The case formatter allows you to do highly specific formatting based on the fields value.
+			The input alternates between a condition and a format. The first condition that matches will cause the format that follows it to be applied:
+			<pre><code class="language-cfwquery">| source random type=various
+| formatfield 
+   STATUS=
+   ['case', 
+	"Warning", 
+		"orange",
+	["Excellent", "OR", "Good"], 
+		[css, "color", "green"],
+	[], # default case 
+		[
+			[css, "background", "darkred"],
+			[css, "color", "white"],
+			[css, "border", "5px dotted white"],
+			[align, "center"]
+		]
+    ]</code></pre>
+		</div>
+	</div>
+</div>
+
+<!-- =========================== SECOND ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Format Record</div>
+		</div>
+		<div class="card-body maxvw-40">
+		
+			<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=xiC3hZPWnuc">Youtube</a> </p>
+			
+			Use the command 'formatrecord' to colorize the records based on conditions.
+			The following checks the field VALUE and applies the default "cfw" threshold colors
+			for the first condition that is matched. Also default formats for LIKES_TIRAMISU and URL 
+			are disabled.
+			<pre><code class="language-cfwquery">| source random records=1000
+| formatrecord 
+	[(VALUE >= 80), "cfw-red"] 
+	[(VALUE >= 60), "cfw-orange"]  
+	[(VALUE >= 40), "cfw-yellow", "purple"] 
+	[(VALUE >= 20), "cfw-limegreen"] 
+	[(VALUE >= 10), "cfw-green"] 
+	[true, "cfw-gray"] 
+| formatfield LIKES_TIRAMISU=none URL=none</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Format Record Again</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can use any css color and hex colors too. Also your conditions can be as complex as you need them to be:
+			<pre><code class="language-cfwquery">| source random records=1000
+| remove _source
+| formatrecord 
+	[(FIRSTNAME ~='^He'), "#332288"] 
+	[(VALUE >= 80 OR LIKES_TIRAMISU==false), "red"] 
+	[(LIKES_TIRAMISU==true), "green"] 
+	[true, "cfw-gray"]
+| formatfield LIKES_TIRAMISU=none</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Choose Display</div>
+		</div>
+		<div class="card-body maxvw-40">
+			<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=tAkI2MJoqB8&pp=0gcJCa0JAYcqIYzv">Youtube</a> </p>
+		
+			Use the display command to define which renderer to use. You have many options like: table, panels, cards, tiles, statuslist, statusbar, statusbarreverse, statusmap, csv, json, xml.
+			<br/>Following query displays the data as panels, while using FIRSTNAME and LASTNAME for the panel header.
+			<pre><code class="language-cfwquery">| source random records=100
+| remove _source
+| display 
+	as=panels
+	titlefields=[FIRSTNAME, LASTNAME]</code></pre>
+		</div>
+	</div>
+</div>
+
+
+
+<!-- =========================== THIRD ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Display: Tiles</div>
+		</div>
+		<div class="card-body maxvw-40">
+			For displaying as tiles it often makes sense to not have any visible fields.
+			This can be achieved by setting visible fields to an empty array:
+			<pre><code class="language-cfwquery">| source random records=100
+| display 
+	as=tiles 
+	menu=false 
+	titlefields=[VALUE] 
+	visiblefields=[]</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Display: Title Format</div>
+		</div>
+		<div class="card-body maxvw-40">
+			For certain renderers you can specify title fields and a format.
+			Use placeholders like {0}, {1}...{n} in a template string to create you7r title format:
+			<pre><code class="language-cfwquery">| source random
+| display as=panels  
+    titlefields=[
+    	INDEX
+    	, FIRSTNAME
+    	, LASTNAME
+    ]
+    titleformat="{0}: {2} {1}"</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Combine Everything</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can combine the various formatting commands to get a highly customized view of your data.
+			The following will add colors to the records, ads a percentage to the VALUE and displays it as tiles:
+			<pre><code class="language-cfwquery">| source random records=100
+| formatrecord 
+	[(VALUE >= 80), "cfw-red"] 
+	[(VALUE >= 40), "cfw-yellow"] 
+	[(VALUE >= 0), "cfw-green"] 
+| sort VALUE reverse=true
+| formatfield 
+	VALUE=postfix,"%" 
+| display 
+	as=tiles
+	menu=false 
+	titlefields=[VALUE] 
+	visiblefields=[]</code></pre>
+		</div>
+	</div>
+</div>
+
+<!-- =========================== FORTH ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Charts</div>
+		</div>
+		<div class="card-body maxvw-40">
+			<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=mzTP5OpVWMM&pp=0gcJCa0JAYcqIYzv">Youtube</a> </p>
+		
+			You can display your data in a chart using the chart-command.
+			This command is very powerful, have a look at it's documentation.			
+			<pre><code class="language-cfwquery">| source random records=100 type=series
+| chart 
+	by=[WAREHOUSE, ITEM]
+	x=TIME 
+	y=COUNT</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Display for Fields</div>
+		</div>
+		<div class="card-body maxvw-40">
+			To apply a display to fields instead of the whole result, you can use the displayfields command.
+			This is often combined with stats commands to create an array of records first.
+			<pre><code class="language-cfwquery">| source random records =200 type=series
+| formatrecord
+	[(COUNT &lt; 20), "cfw-red"] 
+	[true, "cfw-green"] 
+| stats
+	by=WAREHOUSE, CLASS, ITEM
+	"Status Bar"=records() # creates array of records
+| displayfields
+	fields="Status Bar"
+	as=statusbar
+	height="20px"
+	width="300px"</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Charts for Fields</div>
+		</div>
+		<div class="card-body maxvw-40">
+			To apply a chart to fields instead of the whole result, you can use the chartfields command.
+			This is often combined with stats commands to create an array of records first.
+			<pre><code class="language-cfwquery">| source random records=100 type=series
+| meta BY=[WAREHOUSE, ITEM]
+| stats
+	by=meta(BY)
+	"Chart"=records() # creates array of records
+| chartfields
+	fields="Chart"
+	by=meta(BY)
+	type=sparkarea
+	x=TIME		  y=COUNT
+	height="50px" width="200px"</code></pre>
+		</div>
+	</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SYNTAX -->
+<!-- Strings, Operators, Functions, Arrays, Json, BinaryExpressions&Groups -->
+<!-- ============================================================ -->
+<h2>Syntax</h2>
+
+<!-- =========================== FIRST ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Strings</div>
+		</div>
+		<div class="card-body maxvw-40">
+			All of the following are string in the CFWQL Syntax:
+			<pre><code class="language-cfwquery"># Strings
+"I'm a string"
+'I am another string' 
+`String in backticks`
+I_am_a_string
+We are strings too</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Fieldnames</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Any string that matches a fieldname(case sensitive) will be replaced by the value of that field.
+			Following example assigns the value of the field INDEX to 4 other fields. 
+			The new field STRING will contain the string 'index' as it does not match the case.
+			You can use the function literal() to not convert into field values:
+			<pre><code class="language-cfwquery">| source random records=100
+| set
+	INDEX_A=INDEX
+	INDEX_B="INDEX"
+	INDEX_C='INDEX'
+	INDEX_D=`INDEX`
+	STRING=index
+	LITERAL=literal("INDEX")
+	</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Arrays</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Arrays can be represented in two different ways, with square braces and without. You can access an array value using an index in square braces:
+			<pre><code class="language-cfwquery">| source random type=numbers records=3
+| set
+	ARRAY_A=1,2,3,5,6
+	ARRAY_B=["a","b","c",true,42]
+	ARRAY_C=[ [a,b,c], [1,2,3]  ]
+	# returns array [1,2,3]
+	# will finally be [1,"X",3]
+	ARRAY_SUB=ARRAY_C[1]
+	# clone will not be modified
+	CLONE=clone(ARRAY_C[1])
+	SUBVALUE=ARRAY_C[1][1] 	# returns "2"
+	ARRAY_C[1][1]="X" # override "2" with "X"</code></pre>
+		</div>
+	</div>
+</div>
+
+<!-- =========================== SECOND ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Accessing Object Data</div>
+		</div>
+		<div class="card-body maxvw-40">
+			The processed data can contain JSON objects. To access the data in these objects you can use the dot operator '.' like follows:
+			<pre><code class="language-cfwquery">| source random type=various records=10
+| keep GRAPH_DATA
+| set
+	X=GRAPH_DATA.x
+	Y=GRAPH_DATA.y
+	GRAPH_DATA_CLONE=clone(GRAPH_DATA)
+	GRAPH_DATA.rounded.x=round(GRAPH_DATA.x,2)
+	GRAPH_DATA.rounded.y=round(GRAPH_DATA.y,2)
+| filter 
+	GRAPH_DATA.rounded.x &lt;= 5</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Parameters</div>
+		</div>
+		<div class="card-body maxvw-40">
+			<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=3lVQxsboyrM">Youtube</a> </p>
+			You can handle parameters defined by the website using the command 'paramdefaults' and the function 'param':
+			<pre><code class="language-cfwquery">| paramdefaults
+	text="foo"
+	hello="hello world"
+| source empty
+| set
+	TEXT_VALUE = param('text')
+	HELLO_VALUE = param('hello')
+	BOOLEAN_VALUE = param('boolean')</code></pre>
+		</div>
+	</div>
+	
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Subquery</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can make subqueries using the subquery function. This allows you as well to fetch data from one datasource and get
+			additional data from another datasource.
+			<pre><code class="language-cfwquery">| source random records=10
+| set 
+	IS_BUSY = subquery(`
+		| source empty
+		| set IS_BUSY=if(
+			  endsWith("`+LASTNAME+`", "son")
+			, true
+			, false
+		)
+		| keep IS_BUSY
+	`) </code></pre>
+		</div>
+	</div>
+	
+	
+</div>
+
+
+<!-- ============================================================ -->
+<!-- MULTIPLE QUERIES -->
+<!-- ============================================================ -->
+<h2>Multiple Queries and Results</h2>
+<p>The query language can execute multiple queries at once and display their results. 
+Displaying is done with rows and columns, while this can be controlled with the globals property "multidisplay" and 
+for each query with the metadata "multipercent". There are various commands to work with the results of multiple queries.</p>
+
+<p><b>Video Tutorial:&nbsp;</b> <a href="https://youtu.be/JoBFBq_Lp4s">Youtube</a> </p>
+		
+
+<!-- =========================== FIRST ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Multiple Queries</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Use a semicolon to end a query and start a new one. The results will be displayed after each other:
+			<pre><code class="language-cfwquery">| source random records = 3
+; # End Query and start a new one
+| source random records = 7</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Multiple Columns</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Set the globals property "multidisplay" to a number to set the number of columns the results should be displayed in.
+			
+			<pre><code class="language-cfwquery"># display results in 2 columns
+| globals multidisplay = 2
+| source random 
+; | source random  
+	</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Variable Column Width</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Set "multidisplay" to an array of numbers that define the ratio between the columns.
+			Can be percentages but doesn't have to
+			<pre><code class="language-cfwquery"># display results in 2 columns with 30% and 70% width
+| globals multidisplay = [30, 70]
+| source random 
+; | source random  </code></pre>
+		</div>
+	</div>
+</div>
+
+<!-- =========================== SECOND ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Custom Display for each Query</div>
+		</div>
+		<div class="card-body maxvw-40">
+			Set "multidisplay = true" and set the metadata "multipercent"  to define a custom amount of columns every row.
+			Each row get's filled up until it's width reaches 100%. Here is an example that makes one rwo with two results 
+			and one row with one result:
+			<pre><code class="language-cfwquery"># display results in 2 columns
+| globals multidisplay = true
+| meta multipercent = 30 | source random records = 5
+; | meta multipercent = 70  | source random  records = 5
+; | meta multipercent = 100  | source random  records = 5</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Mimic Query</div>
+		</div>
+		<div class="card-body maxvw-40">
+			To reuse a query, you can use the mimic command. Mimic will basically insert the commands of a query at the place of mimic:
+			<pre><code class="language-cfwquery">| meta name = "fetchData" 
+| source random records = 5
+; # execute same query with mimic
+| mimic name = "fetchData" </code></pre>
+		</div>
+	</div>
+	
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Query Template</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can define a query as a template by setting the metadata "template = true" and using the mimic command to execute it
+			with different metadata.
+			<pre><code class="language-cfwquery"># Make a template but do not execute
+| meta name = "fetchData" 
+	   template = true 
+| source random records = meta(records)
+; 
+| meta records = 4
+| mimic name = "fetchData" 
+; 
+| meta records = 8
+| mimic name = "fetchData" </code></pre>
+		</div>
+	</div>
+	
+</div>
+
+<!-- =========================== THIRD ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Copy And Remove Results</div>
+		</div>
+		<div class="card-body maxvw-40">
+			To save time, you can fetch data once and then copy the result of a query.
+			Useful when you manipulate the same base data in different ways or if you want to display it differently(like chart + table):
+			<pre><code class="language-cfwquery"># display results in 2 columns
+| globals multidisplay = 2
+| meta name = "data"
+| source random records = 500
+; | resultcopy "data" | stats by="FIRSTNAME" count()
+; | resultcopy "data" | stats by="LASTNAME" count()
+  | resultremove "data"</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Joining Results</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can join two results using the resultjoin command. This works very similar to an SQL join.
+			<pre><code class="language-cfwquery">  | source random | keep INDEX, FIRSTNAME 
+; | source random | keep INDEX, LASTNAME 
+; | resultjoin
+	on=INDEX 
+	join=inner</code></pre>
+		</div>
+	</div>
+	
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Concatenate Results</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can concatenate results together using the resultconcat command. You can either concatenate all
+			previous results (like in the example), or define names of results you want to concatenate.
+			<pre><code class="language-cfwquery">  | source random records=1
+; | source random records=2
+; | source random records=4
+; | resultconcat </code></pre>
+		</div>
+	</div>
+	
+</div>
+<!-- =========================== FORTH ROW ================================= -->
+<div class="d-flex flex-row page-break-avoid">
+
+	<div class="card flex-grow-1">
+		<div class="card-header pt-1 pb-1">
+			<div>Compare  Results</div>
+		</div>
+		<div class="card-body maxvw-40">
+			You can compare two results very fast by using the resultcompare command:
+			<pre><code class="language-cfwquery">| source random records=10000		
+| stats	by=[FIRSTNAME, LIKES_TIRAMISU]		
+		COUNT=count(VALUE)
+		VALUE=avg(VALUE)
+; | mimic # make a second result
+; | resultcompare # compare previous two results
+		by=[FIRSTNAME, LIKES_TIRAMISU]</code></pre>
+		</div>
+	</div>
+	
+</div>

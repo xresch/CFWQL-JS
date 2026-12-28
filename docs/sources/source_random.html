@@ -1,0 +1,10 @@
+<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=h1pI4FS1h68">Youtube</a> </p>
+
+<p>The random source creates randomized data useful for training, demonstration and testing.</p>
+
+<p>The following query creates 1000 random records:</p>
+<pre><code class="language-cfwquery">source random records=1000</code></pre>
+
+
+<p>Be aware that this source is also bound by the fetch limits. If you need more records increase the limit:</p>
+<pre><code class="language-cfwquery">source random records=60000 limit=60000</code></pre>

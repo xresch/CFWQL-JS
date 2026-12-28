@@ -1,0 +1,34 @@
+<p>The fields-function returns a array containing all the fieldnames available at that point of time.</p>
+
+<p>This command is useful in cases the fieldnames are dynamic like when using statsmatrix command:</p>
+
+<pre><code class="language-cfwquery">| source random records=100 type=series
+| keep COUNT, CLASS ITEM
+| source random records=100 type=series
+| sort CLASS
+| statsmatrix 
+	column=CLASS
+	row=ITEM
+	count=count(COUNT) 
+	AVG=avg(COUNT) 
+	SUM=sum(COUNT)
+| formatfield
+	fields()=['list', "none"]</code></pre>
+
+<p>You can exclude fields by adding an array of strings you want to exclude:</p>
+
+<pre><code class="language-cfwquery">| meta BY = [ITEM, BOX_SIZE, CLASS]
+| source random records=100 type=series
+| statsmatrix 
+	column=CLASS
+	row=meta(BY)
+	count=count(COUNT) 
+	AVG=avg(COUNT) 
+	SUM=sum(COUNT)
+| sort meta(BY)
+| formatfield
+	fields(meta(BY))=['list', "none"] # for all fields except BY-fields
+	meta(BY)=[
+		 ['align', "center"]
+		,['css','color', "white"]
+	]</code></pre>

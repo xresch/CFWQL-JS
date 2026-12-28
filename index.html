@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>CFWQuery - Queries in the Browser</title>
+	<link rel="icon" href="data:,">
+
+	<!-- ================================================================ -->
+	<!-- Libraries, loaded from a CDN -->
+	<!-- ================================================================ -->
+
+	<!-- needed to show results -->
+	<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/min/moment.min.js" integrity="sha384-2xoILS8hBHw+Atyv/qJLEdk8dFdW1hbGjfeQ3G0GU3pGNPlqck0chRqjMTZ5blGf" crossorigin="anonymous"></script>
+
+	<!-- needed for charts -->
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-moment@1.0.1/dist/chartjs-adapter-moment.min.js" integrity="sha384-s5cwu7c1MxOfC90RGRDWeB53/7VpDTxXi0YxKJF5y9oKA99+UYxMk0qvlqso188s" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js" integrity="sha384-3N9GHhCtN3CQef6tNfqgZlv7sQLYIkcChN+uaTZ7xVdzKYp/SjBNPxa92+hM7EAY" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" integrity="sha384-y49Zu59jZHJL/PLKgZPv3k2WI9c0Yp3pWB76V8OBVCb0QBKS8l4Ff3YslzHVX76Y" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js" integrity="sha384-dwwI6ICEN/0ZQlS5owhUa/6ZzvwUPmjH45bFVCAcjgjTulbHJvlE+TGU3g1k0N3R" crossorigin="anonymous"></script>
+
+	<!-- needed for the editor -->
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.css" integrity="sha384-bsaAhvdduZPAwUb7RRLRvDgtEtOsggrgjkr/EjPO1i/vdoi+DmdLaG79UOt6M5hD" crossorigin="anonymous">
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.css" integrity="sha384-kRjsHewXHC/tDWR5ARIYrr4L9IxbrrwQK6SDeJhyeC1zxtq7P9RYvyBp/H8lah6U" crossorigin="anonymous">
+	<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.js" integrity="sha384-MXj9uwqM5IjRpa3ixv/M8o0m/8gSvaL+hHZpZHORSxspire26syVC5uex4NWUwTL" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.js" integrity="sha384-7YF+32K7pxqySLbkmnglX0UYFsJDpzOk3QbnCTHWIdd5/LjRxlGUzq8/yyf4qntj" crossorigin="anonymous"></script>
+
+	<!-- ================================================================ -->
+	<!-- CFWQuery, one single file -->
+	<!-- ================================================================ -->
+	<script src="dist/cfwquery.js"></script>
+
+	<!-- before the page is shown, so that it does not flicker: dark is the default, the choice of the user is remembered -->
+	<script>
+		try {
+			if(localStorage.getItem("cfwquery-theme") === "light") { document.documentElement.dataset.theme = "light"; }
+		}catch { /* the browser does not permit to save something */ }
+	</script>
+
+	<style>
+		:root {
+			color-scheme: dark;
+			--page: #16191d;	--panel: #23272b;	--text: #e4e6e8;	--line: #3a4149;
+			--header: #0d1b2c;	--control: #2c3238;	--control-line: #4d5762;	--accent: #58a6e8;
+			--code: #15191e;	--code-text: #dbe4ed;	--output: #1a1e22;
+		}
+		:root[data-theme=light] {
+			color-scheme: light;
+			--page: #f3f5f8;	--panel: #fff;		--text: #1f2933;	--line: #dde3ea;
+			--header: #10263f;	--control: #fff;	--control-line: #c4cfdb;	--accent: #0c62c0;
+			--code: #10263f;	--code-text: #e4edf6;	--output: #f3f5f8;
+		}
+
+		/* CFWQuery uses its dark colors if the text of the page is light */
+		body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+		header { padding: 18px 24px 0; background: var(--header); color: #fff; }
+		header h1 { margin: 0; font-size: 22px; }
+		header p { margin: 2px 0 14px; color: #c5d3e2; }
+		main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 60px; }
+
+		.navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+		.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+		.tabs button { padding: 9px 18px; border: 0; border-radius: 6px 6px 0 0; background: transparent; color: #dce6f0; font: inherit; cursor: pointer; }
+		.tabs button:hover { background: rgba(255, 255, 255, 0.12); }
+		.tabs button[aria-selected=true] { background: var(--page); color: var(--text); font-weight: 600; }
+		.tabs button:focus-visible, .theme-switch:focus-visible, .samples button:focus-visible, .panel button.run:focus-visible { outline: 2px solid #38a3d1; outline-offset: -3px; }
+
+		.theme-switch { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: #dce6f0; font: inherit; font-size: 14px; cursor: pointer; }
+		.theme-switch:hover { color: #fff; }
+		.theme-switch span { position: relative; width: 38px; height: 20px; border-radius: 10px; background: #6b7b8c; }
+		.theme-switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+		.theme-switch[aria-checked=true] span { background: #1f7ad6; }
+		.theme-switch[aria-checked=true] span::after { left: 21px; }
+
+		.panel { margin-bottom: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+		.panel h2 { margin: 0 0 6px; font-size: 18px; }
+		.panel p { margin: 0 0 12px; }
+
+		.samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+		.samples button { padding: 5px 12px; border: 1px solid var(--control-line); border-radius: 16px; background: var(--control); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+		.samples button:hover { border-color: var(--accent); }
+		.samples button[aria-pressed=true] { border-color: #0c62c0; background: #0c62c0; color: #fff; }
+
+		.example { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+		.example pre { margin: 0; padding: 12px; overflow: auto; border-radius: 6px; background: var(--code); color: var(--code-text); font: 13px/1.5 ui-monospace, Consolas, monospace; tab-size: 4; }
+		.example .run { margin: 10px 0 0; padding: 6px 16px; border: 0; border-radius: 4px; background: #0c62c0; color: #fff; font: inherit; cursor: pointer; }
+		.example pre.output { max-height: 420px; background: var(--output); color: var(--text); }
+
+		@media (max-width: 800px) {
+			main { padding: 14px 12px 40px; }
+			.example { grid-template-columns: minmax(0, 1fr); }
+		}
+		/* not enough space for one row: the tabs have to stay next to the page */
+		@media (max-width: 520px) {
+			.theme-switch { order: -1; padding-left: 0; }
+		}
+	</style>
+</head>
+<body>
+
+<header>
+	<h1>CFWQuery</h1>
+	<p>The query language of the Core Framework, executed completely in the browser</p>
+	<div class="navigation">
+		<div class="tabs" role="tablist" aria-label="Parts of this page">
+			<button type="button" role="tab" id="tab-editor" aria-controls="editor-page">Editor</button>
+			<button type="button" role="tab" id="tab-api" aria-controls="api-page">Use in Your Code</button>
+			<button type="button" role="tab" id="tab-manual" aria-controls="manual-page">Manual</button>
+		</div>
+		<button type="button" role="switch" class="theme-switch" id="theme-switch" aria-checked="true">Dark Mode <span></span></button>
+	</div>
+</header>
+
+<main>
+	<!-- ================================================================ -->
+	<!-- EDITOR -->
+	<!-- ================================================================ -->
+	<section id="editor-page" role="tabpanel" aria-labelledby="tab-editor" hidden>
+		<div class="panel">
+			<h2>Try a Query</h2>
+			<p>Choose an example or write your own query. <b>Ctrl + Enter</b> executes it, <b>Ctrl + Space</b> shows suggestions.</p>
+			<div class="samples" id="samples"></div>
+			<div id="editor"></div>
+		</div>
+	</section>
+
+	<!-- ================================================================ -->
+	<!-- API -->
+	<!-- ================================================================ -->
+	<section id="api-page" role="tabpanel" aria-labelledby="tab-api" hidden></section>
+
+	<!-- ================================================================ -->
+	<!-- MANUAL -->
+	<!-- ================================================================ -->
+	<section id="manual-page" role="tabpanel" aria-labelledby="tab-manual" hidden>
+		<div class="panel" id="manual"></div>
+	</section>
+</main>
+
+<script>
+//##########################################################################
+// Data for the source "direct"
+//##########################################################################
+const PEOPLE = [
+	  {"FIRSTNAME": "Juno", "LASTNAME": "Jakobsson", "VALUE": 29, "INDEX": 0}
+	, {"FIRSTNAME": "Uranus", "LASTNAME": "Bergqvist", "VALUE": 20, "INDEX": 1}
+	, {"FIRSTNAME": "Venus", "LASTNAME": "Bergqvist", "VALUE": 46, "INDEX": 2}
+	, {"FIRSTNAME": "Minerva", "LASTNAME": "Gustafsson", "VALUE": 68, "INDEX": 3}
+	, {"FIRSTNAME": "Pan", "LASTNAME": "Jansson", "VALUE": 68, "INDEX": 4}
+];
+
+//##########################################################################
+// Queries of the Editor
+//##########################################################################
+const SAMPLES = {
+	"Table": `| source random records=100
+| keep FIRSTNAME, LASTNAME, LOCATION, VALUE, LIKES_TIRAMISU
+| filter VALUE >= 40
+| sort VALUE reverse=true
+| formatfield
+	VALUE = ['threshold', 0, 50, 70, 80, 90, "bg"]
+	LIKES_TIRAMISU = ['boolean']
+| display as=table
+	menu=true`
+
+	, "From Javascript": `# The array has been passed to the editor by this page
+| source direct
+| set FULLNAME = FIRSTNAME + " " + LASTNAME
+| filter VALUE >= param('min')
+| sort VALUE reverse=true
+| keep FULLNAME, VALUE`
+
+	, "Statistics": `| source random records=1000
+| stats
+	by=LOCATION
+	COUNT = count()
+	AVG = avg(VALUE)
+	MAX = max(VALUE)
+| set AVG = round(AVG, 1)
+| sort COUNT reverse=true
+| top 10`
+
+	, "Chart": `| source random type=series records=240
+| chart
+	type=area
+	by=[WAREHOUSE, ITEM]
+	x=TIME
+	y=COUNT
+	height="400px"`
+
+	, "Tiles": `| source random records=60
+| keep FIRSTNAME, LASTNAME, VALUE
+| formatrecord
+	[(VALUE >= 80), "cfw-red"]
+	[(VALUE >= 60), "cfw-orange"]
+	[(VALUE >= 40), "cfw-yellow", "black"]
+	[true, "cfw-green"]
+| display as=tiles
+	titlefields=[FIRSTNAME, LASTNAME]
+	visiblefields=[VALUE]`
+
+	, "Panels": `| source random records=8
+| display as=panels
+	titlefields=[INDEX, FIRSTNAME, LASTNAME]
+	titleformat='{0}: {1} {2}'
+	visiblefields=[LOCATION, EMAIL, VALUE]`
+
+	, "JSON": `| source json data=\`[
+	  { "server": "alpha", "cpu": { "user": 12, "system": 5 } }
+	, { "server": "beta",  "cpu": { "user": 71, "system": 9 } }
+]\`
+| set TOTAL = cpu.user + cpu.system
+| formatfield TOTAL = ['postfix', " %"]`
+
+	, "Multiple Results": `| globals multidisplay=2
+| metadata name="Some People" title=true
+| source random records=10
+| keep LOCATION, VALUE
+;
+| metadata name="By Location" title=true
+| source random records=300
+| stats by=LOCATION AVG=avg(VALUE)
+| set AVG = round(AVG, 1)
+| chart type=bar x=LOCATION xtype=category y=AVG height="300px"`
+
+	, "Messages": `| source random records=10
+| keep FIRSTNAME, VALUE
+| message
+	mode='all'
+	separator=", "
+	[(VALUE > 60), "ERROR", "High: "+VALUE]
+	[(VALUE > 30), "WARNING", "Medium: "+VALUE]
+	[true, "SUCCESS", "Low: "+VALUE]`
+};
+
+let lastResult = null;
+
+const editor = CFWQuery.createEditor("#editor", {
+	  query: SAMPLES["Table"]
+	, execute: true
+	, data: PEOPLE
+	, params: { min: 25 }
+	, onResult: result => { lastResult = result; }
+});
+
+for(const [name, query] of Object.entries(SAMPLES)) {
+	const button = document.createElement("button");
+	button.type = "button";
+	button.textContent = name;
+	button.setAttribute("aria-pressed", String(name === "Table"));
+	button.addEventListener("click", () => {
+		for(const other of document.querySelectorAll("#samples button")) { other.setAttribute("aria-pressed", String(other === button)); }
+		editor.setQuery(query);
+		editor.execute();
+	});
+	document.getElementById("samples").append(button);
+}
+
+//##########################################################################
+// Examples of the API: the code on the page is the one that gets executed
+//##########################################################################
+const EXAMPLES = [
+	{
+		  title: "Basic Call"
+		, text: "Execute a query and show the result in an element of the page."
+		, run: function(target) {
+			let queryString = "| source text data = 'This is my text' | display as=table";
+
+			let result = new CFWQuery(queryString).execute(target);
+
+			return result;
+		}
+	}
+	, {
+		  title: "Your Own Data and Parameters"
+		, text: "Pass an array of objects, filter it with a query and get the records back."
+		, run: function(target) {
+			let result = new CFWQuery("| source direct | filter FIRSTNAME == param('filterName') | display as=param('displayAs')")
+				.data([
+					  {"FIRSTNAME": "Juno", "LASTNAME": "Jakobsson", "VALUE": 29}
+					, {"FIRSTNAME": "Venus", "LASTNAME": "Bergqvist", "VALUE": 46}
+					, {"FIRSTNAME": "Minerva", "LASTNAME": "Gustafsson", "VALUE": 68}
+				])
+				.param("filterName", "Minerva")
+				.param("displayAs", "panels")
+				.execute();
+
+			// do something with the result, and show it afterwards
+			result.payload[0].records[0].VALUE += 1000;
+			CFWQuery.render(target, result);
+
+			return result;
+		}
+	}
+	, {
+		  title: "Mistakes"
+		, text: "A mistake in a query never throws an exception, it is part of the result."
+		, run: function(target) {
+			let result = new CFWQuery("| source random | filtr VALUE > 50").execute();
+
+			if(!result.success) {
+				target.textContent = result.messages.map(message => message.message).join("\n");
+			}
+			return { success: result.success, messages: result.messages };
+		}
+	}
+];
+
+/** Removes the indentation of this file from the code. */
+function getCode(func) {
+	const lines = func.toString().split("\n").slice(1, -1);
+	return lines.map(line => line.replace(/^\t\t\t/, "")).join("\n").trim();
+}
+
+function createElement(parent, tag, text, className) {
+	const element = document.createElement(tag);
+	if(text !== undefined) { element.textContent = text; }
+	if(className !== undefined) { element.className = className; }
+	parent.append(element);
+	return element;
+}
+
+for(const { title, text, run } of EXAMPLES) {
+	const panel = createElement(document.getElementById("api-page"), "div", undefined, "panel");
+	createElement(panel, "h2", title);
+	createElement(panel, "p", text);
+	const example = createElement(panel, "div", undefined, "example");
+	const left = createElement(example, "div");
+	const right = createElement(example, "div");
+	createElement(left, "pre", getCode(run));
+	const button = createElement(left, "button", "Execute", "run");
+	button.type = "button";
+	button.addEventListener("click", () => {
+		right.textContent = "";
+		const target = createElement(right, "div");
+		const result = run(target);
+		createElement(right, "p", "The returned object:").style.marginTop = "14px";
+		createElement(right, "pre", JSON.stringify(result, null, 2), "output");
+	});
+}
+
+//##########################################################################
+// Dark and Light Mode
+//##########################################################################
+const themeSwitch = document.getElementById("theme-switch");
+themeSwitch.setAttribute("aria-checked", String(document.documentElement.dataset.theme === "dark"));
+
+function setTheme(isDark) {
+	document.documentElement.dataset.theme = isDark ? "dark" : "light";
+	themeSwitch.setAttribute("aria-checked", String(isDark));
+
+	// CFWQuery chooses the colors when something is created, so change everything that is already on the page
+	for(const element of document.querySelectorAll(".cfwq")) { element.classList.toggle("cfwq-dark", isDark); }
+	for(const element of document.querySelectorAll(".CodeMirror")) { element.CodeMirror?.setOption("theme", isDark ? "cfwq cfwq-dark" : "cfwq"); }
+
+	// charts are pictures and have to be drawn again, with the same result
+	const results = document.querySelector("#editor .cfwq-editor-results");
+	if(lastResult !== null && results.querySelector("canvas") !== null) { CFWQuery.render(results, lastResult); }
+}
+
+themeSwitch.addEventListener("click", () => {
+	const isDark = (document.documentElement.dataset.theme !== "dark");
+	setTheme(isDark);
+	try { localStorage.setItem("cfwquery-theme", isDark ? "dark" : "light"); }catch { /* the choice is not remembered */ }
+});
+
+//##########################################################################
+// Tabs
+//##########################################################################
+const tabs = [...document.querySelectorAll("[role=tab]")];
+let isManualCreated = false;
+
+function showTab(tab) {
+	for(const other of tabs) {
+		other.setAttribute("aria-selected", String(other === tab));
+		other.tabIndex = (other === tab) ? 0 : -1;
+		document.getElementById(other.getAttribute("aria-controls")).hidden = (other !== tab);
+	}
+
+	if(tab.id === "tab-manual" && !isManualCreated) {
+		isManualCreated = true;
+		CFWQuery.renderManual("#manual", { onTry: query => {
+			showTab(document.getElementById("tab-editor"));
+			editor.setQuery(query);
+			editor.execute();
+			window.scrollTo(0, 0);
+		} });
+	}
+}
+
+for(const [index, tab] of tabs.entries()) {
+	tab.addEventListener("click", () => showTab(tab));
+	tab.addEventListener("keydown", event => {
+		const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+		if(step === undefined) { return; }
+		const next = tabs[(index + step + tabs.length) % tabs.length];
+		showTab(next);
+		next.focus();
+	});
+}
+showTab(tabs[0]);
+</script>
+</body>
+</html>

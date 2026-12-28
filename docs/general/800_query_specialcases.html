@@ -1,0 +1,27 @@
+<h1>Special Cases</h1>
+<p>
+	This page shows some special things you can do with queries.
+</p>
+
+<h2>Using Emojis in Queries</h2>
+<p>You can use emojis in queries. Following displays the status of records as emojis:
+</p>
+<pre><code class="language-cfwquery">| source random records = 100
+| set
+	emoji = case( 
+				(VALUE &lt; 20), "😍"
+				(VALUE &lt; 40), "😃"
+				(VALUE &lt; 60), "🤨"
+				(VALUE &lt; 80), "😱"
+				true, "💩"
+			)
+| sort VALUE
+| formatfield emoji = ['css', "padding", "0px"]
+| display 
+	as=tiles 
+	titlefields=[emoji] 
+	visiblefields=[]
+	menu = false
+	# zoom &amp; sizefactor used to hack away some padding
+	zoom = 30
+	settings = {sizefactor: 3}</code></pre>

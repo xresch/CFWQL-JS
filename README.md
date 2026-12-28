@@ -1,0 +1,159 @@
+# CFWQuery in JavaScript
+
+The query language of the Core Framework (CFWQL) in pure JavaScript. Queries are executed completely in the browser, without a server.
+
+```js
+let result = new CFWQuery("| source text data = 'This is my text' | display as=table").execute();
+```
+
+- One single file: `dist/cfwquery.js`, containing the language, the display of results, the styles, the editor and the manual.
+- The sources `csv`, `direct`, `empty`, `json`, `random`, `text` and `web`, and all commands and functions of the Java version.
+- External libraries are not included, they are loaded from a CDN.
+
+| Folder or file | Content |
+|---|---|
+| `dist/cfwquery.js` | The file for your website |
+| `index.html` | Example page with editor, API examples and manual. Can be opened with a double click, needs internet access for the libraries |
+| `docs` | Documentation of the language: `general`, `sources`, `commands` and `functions` |
+| `docs/general/900_query_api.html` | Documentation of the JavaScript API |
+| `docs/PORTING.md` | List of everything that has been ported, and the differences to the Java version |
+| `src` | Source code, one file for every source, command and function |
+| `test` | `java`: tests taken over from the Java project, `js`: additional tests |
+
+
+## Build the Project
+
+Needs [Node.js](https://nodejs.org) 22 or newer.
+
+```
+cd queryJS
+npm install
+npm run build
+```
+
+This creates `dist/cfwquery.js`. The manual pages in `docs` are part of the file, so build again after changing one of them.
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Creates `dist/cfwquery.js` |
+| `npm test` | Executes all tests with the built file |
+| `npm run test:java` | Only the tests taken over from the Java project |
+| `npm run test:browser` | Uses `index.html` in an installed Chrome or Edge. Needs internet access |
+| `npm run check:code` | Searches for mistakes in the code |
+| `npm run check:gates` | Compares everything with the Java project and evaluates the quality gates. Needs the report of `npm test` |
+| `npm run porting` | Creates `docs/PORTING.md` again. Needs the Java project in the parent folder |
+| `npm run all` | Build, check of the code, tests and quality gates |
+
+The test `testParameterPlaceholderSubstitution` depends on chance, in Java as well: it fails if one of its random records has exactly the value 20. If only this test fails, execute the tests again. The reason is explained in `docs/PORTING.md`.
+
+
+## Integrate It into a Website
+
+### 1. Load the Files
+
+Load only the libraries you need:
+
+| You want to | Libraries |
+|---|---|
+| Execute queries and use the result in your code | None |
+| Show results | jQuery, Moment.js |
+| Show charts | In addition Chart.js with the adapter for Moment.js and the plugins annotation, datalabels and zoom |
+| Use the editor | In addition CodeMirror 5 with the addon show-hint |
+
+```html
+<!-- show results -->
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/min/moment.min.js"></script>
+
+<!-- charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-moment@1.0.1/dist/chartjs-adapter-moment.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js"></script>
+
+<!-- editor -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.css">
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.js"></script>
+
+<!-- CFWQuery -->
+<script src="cfwquery.js"></script>
+```
+
+`index.html` contains the same list with checksums (`integrity`), which are recommended for a public website.
+
+### 2. Execute a Query
+
+```js
+let result = new CFWQuery("| source direct | filter FIRSTNAME == param('filterName') | display as=param('displayAs')")
+	.data([
+		  {"FIRSTNAME": "Juno", "LASTNAME": "Jakobsson", "VALUE": 29}
+		, {"FIRSTNAME": "Minerva", "LASTNAME": "Gustafsson", "VALUE": 68}
+	])
+	.param("filterName", "Minerva")
+	.param("displayAs", "table")
+	.execute();
+
+if(result.success) {
+	console.log(result.payload[0].records);
+} else {
+	console.log(result.messages);
+}
+```
+
+`execute()` returns the result directly. `executeAsync()` returns a Promise with the same result, so that the browser can update the page before the query starts.
+
+### 3. Show the Result
+
+```js
+let targetElement = $('#result'); // or a DOM element, or a CSS selector
+
+// execute and show
+new CFWQuery("| source random | display as=table").execute(targetElement);
+
+// or do something with the result first
+let result = new CFWQuery("| source random | display as=table").execute();
+CFWQuery.render(targetElement, result);
+```
+
+### 4. Add the Editor
+
+```js
+const editor = CFWQuery.createEditor("#container", {
+	  query: "| source direct | filter VALUE > param('min')"
+	, execute: true
+	, data: myArray
+	, params: { min: 10 }
+});
+```
+
+This adds an editor with an area for the results. **Ctrl + Enter** executes the query, **Ctrl + Space** shows suggestions. `CFWQuery.renderManual("#manual")` adds the manual to a page.
+
+### 5. Provide Data for Files, Users and Stored Queries
+
+The functions `fileCSV()`, `fileExcel()`, `fileJson()`, `fileString()`, `credentials()` and `userdata()`, and the command `stored`, read data of the server in the Java version. In a browser, your website provides this data:
+
+```js
+CFWQuery.setHooks({
+	  file: id => myFiles[id] ?? null
+	, storedQuery: id => myQueries[id] ?? null
+});
+```
+
+Without the needed hook, the result contains an error message. All hooks and settings are described in `docs/general/900_query_api.html`.
+
+
+## Good to Know
+
+- **Browsers:** Chrome 112, Edge 112, Firefox 116, Safari 17 or newer.
+- **Source `web`:** the page waits until the response has arrived. Other servers have to permit the request (CORS). Only basic authentication is possible, `digest` and `ntlm` create an error message. If `index.html` is opened with a double click, most servers do not permit requests.
+- **Security:** use `param('name')` for values entered by a user, and not the placeholder `$name$`, which becomes a part of the query. Do not execute queries of people you do not trust, because a query can send requests with the source `web`.
+- **Dark pages:** if the text of the page is light, dark colors are used for everything that is created from then on. The function `setTheme()` in `index.html` shows how to switch while the page is open.
+- **Names:** the class `CFWQuery` is the public API. The port of the Java class with the same name is `CFWInternalQuery`.
+
+
+## License
+
+MIT License, see `LICENSE`. The Core Framework and XRUtils are published under the MIT License. One file taken over from XRUtils, `src/runtime/ported/XRCSV.js`, has a header with a different statement in the original (`EPL-License`), although the `pom.xml` of XRUtils says MIT. Please clarify this with the author before you publish the file.

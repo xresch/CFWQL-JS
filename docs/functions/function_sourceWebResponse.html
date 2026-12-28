@@ -1,0 +1,22 @@
+<p>The function sourceWebResponse() can be used inside of the source 'web' command to get the last http response.
+It was introduced to give a possibility to check for the end of pages when using pagination.
+It will return an object containing the same data you would get if you would set the parameter 'as=http'. As of the time when this documentation was written, the following fields where available:</p>
+<ul>
+	<li>url</li>
+	<li>status</li>
+	<li>duration</li>
+	<li>headers</li>
+	<li>body</li>
+</ul>
+
+<p>The following loads pages of the developers rarely updated blog and uses the sourceWebResponse()-function in the extracting the page value and the pageend-condition:</p>
+<pre><code class="language-cfwquery">| source web 
+	as = "http"
+	method = "GET"
+	url = "https://www.xresch.com/page/"+sourcepage()
+	pagination = true 
+	pageinitial = 1 
+	page = message( extractBounds(sourceWebResponse().body, 'page/', '/" >Older Posts') ) # extract next page, stop if not found(null)
+	pagemax = 10
+	pageend = (sourceWebResponse().status >= 400  # stop pagination if status is bad
+			OR contains(sourceWebResponse().body, "blog-post-title") == false ) # stop pagination if body does not contains the string</code></pre>

@@ -1,0 +1,23 @@
+<p>Following query uses the function to demonstrate it's usage:</p>
+
+<pre><code class="language-cfwquery">| source empty
+| set
+	currentuser = userdata() # return an object with data of current user
+	byUsername = userdata("admin") # return data by username
+	byEmail = userdata("admin@emp.ch") # return data by email
+	unknown = userdata("userDoesNotExist") # returns an object with null values
+	username = userdata().username # directly get the username
+	id = userdata().id # directly get the username
+	firstname= userdata().firstname # directly get the username
+	lastname= userdata().lastname # directly get the username
+	email = userdata().email # directly get the username</code></pre>
+
+
+
+<h2>JavaScript: Providing the Data</h2>
+<p>A browser does not know who the user of the website is. The website has to provide it with the hook <code>user</code>.
+Without this hook, the result contains an error message.</p>
+<pre><code class="language-javascript">CFWQuery.setHooks({
+	// usernameOrMail is null for the current user. Return null if the user does not exist
+	user: usernameOrMail =&gt; ({ id: 42, username: "aurora", firstname: "Aurora", lastname: "Testonia", email: "aurora@example.com", status: "Active" })
+});</code></pre>

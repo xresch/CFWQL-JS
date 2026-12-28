@@ -1,0 +1,108 @@
+/**************************************************************************************************************
+ * Creates a website with the built file and the external libraries, everything loaded like with <script> tags.
+ *
+ * jsdom does not draw anything: canvases get a context that ignores everything, sizes are always 0.
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
+import { JSDOM, VirtualConsole } from "jsdom";
+import fs from "node:fs";
+import { afterEach } from "node:test";
+
+const root = new URL("../../", import.meta.url);
+const read = path => fs.readFileSync(new URL(path, root), "utf8");
+
+const FILES = {
+	  jQuery: "node_modules/jquery/dist/jquery.min.js"
+	, moment: "node_modules/moment/min/moment.min.js"
+	, Chart: "node_modules/chart.js/dist/chart.umd.js"
+	, ChartDateAdapter: "node_modules/chartjs-adapter-moment/dist/chartjs-adapter-moment.min.js"
+	, ChartAnnotation: "node_modules/chartjs-plugin-annotation/dist/chartjs-plugin-annotation.min.js"
+	, ChartDataLabels: "node_modules/chartjs-plugin-datalabels/dist/chartjs-plugin-datalabels.min.js"
+	, ChartZoom: "node_modules/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js"
+	, CodeMirror: "node_modules/codemirror/lib/codemirror.js"
+	, ShowHint: "node_modules/codemirror/addon/hint/show-hint.js"
+};
+
+export const ALL_LIBRARIES = Object.keys(FILES);
+export const CHART_LIBRARIES = ALL_LIBRARIES.filter(name => name !== "CodeMirror" && name !== "ShowHint");
+
+// Closed after every test, like the tab of a browser. The timers of a page that stays open keep the process alive
+// forever, for example an editor with the focus has a blinking cursor.
+const openWindows = [];
+afterEach(() => { for(const window of openWindows.splice(0)) { window.close(); } });
+
+const sources = new Map();
+function source(path) {
+	if(!sources.has(path)) { sources.set(path, read(path)); }
+	return sources.get(path);
+}
+
+/** Context for a canvas: every method does nothing. */
+function createContext(canvas) {
+	const values = { canvas, measureText: text => ({ width: String(text).length * 6, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }) };
+	return new Proxy(values, {
+		  get: (target, name) => (name in target) ? target[name] : () => ({ addColorStop: () => {} })
+		, set: (target, name, value) => { target[name] = value; return true; }
+	});
+}
+
+/**************************************************************************************************************
+ * @param libraries names of the libraries that should be loaded
+ * @param beforeLoad function(window) that is called before the libraries are loaded
+ * @param url address of the page, requests to other servers are only possible if they permit it
+ * @return object: { window, document, CFWQuery, $, errors }, errors contains everything that was not caught
+ **************************************************************************************************************/
+export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https://example.test/page" } = {}) {
+
+	const errors = [];
+	const virtualConsole = new VirtualConsole();
+	virtualConsole.on("jsdomError", error => errors.push(error));
+
+	const dom = new JSDOM('<!DOCTYPE html><html><head></head><body><div id="target"></div></body></html>'
+						, { url, runScripts: "outside-only", pretendToBeVisual: true, virtualConsole });
+	const { window } = dom;
+	openWindows.push(window);
+
+	//------------------------------
+	// Things every browser has
+	Object.assign(window, { TextEncoder, TextDecoder, structuredClone });
+	const contexts = new WeakMap();
+	window.HTMLCanvasElement.prototype.getContext = function() {
+		if(!contexts.has(this)) { contexts.set(this, createContext(this)); }
+		return contexts.get(this);
+	};
+	// Chart.js does not calculate anything for a chart without a size
+	const getBox = window.Element.prototype.getBoundingClientRect;
+	window.Element.prototype.getBoundingClientRect = function() {
+		return this.matches(".cfwq-chart-canvas, canvas") ? { left: 0, top: 0, right: 600, bottom: 300, x: 0, y: 0, width: 600, height: 300 } : getBox.call(this);
+	};
+	window.document.createRange = () => {
+		const range = new window.Range();
+		range.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
+		range.getClientRects = () => [];
+		return range;
+	};
+	beforeLoad?.(window);
+
+	for(const name of libraries) { window.eval(source(FILES[name])); }
+	window.eval(source("dist/cfwquery.js"));
+
+	return { window, document: window.document, CFWQuery: window.CFWQuery, $: window.jQuery, errors, target: window.document.getElementById("target") };
+}
+
+/** Text that would execute code if it was used as HTML. */
+export const EVIL = '<img src=x onerror="window.isHacked=true"><script>window.isHacked=true</script>';
+
+/** Creates a result like execute() does, for a single query. */
+export function createResult(records, displaySettings = {}, others = {}) {
+	return {
+		  success: true
+		, messages: []
+		, payload: [{
+			  execTimeMillis: 12, globals: {}, metadata: { name: "Test" }
+			, detectedFields: [...new Set(records.flatMap(record => Object.keys(record)))]
+			, displaySettings, records, ...others
+		}]
+	};
+}

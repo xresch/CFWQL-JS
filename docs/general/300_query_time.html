@@ -1,0 +1,82 @@
+<h1>Working with Time</h1>
+<p>
+	This page gives you an overview how to work with time in queries.
+</p>
+
+<h2>Use Milliseconds</h2>
+<p>To work with time in this query language, one thing that should be known is that close to all time operations are done in milliseconds.
+Therefore, if you have any other time format, you might first need to convert it like this: </p>
+<pre><code class="language-cfwquery">| source empty
+| set
+	stringToMillis = timeparse("yyyy-MM-dd HH:mm:ss", "2020-02-20 20:20:20") 
+	secondsToMillis = 1582230020 * 1000
+	nanosToMillis = 1582230020000000000 / 1000000
+	# etc...</code></pre>
+	
+
+
+<h2>Time Functions</h2>
+<p>You can find the functions that can be used to manipulate time in the list of functions, most of them have a name that starts with "time", "interval", "earliest" or "latest".
+</p>
+
+
+<h2>Inserting Time</h2>
+<p>
+To insert the selected timeframe into your web requests and similar, you can use the functions earliest() and latest():
+</p>
+<pre><code class="language-cfwquery">| source web
+	url = "https://api.example.com/measurements"
+		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss", true))
+		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss", true))</code></pre>
+
+
+
+<h2>Time Formatting - Keep Milliseconds in Export</h2>
+<p>For formatting time in the browser, but having milliseconds in exports, you can use the command <a href="../commands/command_formatfield.html" data-manual-type="COMMAND" data-manual-name="formatfield">formatfield</a>. 
+There are two formatters called 'date' and 'timestamp' to specify time formats, for example:
+</p>
+<pre><code class="language-cfwquery">| source random 
+| set
+	LOGIN_TIME = LAST_LOGIN
+| formatfield 
+	LAST_LOGIN=date
+	LOGIN_TIME =[timestamp, "HH:mm:ss"]
+	TIME=timestamp
+| keep FIRSTNAME, LAST_LOGIN, LOGIN_TIME, TIME
+| display download = true</code></pre>
+
+
+
+<h2>Time Formatting - Formatted in Export</h2>
+<p>For formatting time while the query is executed, and having formatted time in exports, you can 
+use the function <a href="../functions/function_timeformat.html" data-manual-type="FUNCTION" data-manual-name="timeformat">timeformat</a>: 
+</p>
+<pre><code class="language-cfwquery">| source random 
+| set
+	LAST_LOGIN = timeformat("yyyy-MM-dd'T'HH:mm:ss", LAST_LOGIN )
+	TIME = timeformat("yyyy-MM-dd'T'HH:mm:ss", TIME )
+| display download = true</code></pre>
+
+
+
+<h2>Get Selected Duration</h2>
+<p>To get the duration of the selected timeframe, you can use the function <a href="../functions/function_timeframeDuration.html" data-manual-type="FUNCTION" data-manual-name="timeframeDuration">timeframeDuration</a>.
+This was introduced as some API calls are easier created by providing an offset of the duration instead of making an offset of the whole timeframe and making a second call.
+</p>
+<pre><code class="language-cfwquery">| source empty
+| set
+	seconds = timeframeDuration('s') + "s"
+	minutes = timeframeDuration('m') + "m"
+	hours = timeframeDuration('h') + "h"</code></pre>
+
+
+
+
+
+
+
+
+
+<h2>Time Zones</h2>
+<p>Functions like timeformat(), timeparse() and timeround() use UTC by default. The website can choose another time zone with CFWQuery.setTimezone().
+Functions with the parameter useClientTimezone use the time zone of the browser.</p>

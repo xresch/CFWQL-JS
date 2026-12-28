@@ -1,0 +1,129 @@
+<h1>JavaScript API</h1>
+<p>Everything is available in the global variable CFWQuery, after the file cfwquery.js has been loaded.
+The names in curly braces are placeholders.</p>
+
+
+<h2>Execute a Query</h2>
+<pre><code class="language-javascript">let result = new CFWQuery("| source direct | filter FIRSTNAME == param('filterName') | display as=param('displayAs')")
+	.data([
+		  { "FIRSTNAME": "Juno", "VALUE": 29 }
+		, { "FIRSTNAME": "Minerva", "VALUE": 68 }
+	])
+	.param("filterName", "Minerva")
+	.param("displayAs", "table")
+	.execute();</code></pre>
+
+<table>
+	<thead><tr><th>Method</th><th>Description</th></tr></thead>
+	<tbody>
+		<tr><td><code>new CFWQuery(query)</code></td><td>Creates a query out of a string. An object { queryString: "..." } is possible too.</td></tr>
+		<tr><td><code>.data(data)</code></td><td>The array or object for the source "direct".</td></tr>
+		<tr><td><code>.param(key, value)</code></td><td>Sets a parameter. It is read in the query with param('key'), and also replaces the placeholder &#36;key&#36;. See Security below.</td></tr>
+		<tr><td><code>.params({key: value, ...})</code></td><td>Sets multiple parameters.</td></tr>
+		<tr><td><code>.timeframe(settings)</code></td><td>Sets the time frame, either with { offset: "2-h" } or with { earliest: ..., latest: ... } as Date or as milliseconds since epoch. Units for the offset: s, m, h, d, M (months), y. The default are the last 30 minutes.</td></tr>
+		<tr><td><code>.execute()</code></td><td>Executes the query and returns the result.</td></tr>
+		<tr><td><code>.execute(targetElement)</code></td><td>Also shows the result in the element. The element can be a DOM element, a jQuery object or a CSS selector.</td></tr>
+		<tr><td><code>.executeAsync(targetElement)</code></td><td>Same as execute(), but returns a Promise with the result. The browser can update the page before the query starts. The execution itself still blocks the page.</td></tr>
+	</tbody>
+</table>
+
+
+<h2>Result</h2>
+<pre><code class="language-javascript">{
+	// false if the query could not be parsed
+	"success": true,
+	// types: INFO, SUCCESS, WARNING, ERROR
+	"messages": [ { "type": "INFO", "message": "Value is: 43" } ],
+	// one element for every query, queries are separated by semicolon
+	"payload": [
+		{
+			// set with the commands globals and metadata
+			"globals": { "myGlobal": "globalsInfo" },
+			"metadata": { "myMetaInfo": "metaInfo" },
+			// set with commands like display, chart and formatfield
+			"displaySettings": { "as": "table" },
+			"detectedFields": [ "FIRSTNAME", "VALUE" ],
+			"execTimeMillis": 5,
+			"records": [ { "FIRSTNAME": "Minerva", "VALUE": 68 } ],
+			"resultCount": 1
+		}
+	]
+}</code></pre>
+<p>Mistakes in a query never throw an exception, they are added to the messages. If the query could not be parsed, "success" is false and the payload contains a table with details about the position of the mistake.
+Exceptions are only thrown for a wrong usage of the API, for example if the target element does not exist.</p>
+
+
+<h2>Show a Result</h2>
+<pre><code class="language-javascript">let result = new CFWQuery("| source random | display as=panels").execute();
+// ... do something with the result
+CFWQuery.render("#target", result);</code></pre>
+<p>Showing results needs the libraries jQuery and Moment.js. The command chart also needs Chart.js. If a library is missing, a message with the address of the library is shown. Executing queries without showing the result does not need any library.</p>
+
+
+<h2>Editor</h2>
+<p>Places an editor and an area for the results into an element. Needs CodeMirror 5:</p>
+<pre><code class="language-javascript">const editor = CFWQuery.createEditor("#container", {
+	  query: "| source direct | filter VALUE &gt; param('min')"
+	, execute: true
+	, data: myArray
+	, params: { min: 10 }
+	, timeframe: { offset: "1-d" }
+	, resultElement: "#anotherElement"
+	, onResult: result =&gt; console.log(result)
+});</code></pre>
+<p>All options can be left away. The returned object has the methods execute(), getQuery(), setQuery(query), setOptions(options), toggleFullscreen(), focus() and destroy().</p>
+<ul>
+	<li><b>Ctrl + Space:&nbsp;</b> Content assist</li>
+	<li><b>Ctrl + Enter:&nbsp;</b> Execute the query</li>
+	<li><b>Ctrl + Alt + Up/Down:&nbsp;</b> Duplicate the selected lines</li>
+	<li><b>Alt + Up/Down:&nbsp;</b> Move the selected lines</li>
+	<li><b>Esc, then Tab:&nbsp;</b> Leave the editor with the keyboard</li>
+</ul>
+
+
+<h2>Manual</h2>
+<pre><code class="language-javascript">CFWQuery.renderManual("#manual", { onTry: query =&gt; editor.setQuery(query) });</code></pre>
+
+
+<h2>Hooks</h2>
+<p>In the Java application, some commands and functions use data of the server. In a browser, the website has to provide this data with functions.
+Without the needed function, the result contains an error message.</p>
+<table>
+	<thead><tr><th>Hook</th><th>Used by</th><th>Returns</th></tr></thead>
+	<tbody>
+		<tr><td><code>file(id)</code></td><td>fileCSV(), fileJson(), fileString()</td><td>The content as a string</td></tr>
+		<tr><td><code>excel(id, sheetName, hasHeader)</code></td><td>fileExcel()</td><td>The rows as an array of objects</td></tr>
+		<tr><td><code>storedQuery(id)</code></td><td>stored</td><td>The query as a string</td></tr>
+		<tr><td><code>credentials(idOrName)</code></td><td>credentials()</td><td>An object with fields like account and password</td></tr>
+		<tr><td><code>user(usernameOrMail)</code></td><td>userdata()</td><td>An object with id, username, firstname, lastname, email and status</td></tr>
+		<tr><td><code>hasPermission(permission)</code></td><td>Sources, commands and functions that need a permission</td><td>true or false. Without this hook, everything is permitted</td></tr>
+		<tr><td><code>listFiles()</code>, <code>listStoredQueries()</code>, <code>listCredentials()</code></td><td>Content assist</td><td>An array of { id, name }</td></tr>
+	</tbody>
+</table>
+<pre><code class="language-javascript">CFWQuery.setHooks({ file: id =&gt; myFiles[id] ?? null });</code></pre>
+<p>Hooks have to return the data directly and not as a promise, return null if something does not exist.</p>
+<p>The hook hasPermission() is asked for the needed permission, like "Web Extensions" for the source web, and also for "Query: Admin". A user with "Query: Admin" can use everything, so the hook has to return false for both to deny something.
+A permission is not a protection: a user of the page can change everything that runs in the browser.</p>
+
+
+<h2>Settings</h2>
+<ul>
+	<li><b>CFWQuery.setConfig(name, value):&nbsp;</b> Changes a limit: "Fetch Limit Default" (50000), "Fetch Limit Max" (250000), "Query Record Limit" (500000), "Query Command Limit" (30), "Query Time Limit" (180 seconds).</li>
+	<li><b>CFWQuery.setTimezone(timezone):&nbsp;</b> The time zone for functions like timeformat() and timeround(): "UTC" (default), "local" or a name like "Europe/Zurich".</li>
+	<li><b>CFWQuery.setLibraries(libraries):&nbsp;</b> For websites with a bundler, where libraries are not global variables: { jQuery, moment, Chart, CodeMirror }.</li>
+	<li><b>CFWQuery.enableConsole():&nbsp;</b> Writes messages and exceptions to the console of the browser.</li>
+</ul>
+
+
+<h2>Own Components</h2>
+<p>CFWQuery.internals contains the classes of the query engine. To add an own function, extend the class CFWQueryFunction and register it with CFWQueryRegistry.registerFunction(new MyFunction(null)). Sources and commands work the same way.
+The files in the folder src are examples for all of them.</p>
+
+
+<h2>Security</h2>
+<ul>
+	<li>Values are shown as text. A record can't add HTML or scripts to the page, and links are only created for safe addresses.</li>
+	<li>A query is never executed as JavaScript.</li>
+	<li>The value of a placeholder like &#36;name&#36; becomes a part of the query. Use the function param('name') for values that are entered by a user: with this function, a value stays a value.</li>
+	<li>A query can send requests with the source web. Do not execute queries of people you do not trust.</li>
+</ul>

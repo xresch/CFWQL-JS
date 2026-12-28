@@ -1,0 +1,18 @@
+<p>Following query creates example records and does various sample operations with the now function:</p>
+
+<pre><code class="language-cfwquery">| source random records=10
+| globals format="yyyy-MM-dd'T'HH:mm:ss" # use globals or metadata to store formats and reuse them
+| keep INDEX
+| set
+	epoch=now() # returns epoch milliseconds 
+	formatted=now(globals(format)) # format while the query is executed 
+	LastYearEpoch=now(null, -1, 'y') # return milliseconds when format is null, offset by 1 year into the past
+	LastYearFormatted=now(globals(format), -1, 'y')
+	ThreeMonthsInFuture=now("yyyy-MM-dd", 3, 'm')
+	Yesterday=now("yyyy-MM-dd", -1, 'd')
+	Milliseconds=now("SSS")			# placeholders for milliseconds
+	DayName=now("E / EEEE")         # placeholders for day names >> "Fri / Friday"
+	MonthName=now("MMM / MMMMM")    # placeholders for month names >> "Nov / November"
+	Timezones=now("z / Z / zzzz")   # placeholders for time zones will always return UTC >> "UTC / +0000 / Coordinated Universal Time"
+| formatfield 
+	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript</code></pre>

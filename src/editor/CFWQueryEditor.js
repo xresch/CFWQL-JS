@@ -1,0 +1,438 @@
+import { CFWQueryAutocompleteHandler } from "../core/CFWQueryAutocompleteHandler.js";
+import { CFWQueryRegistry } from "../core/CFWQueryRegistry.js";
+import { CFWQueryManual } from "../manual/CFWQueryManual.js";
+import { CFWQueryRendering } from "../render/CFWQueryRendering.js";
+import { HTMLSanitizer } from "../render/HTMLSanitizer.js";
+import { $, Libraries } from "../render/Libraries.js";
+import { RenderUtils } from "../render/RenderUtils.js";
+import { CFWContextRequest } from "../runtime/cfw/CFWContextRequest.js";
+import { toPlainValue } from "../runtime/gson/Gson.js";
+import { CFWQueryMode } from "./CFWQueryMode.js";
+
+/**************************************************************************************************************
+ * An editor for queries with an area for the results, see cfw_query_editor.js in the Java project.
+ *
+ *   const editor = CFWQuery.createEditor("#container", { query: "| source random", execute: true });
+ *
+ *   Ctrl + Space             content assist, with the description of the command, function or source
+ *   Ctrl + Enter             execute
+ *   Ctrl + Alt + Up/Down     duplicate the selected lines
+ *   Alt + Up/Down            move the selected lines
+ *   Tab / Shift + Tab        increase or decrease the indentation
+ *   Esc, then Tab            leave the editor with the keyboard
+ *
+ * @author Reto Scheiwiller, (c) Copyright 2022
+ * @license MIT-License
+ **************************************************************************************************************/
+export class CFWQueryEditor {
+
+	static idCounter = 0;
+
+	isExecuting = false;
+	isDestroyed = false;
+
+	/** true after Esc: the next Tab moves the focus out of the editor */
+	isTabLeaving = false;
+
+	/******************************************************************************************************
+	 * @param container a DOM element, a jQuery object or a CSS selector. Its content is replaced.
+	 * @param options all of them are optional:
+	 *		query			the initial query
+	 *		execute			set to true to execute the initial query immediately
+	 *		data			the data for the source direct
+	 *		params			object with the parameters for the query
+	 *		timeframe		the time frame, see CFWQuery.timeframe()
+	 *		resultElement	element for the results, the default is an area below the editor
+	 *		onResult		function(result), called after every execution
+	 *		createQuery		function(queryString) that returns the CFWQuery to execute. Replaces data, params
+	 *						and timeframe, and is called for every execution
+	 ******************************************************************************************************/
+	constructor(container, options) {
+
+		this.element = CFWQueryRendering.getElement(container);
+		this.options = options;
+
+		//--------------------------------
+		// Libraries: show the message where the editor should be
+		let CodeMirror;
+		try {
+			Libraries.require("jQuery", "The editor");
+			CodeMirror = Libraries.require("CodeMirror", "The editor");
+		}catch(e) {
+			this.element.textContent = e.message;
+			throw e;
+		}
+
+		RenderUtils.clear($(this.element));
+		this.createElements();
+		this.createCodeMirror(CodeMirror);
+
+		if(options.execute === true) { this.execute(); }
+	}
+
+	//#####################################################################################################
+	// Public Methods
+	//#####################################################################################################
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	getQuery() { return this.codeMirror.getValue(); }
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	setQuery(query) {
+		this.codeMirror.setValue(String(query ?? ""));
+		this.hideHelp();
+	}
+
+	/******************************************************************************************************
+	 * Change options, for example setOptions({ params: { min: 10 } }). See constructor.
+	 ******************************************************************************************************/
+	setOptions(options) { Object.assign(this.options, options); }
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	focus() { this.codeMirror.focus(); }
+
+	/******************************************************************************************************
+	 * Executes the query and shows the result. Does nothing if a query is running or if there is none.
+	 * @return promise with the result, or with null if nothing was executed
+	 ******************************************************************************************************/
+	async execute() {
+
+		const queryString = this.getQuery();
+		if(this.isExecuting || this.isDestroyed || queryString.trim() === "") { return null; }
+
+		this.setExecuting(true);
+		this.hideHelp();
+		try {
+			const query = this.options.createQuery(queryString);
+
+			// the execution blocks the page, so give the browser the time to show that it is running
+			await new Promise(resolve => setTimeout(resolve, 20));
+
+			const target = this.options.resultElement ?? this.results;
+			const result = await query.executeAsync(this.isDestroyed ? null : target);
+			this.options.onResult?.(result);
+			return result;
+		}finally {
+			this.setExecuting(false);
+		}
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	toggleFullscreen(isFullscreen = !this.root.hasClass("cfwq-fullscreen")) {
+		this.root.toggleClass("cfwq-fullscreen", isFullscreen);
+		this.fullscreenButton.attr("aria-pressed", String(isFullscreen)).text(isFullscreen ? "Exit Fullscreen" : "Fullscreen");
+		this.codeMirror.refresh();
+		this.codeMirror.focus();
+	}
+
+	/******************************************************************************************************
+	 * Removes the editor and the results.
+	 ******************************************************************************************************/
+	destroy() {
+		this.isDestroyed = true;
+		this.codeMirror.closeHint?.();
+		RenderUtils.clear($(this.element));
+	}
+
+	/******************************************************************************************************
+	 * Shows a query with colors in an element. Without CodeMirror it is shown without colors.
+	 ******************************************************************************************************/
+	static highlight(element, query) { CFWQueryMode.highlight(element, query, Libraries.get("CodeMirror")); }
+
+	//#####################################################################################################
+	// Create Editor
+	//#####################################################################################################
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	createElements() {
+
+		const hintID = "cfwq-editor-hint-"+(++CFWQueryEditor.idCounter);
+
+		this.executeButton = RenderUtils.createButton("Execute", () => this.execute()).addClass("cfwq-execute").attr("title", "Ctrl + Enter");
+		this.fullscreenButton = RenderUtils.createButton("Fullscreen", () => this.toggleFullscreen()).attr("aria-pressed", "false");
+		const manualButton = RenderUtils.createButton("Manual", () => this.openManual("GENERAL", "000_query.html"));
+
+		this.hint = $("<span>").addClass("cfwq-editor-hint").attr("id", hintID)
+				.text("Ctrl+Space: content assist. Ctrl+Enter: execute. Ctrl+Alt+Up/Down: duplicate lines. Alt+Up/Down: move lines. Esc, then Tab: leave the editor.");
+
+		this.field = $("<div>").addClass("cfwq-editor-field");
+		this.help = $("<div>").addClass("cfwq-editor-help").attr("aria-live", "polite").hide();
+		this.results = $("<div>").addClass("cfwq-editor-results")[0];
+
+		// handles all buttons that are created by CFWQueryAutocompleteHelper.createManualButton()
+		this.help.on("click keydown", ".cfwquery-manual-button", event => {
+			if(event.type === "keydown" && event.key !== "Enter") { return; }
+			this.openManual(event.currentTarget.dataset.manualType, event.currentTarget.dataset.manualName);
+		});
+
+		this.root = RenderUtils.createRoot().addClass("cfwq-editor").append(
+			  $("<div>").addClass("cfwq-editor-menu").append(this.executeButton, this.fullscreenButton, manualButton)
+			, this.field, this.help, this.hint);
+
+		$(this.element).append(this.root, this.results);
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	createCodeMirror(CodeMirror) {
+
+		CFWQueryMode.register(CodeMirror);
+		const leaveEditor = CodeMirror.Pass;
+
+		this.codeMirror = CodeMirror(this.field[0], {
+			  value: String(this.options.query ?? "")
+			, mode: CFWQueryMode.NAME
+			, theme: RenderUtils.isDark() ? "cfwq cfwq-dark" : "cfwq"
+			, lineNumbers: true
+			, indentUnit: 4
+			, tabSize: 4
+			, indentWithTabs: true
+			// new lines have the same indentation as the previous one
+			, smartIndent: false
+			, viewportMargin: Infinity
+			, screenReaderLabel: "Query"
+			, extraKeys: {
+				  "Ctrl-Space": () => this.showSuggestions()
+				, "Ctrl-Enter": () => { this.execute(); }
+				, "Cmd-Enter": () => { this.execute(); }
+				, "Ctrl-Alt-Up": () => this.duplicateLines("up")
+				, "Ctrl-Alt-Down": () => this.duplicateLines("down")
+				, "Alt-Up": () => this.moveLines("up")
+				, "Alt-Down": () => this.moveLines("down")
+				// would go back or forward in the history of the browser, and the changes would be lost
+				, "Alt-Left": () => {}
+				, "Alt-Right": () => {}
+				, "Tab": () => {
+					if(this.isTabLeaving) { return leaveEditor; }
+					if(this.codeMirror.somethingSelected() && this.codeMirror.getSelection().includes("\n")) { this.codeMirror.execCommand("indentMore"); }
+					else { this.codeMirror.replaceSelection("\t", "end"); }
+				}
+				, "Shift-Tab": () => {
+					if(this.isTabLeaving) { return leaveEditor; }
+					this.codeMirror.execCommand("indentLess");
+				}
+				, "Esc": () => {
+					this.hideHelp();
+					if(this.root.hasClass("cfwq-fullscreen")) { this.toggleFullscreen(false); }
+					this.isTabLeaving = true;
+				}
+			}
+		});
+		this.codeMirror.getInputField().setAttribute("aria-describedby", this.hint.attr("id"));
+
+		this.codeMirror.on("keydown", (editor, event) => {
+			if(!["Tab", "Escape", "Shift"].includes(event.key)) { this.isTabLeaving = false; }
+		});
+		this.codeMirror.on("blur", () => { this.isTabLeaving = false; });
+		this.codeMirror.on("change", () => this.executeButton.addClass("cfwq-highlight"));
+
+		// the size is wrong if the editor is created in an element that is not visible yet
+		setTimeout(() => { if(!this.isDestroyed) { this.codeMirror.refresh(); } }, 0);
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	setExecuting(isExecuting) {
+		this.isExecuting = isExecuting;
+		this.executeButton.prop("disabled", isExecuting).text(isExecuting ? "Executing..." : "Execute").removeClass("cfwq-highlight");
+		$(this.results).attr("aria-busy", String(isExecuting)).toggleClass("cfwq-loading", isExecuting);
+	}
+
+	//#####################################################################################################
+	// Edit Lines
+	//#####################################################################################################
+
+	/******************************************************************************************************
+	 * Returns the first and the last line of the selection. A line is not included if the selection ends
+	 * before its first character.
+	 ******************************************************************************************************/
+	getSelectedLines() {
+		const from = this.codeMirror.getCursor("from");
+		const to = this.codeMirror.getCursor("to");
+		return { from, to, first: from.line, last: (to.ch === 0 && to.line > from.line) ? to.line - 1 : to.line };
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	duplicateLines(direction) {
+		const { from, to, first, last } = this.getSelectedLines();
+		const text = this.codeMirror.getRange({ line: first, ch: 0 }, { line: last });
+
+		this.codeMirror.operation(() => {
+			this.codeMirror.replaceRange(text+"\n", { line: first, ch: 0 });
+
+			// the copy above or below is selected
+			const offset = (direction === "down") ? last - first + 1 : 0;
+			this.codeMirror.setSelection({ line: from.line + offset, ch: from.ch }, { line: to.line + offset, ch: to.ch });
+		});
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	moveLines(direction) {
+		const { from, to, first, last } = this.getSelectedLines();
+		const isUp = (direction === "up");
+		if(isUp ? first === 0 : last === this.codeMirror.lastLine()) { return; }
+
+		const text = this.codeMirror.getRange({ line: first, ch: 0 }, { line: last });
+		const neighbour = this.codeMirror.getLine(isUp ? first - 1 : last + 1);
+
+		this.codeMirror.operation(() => {
+			if(isUp) { this.codeMirror.replaceRange(text+"\n"+neighbour, { line: first - 1, ch: 0 }, { line: last }); }
+			else { this.codeMirror.replaceRange(neighbour+"\n"+text, { line: first, ch: 0 }, { line: last + 1 }); }
+
+			const offset = isUp ? -1 : 1;
+			this.codeMirror.setSelection({ line: from.line + offset, ch: from.ch }, { line: to.line + offset, ch: to.ch });
+		});
+	}
+
+	//#####################################################################################################
+	// Content Assist
+	//#####################################################################################################
+
+	/******************************************************************************************************
+	 * Returns the suggestions for a position. Never throws an error, whatever has been entered.
+	 * @return object: { items: [ { value, label, description, method } ], description: HTML or null }
+	 ******************************************************************************************************/
+	static getSuggestions(query, cursorPosition) {
+		return CFWContextRequest.runWith(new CFWContextRequest(), () => {
+			try {
+				const result = toPlainValue(new CFWQueryAutocompleteHandler().getAutocompleteData(null, query, cursorPosition).toJson());
+				return { items: (result.lists ?? []).flatMap(list => list.items ?? []), description: result.description ?? null };
+			}catch {
+				// incomplete input, for example a quote that is not closed yet
+				return { items: [], description: null };
+			}
+		});
+	}
+
+	/******************************************************************************************************
+	 * Replaces the part of the query that has already been entered.
+	 * @return object: { from, to, text }, from and to are positions in the query
+	 ******************************************************************************************************/
+	static getReplacement(query, cursorPosition, item) {
+		const value = String(item.value ?? "");
+		const method = String(item.method ?? "");
+		const prefix = "replacebeforecursor:";
+
+		if(method.startsWith(prefix)) {
+			const index = query.substring(0, cursorPosition).lastIndexOf(method.substring(prefix.length));
+			return { from: (index === -1) ? cursorPosition : index, to: cursorPosition, text: value };
+		}
+		return { from: cursorPosition, to: cursorPosition, text: value };
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	showSuggestions() {
+
+		if(typeof this.codeMirror.showHint !== "function") {
+			this.showHelp($("<span>").text("The list of suggestions needs the addon show-hint of CodeMirror. Add it to the page: "
+					+"https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.js"));
+			return;
+		}
+
+		this.codeMirror.showHint({
+			  completeSingle: false
+			, hint: () => this.createHints()
+		});
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	createHints() {
+
+		const editor = this.codeMirror;
+		const cursor = editor.getCursor();
+		const query = editor.getValue();
+		const position = editor.indexFromPos(cursor);
+		const { items, description } = CFWQueryEditor.getSuggestions(query, position);
+
+		if(description !== null) { this.showHelp($("<div>").append(HTMLSanitizer.toFragment(description))); }
+		else { this.hideHelp(); }
+
+		const list = items.map(item => {
+			const replacement = CFWQueryEditor.getReplacement(query, position, item);
+			return {
+				  text: replacement.text
+				, item: item
+				, hint: () => editor.replaceRange(replacement.text, editor.posFromIndex(replacement.from), editor.posFromIndex(replacement.to), "complete")
+				// always as text: suggestions can contain names of fields and files
+				, render: element => {
+					$(element).append($("<b>").text(String(item.label ?? item.value)), $("<span>").text(RenderUtils.isNullOrEmpty(item.description) ? "" : String(item.description)));
+				}
+			};
+		});
+
+		const result = { list, from: cursor, to: cursor };
+		Libraries.get("CodeMirror").on(result, "select", completion => this.showItemHelp(completion.item, query.substring(0, position), description));
+		return result;
+	}
+
+	/******************************************************************************************************
+	 * Shows the description of the selected suggestion, and a button for its manual page.
+	 ******************************************************************************************************/
+	showItemHelp(item, queryBeforeCursor, description) {
+
+		const name = String(item.label ?? "").replace(/\(\)$/, "").trim();
+		let type = null;
+		if(String(item.label).endsWith("()") && CFWQueryRegistry.functionExists(name)) { type = "FUNCTION"; }
+		else if(/(^|[|;])\s*(source|src)\s+[\w-]*$/i.test(queryBeforeCursor) && CFWQueryRegistry.sourceExists(name)) { type = "SOURCE"; }
+		else if(/(^|[|;])\s*[\w-]*$/.test(queryBeforeCursor) && CFWQueryRegistry.commandExists(name)) { type = "COMMAND"; }
+
+		// parameters and examples do not have an own page, keep the help of the command
+		if(type === null) { return; }
+
+		const content = $("<div>").append(
+			  RenderUtils.createButton("Manual: "+name, () => this.openManual(type, name))
+			, document.createTextNode(" "+String(item.description ?? "")));
+		if(description !== null) { content.append($("<hr>"), HTMLSanitizer.toFragment(description)); }
+		this.showHelp(content);
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	showHelp(content) {
+		this.help.empty().append(content).show();
+		this.help.find(".cfwquery-manual-button").attr({ role: "button", tabindex: "0" });
+		// a click must not close the suggestions before it is handled
+		this.help.off("mousedown").on("mousedown", event => event.preventDefault());
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	hideHelp() { this.help.empty().hide(); }
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	openManual(type, name) {
+		CFWQueryManual.openPage(type, name, query => { this.setQuery(query); this.execute(); });
+	}
+}
+
+//--------------------------------------------------
+// Queries of buttons are shown with an editor, if the website has loaded CodeMirror
+const showQueryWithoutEditor = CFWQueryRendering.showQuery;
+CFWQueryRendering.showQuery = (element, queryString, createQuery) => {
+	if(Libraries.get("CodeMirror") === null) { showQueryWithoutEditor(element, queryString, createQuery); return; }
+	new CFWQueryEditor(element, { query: queryString, createQuery, execute: true });
+};

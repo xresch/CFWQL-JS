@@ -1,0 +1,168 @@
+import { $, Libraries } from "./Libraries.js";
+import css from "./cfwquery.css";
+
+/**************************************************************************************************************
+ * Helpers for the renderers.
+ *
+ * Everything that comes out of a query is untrusted: it is always added as text, never as HTML.
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
+export class RenderUtils {
+
+	static STYLE_ID = "cfwquery-style";
+
+	/** Schemes a link is allowed to have. Everything else, like "javascript:", is shown as text. */
+	static SAFE_SCHEMES = ["http:", "https:", "mailto:", "tel:", "ftp:"];
+
+	/******************************************************************************************************
+	 * Adds the css of this library to the page, does nothing if it is already there.
+	 ******************************************************************************************************/
+	static addStyles() {
+		if(document.getElementById(RenderUtils.STYLE_ID) !== null) { return; }
+		const style = document.createElement("style");
+		style.id = RenderUtils.STYLE_ID;
+		style.textContent = css;
+		// first element, so that the css of the website can override it
+		document.head.prepend(style);
+	}
+
+	/******************************************************************************************************
+	 * Returns true if the page is dark, detected by the color of the text.
+	 ******************************************************************************************************/
+	static isDark() {
+		const values = (getComputedStyle(document.body).color.match(/[\d.]+/g) ?? [0, 0, 0]).map(Number);
+		return (0.299 * values[0] + 0.587 * values[1] + 0.114 * values[2]) > 140;
+	}
+
+	/******************************************************************************************************
+	 * Creates the outermost element of everything that is added to the page. The css only affects elements
+	 * inside of it.
+	 ******************************************************************************************************/
+	static createRoot() {
+		RenderUtils.addStyles();
+		return $("<div>").addClass("cfwq").toggleClass("cfwq-dark", RenderUtils.isDark());
+	}
+
+	/******************************************************************************************************
+	 * Removes the content of an element. Always use this one to replace content that can contain charts: they
+	 * have to be destroyed, otherwise they would stay in memory and still react to changes of the size.
+	 ******************************************************************************************************/
+	static clear(element) {
+		// belongs to a chart that might be removed
+		document.getElementById("cfwq-chart-tooltip")?.remove();
+
+		const Chart = Libraries.get("Chart");
+		if(Chart !== null) {
+			element.find("canvas").each((index, canvas) => Chart.getChart?.(canvas)?.destroy());
+		}
+		return element.empty();
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	static isNullOrEmpty(value) {
+		return value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
+	}
+
+	/******************************************************************************************************
+	 * Parameters can be booleans or strings: menu=false, menu='none'
+	 ******************************************************************************************************/
+	static isTrue(value) { return value === true || String(value).trim().toLowerCase() === "true"; }
+
+	/******************************************************************************************************
+	 * Adds a value to the element: elements are appended, everything else is added as text.
+	 ******************************************************************************************************/
+	static appendValue(target, value) {
+		if(value === null || value === undefined) { return target; }
+		if(value.jquery !== undefined && typeof value.get === "function") { target.append(value); }
+		else if(value instanceof Node) { target.append(value); }
+		else { target.append(document.createTextNode(RenderUtils.toText(value))); }
+		return target;
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	static toText(value) {
+		return (typeof value === "object" && value !== null) ? JSON.stringify(value) : String(value);
+	}
+
+	/******************************************************************************************************
+	 * Returns the URL if it is safe to be used for a link, null otherwise.
+	 ******************************************************************************************************/
+	static safeURL(url) {
+		if(url === null || url === undefined || String(url).trim() === "") { return null; }
+		try {
+			const parsed = new URL(String(url).trim(), document.baseURI);
+			return RenderUtils.SAFE_SCHEMES.includes(parsed.protocol) || parsed.protocol === document.location?.protocol
+					? String(url).trim() : null;
+		}catch{
+			return null;
+		}
+	}
+
+	/******************************************************************************************************
+	 * Creates a link. Returns an element without a link if the URL is not safe.
+	 ******************************************************************************************************/
+	static createLink(url, isNewTab = true) {
+		const safeURL = RenderUtils.safeURL(url);
+		if(safeURL === null) { return $("<span>").attr("title", "This link has been removed, because its address is not allowed."); }
+
+		const link = $("<a>").attr("href", safeURL);
+		if(isNewTab) { link.attr("target", "_blank").attr("rel", "noopener noreferrer"); }
+		return link;
+	}
+
+	/******************************************************************************************************
+	 * Creates an icon of Font Awesome. The website has to load Font Awesome, otherwise nothing is shown.
+	 * @param icon name of the icon like "fa-share", other classes of Font Awesome are possible too
+	 ******************************************************************************************************/
+	static createIcon(icon) {
+		const classes = String(icon).split(/\s+/).filter(name => /^fa[a-z0-9-]*$/i.test(name));
+		return $("<i>").addClass("fas").addClass(classes.join(" ")).attr("aria-hidden", "true");
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	static createButton(label, onClick) {
+		return $("<button>").attr("type", "button").addClass("cfwq-btn").text(label).on("click", onClick);
+	}
+
+	/******************************************************************************************************
+	 * Message with the type INFO, SUCCESS, WARNING or ERROR.
+	 ******************************************************************************************************/
+	static createMessage(type, message) {
+		const lower = String(type).toLowerCase().replace(/[^a-z]/g, "");
+		return $("<div>").addClass("cfwq-message cfwq-message-"+lower)
+						.attr("role", (lower === "error") ? "alert" : "status")
+						.text(String(message));
+	}
+
+	/******************************************************************************************************
+	 * Selects the content of an element, used on double click for csv, json, xml and texttable.
+	 ******************************************************************************************************/
+	static selectContent(element) {
+		const range = document.createRange();
+		range.selectNodeContents(element);
+		const selection = window.getSelection();
+		selection.removeAllRanges();
+		selection.addRange(range);
+	}
+
+	/******************************************************************************************************
+	 * Lets the browser download a text as a file.
+	 ******************************************************************************************************/
+	static downloadText(filename, text) {
+		const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = filename;
+		document.body.append(link);
+		link.click();
+		link.remove();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+}

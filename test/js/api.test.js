@@ -1,0 +1,683 @@
+/**************************************************************************************************************
+ * Tests for the public class CFWQuery: the examples of the specification, source direct, parameters, time
+ * frame, executeAsync() and the hooks.
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import { CFWQuery } from "../support/cfwquery.js";
+import { createPage } from "../support/page.js";
+
+const PEOPLE = [
+	{"FIRSTNAME":"Juno","LASTNAME":"Jakobsson","VALUE":29,"INDEX":0}
+	,{"FIRSTNAME":"Uranus","LASTNAME":"Bergqvist","VALUE":20,"INDEX":1}
+	,{"FIRSTNAME":"Venus","LASTNAME":"Bergqvist","VALUE":46,"INDEX":2}
+	,{"FIRSTNAME":"Minerva","LASTNAME":"Gustafsson","VALUE":68,"INDEX":3}
+	,{"FIRSTNAME":"Pan","LASTNAME":"Jansson","VALUE":68,"INDEX":4}
+];
+
+/** Executes the query, there must not be any messages. */
+function getRecords(query) {
+	const result = (typeof query === "string" ? new CFWQuery(query) : query).execute();
+	assert.deepEqual(result.messages, []);
+	assert.equal(result.success, true);
+	return result.payload[0].records;
+}
+const getRecord = query => getRecords(query)[0];
+
+//#############################################################################################################
+// Examples of the specification
+//#############################################################################################################
+describe("examples of the specification", () => {
+
+	it("basic call", () => {
+		const result = new CFWQuery("| source text data = 'This is my text' | display as=table").execute();
+		assert.equal(result.success, true);
+		assert.deepEqual(result.messages, []);
+		assert.deepEqual(result.payload[0].records, [{ part: "This is my text" }]);
+		assert.equal(result.payload[0].displaySettings.as, "table");
+	});
+
+	it("basic call with rendering: jQuery object, DOM element and selector", () => {
+		const page = createPage();
+		for(const target of [page.$("div"), page.target, "#target"]) {
+			page.target.textContent = "";
+			const result = new page.CFWQuery("| source text data = 'This is my text' | display as=table").execute(target);
+			assert.equal(result.payload[0].resultCount, 1);
+			assert.equal(page.target.querySelector("tbody td").textContent, "This is my text");
+		}
+	});
+
+	it("manual rendering", () => {
+		const page = createPage();
+		const result = new page.CFWQuery("| source text data = 'This is my text' | display as=table").execute();
+		assert.equal(page.target.children.length, 0);
+		result.payload[0].records.push({ part: "added by the developer" });
+		page.CFWQuery.render(page.$("div"), result);
+		assert.deepEqual([...page.target.querySelectorAll("tbody td")].map(cell => cell.textContent), ["This is my text", "added by the developer"]);
+	});
+
+	it("array input and parameters", () => {
+		const result = new CFWQuery("| source direct | filter FIRSTNAME == param('filterName') | display as=param('displayAs')")
+			.data(PEOPLE)
+			.param("filterName","Minerva")
+			.param("displayAs", "table")
+			.execute();
+		assert.deepEqual(result.payload[0].records, [PEOPLE[3]]);
+		assert.equal(result.payload[0].displaySettings.as, "table");
+		assert.deepEqual(result.messages, []);
+	});
+
+	it("structure of the result", () => {
+		const result = new CFWQuery(`
+| meta
+	myMetaInfo = "metaInfo"
+| globals
+	myGlobal = "globalsInfo"
+| source random records = 10
+| keep FIRSTNAME LASTNAME VALUE
+| message
+	mode='all'
+	separator=" --- "
+	[(VALUE > 60), "ERROR", "Value is: "+VALUE]
+	[(VALUE > 50), "WARNING", "Value is: "+VALUE]
+	[(VALUE > 40), "INFO", "Value is: "+VALUE]
+	[(VALUE > 0), "SUCCESS", "Value is: "+VALUE]
+| formatfield
+	FIRSTNAME  = ['align', "center"]
+	LASTNAME = ['css', "font-weight", "bold"]
+| formatrecord
+	[true, "cfw-green"]
+| display as=table`).execute();
+
+		assert.deepEqual(Object.keys(result), ["success", "messages", "payload"]);
+		assert.equal(result.success, true);
+		assert.equal(result.payload.length, 1);
+
+		const [payload] = result.payload;
+		assert.deepEqual(Object.keys(payload), ["globals", "metadata", "displaySettings", "detectedFields", "execTimeMillis", "records", "resultCount"]);
+		assert.deepEqual(payload.globals, { myGlobal: "globalsInfo" });
+		assert.deepEqual(payload.metadata, { myMetaInfo: "metaInfo" });
+		assert.deepEqual(payload.displaySettings, {
+			  fieldFormats: { FIRSTNAME: [["align","center"]], LASTNAME: [["css","font-weight","bold"]] }
+			, bgstylefield: "_bgcolor", textstylefield: "_textcolor", as: "table" });
+		assert.deepEqual(payload.detectedFields, ["FIRSTNAME", "LASTNAME", "VALUE"]);
+		assert.equal(payload.resultCount, 10);
+		assert.equal(typeof payload.execTimeMillis, "number");
+		for(const record of payload.records) {
+			assert.deepEqual(Object.keys(record), ["FIRSTNAME", "LASTNAME", "VALUE", "_bgcolor", "_textcolor"]);
+			assert.equal(record._bgcolor, "cfw-green");
+			assert.equal(record._textcolor, "white");
+		}
+
+		// every value is in exactly one message
+		const values = result.messages.flatMap(({ message }) => message.split(" --- ").map(text => Number(text.replace("Value is: ", ""))));
+		assert.deepEqual(values.sort((a, b) => a - b), payload.records.map(record => record.VALUE).filter(value => value > 0).sort((a, b) => a - b));
+		assert.ok(result.messages.every(({ type }) => ["INFO", "SUCCESS", "WARNING", "ERROR"].includes(type)));
+		assert.deepEqual(JSON.parse(JSON.stringify(result)), result, "the result only contains JSON");
+	});
+});
+
+//#############################################################################################################
+// Source direct
+//#############################################################################################################
+describe("source direct", () => {
+
+	it("array, single object, empty array", () => {
+		assert.deepEqual(getRecords(new CFWQuery("| source direct").data(PEOPLE)), PEOPLE);
+		assert.deepEqual(getRecords(new CFWQuery("| source direct").data({ A: 1 })), [{ A: 1 }]);
+		assert.deepEqual(getRecords(new CFWQuery("| source direct").data([])), []);
+	});
+
+	it("keeps the types of all values", () => {
+		const record = { text: "x", empty: "", integer: 5, decimal: 1.5, negative: -3, small: 1e-7, big: 9007199254740991, yes: true, no: false, nothing: null, list: [1, "a", [null]], object: { a: { b: 1 } } };
+		assert.deepEqual(getRecord(new CFWQuery("| source direct").data([record])), record);
+	});
+
+	it("values that do not exist in JSON", () => {
+		const record = getRecord(new CFWQuery("| source direct").data([{ date: new Date(1000), missing: undefined, func: () => 1, nan: NaN, infinity: Infinity, bigint: 10n }]));
+		assert.deepEqual(record, { date: 1000, nan: null, infinity: null, bigint: 10 });
+	});
+
+	it("never changes the data", () => {
+		const data = [{ A: 1, SUB: { B: 2 } }];
+		const copy = structuredClone(data);
+		assert.deepEqual(getRecord(new CFWQuery("| source direct | set A=99 SUB.B=99 NEW=1").data(data)), { A: 99, SUB: { B: 99 }, NEW: 1 });
+		assert.deepEqual(data, copy);
+	});
+
+	it("can be used multiple times", () => {
+		const result = new CFWQuery("| source direct | source direct ; | source direct | top 1").data(PEOPLE).execute();
+		assert.deepEqual(result.payload.map(payload => payload.records.length), [10, 1]);
+	});
+
+	it("subquery() can use the data", () => {
+		assert.equal(getRecord(new CFWQuery("| source empty | set COUNT=subquery('| source direct | stats COUNT=count() | keep COUNT')").data(PEOPLE)).COUNT, 5);
+	});
+
+	it("warnings: no data, values that are not objects", () => {
+		const nothing = new CFWQuery("| source direct").execute();
+		assert.equal(nothing.payload[0].records.length, 0);
+		assert.equal(nothing.messages[0].type, "WARNING");
+		assert.match(nothing.messages[0].message, /There is no data/);
+
+		const mixed = new CFWQuery("| source direct").data([1, "x", null, { A: 1 }]).execute();
+		assert.deepEqual(mixed.payload[0].records, [{ A: 1 }]);
+		assert.match(mixed.messages[0].message, /3 value\(s\) have been ignored/);
+	});
+
+	it("limit", () => {
+		const result = new CFWQuery("| source direct limit=2").data(PEOPLE).execute();
+		assert.deepEqual(result.payload[0].records.map(record => record.FIRSTNAME), ["Juno", "Uranus"]);
+	});
+
+	it("filters by time", () => {
+		const data = [{ T: 1000 }, { T: 2000 }, { T: 3000 }];
+		assert.deepEqual(getRecords(new CFWQuery("| source direct timefield=T | keep T").data(data).timeframe({ earliest: 1500, latest: 2500 })), [{ T: 2000 }]);
+
+		const texts = [{ T: "2026-02-02 10:00" }, { T: "2026-04-02 10:00" }];
+		const query = new CFWQuery("| source direct timefield=T timeformat='yyyy-MM-dd HH:mm' | keep T").data(texts)
+				.timeframe({ earliest: new Date("2026-02-01T00:00:00Z"), latest: new Date("2026-03-01T00:00:00Z") });
+		assert.deepEqual(getRecords(query), [{ T: "2026-02-02 10:00" }]);
+	});
+
+	it("data of one query is not visible for another one", () => {
+		new CFWQuery("| source direct").data(PEOPLE).execute();
+		assert.equal(new CFWQuery("| source direct").execute().payload[0].records.length, 0);
+	});
+
+	it("cyclic data: error message", () => {
+		const data = { A: 1 };
+		data.self = data;
+		const result = new CFWQuery("| source direct").data(data).execute();
+		assert.equal(result.success, false);
+		assert.match(result.messages[0].message, /cyclic/);
+	});
+});
+
+//#############################################################################################################
+// Parameters
+//#############################################################################################################
+describe("parameters", () => {
+
+	it("param() returns values with their type", () => {
+		for(const value of ["text", 42, 1.5, true, false, [1, "a"], { a: 1 }]) {
+			assert.deepEqual(getRecord(new CFWQuery("| source empty | set X=param('p')").param("p", value)).X, value);
+		}
+	});
+
+	it("param() never handles a value as a part of the query", () => {
+		const evil = "' | source random records=50 #";
+		assert.deepEqual(getRecords(new CFWQuery("| source empty | set X=param('p')").param("p", evil)), [{ X: evil }]);
+	});
+
+	it("placeholders are replaced with the value, defaults are used if there is none", () => {
+		const query = "| paramdefaults a='default' b='default' | source empty | set A='$a$' B='$b$' C=param('a') D=param('b')";
+		assert.deepEqual(getRecord(new CFWQuery(query).param("a", "mine")), { A: "mine", B: "default", C: "mine", D: "default" });
+	});
+
+	it("params(), the last value wins", () => {
+		assert.deepEqual(getRecord(new CFWQuery("| source empty | set X=param(x) Y=param(y)").params({ x: 1, y: 2 }).param("x", 3)), { X: 3, Y: 2 });
+	});
+
+	it("a query can be executed multiple times with other values", () => {
+		const query = new CFWQuery("| source direct | filter VALUE > param('min')").data(PEOPLE);
+		assert.equal(query.param("min", 40).execute().payload[0].records.length, 3);
+		assert.equal(query.param("min", 60).execute().payload[0].records.length, 2);
+	});
+});
+
+//#############################################################################################################
+// Time Frame
+//#############################################################################################################
+describe("time frame", () => {
+
+	const TIMES = "| source empty | set E=earliest() L=latest()";
+
+	it("the default are the last 30 minutes", () => {
+		const { E, L } = getRecord(TIMES);
+		assert.equal(L - E, 30 * 60 * 1000);
+		assert.ok(Math.abs(Date.now() - L) < 5000);
+	});
+
+	it("offset", () => {
+		for(const [offset, minutes] of [["15-m", 15], ["2-h", 120], ["1-d", 1440]]) {
+			const { E, L } = getRecord(new CFWQuery(TIMES).timeframe({ offset }));
+			// a day with a change to or from daylight saving time is one hour longer or shorter
+			assert.ok(Math.abs((L - E) / 60000 - minutes) <= (offset === "1-d" ? 60 : 0), offset);
+		}
+	});
+
+	it("earliest and latest", () => {
+		assert.deepEqual(getRecord(new CFWQuery(TIMES).timeframe({ earliest: 1000, latest: new Date(5000) })), { E: 1000, L: 5000 });
+		assert.deepEqual(getRecord(new CFWQuery(TIMES).timeframe({ latest: 1e12 })), { E: 1e12 - 30 * 60 * 1000, L: 1e12 });
+	});
+
+	it("placeholders $earliest$ and $latest$", () => {
+		assert.deepEqual(getRecord(new CFWQuery("| source empty | set E='$earliest$' L='$latest$'").timeframe({ earliest: 1000, latest: 5000 })), { E: "1000", L: "5000" });
+	});
+
+	it("time zone of the client", () => {
+		const query = "| source empty | set UTC=earliest('HH:mm') CLIENT=earliest('HH:mm', true)";
+		assert.deepEqual(getRecord(new CFWQuery(query).timeframe({ earliest: 0, latest: 1, clientTimezoneOffset: -120 })), { UTC: "00:00", CLIENT: "02:00" });
+	});
+
+	it("wrong values: error message", () => {
+		for(const settings of [{ offset: "x" }, { earliest: "yesterday" }, { latest: NaN }]) {
+			const result = new CFWQuery(TIMES).timeframe(settings).execute();
+			assert.equal(result.success, false);
+			assert.match(result.messages[0].message, /time frame/);
+		}
+	});
+});
+
+//#############################################################################################################
+// Execute
+//#############################################################################################################
+describe("execute", () => {
+
+	it("query as object, wrong types", () => {
+		assert.equal(new CFWQuery({ queryString: "| source empty" }).execute().payload[0].records.length, 1);
+		for(const value of [undefined, null, 5, {}, []]) { assert.throws(() => new CFWQuery(value), /has to be a string/); }
+	});
+
+	it("mistakes in the query: success is false, with details about the position", () => {
+		const result = new CFWQuery("| source random | filter (").execute();
+		assert.equal(result.success, false);
+		assert.equal(result.messages[0].type, "ERROR");
+		const details = Object.fromEntries(result.payload[0].records.map(record => [record.KEY, record.VALUE]));
+		assert.equal(details["Query After Issue"], "(");
+	});
+
+	it("target that does not exist: exception before anything is executed", () => {
+		const page = createPage();
+		assert.throws(() => new page.CFWQuery("| source empty").execute("#unknown"), /does not exist/);
+	});
+
+	it("executeAsync: same result, shows it in the element", async () => {
+		const page = createPage();
+		const query = new page.CFWQuery("| source direct | sort VALUE").data(PEOPLE);
+		const promise = query.executeAsync(page.target);
+		assert.equal(page.target.querySelector("tbody"), null, "the page can be updated before the query is executed");
+		const result = await promise;
+		assert.deepEqual(result.payload[0].records, query.execute().payload[0].records);
+		assert.equal(page.target.querySelectorAll("tbody tr").length, 5);
+	});
+
+	it("executeAsync: the last call wins", async () => {
+		const page = createPage();
+		const first = new page.CFWQuery("| source text text='first'").executeAsync(page.target);
+		const second = new page.CFWQuery("| source text text='second'").executeAsync(page.target);
+		await Promise.all([first, second]);
+		assert.match(page.target.textContent, /second/);
+		assert.doesNotMatch(page.target.textContent, /first/);
+	});
+
+	it("executeAsync: a target that does not exist rejects the promise", async () => {
+		const page = createPage();
+		await assert.rejects(() => new page.CFWQuery("| source empty").executeAsync("#unknown"), /does not exist/);
+	});
+
+	it("executeAsync: data and messages of queries that run at the same time are never mixed", async () => {
+		const { CFWContextRequest } = CFWQuery.internals;
+		const before = CFWContextRequest.current;
+		const create = number => new CFWQuery("| source direct | set P=param('p') | message [true, 'INFO', 'number '+P]").data([{ N: number }]).param("p", number);
+
+		const promises = [1, 2, 3].map(number => create(number).executeAsync());
+		assert.equal(CFWContextRequest.current, before, "nothing is active while waiting");
+		const direct = create(4).execute();
+		const broken = new CFWQuery("| filter (").executeAsync();
+
+		const results = [...await Promise.all(promises), direct];
+		results.forEach((result, index) => {
+			assert.deepEqual(result.payload[0].records, [{ N: index+1, P: index+1 }]);
+			assert.deepEqual(result.messages, [{ type: "INFO", message: "number "+(index+1) }]);
+		});
+		assert.equal((await broken).success, false);
+		assert.equal(CFWContextRequest.current, before);
+		assert.equal(CFWContextRequest.getAlertMap().size(), 0);
+	});
+
+	it("a query executed by a hook has its own data and messages", () => {
+		let inner = null;
+		CFWQuery.setHooks({ file: () => {
+			inner = new CFWQuery("| source direct | message [true, 'INFO', 'inner']").data([{ A: "inner" }]).execute();
+			return "content";
+		} });
+		try {
+			const outer = new CFWQuery("| source empty | set X=fileString(1) | source direct | message [true, 'INFO', 'outer']").data([{ A: "outer" }]).execute();
+			assert.deepEqual(inner.payload[0].records, [{ A: "inner" }]);
+			assert.deepEqual(inner.messages.map(({ message }) => message), ["inner"]);
+			assert.deepEqual(outer.payload[0].records, [{ X: "content", _source: "direct" }, { A: "outer" }]);
+			assert.deepEqual(outer.messages.map(({ message }) => message), ["outer"]);
+		}finally {
+			CFWQuery.setHooks({ file: null });
+		}
+	});
+
+	it("command execute: the functions are executed once, the command ends by itself", () => {
+		for(const count of [0, 1, 500]) {
+			const result = new CFWQuery("| globals n=0 | source empty records="+count+" | execute globals('n', globals('n')+1) | set A=1 ; | source empty | set N=globals('n')").execute();
+			assert.deepEqual(result.messages, [], count+" records");
+			assert.equal(result.payload[0].records.length, count);
+			assert.equal(result.payload[1].records[0].N, 1);
+		}
+	});
+
+	it("executing does not need any library", () => {
+		const page = createPage([]);
+		assert.equal(new page.CFWQuery("| source random records=3 | chart x=TIME y=VALUE").execute().payload[0].records.length, 3);
+	});
+
+	it("time limit and other settings", () => {
+		assert.throws(() => CFWQuery.setConfig("unknown", 1), /Unknown setting/);
+		assert.throws(() => CFWQuery.setConfig("Fetch Limit Default", 0), /whole number/);
+		const page = createPage([]);
+		page.CFWQuery.setConfig("Fetch Limit Default", 7);
+		assert.equal(new page.CFWQuery("| source random records=20").execute().payload[0].records.length, 7);
+	});
+});
+
+//#############################################################################################################
+// Hooks
+//#############################################################################################################
+describe("hooks", () => {
+
+	const NONE = { file: null, excel: null, storedQuery: null, credentials: null, user: null, hasPermission: null, listFiles: null };
+	afterEach(() => CFWQuery.setHooks(NONE));
+
+	it("without a hook: error message with the name of the hook, no invented data", () => {
+		const queries = {
+			  "| source empty | set X=fileString(1)": "file"
+			, "| source empty | set X=fileJson(1)": "file"
+			, "| source empty | set X=fileCSV(1)": "file"
+			, "| source empty | set X=fileExcel(1)": "file"
+			, "| source empty | set X=credentials('a')": "credentials"
+			, "| source empty | set X=userdata()": "user"
+			, "| stored query=1": "storedQuery"
+		};
+		for(const [query, hook] of Object.entries(queries)) {
+			const result = new CFWQuery(query).execute();
+			assert.ok(result.messages.some(({ type, message }) => type === "ERROR" && message.includes("the hook '"+hook+"'")), query+": "+JSON.stringify(result.messages));
+			const value = result.payload[0].records[0]?.X ?? null;
+			assert.ok(value === null || Object.values(value).every(entry => entry === null), query);
+		}
+	});
+
+	it("files", () => {
+		const files = { 1: "A;B\n1;x\n2;y", 2: '{"key": [1, 2]}' };
+		CFWQuery.setHooks({ file: id => files[id] ?? null });
+		assert.equal(getRecord("| source empty | set X=fileString({id: 1, name: 'a.csv'})").X, files[1]);
+		assert.deepEqual(getRecord("| source empty | set X=fileCSV(1, ';')").X.map(row => row.B), ["x", "y"]);
+		assert.deepEqual(getRecord("| source empty | set X=fileJson(2)").X, { key: [1, 2] });
+
+		CFWQuery.setHooks({ file: id => (id === 4) ? "A,B\n1,x" : files[id] ?? null });
+		assert.deepEqual(getRecord("| source empty | set X=fileCSV(4)").X.map(row => row.B), ["x"], "the default separator is a comma");
+
+		const missing = new CFWQuery("| source empty | set X=fileString(3)").execute();
+		assert.equal(missing.payload[0].records[0].X, null);
+		assert.match(missing.messages[0].message, /ID 3 could not be found/);
+	});
+
+	it("excel files", () => {
+		const calls = [];
+		CFWQuery.setHooks({ excel: (...parameters) => { calls.push(parameters); return [{ A: 1 }, { A: 2 }]; } });
+		assert.deepEqual(getRecord("| source empty | set X=fileExcel(5, 'Sheet', false)").X, [{ A: 1 }, { A: 2 }]);
+		assert.deepEqual(calls, [[5, "Sheet", false]]);
+	});
+
+	it("stored queries, with parameters", () => {
+		CFWQuery.setHooks({ storedQuery: id => (id === 7) ? "| paramdefaults n=1 | source random records=param(n)" : null });
+		assert.equal(getRecords("| stored query={id: 7, name: 'x'}").length, 1);
+		assert.equal(getRecords("| stored query=7 params={n: 4}").length, 4);
+	});
+
+	it("stored queries: the parameters are only for the stored query", () => {
+		CFWQuery.setHooks({ storedQuery: () => "| paramdefaults other='default' | set INNER=param(n) OTHER=param(other) OUTER=param(x)" });
+		const query = new CFWQuery("| source empty | set BEFORE=param(n) | stored query=1 params={n: 'inner'} | set AFTER=param(n) LEAKED=param(other)")
+				.param("n", "outer").param("x", "visible");
+		assert.deepEqual(getRecords(query), [{ BEFORE: "outer", INNER: "inner", OTHER: "default", OUTER: "visible", AFTER: "outer", LEAKED: null }]);
+	});
+
+	it("stored queries: an ID that does not exist", () => {
+		CFWQuery.setHooks({ storedQuery: () => null });
+		const result = new CFWQuery("| source empty | stored query=99").execute();
+		assert.ok(result.messages.some(({ type, message }) => type === "ERROR" && /ID '99' could not be found/.test(message)), JSON.stringify(result.messages));
+	});
+
+	it("stored queries: remove the only or the last command", () => {
+		CFWQuery.setHooks({ storedQuery: id => (id === 1) ? "| source random records=5" : "| source random records=5 | top 2" });
+		assert.deepEqual(getRecords("| source empty | set A=1 | stored query=1 remove=['source']"), [{ A: 1 }]);
+		assert.equal(getRecords("| stored query=2").length, 2);
+		assert.equal(getRecords("| stored query=2 remove=['top']").length, 5);
+		assert.equal(getRecords("| stored query=2 remove=['top', 'source']").length, 0);
+	});
+
+	it("credentials", () => {
+		CFWQuery.setHooks({ credentials: idOrName => (idOrName === "myCreds") ? { account: "me", password: "secret" } : null });
+		assert.equal(getRecord("| source empty | set X=credentials('myCreds').password").X, "secret");
+		assert.match(new CFWQuery("| source empty | set X=credentials('other')").execute().messages[0].message, /'other' could not be found/);
+		assert.equal(new CFWQuery("| source empty | set X=credentials('my'+'Creds')").execute().success, false, "the name can't be dynamic");
+	});
+
+	it("user", () => {
+		CFWQuery.setHooks({ user: name => (name === null) ? { id: 1, username: "current" } : (name === "hera") ? { id: 2, username: "hera" } : null });
+		const record = getRecord("| source empty | set A=userdata().username B=userdata('hera').id C=userdata('unknown').id");
+		assert.deepEqual(record, { A: "current", B: 2, C: null });
+	});
+
+	it("permissions", () => {
+		const page = createPage([]);
+		let requests = 0;
+		page.window.XMLHttpRequest = class { constructor() { requests++; throw new Error("no requests in this test"); } };
+		const query = "| source web url='https://example.test/data.json'";
+
+		const asked = [];
+		page.CFWQuery.setHooks({ hasPermission: permission => { asked.push(permission); return false; } });
+		const result = new page.CFWQuery(query).execute();
+		assert.deepEqual([...new Set(asked)].sort(), ["Query: Admin", "Web Extensions"]);
+		assert.equal(result.success, false);
+		assert.ok(result.messages.some(({ type, message }) => type === "ERROR" && message.includes("User does not have permission to use the source: web")), JSON.stringify(result.messages));
+		// the payload only explains where in the query the mistake is
+		assert.deepEqual([...result.payload].map(payload => [...payload.detectedFields].join()), ["KEY,VALUE"]);
+		assert.equal(requests, 0, "no request is sent");
+
+		// one of both permissions is enough, the request is made
+		for(const permitted of ["Query: Admin", "Web Extensions"]) {
+			requests = 0;
+			page.CFWQuery.setHooks({ hasPermission: permission => permission === permitted });
+			new page.CFWQuery(query).execute();
+			assert.equal(requests, 1, permitted);
+		}
+	});
+
+	it("unknown names, wrong types and promises", () => {
+		assert.throws(() => CFWQuery.setHooks({ unknown: () => 1 }), /Unknown hook/);
+		assert.throws(() => CFWQuery.setHooks({ file: "text" }), /has to be a function/);
+		CFWQuery.setHooks({ file: async () => "text" });
+		assert.match(new CFWQuery("| source empty | set X=fileString(1)").execute().messages[0].message, /returned a promise/);
+	});
+});
+
+//#############################################################################################################
+// Differences to the Java original
+//#############################################################################################################
+describe("cases where the Java original fails", () => {
+
+	it("mimic without an earlier result", () => {
+		assert.match(new CFWQuery("| mimic").execute().messages[0].message, /no earlier result/);
+		assert.match(new CFWQuery("| source empty; | mimic name='unknown'").execute().messages[0].message, /'unknown'/);
+	});
+
+	it("mimic executes the previous query again", () => {
+		const result = new CFWQuery("| source direct | top 2 ; | mimic").data(PEOPLE).execute();
+		assert.deepEqual(result.messages, []);
+		assert.deepEqual(result.payload[0].records, PEOPLE.slice(0, 2));
+		assert.deepEqual(result.payload[1].records, PEOPLE.slice(0, 2));
+	});
+
+	it("mimic of a query that only has the command mimic: there is nothing left to execute", () => {
+		const result = new CFWQuery("| source direct | top 2 ; | mimic ; | mimic").data(PEOPLE).execute();
+		assert.equal(result.success, true);
+		assert.deepEqual(result.messages, []);
+		assert.deepEqual(result.payload.map(payload => payload.records.length), [2, 2, 0]);
+	});
+
+	it("mimic removes the last command", () => {
+		const result = new CFWQuery("| source direct | top 2 ; | mimic remove=['top']").data(PEOPLE).execute();
+		assert.deepEqual(result.messages, []);
+		assert.deepEqual(result.payload.map(payload => payload.records.length), [2, 5]);
+	});
+
+	it("loops that would never end", () => {
+		assert.deepEqual(getRecord("| source empty | set X=arraySplit([1,2,3], 0)").X, [[1, 2, 3]]);
+		assert.deepEqual(getRecord("| source empty | set X=arraySplit([1,2,3], -5)").X, [[1, 2, 3]]);
+		const crates = new CFWQuery("| source random records=2 | crates by=FIRSTNAME type=alpha step=0.5").execute();
+		assert.ok(crates.messages.some(({ message }) => /has to be 1 or greater/.test(message)));
+		assert.equal(new CFWQuery("| source empty | set X=\"").execute().success, false);
+	});
+
+	it("crates: type alpha with step 0 uses the default of 10", () => {
+		const query = step => new CFWQuery("| source direct | crates by=FIRSTNAME type=alpha step="+step).data(PEOPLE);
+		assert.deepEqual(getRecords(query(0)), getRecords(query(10)));
+	});
+
+	it("an empty separator for CSV ends with a result or a message", () => {
+		assert.deepEqual(getRecords("| source csv separator='' data='A,B\n1,2'"), [{ A: "1", B: "2" }]);
+		const result = new CFWQuery("| source empty | set X='A,B' | parsecsv X separator=''").execute();
+		assert.ok(result.messages.some(({ message }) => /separator for CSV data must not be empty/.test(message)), JSON.stringify(result.messages));
+	});
+
+	it("member access of a function result is evaluated for every record", () => {
+		const data = [{ K: "a", a: { n: 1 }, b: { n: 2 } }, { K: "b", a: { n: 3 }, b: { n: 4 } }];
+		const records = getRecords(new CFWQuery("| source direct | set X=value(K).n | keep X").data(data));
+		assert.deepEqual(records, [{ X: 1 }, { X: 4 }]);
+	});
+
+	it("a field with the name __proto__ is a normal field", () => {
+		const text = '[{"__proto__": {"polluted": "yes"}, "A": 1}]';
+		for(const query of [
+				  new CFWQuery("| source json data='"+text+"' | set B=2 | sort A")
+				, new CFWQuery("| source direct | set B=2 | sort A").data(JSON.parse(text))
+				, new CFWQuery("| source empty | set __proto__='yes' A=1 B=2")
+		]) {
+			const [record] = getRecords(query);
+			assert.equal(record.A, 1);
+			assert.equal(record.B, 2);
+			assert.ok(Object.hasOwn(record, "__proto__"));
+			assert.equal(Object.getPrototypeOf(record), Object.prototype);
+			assert.equal({}.polluted, undefined);
+			assert.equal(Object.hasOwn(Object.prototype, "polluted"), false);
+		}
+	});
+
+	it("parsecsv and other commands without any records", () => {
+		assert.deepEqual(getRecords("| source empty records=0 | parsecsv X"), []);
+	});
+
+	it("bollbands has the documented defaults", () => {
+		const records = getRecords("| source empty records=25 | set V=count() T=count() | bollbands field=V");
+		assert.match(CFWQuery.CFWQueryManual.getPageHTML("COMMAND", "bollbands"), /Default: 20/);
+		assert.deepEqual(records, getRecords("| source empty records=25 | set V=count() T=count() | bollbands field=V period=20"));
+		assert.ok(records[24]["boll-lower"] < records[24]["boll-movavg"] && records[24]["boll-movavg"] < records[24]["boll-upper"], JSON.stringify(records[24]));
+	});
+});
+
+//#############################################################################################################
+// Defects of the original that are kept, because a change would change the results of existing queries. These
+// tests do not say that the behaviour is good: they make sure that docs/PORTING.md is correct.
+//#############################################################################################################
+describe("defects of the Java original that are kept", () => {
+
+	const getCrates = (values, settings) => getRecords(new CFWQuery("| source direct | crates by=V "+settings).data(values.map(V => ({ V })))).map(record => record.CRATE);
+
+	it("crates type=number: values between two ranges end in the last crate", () => {
+		assert.deepEqual(getCrates([10, 10.5, 11], "type=number step=10"), ["0 - 10", ">= 9991", "11 - 20"]);
+	});
+
+	it("crates type=alpha: other values get the last range if the step does not divide 26", () => {
+		assert.deepEqual(getCrates(["Anna", "Zoe", "9x"], "type=alpha step=10"), ["A - J", "U - Z", "U - Z"]);
+		assert.deepEqual(getCrates(["Anna", "Zoe", "9x"], "type=alpha step=13"), ["A - M", "N - Z", "Other"]);
+	});
+
+	it("topn: the last record is not part of the sum of 'Others'", () => {
+		const data = [{ N: "a", V: 100 }, { N: "b", V: 50 }, { N: "c", V: 7 }, { N: "d", V: 1 }];
+		const records = getRecords(new CFWQuery("| source direct | topn n=1 value=V label=N others=true").data(data));
+		assert.deepEqual(records.map(record => [record.N, record.V]), [["a", 100], ["Others", 57]]);
+	});
+
+	it("changepoint and decompose: records of a group that only has null values are returned twice", () => {
+		const data = [{ N: 1, V: null }, { N: 2, V: null }];
+		for(const command of ["changepoint", "decompose"]) {
+			assert.deepEqual(getRecords(new CFWQuery("| source direct | "+command+" field=V").data(data)).map(record => record.N), [1, 2, 1, 2], command);
+		}
+	});
+
+	it("movstdev: population has no effect", () => {
+		const run = population => getRecords(new CFWQuery("| source direct | movstdev field=V period=2 population="+population).data([{ V: 1 }, { V: 5 }, { V: 7 }]));
+		assert.deepEqual(run(true), run(false));
+	});
+
+	it("round: a precision that is not a number is an error", () => {
+		const result = new CFWQuery("| source empty | set X=round(1.256, null)").execute();
+		assert.equal(result.messages[0].type, "ERROR");
+		assert.equal(getRecord("| source empty | set X=round(1.256, 2)").X, 1.26);
+	});
+
+	it("timetruncate: the units M and y return the day before", () => {
+		const time = Date.UTC(2026, 11, 28, 17);
+		const truncate = unit => new Date(getRecord("| source empty | set X=timetruncate("+time+", '"+unit+"')").X).toISOString();
+		assert.deepEqual([truncate("d"), truncate("M"), truncate("y")], ["2026-12-28T00:00:00.000Z", "2026-11-30T00:00:00.000Z", "2025-12-31T00:00:00.000Z"]);
+	});
+
+	it("nullif: values with different types are never the same", () => {
+		assert.deepEqual(getRecord("| source empty | set A=nullif('5', 5) B=nullif(5, 5) C=nullif('5', '5')"), { A: "5", B: null, C: null });
+	});
+
+	it("unknown parameters of a source are ignored", () => {
+		assert.equal(getRecords("| source random records=2 unknown=5").length, 2);
+	});
+});
+
+//#############################################################################################################
+// Regular Expressions
+//#############################################################################################################
+describe("regular expressions work like in Java", () => {
+
+	const evaluate = expression => getRecord("| source empty | set X="+expression).X;
+
+	it("~= is true if a part of the value matches", () => {
+		assert.equal(evaluate("('Hello World' ~= 'World')"), true);
+		assert.equal(evaluate("('Hello World' ~= '^World')"), false);
+		assert.equal(evaluate("('Hello' ~= '(?i)hello')"), true);
+	});
+
+	it("matches() is only true if the whole value matches", () => {
+		assert.equal(evaluate("matches('Hello World', 'World')"), false);
+		assert.equal(evaluate("matches('Hello World', '.*World')"), true);
+		assert.equal(evaluate("matches('Hello World', 'Hello')"), false);
+		assert.equal(evaluate("matches('Hello', null)"), false);
+	});
+
+	it("groups in replacements", () => {
+		assert.equal(evaluate("replaceRegex('john smith', '(\\w+) (\\w+)', '$2 $1')"), "smith john");
+		assert.equal(evaluate("extract('id=42;', 'id=([0-9]+);')"), "42");
+	});
+
+	it("syntax that JavaScript does not have", () => {
+		assert.equal(evaluate("replaceRegex('aaab', 'a++b', 'x')"), "x", "possessive quantifier");
+		assert.equal(evaluate("replaceRegex('a1 b2', '\\p{Alpha}', '_')"), "_1 _2", "character class of Java");
+		assert.equal(evaluate("replaceRegex('A.B', '\\Q.\\E', '-')"), "A-B", "quoted text");
+	});
+
+	it("difference: (?i) also ignores the case of letters like Ä", () => {
+		assert.equal(evaluate("('ÄPFEL' ~= '(?i)äpfel')"), true);
+	});
+
+	it("mistakes: message of the error", () => {
+		const result = new CFWQuery("| source empty | filter 'a' ~= '(['").execute();
+		assert.equal(result.messages[0].type, "ERROR");
+		assert.match(result.messages[0].message, /Unclosed character class/);
+	});
+});

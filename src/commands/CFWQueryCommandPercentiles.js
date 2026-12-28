@@ -1,0 +1,188 @@
+import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
+import { FeatureQuery } from "../core/FeatureQuery.js";
+import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
+import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
+import { CFW } from "../runtime/cfw/CFW.js";
+import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
+import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ParseException } from "../runtime/java/JavaExceptions.js";
+
+/************************************************************************************************************
+ *
+ * @author Reto Scheiwiller, (c) Copyright 2023
+ * @license MIT-License
+ ************************************************************************************************************/
+export class CFWQueryCommandPercentiles extends CFWQueryCommand {
+
+	static COMMAND_NAME = "percentiles";
+
+	fieldnames = new ArrayList();
+
+
+	assignmentParts = new ArrayList();
+
+	objectListToSort = new ArrayList();
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	constructor(parent) {
+		super(parent);
+	}
+
+	/***********************************************************************************************
+	 * Return the command name and aliases.
+	 * The first entry in the array will be used as the main name, under which the documentation can
+	 * be found in the manual. All other will be used as aliases.
+	 ***********************************************************************************************/
+	uniqueNameAndAliases() {
+		return [CFWQueryCommandPercentiles.COMMAND_NAME];
+	}
+
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	getTags() {
+		const tags = new TreeSet();
+		tags.add(_CFWQueryCommon.TAG_ANALYTICS);
+		tags.add(_CFWQueryCommon.TAG_STATS);
+		return tags;
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionShort() {
+		return "Calculates percentile values based on the specified fields.";
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionSyntax() {
+		return CFWQueryCommandPercentiles.COMMAND_NAME+" <targetfield>=<valuefield> [ <targetfield>=<valuefield> ...]";
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionSyntaxDetailsHTML() {
+		return "<ul>"
+			  +"<li><b>targetfield:&nbsp;</b> Name of the new field.</li>"
+		 	  +"<li><b>valuefield:&nbsp;</b> Name of the field containing the values the percentiles should be calculated for.</li>"
+		 	  + "</ul>"
+			  ;
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionHTML() {
+		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandPercentiles.COMMAND_NAME+".html");
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	setAndValidateQueryParts(parser, parts) {
+		//------------------------------------------
+		// Get Parameters
+
+		for(let i = 0; i < parts.size(); i++) {
+
+			const currentPart = parts.get(i);
+
+			if(currentPart instanceof QueryPartAssignment) {
+				this.assignmentParts.add(currentPart);
+			}else {
+				parser.throwParseException(CFWQueryCommandPercentiles.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
+			}
+		}
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	autocomplete(result, helper) {
+		// keep default
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	initializeAction() {
+
+		for(const assignment of this.assignmentParts) {
+
+				const newName = assignment.getLeftSideAsString(null);
+
+				if(newName == null) {
+					throw new ParseException(CFWQueryCommandPercentiles.COMMAND_NAME+": New name cannot be null.", assignment.position());
+				}
+
+				if(CFW.Security.containsSequence(newName, "<", ">", "\"", "&")) {
+					throw new ParseException(CFWQueryCommandPercentiles.COMMAND_NAME+": New name cannot contain the following characters: < > \" &", assignment.position());
+				}
+
+				this.fieldnames.add(newName);
+
+		}
+
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	execute(context) {
+
+		//-------------------------------------
+		// Create Sorted List
+		while(this.keepPolling()) {
+			this.objectListToSort.add(this.inQueue.poll());
+		}
+
+		if(this.isPreviousDone()) {
+
+			for(const assignment of this.assignmentParts) {
+
+				//-------------------------------------
+				// Sort the List List
+				const fieldname = assignment.getRightSide().determineValue(null).getAsString();
+
+				const comparator = (o1, o2) => {
+
+						return _CFWQueryCommon.compareByFieldname(o1, o2, fieldname, false);
+
+					};
+
+				this.objectListToSort.sort(comparator);
+
+				//-------------------------------------
+				// Add percentile value
+				const targetField = assignment.getLeftSideAsString(null);
+				const count = this.objectListToSort.size();
+				for(let i = 0; i < count; i++  ) {
+
+					let percentile = new BigDecimal( Math.fround( Math.fround(100 / count) * (i+1) ) );
+					percentile = percentile.setScale(3, RoundingMode.HALF_UP);
+					this.objectListToSort.get(i).addProperty(targetField, percentile);
+				}
+			}
+
+			//-------------------------------------
+			// Push to outQueue
+			for(const object of this.objectListToSort) {
+
+				//System.out.println("out: "+object.get(fieldnames.get(0)));
+				this.outQueue.add(object);
+			}
+
+			this.fieldnameAddAll(this.fieldnames);
+			this.setDone();
+		}
+
+	}
+
+
+}

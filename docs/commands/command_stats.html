@@ -1,0 +1,28 @@
+<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=veW82E2phE4">Youtube</a> </p>
+
+<p>Used to create statistical values from records.
+</p>
+
+<p>The following example generates sample records and creates statistical values grouped by LASTNAME and Tiramisu preference:
+</p>
+<pre><code class="language-cfwquery">| source random records=10000
+| stats by=[LASTNAME] 
+	# regular count 
+	COUNT=count() 
+	# count values that are not null or empty string
+	COUNT_NO_NULLS=count(LIKES_TIRAMISU) 
+	#count all values, same as count()
+	COUNT_WITH_NULLS=count(LIKES_TIRAMISU, true) 
+	# count nulls only
+	NUMBER_OF_NULLS=countnulls(LIKES_TIRAMISU) 
+	# various statistics
+	MIN=min(VALUE) 
+	AVG=avg(VALUE) 
+	MAX=max(VALUE)
+	SUM=sum(VALUE)
+	MEDIAN=median(VALUE)
+	#using percentile function without defining percentile will result in median	
+	"50th"=perc(VALUE)	
+	"80th"=perc(VALUE, 80)	
+	"90th"=perc(VALUE, 90)	
+| sort LASTNAME</code></pre>

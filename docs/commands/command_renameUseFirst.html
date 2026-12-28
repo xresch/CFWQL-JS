@@ -1,0 +1,11 @@
+<p>Renames all fields by using the values of the first row as the new names.
+If new names are identical, they will have a number as a suffix.
+This command is useful if the names of the fields are part of the data.</p>
+
+<p>Following code will use the first record as new field names. </p>
+<pre><code class="language-cfwquery">| source json data='[
+	  {"A": "NAME",   "B": "VALUE", "C": "VALUE"}
+	, {"A": "Aurora", "B": 11,      "C": 22}
+	, {"A": "Hera",   "B": 33,      "C": 44}
+]'
+| renameUseFirst </code></pre>

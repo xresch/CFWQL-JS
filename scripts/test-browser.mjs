@@ -1,0 +1,356 @@
+/**************************************************************************************************************
+ * Opens index.html in an installed Chrome or Edge and uses it like a person: executes all example queries, the
+ * examples of the API, writes in the editor and opens the manual. Needs internet access for the libraries.
+ *
+ *   npm run test:browser
+ *
+ * The browser runs without a window and with its own empty profile, and is ended afterwards. The pictures are
+ * saved in the folder .tools/browser, to check by eye what the tests in the folder test cannot see.
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const output = path.join(root, ".tools/browser");
+const profile = path.join(output, "profile-"+process.pid);
+
+const BROWSERS = [
+	  process.env.CFWQUERY_BROWSER
+	, "C:/Program Files/Google/Chrome/Application/chrome.exe"
+	, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+	, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+	, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"
+];
+const executable = BROWSERS.find(file => file && fs.existsSync(file));
+if(executable === undefined) {
+	console.error("No browser was found. Set the environment variable CFWQUERY_BROWSER to the path of Chrome or Edge.");
+	process.exit(1);
+}
+
+fs.mkdirSync(profile, { recursive: true });
+const browser = spawn(executable, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir="+profile, "--no-first-run"
+		, "--no-default-browser-check", "--disable-background-networking", "--disable-sync", "--window-size=1440,1000", "about:blank"], { stdio: "ignore" });
+
+// never runs longer than this, whatever happens
+const limit = setTimeout(() => { console.error("Stopped, not finished after 90 seconds."); browser.kill("SIGKILL"); process.exit(1); }, 90_000);
+
+const wait = millis => new Promise(resolve => setTimeout(resolve, millis));
+async function waitFor(what, condition, seconds = 15) {
+	const end = Date.now() + seconds*1000;
+	while(Date.now() < end) {
+		const value = await condition();
+		if(value) { return value; }
+		await wait(50);
+	}
+	throw new Error("Waited "+seconds+" seconds for: "+what);
+}
+
+//--------------------------------------------------
+// Connect
+const problems = [];
+let checks = 0;
+const check = (name, condition, details = "") => {
+	checks++;
+	console.log((condition ? "ok      " : "FAILED  ")+name+(condition ? "" : "  "+details));
+	if(!condition) { problems.push(name); }
+};
+
+try {
+	const portFile = path.join(profile, "DevToolsActivePort");
+	const port = await waitFor("start of the browser", () => fs.existsSync(portFile) && fs.readFileSync(portFile, "utf8").split("\n")[0]);
+	const targets = await (await fetch("http://127.0.0.1:"+port+"/json")).json();
+	const socket = new WebSocket(targets.find(target => target.type === "page").webSocketDebuggerUrl);
+	await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+
+	let id = 0;
+	const pending = new Map();
+	const errors = [];
+	const loaded = [];
+	socket.onmessage = ({ data }) => {
+		const { id: answerID, result, error, method, params } = JSON.parse(data);
+		if(answerID !== undefined) {
+			const { resolve, reject } = pending.get(answerID);
+			pending.delete(answerID);
+			if(error) { reject(new Error(error.message)); } else { resolve(result); }
+		}
+		else if(method === "Runtime.exceptionThrown") { errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text); }
+		else if(method === "Log.entryAdded" && params.entry.level === "error") { errors.push(params.entry.text+" "+(params.entry.url ?? "")); }
+		else if(method === "Network.responseReceived") { loaded.push(params.response); }
+	};
+	const send = (method, params = {}) => new Promise((resolve, reject) => {
+		pending.set(++id, { resolve, reject });
+		socket.send(JSON.stringify({ id, method, params }));
+	});
+	/** Executes a function in the page. */
+	const run = async (func, ...parameters) => {
+		const { result, exceptionDetails } = await send("Runtime.evaluate", { expression: "("+func+")(..."+JSON.stringify(parameters)+")", returnByValue: true, awaitPromise: true });
+		if(exceptionDetails) { throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text); }
+		return result.value;
+	};
+	const takePicture = async name => {
+		const { data } = await send("Page.captureScreenshot", { format: "png" });
+		fs.writeFileSync(path.join(output, name+".png"), Buffer.from(data, "base64"));
+	};
+	const press = async (key, code, keyCode, modifiers = 0) => {
+		await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code, windowsVirtualKeyCode: keyCode, modifiers });
+		await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode, modifiers });
+	};
+	const CONTROL = 2;
+
+	// the colored rectangles of a legend are smaller than this, so a chart that only has a legend is a problem
+	const MIN_COLORED = 700;
+	/** Counts pixels with a color, but not the gray and black ones of lines and texts. Is executed in the page. */
+	const countColored = canvas => {
+		if(canvas.width === 0 || canvas.height === 0) { return 0; }
+		const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+		let count = 0;
+		for(let i = 0; i < data.length; i += 4) {
+			if(data[i+3] > 60 && Math.max(data[i], data[i+1], data[i+2]) - Math.min(data[i], data[i+1], data[i+2]) > 40) { count++; }
+		}
+		return count;
+	};
+
+	for(const domain of ["Page", "Runtime", "Log", "Network"]) { await send(domain+".enable"); }
+
+	//--------------------------------------------------
+	// Load
+	await send("Page.navigate", { url: pathToFileURL(path.join(root, "index.html")).href });
+	await waitFor("first result", () => run(() => document.readyState === "complete" && document.querySelector("#editor .cfwq-result") !== null));
+
+	await send("Runtime.evaluate", { expression: "window.countColored = "+countColored });
+
+	const { product } =await send("Browser.getVersion");
+	console.log(product+"\n");
+	check("libraries are loaded from the CDN", loaded.filter(({ url, status }) => url.startsWith("https://cdn.jsdelivr.net/") && status === 200).length === 11, loaded.map(({ url, status }) => status+" "+url).join("\n"));
+
+	//--------------------------------------------------
+	// Queries of the editor
+	const samples = await run(() => [...document.querySelectorAll("#samples button")].map(button => button.textContent));
+	for(const [index, name] of samples.entries()) {
+		const errorsBefore = errors.length;
+		await run(position => document.querySelectorAll("#samples button")[position].click(), index);
+		await waitFor("result of "+name, () => run(() => document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result, #editor .cfwq-message") !== null));
+		await wait(600);
+		const state = await run(() => {
+			const results = document.querySelector("#editor .cfwq-editor-results");
+			const canvas = results.querySelector("canvas");
+			return {
+				  text: results.textContent.trim().length
+				, errorMessages: [...results.querySelectorAll(".cfwq-message-error")].map(element => element.textContent)
+				, height: results.offsetHeight
+				, coloredPixels: (canvas === null) ? null : window.countColored(canvas)
+				// a second scrollbar inside of the page
+				, hidden: Math.max(0, ...[...results.querySelectorAll(".cfwq-result")].map(element => element.scrollHeight - element.clientHeight))
+				, isTooWide: document.documentElement.scrollWidth > window.innerWidth
+			};
+		});
+		const isOk = (name === "Messages" || state.errorMessages.length === 0) && state.height > 50 && (state.text > 0 || state.coloredPixels > 0)
+						&& (state.coloredPixels === null || state.coloredPixels > MIN_COLORED) && !state.isTooWide && state.hidden <= 1 && errors.length === errorsBefore;
+		check("example '"+name+"'", isOk, JSON.stringify(state)+" "+errors.slice(errorsBefore).join("\n"));
+		await takePicture("editor-"+name.toLowerCase().replace(/\W+/g, "-"));
+	}
+
+	//--------------------------------------------------
+	// Charts: the tests in the folder test can't check if something is drawn
+	const RANDOM = "| source random type=series records=120 seriesCount=3 | chart by=[WAREHOUSE, ITEM] x=TIME y=COUNT height='220px' ";
+	const CHARTS = {
+		...Object.fromEntries(["line", "steppedline", "area", "steppedarea", "bar", "scatter", "sparkline", "sparkarea", "sparkbar", "pie", "doughnut", "polar"].map(type => [type, RANDOM+"type="+type]))
+		, gantt: "| source direct | chart type=gantt by=[TASK] x=START y=END height='220px'"
+		, "zoom, date adapter": RANDOM+"zoom=true"
+		, annotations: RANDOM+"type=area thresholds=[ [0, 50, 'cfw-green', 'Good'], [50, null, 'cfw-red', 'Bad'] ]"
+		, "point labels": RANDOM+"pointlabels=true"
+		, stacked: RANDOM+"type=bar stacked=true"
+		, multichart: RANDOM+"multichart=true multicharttitle=true multichartcolumns=2 height='150px' showlegend=false"
+		// Chart.js draws nothing if there is not enough space for the names around a radar
+		, radar: "| source random type=series records=120 seriesCount=5 | chart type=radar by=[ITEM] x=TIME y=COUNT height='400px'"
+		, "hidden element": RANDOM+"type=area"
+		, "element that is added later": RANDOM+"type=area"
+	};
+	await run(queries => {
+		const gallery = document.createElement("div");
+		gallery.id = "gallery";
+		gallery.style.cssText = "display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 10px";
+		document.body.prepend(gallery);
+		const tasks = [{ TASK: "a", START: 1700000000000, END: 1700000500000 }, { TASK: "b", START: 1700000300000, END: 1700000900000 }];
+		for(const [name, query] of Object.entries(queries)) {
+			const cell = document.createElement("div");
+			const target = document.createElement("div");
+			cell.textContent = name;
+			gallery.append(cell);
+			target.dataset.chart = name;
+			if(name === "hidden element") { target.style.display = "none"; }
+			if(name !== "element that is added later") { cell.append(target); }
+			new CFWQuery(query).data(tasks).execute(target);
+			if(name === "hidden element") { setTimeout(() => { target.style.display = ""; }, 200); }
+			if(name === "element that is added later") { setTimeout(() => cell.append(target), 200); }
+		}
+	}, CHARTS);
+	await wait(1800);
+	const chartErrors = [...errors];
+	for(const name of Object.keys(CHARTS)) {
+		const state = await run(chart => {
+			const target = [...document.querySelectorAll("[data-chart]")].find(element => element.dataset.chart === chart);
+			return { pixels: [...target.querySelectorAll("canvas")].map(window.countColored), messages: [...target.querySelectorAll(".cfwq-message")].map(element => element.textContent) };
+		}, name);
+		check("chart '"+name+"'", state.messages.length === 0 && state.pixels.length >= (name === "multichart" ? 3 : 1) && state.pixels.every(pixels => pixels > (name === "multichart" ? 200 : MIN_COLORED)), JSON.stringify(state));
+	}
+	check("no errors while drawing the charts", chartErrors.length === 0, chartErrors.join("\n"));
+
+	// zoom with the mouse
+	const area = await run(() => {
+		const canvas = [...document.querySelectorAll("[data-chart]")].find(element => element.dataset.chart.startsWith("zoom")).querySelector("canvas");
+		canvas.scrollIntoView({ block: "center" });
+		const { left, top, width, height } = canvas.getBoundingClientRect();
+		return { left, top, width, height };
+	});
+	const mouse = (type, x, others = {}) => send("Input.dispatchMouseEvent", { type, x: area.left+area.width*x, y: area.top+area.height*0.4, button: "left", clickCount: 1, ...others });
+	await mouse("mouseMoved", 0.4, { button: "none" });
+	await wait(200);
+	const hasTooltip = await run(() => [...document.querySelectorAll("[class*=cfwq-chart-tooltip], [class*=tooltip]")].some(element => element.textContent.length > 5 && element.offsetHeight > 0));
+	check("the chart has a tooltip", hasTooltip);
+	await mouse("mousePressed", 0.4);
+	for(const x of [0.45, 0.55, 0.65, 0.7]) { await mouse("mouseMoved", x, { buttons: 1 }); await wait(30); }
+	await mouse("mouseReleased", 0.7);
+	await waitFor("button to reset the zoom", () => run(() => document.querySelector("#gallery .cfwq-zoom-reset") !== null));
+	check("a chart can be zoomed with the mouse", true);
+
+	const { cssContentSize } = await send("Page.getLayoutMetrics");
+	await run(() => window.scrollTo(0, 0));
+	const { data: gallery } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: cssContentSize.width, height: Math.min(cssContentSize.height, 1800), scale: 1 } });
+	fs.writeFileSync(path.join(output, "charts.png"), Buffer.from(gallery, "base64"));
+	await run(() => document.getElementById("gallery").remove());
+
+	//--------------------------------------------------
+	// Write in the editor
+	await run(() => { editor.setQuery(""); editor.focus(); });
+	await send("Input.insertText", { text: "| source empty | set TYPED = 'from the keyboard'" });
+	await press("Enter", "Enter", 13, CONTROL);
+	await waitFor("result of Ctrl + Enter", () => run(() => document.querySelector("#editor .cfwq-editor-results").textContent.includes("from the keyboard")));
+	check("Ctrl + Enter executes the query", true);
+	check("the query is highlighted", await run(() => document.querySelectorAll("#editor .CodeMirror [class*=cm-]").length >= 3));
+
+	await run(() => editor.setQuery(""));
+	await run(() => editor.focus());
+	await send("Input.insertText", { text: "| sor" });
+	await press(" ", "Space", 32, CONTROL);
+	await waitFor("suggestions", () => run(() => document.querySelector(".CodeMirror-hints") !== null));
+	const hints = await run(() => [...document.querySelectorAll(".CodeMirror-hint")].map(element => element.textContent));
+	check("Ctrl + Space shows suggestions", hints.some(hint => hint.includes("sort")), hints.join());
+	await takePicture("suggestions");
+	await press("Enter", "Enter", 13);
+	await waitFor("chosen suggestion", () => run(() => editor.getQuery().includes("sort")));
+	check("a suggestion can be chosen", true);
+	await press("Escape", "Escape", 27);
+
+	//--------------------------------------------------
+	// API
+	await run(() => document.getElementById("tab-api").click());
+	const count = await run(() => {
+		const buttons = [...document.querySelectorAll("#api-page .run")];
+		buttons.forEach(button => button.click());
+		return buttons.length;
+	});
+	const outputs = await run(() => [...document.querySelectorAll("#api-page .example > div:last-child")].map(element => element.textContent));
+	check("examples of the API", count === 3 && outputs[0].includes("This is my text") && outputs[1].includes("1068") && outputs[2].includes("Unknown command 'filtr'"), JSON.stringify(outputs));
+	await takePicture("api");
+
+	//--------------------------------------------------
+	// Manual
+	await run(() => document.getElementById("tab-manual").click());
+	const pages = await run(() => document.querySelectorAll("#manual nav button").length);
+	check("the manual has "+pages+" pages", pages > 190);
+	await takePicture("manual");
+	await run(() => {
+		[...document.querySelectorAll("#manual nav button")].find(button => button.textContent === "crates").click();
+	});
+	await takePicture("manual-command");
+	await run(() => document.querySelector("#manual .cfwq-try").click());
+	await waitFor("result of the manual", () => run(() => !document.getElementById("editor-page").hidden && document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result") !== null));
+	check("examples of the manual can be opened in the editor", await run(() => editor.getQuery().includes("| crates")));
+
+	//--------------------------------------------------
+	// Dark and light mode
+	/** Returns the colors that are really used. Brightness is a number from 0 to 255. Is executed in the page. */
+	const readTheme = () => {
+		const getBrightness = (selector, property) => {
+			const [r, g, b] = getComputedStyle(document.querySelector(selector))[property].match(/[\d.]+/g).map(Number);
+			return Math.round(0.299*r + 0.587*g + 0.114*b);
+		};
+		const canvas = document.querySelector("#editor canvas");
+		const chart = (canvas === null) ? null : globalThis.Chart.getChart(canvas);
+		const isDark = (document.documentElement.dataset.theme === "dark");
+		return {
+			  backgrounds: [getBrightness("body", "backgroundColor"), getBrightness("#editor-page .panel", "backgroundColor"), getBrightness("#editor .CodeMirror", "backgroundColor")]
+			, texts: [getBrightness("body", "color"), getBrightness("#editor .CodeMirror", "color"), getBrightness("#editor .cfwq-results", "color")]
+			, wrongElements: [...document.querySelectorAll(".cfwq")].filter(element => element.classList.contains("cfwq-dark") !== isDark).length
+			, isChecked: document.getElementById("theme-switch").getAttribute("aria-checked")
+			, chartText: chart?.options.scales.x.ticks.color ?? null
+			, chartData: JSON.stringify(chart?.data.datasets.map(dataset => dataset.data) ?? null)
+		};
+	};
+	const isDarkPage = ({ backgrounds, texts, wrongElements, isChecked }) => backgrounds.every(value => value < 60) && texts.every(value => value > 180) && wrongElements === 0 && isChecked === "true";
+	const isLightPage = ({ backgrounds, texts, wrongElements, isChecked }) => backgrounds.every(value => value > 230) && texts.every(value => value < 80) && wrongElements === 0 && isChecked === "false";
+	const describeTheme = theme => JSON.stringify({ ...theme, chartData: undefined });
+	const waitForResult = () => waitFor("result", () => run(() => document.readyState === "complete" && document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result") !== null));
+
+	await run(() => [...document.querySelectorAll("#samples button")].find(button => button.textContent === "Chart").click());
+	await waitForResult();
+	await waitFor("chart", () => run(() => document.querySelector("#editor canvas") !== null));
+	const dark = await run(readTheme);
+	check("the page is dark by default", isDarkPage(dark), describeTheme(dark));
+
+	await run(() => document.getElementById("theme-switch").click());
+	await wait(600);
+	const light = await run(readTheme);
+	check("the switch changes everything to light", isLightPage(light), describeTheme(light));
+	check("a chart is drawn again with the same data and other colors", light.chartData !== "null" && light.chartData === dark.chartData && light.chartText !== dark.chartText, dark.chartText+" >> "+light.chartText);
+	await takePicture("light-chart");
+	for(const tab of ["api", "manual"]) {
+		await run(name => document.getElementById("tab-"+name).click(), tab);
+		await takePicture("light-"+tab);
+	}
+
+	await send("Page.reload");
+	await wait(300);
+	await waitForResult();
+	const reloaded = await run(readTheme);
+	check("the choice is remembered", isLightPage(reloaded), describeTheme(reloaded));
+	await takePicture("light-table");
+
+	await run(() => document.getElementById("theme-switch").click());
+	const darkAgain = await run(readTheme);
+	check("the switch changes everything back to dark", isDarkPage(darkAgain), describeTheme(darkAgain));
+
+	//--------------------------------------------------
+	// Phone
+	await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+	for(const tab of ["editor", "api", "manual"]) {
+		await run(name => document.getElementById("tab-"+name).click(), tab);
+		await wait(200);
+		const width = await run(() => document.documentElement.scrollWidth);
+		check("the tab '"+tab+"' fits on a phone", width <= 390, width+" pixels");
+		await takePicture("phone-"+tab);
+	}
+
+	check("no errors in the console", errors.length === 0, errors.join("\n"));
+	await send("Browser.close").catch(() => {});
+}catch(e) {
+	problems.push(e.message);
+	console.log("FAILED  "+e.stack);
+}
+
+//--------------------------------------------------
+// End
+clearTimeout(limit);
+if(browser.exitCode === null) {
+	const isClosed = await Promise.race([new Promise(resolve => browser.once("exit", () => resolve(true))), wait(5000)]);
+	if(!isClosed) { browser.kill("SIGKILL"); }
+}
+try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* is ignored by git */ }
+
+console.log("\n"+checks+" checks, "+problems.length+" problems. Pictures: .tools/browser");
+process.exit(problems.length > 0 ? 1 : 0);

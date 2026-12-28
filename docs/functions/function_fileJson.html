@@ -1,0 +1,54 @@
+<p>This function has the purpose to load a json file provided by the website.
+This is especially useful for using a json file to lookup values. To autocomplete a file you have two possibilities:</p>
+<ul>
+	<li>Place your cursor after the opening brace "fileJson(" and hit Ctrl+Space.</li>
+	<li>Place your cursor after "file:{searchTerm}", where searchTerm is a string to filter the list of files, and hit Ctrl+Space.</li>
+</ul>
+
+<p>Let's say the file "myList.json" contains the following data:</p>
+<pre><code class="language-cfwquery">{
+	  "a": "apple"
+	, "b": "berry"
+	, "c": "cherry"
+}</code></pre>
+
+<p>The following query would read the file content globally as an object, and will lookup the value for key &quot;b&quot;, which is &quot;berry&quot;:</p>
+<pre><code class="language-cfwquery">| globals
+	myList = fileJson({"id":429,"name":"myList.json"})
+| source empty
+| set
+	lookup = objectLookup( g(myList), "b")</code></pre>
+	
+	
+<p>You can also do lookups of nested data. For example. the file "lookupCountries.json" contains the following data:</p>
+<pre><code class="language-cfwquery">{
+	  "CH": { "name": "Switzerland", "capital": "Bern" }
+	, "UK": { "name": "United Kingdom", "capital": "London" }
+	, "US": { "name": "United States", "capital": "Washington DC" }
+}</code></pre>
+
+<p>The following query would read the name and capital of the country from the nested object:</p>
+<pre><code class="language-cfwquery">| globals
+	countries = fileJson({"id":461,"name":"lookupCountries.json"})
+| record # create example records
+	[country]
+	["CH"]
+	["US"]
+	["UK"]
+| set
+	input = g(countries)
+	name = objectLookup( g(countries), country).name
+	capital = objectLookup( g(countries), country).capital</code></pre>
+
+
+
+
+<h2>JavaScript: Providing the Data</h2>
+<p>A browser does not have a file manager. The website has to provide it with the hook <code>file</code>.
+Without this hook, the result contains an error message.</p>
+<pre><code class="language-javascript">CFWQuery.setHooks({
+	// returns the content of the file, or null if it does not exist
+	  file: id =&gt; myFiles[id]
+	// optional, used by the content assist
+	, listFiles: () =&gt; [ { id: 197, name: "people.csv" } ]
+});</code></pre>

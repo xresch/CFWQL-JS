@@ -1,0 +1,66 @@
+<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=POIR-TlCLK0">Youtube</a> </p>
+
+<p>
+	The stored command let's you execute a query that you have stored and insert it at the place you specify the command.
+	This is useful to reuse frequently used blocks of commands as a template and have them in a central place for easier maintainability.
+	You can provide the parameters for the query as well.
+</p>
+
+<h3>Basic Example</h3>
+<p>Here is an example of a the stored command executing a query.
+The easiest way to fill the query parameter is to use Ctrl + Space to get content-assist:</p>
+<pre><code class="language-cfwquery">| stored
+	query = {"id":123,"name":"My Stored Query"} </code></pre>
+
+<h3>Using Parameters</h3>
+<p>When you store your query, store it with a paramdefaults command. First, by doing so, you will 
+document what are the actual parameters usable in that query.
+Second, when you use Ctrl + Space for content assist, you will get the list of parameters as well.
+For example, lets say we have the following stored query:</p>
+<pre><code class="language-cfwquery">| paramdefaults
+	records = 888 			# three times infinity
+	tiramisu = true 		/* filter by dessert */
+	name_filter = "Aurora" 	# Flashy Name
+	"multiline" = `
+		test
+		bla
+		blub
+	`  /*
+		multiline
+		comment
+		*/
+| source random records = p(records)
+| filter
+	LIKES_TIRAMISU == p(tiramisu)
+	FIRSTNAME == p(name_filter)</code></pre>
+
+<p>Now when we use the Ctrl + Space and choose the query, the default parameters are filled in as well.
+The output will look like follows. The comments are included too, what gives you an easy way to help whoever will use the stored query.
+Any parameter is optional, if not defined, the default value is used.</p>
+<pre><code class="language-cfwquery">| stored
+	query = {"id":88,"name":"Query With Parameters"} 
+	params = object(
+		  "records", 888 			# three times infinity
+		, "tiramisu", true 		/* filter by dessert */
+		, "name_filter", "Aurora" 	# Flashy Name
+		, "multiline", `
+		test
+		bla
+		blub
+	`  /*
+		multiline
+		comment
+		*/
+	)</code></pre>
+
+
+
+<h2>JavaScript: Providing the Data</h2>
+<p>A browser does not have a database with stored queries. The website has to provide it with the hook <code>storedQuery</code>.
+Without this hook, the result contains an error message.</p>
+<pre><code class="language-javascript">CFWQuery.setHooks({
+	// returns the query, or null if it does not exist
+	  storedQuery: id =&gt; myQueries[id]
+	// optional, used by the content assist
+	, listStoredQueries: () =&gt; [ { id: 123, name: "My Stored Query" } ]
+});</code></pre>

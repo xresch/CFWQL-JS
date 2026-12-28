@@ -1,0 +1,146 @@
+import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
+import { FeatureQuery } from "../core/FeatureQuery.js";
+import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
+import { QueryPartValue } from "../parse/QueryPartValue.js";
+import { CFW } from "../runtime/cfw/CFW.js";
+import { TreeSet } from "../runtime/java/JavaCollections.js";
+import { System } from "../runtime/java/JavaUtils.js";
+import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
+
+/************************************************************************************************************
+ *
+ * @author Reto Scheiwiller, (c) Copyright 2023
+ * @license MIT-License
+ ************************************************************************************************************/
+export class CFWQueryFunctionTimeOffset extends CFWQueryFunction {
+
+
+	static FUNCTION_NAME = "timeOffset";
+
+	constructor(context) {
+		super(context);
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	uniqueName() {
+		return CFWQueryFunctionTimeOffset.FUNCTION_NAME;
+	}
+
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	getTags() {
+		const tags = new TreeSet();
+		tags.add(_CFWQueryCommon.TAG_TIME);
+		return tags;
+	}
+
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionSyntax() {
+		return CFWQueryFunctionTimeOffset.FUNCTION_NAME+"(timeInMillis, offsetAmount, offsetUnit)";
+	}
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionShort() {
+		return "Takes epoch milliseconds and offsets it by the specified amount. ";
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionSyntaxDetailsHTML() {
+		return "<ul>"
+				  +"<li><b>timeInMillis:&nbsp;</b>(Optional) The time in epoch milliseconds. If null, present time is used.</li>"
+				  +"<li><b>offsetAmount:&nbsp;</b>(Optional) The amount to offset from present time.(Default: 0)</li>"
+				  +"<li><b>offsetUnit:&nbsp;</b>(Optional) The unit used to offset the time. One of the following(Default: 'm'):"
+				  + XRTimeUnit.getOptionsHTMLList()
+				  + "</li>"
+			  + "</ul>"
+			;
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionHTML() {
+		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionTimeOffset.FUNCTION_NAME+".html");
+	}
+
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	supportsAggregation() {
+		return false;
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	aggregate(object, parameters) {
+		// not supported
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	execute(object, parameters, unevalParams) {
+
+		//----------------------------------
+		// Default Params
+		let epochMillis = null;
+		let offsetAmount = 0;
+		let offsetUnit = "m";
+
+		//----------------------------------
+		// Get Parameters
+		const size = parameters.size();
+		let index = 0;
+		if(size >index) {
+
+			const millisValue = parameters.get(index);
+			if(millisValue.isNumberOrNumberString()) { epochMillis = millisValue.getAsLong(); };
+			index++;
+
+			//----------------------------------
+			// Offset Amount
+			if(size > index) {
+				const offsetAmmountValue = parameters.get(index);
+				if(offsetAmmountValue.isNumberOrNumberString()) { offsetAmount = offsetAmmountValue.getAsInteger(); };
+				index++;
+				//----------------------------------
+				// offset Unit
+				if(size > index) {
+					const offsetUnitValue = parameters.get(index);
+					if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.getAsString(); };
+					index++;
+				}
+			}
+		}
+
+		//----------------------------------
+		// Create Time and Format
+		if(epochMillis == null) {
+			epochMillis = System.currentTimeMillis();
+		}
+
+		//----------------------------------
+		// Offset an set Latest
+		if(offsetAmount !== 0 && XRTimeUnit.has(offsetUnit)) {
+			epochMillis = XRTimeUnit
+							.valueOf(offsetUnit)
+							.offset(epochMillis, offsetAmount);
+		}
+
+		return QueryPartValue.newNumber(epochMillis);
+
+	}
+
+}

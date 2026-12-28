@@ -1,0 +1,154 @@
+<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=hMf2U8TuqVY">Youtube</a> </p>
+
+<p>This command lets you adjust how the values of fields are displayed. 
+There are various formatters that you can find in the section 'Available Formatters'.
+If you want to highly customize your display, use the 'css' formatter.
+</p>
+<p>IMPORTANT: This command sets the format globally for the selected fields, therefore it cannot really bne combined with if-blocks.
+In case you need to format fields based on values of other fields, use the command 'formatcss'. </p>
+
+<p>The following query adds a dollar sign to the VALUE field. </p>
+
+<pre><code class="language-cfwquery">| source random 
+| formatfield VALUE=[postfix," $"]</code></pre>
+
+<p>You can define multiple formatters for the same field. That will stack on top of each other. Be aware that some might cancel each other out. </p>
+<pre><code class="language-cfwquery">| source random
+| formatfield INDEX=align,right
+	VALUE=[prefix,"Mighty Balance: "]
+	VALUE=[postfix," $"]
+	VALUE=[threshold,0,10,20,30,40]
+	VALUE=uppercase</code></pre>
+
+<p>Above can be simplified by putting the formatters into an array. </p>
+<pre><code class="language-cfwquery">| source random
+| formatfield INDEX=align,right
+	VALUE=[
+		 [prefix,"Mighty Balance: "]
+		,[postfix," $"] 
+		,[threshold,0,10,20,30,40]
+		,[uppercase]
+	]</code></pre>
+	
+
+<p>If you want to add the same formatter to multiple fields, you can define an array of fieldnames on the left hand side of the assignment: </p>
+<pre><code class="language-cfwquery">| source random type=numbers
+| formatfield 
+	[THOUSANDS,FLOAT,BIG_DECIMAL]=[
+			 [separators]
+			,['threshold', 0, 1000, 1000^2, 1000^3, 1000^4, "text"]
+		]</code></pre>
+
+
+<p>Further there are tree different styles how you can define the formatter: </p>
+
+<pre><code class="language-cfwquery"># Just the name, will use the default values for parameters
+VALUE=threshold
+# An array where first element is the formatter name and every other is a parameter
+VALUE=[threshold,0,10,20,30,40]
+# As a list, same as array except without square braces
+VALUE=threshold,0,10,20,30,40
+# As an Array of formatters, first element of the array has to be an array else this will not work
+VALUE=[
+	,[postfix," $"] 
+	,[threshold,0,10,20,30,40]
+	,[uppercase]
+]
+</code></pre>
+
+
+
+
+<h3 class="toc-hidden">The Case Formatter</h3>
+<p>For special formatting you can use the 'case' formatter. 
+This formatter allows you to check for specific conditions and apply a color or any formatter when the condition matches. </p>
+
+<p>With the case formatter, you can use the following operations.
+All operators are case sensitive. See the examples after the list to see how to use them.
+</p>
+<ul>
+	<li><b>'==':&nbsp;</b> Checks if the values are equal.</li>
+	<li><b>'!=':&nbsp;</b> Checks if the values are not equal.</li>
+	<li><b>'&lt;=':&nbsp;</b> Checks if the fields value is smaller or equals.</li>
+	<li><b>'&gt;=':&nbsp;</b> Checks if the fields value is greater or equals.</li>
+	<li><b>'&lt;':&nbsp;</b>  Checks if the fields value is smaller.</li>
+	<li><b>'&gt;':&nbsp;</b>  Checks if the fields value is greater.</li>
+	<li><b>'~=':&nbsp;</b>  Checks if the fields value matches a regular expression.</li>
+	<li><b>'startsWith:':&nbsp;</b> Checks if the fields value is starts with the specified string.</li>
+	<li><b>'endsWith:':&nbsp;</b> Checks if the fields value is ends with the specified string.</li>
+	<li><b>'contains:':&nbsp;</b> Checks if the fields value contains the specified string.</li>
+	<li><b>none:&nbsp;</b> If no prefix operator is defined, the values will be compared and checked if they are equals.</li>
+	<li><b>AND:&nbsp;</b> Used to combine two or more conditions. Condition matches only if both sides are true.</li>
+	<li><b>OR:&nbsp;</b>  Used to combine two or more conditions. Condition matches if either side is true.</li>
+</ul>
+	
+
+<p>Following example compares numbers and applies the first case that matches.
+After the first array value 'case', the values alternate between a condition and a format. </p>
+<pre><code class="language-cfwquery">| source random type=numbers
+| formatfield 
+    THOUSANDS=['case', 
+			"&lt;=1000", 
+				"green",
+			["&gt;=100000", "&lt;500000"], 
+				"orange",
+			["&gt;1000000"], 
+				"darkred"
+	]</code></pre>
+	
+
+<p>Following example tests on strings and has a default case(empty array) that will be applied to anything else. 
+If a condition has no prefix like 'Excellent', equal operation will be used. 
+When multiple conditions are specified, you can specify 'OR' to make the condition match if either of the conditions in the Array match.
+'AND' is used implicity but can be specified for easier readability. If more then two conditions are specified, the evaluation will always evaluate everything on the left side first. </p>
+<pre><code class="language-cfwquery">| source random type=various
+| source random type=various
+| formatfield 
+    STATUS=['case', 
+			["Excellent", "OR", "Good"], 
+				"green",
+			["!=Danger", "AND", "!=Emergency"], 
+				"orange",
+			[], 
+				"darkred"
+	]</code></pre>	
+
+
+<p>Here is an example how to use the startsWith, endsWith, contains and regex operations. </p>
+<pre><code class="language-cfwquery">| source random
+| formatfield 
+    FIRSTNAME=['case', 
+			["startsWith:A", "OR", "endsWith:e"], 
+				"green",
+			["contains:en"], 
+				"orange",
+			["~=.*er.*e"], 
+				"darkred"
+	]</code></pre>	
+
+
+<p>Below example shows the different variations of formatter specifications: </p>
+<ul>
+	<li>If the value of the field is equals 'Warning', applies the background color orange.</li>
+	<li>If the value is equals 'Excellent' OR 'Good', applies the css formatter with color green.</li>
+	<li>If the value is equals 'Danger' OR 'Emergency', applies an array of various formatters.</li>
+</ul>
+<pre><code class="language-cfwquery">| source random type=various
+| formatfield 
+    STATUS=['case', 
+		"Warning", 
+			"orange",
+		["Excellent", "OR", "Good"], 
+			[css, "color", "lightgreen"],
+		["Danger", "OR", "Emergency"], 
+			[
+				[css, "background-color", "darkred"],
+				[css, "color", "white"],
+				[css, "border", "5px dotted white"],
+				[css, "font-weight", "bold"],
+				[uppercase],
+				[align, "center"],
+				[postfix, " !!!"],
+				[prefix, "!!! "]
+			]
+	]</code></pre>

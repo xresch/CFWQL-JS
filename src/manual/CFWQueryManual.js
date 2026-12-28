@@ -1,0 +1,202 @@
+import { CFWInternalQuery } from "../core/CFWInternalQuery.js";
+import { CFWQueryContext } from "../core/CFWQueryContext.js";
+import { CFWQueryRegistry } from "../core/CFWQueryRegistry.js";
+import { CFWQueryMode } from "../editor/CFWQueryMode.js";
+import { HTMLSanitizer } from "../render/HTMLSanitizer.js";
+import { $, Libraries } from "../render/Libraries.js";
+import { Overlays } from "../render/Overlays.js";
+import { RenderUtils } from "../render/RenderUtils.js";
+import { CFWSecurity } from "../runtime/cfw/CFWSecurity.js";
+import pages from "virtual:manual-pages";
+
+/**************************************************************************************************************
+ * The manual: the general pages of the folder docs, and one page for every source, command and function.
+ * See the classes CFWQueryManualPage... in the Java project.
+ *
+ * @author Reto Scheiwiller, (c) Copyright 2021
+ * @license MIT-License
+ **************************************************************************************************************/
+export class CFWQueryManual {
+
+	/******************************************************************************************************
+	 * Returns all pages in the order of the manual: [ { type, name, title } ]
+	 ******************************************************************************************************/
+	static getPages() {
+
+		const result = [];
+		for(const [path, html] of Object.entries(pages)) {
+			if(!path.startsWith("general/")) { continue; }
+			const title = html.match(/<h1[^>]*>([^<]*)<\/h1>/)?.[1] ?? path;
+			result.push({ type: "GENERAL", name: path.substring("general/".length), title });
+		}
+
+		for(const name of CFWQueryRegistry.getSourceList().keySet()) {
+			result.push({ type: "SOURCE", name, title: name });
+		}
+		for(const name of CFWQueryRegistry.getCommandList().keySet()) {
+			// aliases are listed on the page of the command
+			const command = CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name);
+			if(command.getUniqueName().toLowerCase() === name) { result.push({ type: "COMMAND", name, title: name }); }
+		}
+		for(const name of CFWQueryRegistry.getFunctionList().keySet()) {
+			result.push({ type: "FUNCTION", name, title: name+"()" });
+		}
+		return result;
+	}
+
+	/******************************************************************************************************
+	 * Returns the name of the page in lower case: aliases of commands are listed on the page of the command.
+	 ******************************************************************************************************/
+	static resolveAlias(type, name) {
+		name = String(name).trim().toLowerCase();
+		if(type !== "COMMAND" || !CFWQueryRegistry.commandExists(name)) { return name; }
+		return CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name).getUniqueName().toLowerCase();
+	}
+
+	/******************************************************************************************************
+	 * Returns the page as HTML, or null if it does not exist.
+	 ******************************************************************************************************/
+	static getPageHTML(type, name) {
+
+		const escape = CFWSecurity.escapeHTMLEntities;
+		name = String(name).trim().toLowerCase();
+
+		switch(String(type).toUpperCase()) {
+
+			case "GENERAL": return pages["general/"+name] ?? null;
+
+			case "SOURCE": {
+				if(!CFWQueryRegistry.sourceExists(name)) { return null; }
+				const source = CFWQueryRegistry.createSourceInstance(new CFWInternalQuery(), name);
+				return "<h1>Source: "+escape(source.uniqueName())+"</h1>"
+						+"<p>"+source.descriptionShort()+"</p>"
+						+"<h2>Parameters</h2>"+source.getParameterListHTML()
+						+"<h2>Time Handling</h2><p>"+source.descriptionTime()+"</p>"
+						+"<h2>Usage</h2>"+source.descriptionHTML();
+			}
+			case "COMMAND": {
+				if(!CFWQueryRegistry.commandExists(name)) { return null; }
+				const command = CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name);
+				const names = [...command.uniqueNameAndAliases()];
+				return "<h1>Command: "+escape(command.getUniqueName())+"</h1>"
+						+"<p>"+command.descriptionShort()+"</p>"
+						+((names.length > 1) ? "<p><b>Aliases:&nbsp;</b>"+names.slice(1).map(escape).join(", ")+"</p>" : "")
+						+"<h2>Syntax</h2><pre><code class=\"language-cfwquery\">"+escape(command.descriptionSyntax())+"</code></pre>"
+						+(command.descriptionSyntaxDetailsHTML() ?? "")
+						+"<h2>Usage</h2>"+command.descriptionHTML();
+			}
+			case "FUNCTION": {
+				if(!CFWQueryRegistry.functionExists(name)) { return null; }
+				const func = CFWQueryRegistry.createFunctionInstance(new CFWQueryContext(), name);
+				return "<h1>Function: "+escape(func.uniqueName())+"()</h1>"
+						+"<p>"+func.descriptionShort()+"</p>"
+						+"<h2>Syntax</h2><pre><code class=\"language-cfwquery\">"+escape(func.descriptionSyntax())+"</code></pre>"
+						+(func.descriptionSyntaxDetailsHTML() ?? "")
+						+"<h2>Usage</h2>"+func.descriptionHTML();
+			}
+			default: return null;
+		}
+	}
+
+	/******************************************************************************************************
+	 * Creates the element with a page.
+	 *
+	 * @param onTry (optional) function(query): shows a button "Try it" for every example
+	 * @param onOpen (optional) function(type, name): opens another page, called for links between the pages. The
+	 *        default is to show it in a window
+	 ******************************************************************************************************/
+	static createPage(type, name, onTry = null, onOpen = (otherType, otherName) => CFWQueryManual.openPage(otherType, otherName, onTry)) {
+
+		const html = CFWQueryManual.getPageHTML(type, name);
+		const page = $("<div>").addClass("cfwq-manual-page");
+		if(html === null) { return page.append(RenderUtils.createMessage("WARNING", "There is no manual page for '"+name+"'.")); }
+
+		page.append(HTMLSanitizer.toFragment(html));
+		page.on("click", "a[data-manual-type]", event => {
+			event.preventDefault();
+			onOpen(event.currentTarget.dataset.manualType, event.currentTarget.dataset.manualName);
+		});
+
+		page.find("code.language-cfwquery").each((index, code) => {
+			const query = code.textContent.trim();
+			CFWQueryMode.highlight(code, query, Libraries.get("CodeMirror"));
+			if(onTry !== null && query.includes("source")) {
+				$(code).parent().after(RenderUtils.createButton("Try it", () => onTry(query)).addClass("cfwq-try"));
+			}
+		});
+		return page;
+	}
+
+	/******************************************************************************************************
+	 * Shows a page in a window.
+	 ******************************************************************************************************/
+	static openPage(type, name, onTry = null) {
+		let close = null;
+		const tryQuery = (onTry === null) ? null : query => { close(); onTry(query); };
+		const openOther = (otherType, otherName) => { close(); CFWQueryManual.openPage(otherType, otherName, onTry); };
+		close = Overlays.showModal("Manual", CFWQueryManual.createPage(type, name, tryQuery, openOther));
+	}
+
+	/******************************************************************************************************
+	 * Shows the whole manual with a list of all pages and a search field.
+	 ******************************************************************************************************/
+	static render(element, onTry = null) {
+
+		RenderUtils.clear($(element));
+
+		const list = $("<nav>").attr("aria-label", "Pages of the manual");
+		const content = $("<div>").addClass("cfwq-manual-content");
+		const search = $("<input>").attr({ type: "search", placeholder: "Search...", "aria-label": "Search in the manual" });
+
+		//---------------------------------
+		// Create List
+		const labels = { GENERAL: "General", SOURCE: "Sources", COMMAND: "Commands", FUNCTION: "Functions" };
+		const allPages = CFWQueryManual.getPages();
+		const groups = [];
+
+		const showByName = (type, name) => {
+			const mainName = CFWQueryManual.resolveAlias(type, name);
+			const page = allPages.find(other => other.type === type && other.name.toLowerCase() === mainName);
+			if(page !== undefined) { show(page); }
+		};
+		const show = page => {
+			content.empty().append(CFWQueryManual.createPage(page.type, page.name, onTry, showByName)).scrollTop(0);
+			for(const other of allPages) { other.button.attr("aria-current", (other === page) ? "page" : null); }
+		};
+
+		for(const [type, label] of Object.entries(labels)) {
+			const pagesOfType = allPages.filter(page => page.type === type);
+			const group = $("<div>").append($("<h4>").text(label));
+			for(const page of pagesOfType) {
+				page.button = $("<button>").attr("type", "button").text(page.title).on("click", () => show(page));
+				group.append(page.button);
+			}
+			groups.push({ group, pagesOfType });
+			list.append(group);
+		}
+
+		//---------------------------------
+		// Search in the titles and in the text of the pages
+		const texts = new Map();
+		const getText = page => {
+			if(!texts.has(page)) { texts.set(page, CFWQueryManual.getPageHTML(page.type, page.name).replace(/<[^>]+>/g, " ").toLowerCase()); }
+			return texts.get(page);
+		};
+		search.on("input", () => {
+			const filter = String(search.val()).trim().toLowerCase();
+			for(const { group, pagesOfType } of groups) {
+				let count = 0;
+				for(const page of pagesOfType) {
+					const isVisible = page.title.toLowerCase().includes(filter) || (filter.length >= 3 && getText(page).includes(filter));
+					page.button.toggle(isVisible);
+					if(isVisible) { count++; }
+				}
+				group.toggle(count > 0);
+			}
+		});
+
+		const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, list), content);
+		$(element).append(manual);
+		if(allPages.length > 0) { show(allPages[0]); }
+	}
+}

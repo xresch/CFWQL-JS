@@ -1,0 +1,10 @@
+<p>Following query uses the function to offset the timeframe for a second query:</p>
+
+<pre><code class="language-cfwquery">| globals multidisplay=2
+| source random records = 10
+| keep TIME
+;
+# offset earliest/latest by -11/-10 days, alternatively you can use timeframeOffset()
+| execute earliestSet(null, -11, 'd') latestSet(null, -10, 'd')
+| source random records = 10
+| keep TIME</code></pre>

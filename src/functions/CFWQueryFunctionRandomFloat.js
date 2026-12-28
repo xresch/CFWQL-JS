@@ -1,0 +1,133 @@
+import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
+import { FeatureQuery } from "../core/FeatureQuery.js";
+import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
+import { QueryPartValue } from "../parse/QueryPartValue.js";
+import { CFW } from "../runtime/cfw/CFW.js";
+import { TreeSet } from "../runtime/java/JavaCollections.js";
+
+/************************************************************************************************************
+ *
+ * @author Reto Scheiwiller, (c) Copyright 2023
+ * @license MIT-License
+ ************************************************************************************************************/
+export class CFWQueryFunctionRandomFloat extends CFWQueryFunction {
+
+
+	constructor(context) {
+		super(context);
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	uniqueName() {
+		return "randomfloat";
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	getTags() {
+		const tags = new TreeSet();
+		tags.add(_CFWQueryCommon.TAG_CODING);
+		return tags;
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionSyntax() {
+		return "randomfloat(min, max, nullPercentage)";
+	}
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionShort() {
+		return "Returns a random float.";
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionSyntaxDetailsHTML() {
+		return (
+				"<ul>"
+					+"<li><b>min:&nbsp;</b>The minimum value(inclusive, default 0).</li>"
+					+"<li><b>max:&nbsp;</b>The maximum value(inclusive, default 1).</li>"
+					+"<li><b>nullPercentage:&nbsp;</b>Percentage of null values, define an integer between 0 and 100 (Default: 0).</li>"
+				+ "</ul>"
+		);
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	descriptionHTML() {
+		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_randomfloat.html");
+	}
+
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	supportsAggregation() {
+		return false;
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	aggregate(object, parameters) {
+		// not supported
+	}
+
+	/***********************************************************************************************
+	 *
+	 ***********************************************************************************************/
+	execute(object, parameters, unevalParams) {
+
+		//----------------------------------
+		// Initialize
+		let lowerInclusive = 0;
+		let upperInclusive = 1;
+		let nullPercentage = 0;
+
+		//----------------------------------
+		// Min Value
+		if(parameters.size() >= 1) {
+
+			const lowerValue = parameters.get(0);
+			if(lowerValue.isNumberOrNumberString()) {
+				lowerInclusive = lowerValue.getAsFloat();
+			}
+
+			//----------------------------------
+			// Max Value
+			if(parameters.size() >= 2) {
+				const upperValue = parameters.get(1);
+				if(upperValue.isNumberOrNumberString()) {
+					upperInclusive = upperValue.getAsFloat();
+				}
+
+				//----------------------------------
+				// Null Percentage
+
+				if(parameters.size() >= 3) {
+					const percentageValue = parameters.get(2);
+					if(percentageValue.isNumberOrNumberString()) {
+						nullPercentage = percentageValue.getAsInteger();
+					}
+				}
+			}
+		}
+
+
+		//----------------------------------
+		// Return Number
+		return QueryPartValue.newNumber(
+				CFW.Random.floatInRange(lowerInclusive, upperInclusive, nullPercentage)
+			);
+
+	}
+
+}

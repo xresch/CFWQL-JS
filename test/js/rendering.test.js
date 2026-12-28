@@ -1,0 +1,461 @@
+/**************************************************************************************************************
+ * Tests for execute(target) and render(target, result), with the built file in a simulated page.
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { describe, it } from "node:test";
+import { createPage, createResult, EVIL } from "../support/page.js";
+
+const RENDERERS = ["table", "panels", "properties", "cards", "tiles", "tileandbar", "statustiles", "statuslist"
+			, "statusbar", "statusbarreverse", "statusmap", "title", "csv", "json", "xml", "texttable"];
+
+const RECORDS = [
+	  { NAME: "Aurora", VALUE: 1234.5, OK: true, NOTHING: null, LIST: [1, 2], COLOR: "cfw-green" }
+	, { NAME: "Hera", VALUE: -8, OK: false, NOTHING: null, LIST: { a: "b" }, COLOR: "cfw-red" }
+];
+
+/** Nothing of the data has become an element. */
+function assertHarmless(page, element = page.document.body) {
+	assert.equal(element.querySelectorAll("img, script, iframe").length, 0, "data was used as HTML");
+	assert.equal(page.window.isHacked, undefined);
+	for(const link of element.querySelectorAll("a[href]")) { assert.match(link.getAttribute("href"), /^(https?|mailto|tel|ftp):|^[^:]*$/); }
+}
+
+describe("render: target", () => {
+
+	it("accepts a DOM element, a jQuery object and a selector", () => {
+		const page = createPage();
+		const result = createResult(RECORDS);
+		for(const target of [page.target, page.$("#target"), "#target"]) {
+			page.target.textContent = "previous content";
+			page.CFWQuery.render(target, result);
+			assert.equal(page.target.querySelectorAll("tbody tr").length, 2);
+			assert.doesNotMatch(page.target.textContent, /previous content/);
+		}
+	});
+
+	it("throws a clear error if the target does not exist, before the query is executed", () => {
+		const page = createPage();
+		assert.throws(() => page.CFWQuery.render("#unknown", createResult([])), /element for the result does not exist: #unknown/);
+		assert.throws(() => page.CFWQuery.render(null, createResult([])), /does not exist/);
+		assert.throws(() => page.CFWQuery.render(page.$("#unknown"), createResult([])), /does not exist/);
+		assert.throws(() => new page.CFWQuery("| source random").execute("#unknown"), /does not exist/);
+	});
+
+	it("execute(target) returns the same as execute() and shows it", () => {
+		const page = createPage();
+		const query = '| metadata name="A" title=true | source direct | keep NAME, VALUE';
+		const plain = new page.CFWQuery(query).data(RECORDS).execute();
+		const shown = new page.CFWQuery(query).data(RECORDS).execute(page.target);
+		assert.deepEqual(shown.payload[0].records.map(record => record.NAME), plain.payload[0].records.map(record => record.NAME));
+		assert.equal(page.target.querySelector(".cfwq-title").textContent, "A");
+		assert.match(page.target.textContent, /Aurora/);
+	});
+
+	it("shows a message if jQuery is missing, the result is still returned", () => {
+		const page = createPage([]);
+		const result = new page.CFWQuery("| source empty records=2").execute(page.target);
+		assert.equal(result.payload[0].records.length, 2);
+		assert.match(page.target.textContent, /needs the library jQuery 3, but it is not loaded/);
+	});
+
+	it("shows messages and the payload if success is false", () => {
+		const page = createPage();
+		page.CFWQuery.render(page.target, { success: false, messages: [{ type: "ERROR", message: "Broken "+EVIL }], payload: [{ debug: EVIL }] });
+		assert.match(page.target.querySelector(".cfwq-message-error").textContent, /^Broken <img/);
+		assert.match(page.target.querySelector("details pre").textContent, /"debug": "<img/);
+		assertHarmless(page);
+
+		const result = new page.CFWQuery("| source unknownsource").execute(page.target);
+		assert.equal(result.success, false);
+		assert.ok(page.target.querySelector(".cfwq-message") !== null);
+	});
+
+	it("shows results without messages and payload", () => {
+		const page = createPage();
+		page.CFWQuery.render(page.target, { success: true, messages: [], payload: [] });
+		assert.match(page.target.textContent, /The result is empty/);
+		page.CFWQuery.render(page.target, null);
+		assert.match(page.target.textContent, /could not be executed/);
+	});
+
+	it("executeAsync: the last call wins, every call returns its result", async () => {
+		const page = createPage();
+		const slow = new page.CFWQuery("| source json data='[{\"A\": \"slow\"}]'").executeAsync(page.target);
+		new page.CFWQuery("| source json data='[{\"A\": \"newer\"}]'").execute(page.target);
+		assert.equal((await slow).payload[0].records[0].A, "slow");
+		assert.match(page.target.textContent, /newer/);
+		assert.doesNotMatch(page.target.textContent, /slow/);
+
+		const first = new page.CFWQuery("| source json data='[{\"A\": \"first\"}]'").executeAsync(page.target);
+		const second = new page.CFWQuery("| source json data='[{\"A\": \"second\"}]'").executeAsync(page.target);
+		await Promise.all([first, second]);
+		assert.match(page.target.textContent, /second/);
+		assert.doesNotMatch(page.target.textContent, /first/);
+	});
+});
+
+describe("render: display", () => {
+
+	it("all renderers are part of the built file", () => {
+		const page = createPage();
+		for(const as of RENDERERS) {
+			page.CFWQuery.render(page.target, createResult(RECORDS, { as, bgstylefield: "COLOR", menu: true }));
+			assert.equal(page.target.querySelectorAll(".cfwq-message").length, 0, as);
+			const select = [...page.target.querySelectorAll(".cfwq-dataviewer-menu select")].at(-1);
+			assert.deepEqual([...select.options].map(option => option.value), RENDERERS);
+			assert.equal(select.value, as);
+		}
+		assert.deepEqual(page.errors, []);
+	});
+
+	for(const as of RENDERERS) {
+		it(as+": data is never used as HTML", () => {
+			const page = createPage();
+			const records = [{ [EVIL]: EVIL, NAME: EVIL, LINK: "javascript:window.isHacked=true", OBJECT: { [EVIL]: [EVIL] }, COLOR: EVIL }];
+			page.CFWQuery.render(page.target, createResult(records, { as, bgstylefield: "COLOR", textstylefield: "COLOR", titlefields: ["NAME", EVIL], titleformat: "{0}"+EVIL+"{1}", sortoptions: [EVIL], download: true, print: true }
+						, { metadata: { name: EVIL, title: true, description: EVIL } }));
+			assertHarmless(page);
+			assert.deepEqual(page.errors, []);
+		});
+	}
+
+	it("works with real queries for all renderers", () => {
+		const page = createPage();
+		for(const as of RENDERERS) {
+			const result = new page.CFWQuery('| source direct | formatrecord [OK, "cfw-green"] [true, "cfw-red"] | display as='+as+' titlefields=[NAME]').data(RECORDS).execute(page.target);
+			assert.equal(result.success, true, as);
+			assert.ok(page.target.querySelector(".cfwq-dataviewer-result").childNodes.length > 0, as);
+			assert.equal(page.target.querySelectorAll(".cfwq-message").length, 0, as);
+		}
+	});
+
+	it("a problem with one result does not affect the others, unknown renderers use the table", () => {
+		const page = createPage();
+		const result = createResult(RECORDS, { as: "chart", type: "unknowntype" });
+		result.payload.push(createResult(RECORDS, { as: "unknownrenderer" }).payload[0]);
+		page.CFWQuery.render(page.target, result);
+		assert.match(page.target.querySelector(".cfwq-message-error").textContent, /chart type 'unknowntype' is not supported/);
+		assert.equal(page.target.querySelectorAll("tbody tr").length, 2);
+	});
+
+	it("metadata: title, duration and the description as text", () => {
+		const page = createPage();
+		page.CFWQuery.render(page.target, createResult(RECORDS, {}, { metadata: { name: "My Title", title: true, titleduration: true, description: "<b>bold</b>" }, execTimeMillis: 1234 }));
+		assert.equal(page.target.querySelector(".cfwq-title").textContent, "My Title (1.234s)");
+		assert.match(page.target.textContent, /<b>bold<\/b>/);
+	});
+
+	it("globals multidisplay: number, ratios and meta", () => {
+		const page = createPage();
+		const render = (multidisplay, percents) => {
+			const result = createResult(RECORDS, {}, { globals: { multidisplay } });
+			result.payload = percents.map(multipercent => ({ ...result.payload[0], metadata: { multipercent } }));
+			page.CFWQuery.render(page.target, result);
+			return [...page.target.querySelectorAll(".cfwq-row")].map(row => [...row.children].map(column => column.style.width));
+		};
+		assert.deepEqual(render(2, [null, null, null]), [["50%", "50%"], ["50%"]]);
+		assert.deepEqual(render([1, 3], [null, null]), [["25%", "75%"]]);
+		assert.deepEqual(render("meta", [30, 70, 50, 100]), [["30%", "70%"], ["50%"], ["100%"]]);
+		assert.match(render(99, [null])[0][0], /^16\.666/);
+	});
+
+	it("display zoom is css zoom, only for numbers and percentages", () => {
+		const page = createPage();
+		const getZoom = displaySettings => {
+			page.CFWQuery.render(page.target, createResult([{ X: 1, Y: 2 }], displaySettings));
+			return page.target.querySelector(".cfwq-result").getAttribute("style") ?? "";
+		};
+		assert.match(getZoom({ zoom: 80 }), /zoom: 80%/);
+		assert.match(getZoom({ zoom: "75%" }), /zoom: 75%/);
+		assert.doesNotMatch(getZoom({ zoom: true }), /zoom/);
+		assert.doesNotMatch(getZoom({ as: "chart", xtype: "linear", zoom: true }), /zoom/);
+		assert.doesNotMatch(getZoom({ as: "chart", xtype: "linear", zoom: 80 }), /zoom/);
+	});
+
+	it("titleformat: values with patterns stay as they are", () => {
+		const page = createPage();
+		page.CFWQuery.render(page.target, createResult([{ A: "$& {1} $1", B: "b" }], { as: "title", titlefields: ["A", "B"], titleformat: "{0}: {1} {7}!" }));
+		assert.equal(page.target.querySelector(".cfwq-title-text").textContent, "$& {1} $1: b !");
+	});
+
+	it("tileandbar without colors", () => {
+		const page = createPage();
+		page.CFWQuery.render(page.target, createResult([{ A: 1 }], { as: "tileandbar" }));
+		assert.ok(page.target.querySelector(".cfwq-summary").classList.contains("bg-cfw-gray"));
+		page.CFWQuery.render(page.target, createResult(RECORDS, { as: "tileandbar", bgstylefield: "COLOR" }));
+		assert.ok(page.target.querySelector(".cfwq-summary").classList.contains("bg-cfw-red"));
+	});
+
+	it("properties accepts its settings with both names", () => {
+		const page = createPage();
+		page.CFWQuery.render(page.target, createResult(RECORDS, { as: "properties", settings: { narrow: false } }));
+		assert.equal(page.target.querySelector(".cfwq-card-header").classList.contains("cfwq-narrow"), false);
+	});
+
+	it("settings can be an object or a string with JSON", () => {
+		const page = createPage();
+		for(const settings of [{ delimiter: ";" }, '{"delimiter": ";"}']) {
+			page.CFWQuery.render(page.target, createResult([{ A: 1, B: 2 }], { as: "csv", settings }));
+			assert.equal(page.target.querySelector("code").textContent, '"A";"B"\r\n"1";"2"\r\n');
+		}
+		page.CFWQuery.render(page.target, createResult([{ A: 1 }], { as: "csv", settings: "{broken" }));
+		assert.match(page.target.querySelector(".cfwq-message-error").textContent, /'settings' is not valid JSON/);
+	});
+
+	it("statusmap: the size of the map does not depend on its rows, the observer stops when it is removed", () => {
+		const observers = [];
+		const page = createPage(undefined, { beforeLoad: window => {
+			window.ResizeObserver = class {
+				constructor(callback) { this.callback = callback; observers.push(this); }
+				observe(element) { this.element = element; }
+				disconnect() { this.isDisconnected = true; }
+				trigger(width, height) { this.callback([{ contentRect: { width, height } }]); }
+			};
+		} });
+		const records = Array.from({ length: 100 }, (unused, index) => ({ INDEX: index }));
+		page.CFWQuery.render(page.target, createResult(records, { as: "statusmap", menu: false }));
+
+		const observer = observers.find(entry => entry.element.classList.contains("cfwq-statusmap-wrapper"));
+		const map = page.target.querySelector(".cfwq-statusmap");
+		assert.equal(observer.element, map.parentElement, "the wrapper is observed, not the map");
+		assert.match(fs.readFileSync(new URL("../../src/render/cfwquery.css", import.meta.url), "utf8"), /\.cfwq-statusmap \{ position: absolute; inset: 0;/);
+
+		observer.trigger(400, 100);
+		assert.match(map.style.gridTemplateColumns, /repeat\(20/);
+		observer.trigger(405, 102);
+		assert.match(map.style.gridTemplateColumns, /repeat\(20/, "less than 10% is ignored");
+		observer.trigger(100, 100);
+		assert.match(map.style.gridTemplateColumns, /repeat\(10/);
+
+		page.CFWQuery.render(page.target, createResult(records));
+		observer.trigger(0, 0);
+		assert.equal(observer.isDisconnected, true);
+	});
+
+	it("a click on a tile shows the details, Escape closes them", () => {
+		const page = createPage();
+		page.CFWQuery.render(page.target, createResult([{ NAME: EVIL, VALUE: 1, HIDDEN: "all fields" }], { as: "tiles", visiblefields: ["NAME"] }));
+		page.$(".cfwq-tile").trigger("click");
+		assert.match(page.document.querySelector(".cfwq-modal").textContent, /all fields/);
+		assertHarmless(page);
+		page.document.dispatchEvent(new page.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+		assert.equal(page.document.querySelector(".cfwq-modal"), null);
+	});
+});
+
+describe("render: text formats", () => {
+
+	const RECORD = { "A \"1\"": "x & <b>\"q\"</b>", "B": "line1\nline2", "C": null, "D": { k: "<&>" } };
+	const getText = (as, record = RECORD, settings = undefined) => {
+		const page = createPage();
+		page.CFWQuery.render(page.target, createResult([record], { as, settings }));
+		assertHarmless(page);
+		return page.target.querySelector("code").textContent;
+	};
+
+	it("csv", () => {
+		assert.equal(getText("csv"), '"A ""1""","B","C","D"\r\n"x & <b>""q""</b>","line1\\nline2","","{""k"":""<&>""}"\r\n');
+		assert.equal(getText("csv", { A: 1, B: 2 }, { delimiter: " | " }), '"A" | "B"\r\n"1" | "2"\r\n');
+	});
+
+	it("json", () => { assert.deepEqual(JSON.parse(getText("json")), [RECORD]); });
+
+	it("xml is valid", () => {
+		const xml = getText("xml", { ...RECORD, "1 st <Field>": 1, "Größe": 2 });
+		const page = createPage([]);
+		const parsed = new page.window.DOMParser().parseFromString(xml, "text/xml");
+		assert.equal(parsed.querySelector("parsererror"), null);
+		const values = Object.fromEntries([...parsed.querySelector("record").children].map(element => [element.tagName, element.textContent]));
+		assert.deepEqual(values, { "A__1_": 'x & <b>"q"</b>', B: "line1\nline2", C: "", D: '{"k":"<&>"}', "_1_st__Field_": "1", "Größe": "2" });
+	});
+
+	it("texttable", () => {
+		const lines = getText("texttable").split("\r\n");
+		assert.equal(lines[1], '| A "1"          | B            | C | D           |');
+		assert.equal(lines[3], '| x & <b>"q"</b> | line1\\nline2 |   | {"k":"<&>"} |');
+		assert.equal(new Set(lines.filter(line => line !== "").map(line => line.length)).size, 1, "all lines have the same width");
+	});
+
+	it("downloads contain the plain values of all records", async () => {
+		const page = createPage();
+		const blobs = [];
+		page.window.URL.createObjectURL = blob => { blobs.push(blob); return "blob:x"; };
+		page.window.URL.revokeObjectURL = () => {};
+		page.window.HTMLAnchorElement.prototype.click = () => {};
+
+		const records = Array.from({ length: 60 }, (unused, index) => ({ A: "<"+index+">" }));
+		page.CFWQuery.render(page.target, createResult(records, { download: true }));
+		page.$(page.target).find("select.cfwq-btn").val("csv").trigger("change");
+
+		const text = await new Promise(resolve => {
+			const reader = new page.window.FileReader();
+			reader.onload = () => resolve(reader.result);
+			reader.readAsText(blobs[0]);
+		});
+		assert.equal(text.split("\r\n").length, 62);
+		assert.match(text, /"<59>"/);
+	});
+});
+
+describe("render: dataviewer", () => {
+
+	const records = Array.from({ length: 95 }, (unused, index) => ({ INDEX: index, NAME: (index % 2 === 0) ? "even" : "odd", GROUP: index % 3 }));
+	const create = (displaySettings = {}, data = records) => {
+		const page = createPage();
+		page.CFWQuery.render(page.target, createResult(data, displaySettings));
+		const getRows = column => [...page.target.querySelectorAll("tbody tr")].map(row => row.children[column].textContent);
+		const getSelect = label => page.$(page.target).find("label").filter((index, element) => element.textContent.startsWith(label)).find("select, input");
+		const getButton = label => page.target.querySelector('[aria-label="'+label+'"]');
+		return { page, getRows, getSelect, getButton };
+	};
+
+	it("pages have real buttons", () => {
+		const { page, getRows, getButton } = create({ defaultsize: 10 });
+		assert.equal(getRows(0).length, 10);
+		assert.equal(getButton("First page").disabled, true);
+		for(const button of page.target.querySelectorAll(".cfwq-pages > *")) { assert.equal(button.tagName, "BUTTON"); }
+
+		getButton("Last page").click();
+		assert.deepEqual(getRows(0), ["90", "91", "92", "93", "94"]);
+		assert.equal(page.target.querySelector("[aria-current=page]").textContent, "10");
+		getButton("Previous page").click();
+		assert.equal(getRows(0)[0], "80");
+		assert.match(page.target.querySelector("nav").textContent, /95 Items on 10 Pages/);
+	});
+
+	it("filter: special characters are text, * matches everything", () => {
+		const { getRows, getSelect, getButton, page } = create({ defaultsize: 10 }, [...records, { INDEX: 1000, NAME: "(* [special", GROUP: 0 }]);
+		getButton("Last page").click();
+		getSelect("Filter").val("(*").trigger("change");
+		assert.deepEqual(getRows(0), ["1000"], "the page is corrected and the filter is not a regular expression");
+		getSelect("Filter").val("[SPEC").trigger("change");
+		assert.deepEqual(getRows(0), ["1000"]);
+		getSelect("Filter").val('index":7*odd').trigger("change");
+		assert.deepEqual(getRows(0), ["7", "71", "73", "75", "77", "79"]);
+		getSelect("Filter").val("nothing has this").trigger("change");
+		assert.deepEqual(getRows(0), []);
+		assert.match(page.target.querySelector("nav").textContent, /0 Items on 1 Page/);
+	});
+
+	it("sorts by multiple fields with their directions", () => {
+		const { getRows, getSelect } = create({ defaultsize: 200, sortoptions: { "By Name": [["NAME", "GROUP", "INDEX"], ["asc", "desc", "desc"]], "By Index": [["INDEX"], ["desc"]] } });
+		assert.deepEqual([...getSelect("Sort")[0].options].map(option => option.textContent), ["↑ By Name", "↑ By Index", "↓ By Name", "↓ By Index"]);
+		const expected = [...records].sort((a, b) => a.NAME.localeCompare(b.NAME) || b.GROUP - a.GROUP || b.INDEX - a.INDEX);
+		assert.deepEqual(getRows(0), expected.map(record => String(record.INDEX)));
+		getSelect("Sort").val("3").trigger("change");
+		assert.equal(getRows(0)[0], "0");
+	});
+
+	it("menu and pagination can be changed", () => {
+		assert.equal(create({ menu: false }).page.target.querySelector(".cfwq-dataviewer"), null);
+		assert.equal(create({ menu: "none" }).getRows(0).length, 95);
+		assert.equal(create({ pagination: false }).getRows(0).length, 95);
+		assert.equal(create({ pagination: "top" }).page.target.querySelectorAll("nav").length, 1);
+		assert.equal(create({}).page.target.querySelectorAll("nav").length, 2);
+
+		const { page } = create({ menu: "button" });
+		const menu = page.target.querySelector(".cfwq-dataviewer-menu");
+		assert.equal(menu.style.display, "none");
+		page.target.querySelector('[aria-label="Menu"]').click();
+		assert.notEqual(menu.style.display, "none");
+	});
+
+	it("print: the selected columns are shown in a new window", () => {
+		const { page } = create({ print: true }, [{ A: EVIL, B: "hidden" }]);
+		const view = createPage([]);
+		page.window.open = () => ({ document: view.document, focus: () => {} });
+		page.$(page.target).find(".cfwq-btn").filter((index, element) => element.textContent === "Print").trigger("click");
+		page.$(".cfwq-column-list input").eq(1).prop("checked", false);
+		page.$(".cfwq-modal-body .cfwq-btn").filter((index, element) => element.textContent === "Create Print View").trigger("click");
+		assert.match(view.document.body.textContent, /<img src=x/);
+		assert.doesNotMatch(view.document.body.querySelector(".cfwq").textContent, /hidden/);
+		assert.equal(view.document.querySelectorAll("img").length, 0);
+	});
+});
+
+describe("css", () => {
+
+	const root = new URL("../../src/", import.meta.url);
+	const css = fs.readFileSync(new URL("render/cfwquery.css", root), "utf8");
+	const code = fs.readdirSync(root, { recursive: true }).filter(name => /^(render|editor|manual).*\.js$/.test(name))
+					.map(name => fs.readFileSync(new URL(name.replaceAll("\\", "/"), root), "utf8")).join("\n").replaceAll('"+"', "");
+
+	it("every class used in the code is defined", () => {
+		// classes without own styles: ids, prefixes and names only used to find elements
+		const NOT_STYLED = ["cfwq-editor-hint-", "cfwq-message-", "cfwq-style", "cfwq-boxplot-offset", "cfwq-modal-body", "cfwq-title-text", "cfwq-table-hover", "cfwq-table-striped"
+							, "cfwq-property", "cfwq-dark", "cfwq-columns"];
+		const used = new Set(code.match(/cfwq-[a-z][a-z0-9-]*/g));
+		const missing = [...used].filter(name => !css.includes("."+name) && !NOT_STYLED.includes(name));
+		assert.deepEqual(missing, []);
+	});
+
+	it("has all colors", () => {
+		const colors = [...code.matchAll(/"cfw-([a-z]+)": \[/g)].map(match => match[1]);
+		assert.ok(colors.length >= 17);
+		for(const color of colors) {
+			for(const prefix of [".bg-cfw-", ".text-cfw-", ".border-cfw-", ".table-cfw-"]) { assert.ok(css.includes(prefix+color), prefix+color); }
+		}
+	});
+
+	const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]+\{/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+						.flatMap(([, selectors, body], index) => selectors.split(",").map(selector => ({ selector: selector.trim(), body, index })));
+
+	it("does not affect the rest of the website", () => {
+		for(const { selector } of rules) { assert.match(selector, /^(:where\()?\.(cfwq|CodeMirror-hints\.cfwq)/); }
+	});
+
+	it("colors of a query win against the default colors", () => {
+
+		// :where() has no specificity. All selectors of the file only consist of classes, attributes, pseudo
+		// classes and elements
+		const getSpecificity = selector => {
+			const text = selector.replace(/:where\([^)]*\)/g, "");
+			const classes = (text.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):(?!not)[\w-]+/g) ?? []).length;
+			const elements = (text.replace(/\.[\w-]+|\[[^\]]*\]|::?[\w-]+(\([^)]*\))?/g, " ").match(/[a-z][\w]*/g) ?? []).length;
+			return classes * 100 + elements;
+		};
+
+		const PROPERTIES = { bg: /background(-color)?:/, text: /(^|[;\s])color:/, border: /border(-color|-left|-top|-right|-bottom)?:/, table: /background(-color)?:/ };
+		const page = createPage([]);
+		const root = page.document.createElement("div");
+		root.className = "cfwq";
+		page.document.body.append(root);
+
+		// the elements as they are created by the renderers, "X" gets the color
+		const ELEMENTS = {
+			  bg: ['<div class="cfwq-tiles cfwq-tiles-labels"><div class="cfwq-tile cfwq-clickable X"></div></div>', '<div class="cfwq-tiles"><div class="cfwq-tile cfwq-clickable X"></div></div>'
+				, '<div class="cfwq-card"><div class="cfwq-card-header cfwq-panel-header cfwq-narrow X" aria-expanded="true"></div></div>', '<div class="cfwq-card"><div class="cfwq-colorbar X"></div></div>'
+				, '<table class="cfwq-table"><tbody><tr><td><span class="cfwq-format cfwq-badge cfwq-null X"></span></td></tr></tbody></table>'
+				, '<div class="cfwq-statuslist"><div class="cfwq-statuslist-item"><div class="cfwq-clickable X"></div></div></div>', '<div class="cfwq-tileandbar"><div class="cfwq-summary cfwq-clickable X"></div></div>'
+				, '<div class="cfwq-statusbar"><div class="cfwq-clickable X"></div></div>', '<div class="cfwq-statusmap-wrapper"><div class="cfwq-statusmap"><div class="cfwq-clickable X"></div></div></div>'
+				, '<div class="cfwq-titles"><div class="X"></div></div>', '<div class="cfwq-boxplot"><div class="cfwq-boxplot-box X"></div></div>']
+			, text: ['<div class="cfwq-tiles"><div class="cfwq-tile X"></div></div>', '<div class="cfwq-card X"></div>', '<span class="cfwq-format cfwq-badge cfwq-null X"></span>'
+				, '<table class="cfwq-table cfwq-table-striped"><tbody><tr class="X"></tr></tbody></table>', '<div class="cfwq-tileandbar"><div class="cfwq-summary X"></div></div>', '<span class="cfwq-indicator X"></span>']
+			, border: ['<div class="cfwq-panels"><div class="cfwq-card X"></div></div>', '<div class="cfwq-cards"><div class="cfwq-card X"></div></div>', '<span class="cfwq-format cfwq-badge X"></span>']
+			, table: ['<div class="cfwq-table-wrapper cfwq-sticky"><table class="cfwq-table cfwq-table-striped cfwq-table-hover cfwq-table-narrow"><tbody><tr class="X"><td></td></tr></tbody></table></div>']
+		};
+
+		const colors = [...code.matchAll(/"(cfw-[a-z]+)": \[/g)].map(match => match[1]);
+		for(const [prefix, htmlList] of Object.entries(ELEMENTS)) {
+			for(const color of colors) {
+				const colorRule = rules.find(rule => rule.selector.startsWith(".cfwq ."+prefix+"-"+color) && rule.selector.replace(" > td", "").endsWith(color));
+				assert.ok(colorRule !== undefined, prefix+"-"+color);
+				for(const html of htmlList) {
+					root.innerHTML = html.replace("X", prefix+"-"+color);
+					const element = root.querySelector("."+prefix+"-"+color+((prefix === "table") ? " > td" : ""));
+					assert.ok(element.matches(colorRule.selector));
+
+					for(const rule of rules.filter(entry => entry !== colorRule && PROPERTIES[prefix].test(entry.body))) {
+						// a mouse over the row changes the shadow only, the other states do not matter here
+						if(/:(hover|focus-visible|disabled)|::/.test(rule.selector) || !element.matches(rule.selector)) { continue; }
+						const difference = getSpecificity(colorRule.selector) - getSpecificity(rule.selector);
+						assert.ok(difference > 0 || (difference === 0 && colorRule.index > rule.index), rule.selector+" wins against "+colorRule.selector);
+					}
+				}
+			}
+		}
+	});
+});

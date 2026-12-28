@@ -1,0 +1,298 @@
+import { CFWQueryExecutor } from "../core/CFWQueryExecutor.js";
+import { FeatureQuery } from "../core/FeatureQuery.js";
+import { CFWQueryEditor } from "../editor/CFWQueryEditor.js";
+import { CFWQueryManual } from "../manual/CFWQueryManual.js";
+import { CFWQueryRendering } from "../render/CFWQueryRendering.js";
+import { Libraries } from "../render/Libraries.js";
+import { CFW } from "../runtime/cfw/CFW.js";
+import { CFWConfig } from "../runtime/cfw/CFWConfig.js";
+import { CFWContextRequest } from "../runtime/cfw/CFWContextRequest.js";
+import { CFWLog } from "../runtime/cfw/CFWLog.js";
+import { CFWServerData } from "../runtime/cfw/CFWServerData.js";
+import { fromPlainValue, JsonObject, toPlainValue } from "../runtime/gson/Gson.js";
+import { ZoneId } from "../runtime/java/JavaTime.js";
+import { CFWTimeframe } from "../runtime/ported/CFWTimeframe.js";
+import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
+
+/**************************************************************************************************************
+ * The public class of this library, executes queries in the browser:
+ *
+ *   const result = new CFWQuery("| source direct | filter VALUE > param('min') | display as=table")
+ *			.data([ {"NAME": "Juno", "VALUE": 29}, {"NAME": "Pan", "VALUE": 68} ])
+ *			.param("min", 30)
+ *			.execute("#target");
+ *
+ * execute() replaces the method executeQuery() of ServletQuery in the Java project and returns the same JSON
+ * structure. The port of the Java class CFWQuery is CFWInternalQuery, and is not needed to use this library.
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
+export class CFWQuery {
+
+	queryString = "";
+	directData = null;
+	parameters = {};
+	timeframeSettings = {};
+
+	/******************************************************************************************************
+	 * @param query the query as a string, or an object: { queryString: "| source random" }
+	 ******************************************************************************************************/
+	constructor(query) {
+		const queryString = (query !== null && typeof query === "object") ? query.queryString : query;
+		if(typeof queryString !== "string") { throw new TypeError("CFWQuery: the query has to be a string."); }
+
+		this.queryString = queryString;
+	}
+
+	/******************************************************************************************************
+	 * Set the data for the source direct.
+	 * The data is copied when the query is executed, the original is never changed.
+	 *
+	 * @param data an array of objects, or a single object
+	 ******************************************************************************************************/
+	data(data) {
+		this.directData = data;
+		return this;
+	}
+
+	/******************************************************************************************************
+	 * Set the value of a parameter. It can be read in the query with param('key'), and is also inserted
+	 * for every placeholder $key$.
+	 ******************************************************************************************************/
+	param(key, value) {
+		this.parameters[key] = value;
+		return this;
+	}
+
+	/******************************************************************************************************
+	 * Set multiple parameters at once.
+	 *
+	 * @param parameters an object like { key: value, anotherKey: anotherValue }
+	 ******************************************************************************************************/
+	params(parameters) {
+		for(const [key, value] of Object.entries(parameters)) { this.param(key, value); }
+		return this;
+	}
+
+	/******************************************************************************************************
+	 * Set the time frame, used by functions like earliest() and latest(), by sources that filter by time and
+	 * for the placeholders $earliest$ and $latest$. The default are the last 30 minutes.
+	 *
+	 * @param settings object with one of the following:
+	 *			{ offset: "2-h" }					the last 2 hours. Units: s, m, h, d, M, y
+	 *			{ earliest: ..., latest: ... }		as Date or as milliseconds since epoch. If only one of both is
+	 *												defined: latest is now, earliest is 30 minutes before latest
+	 *		and optional:
+	 *			{ clientTimezoneOffset: -60 }		as returned by new Date().getTimezoneOffset(), which is the default
+	 ******************************************************************************************************/
+	timeframe(settings) {
+		this.timeframeSettings = settings ?? {};
+		return this;
+	}
+
+	/******************************************************************************************************
+	 * Executes the query and returns the result:
+	 *
+	 *	{ "success": true, "messages": [ {"type": "INFO", "message": "..."} ], "payload": [ ...one for every query... ] }
+	 *
+	 * Problems with the query never throw an exception, they are added to the messages. "success" is false if
+	 * the query could not be parsed.
+	 *
+	 * @param targetElement (optional) shows the result in this element: a DOM element, a jQuery object or a
+	 *        CSS selector
+	 ******************************************************************************************************/
+	execute(targetElement) {
+
+		// throws an error before anything is executed if the element does not exist
+		const hasTarget = (targetElement !== null && targetElement !== undefined);
+		if(hasTarget) { CFWQueryRendering.getElement(targetElement); }
+
+		const result = this.createResult();
+		if(hasTarget) { CFWQueryRendering.render(targetElement, result, queryString => this.createQuery(queryString)); }
+
+		return result;
+	}
+
+	/******************************************************************************************************
+	 * Same as execute(), but returns a promise. The browser gets the time to update the page before the
+	 * query starts, for example to show a loader. The execution itself still blocks the page.
+	 *
+	 * If something newer has been shown in the element in the meantime, it is not replaced: the last call wins.
+	 ******************************************************************************************************/
+	async executeAsync(targetElement) {
+
+		const hasTarget = (targetElement !== null && targetElement !== undefined);
+		const isLatest = hasTarget ? CFWQueryRendering.reserve(targetElement) : () => false;
+
+		await new Promise(resolve => setTimeout(resolve, 0));
+
+		const result = this.createResult();
+		if(isLatest()) { CFWQueryRendering.render(targetElement, result, queryString => this.createQuery(queryString)); }
+
+		return result;
+	}
+
+	/******************************************************************************************************
+	 * Shows a result of execute(). Everything that was in the element is replaced.
+	 *
+	 * The result can also come from somewhere else, for example from the server of the Java project. Values
+	 * are always shown as text, so a result cannot execute code in the page.
+	 *
+	 * @param targetElement a DOM element, a jQuery object or a CSS selector
+	 * @param result object like { success, messages, payload }
+	 ******************************************************************************************************/
+	static render(targetElement, result) {
+		CFWQueryRendering.render(targetElement, result, queryString => new CFWQuery(queryString));
+	}
+
+	/******************************************************************************************************
+	 * Places an editor and an area for the results in an element. See CFWQueryEditor for all options and for
+	 * the methods of the returned object.
+	 *
+	 *   CFWQuery.createEditor("#container", { query: "| source random", execute: true });
+	 ******************************************************************************************************/
+	static createEditor(container, options = {}) {
+		const settings = { ...options };
+		settings.createQuery ??= queryString => {
+			const query = new CFWQuery(queryString).params(settings.params ?? {});
+			if(settings.data !== undefined) { query.data(settings.data); }
+			if(settings.timeframe !== undefined) { query.timeframe(settings.timeframe); }
+			return query;
+		};
+		return new CFWQueryEditor(container, settings);
+	}
+
+	/******************************************************************************************************
+	 * Shows the manual of the query language in an element.
+	 *
+	 * @param options optional: { onTry: function(query) }, adds a button to every example
+	 ******************************************************************************************************/
+	static renderManual(container, options = {}) {
+		CFWQueryManual.render(CFWQueryRendering.getElement(container), options.onTry ?? null);
+	}
+
+	/******************************************************************************************************
+	 * Executes the query, see execute().
+	 ******************************************************************************************************/
+	createResult() {
+
+		const context = new CFWContextRequest();
+		let isSuccess = false;
+		let payload = [];
+
+		CFWContextRequest.runWith(context, () => {
+			try {
+				//---------------------------------
+				// Data and Parameters
+				if(this.directData != null) { context.directData = fromPlainValue(this.directData); }
+
+				const parameters = fromPlainValue(this.parameters);
+				const timeframe = this.createTimeframe();
+
+				//---------------------------------
+				// Execute
+				const query = CFW.Time.replaceTimeframePlaceholders(this.queryString
+											, timeframe.getEarliest()
+											, timeframe.getLatest()
+											, timeframe.getClientTimezoneOffset());
+
+				const executor = new CFWQueryExecutor();
+				const resultList = executor.parseAndExecuteAll(query, timeframe, parameters);
+
+				isSuccess = !executor.hasParseError();
+				payload = toPlainValue(resultList.toJson());
+			}catch(e) {
+				isSuccess = false;
+				new CFWLog(CFWQueryExecutor.logger).severe(e.message, e);
+			}
+		});
+
+		return {
+			  "success": isSuccess
+			, "messages": toPlainValue(CFWContextRequest.runWith(context, () => CFWContextRequest.getAlertsAsJSONArray()))
+			, "payload": payload
+		};
+	}
+
+	/******************************************************************************************************
+	 * Returns a new query with the same data, parameters and time frame.
+	 ******************************************************************************************************/
+	createQuery(queryString) {
+		const query = new CFWQuery(queryString);
+		query.directData = this.directData;
+		query.parameters = { ...this.parameters };
+		query.timeframeSettings = this.timeframeSettings;
+		return query;
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	createTimeframe() {
+
+		const { offset, earliest, latest, clientTimezoneOffset } = this.timeframeSettings;
+
+		const settings = new JsonObject();
+		settings.addProperty(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, clientTimezoneOffset ?? new Date().getTimezoneOffset());
+
+		if(offset != null) {
+			if(!/^\d+-\S+$/.test(offset)) { throw new Error("The offset of the time frame has to look like '30-m', but it is '"+offset+"'."); }
+			settings.addProperty(CFWTimeframe.MEMBER_OFFSET, offset);
+		}else if(earliest != null || latest != null) {
+			const latestMillis = CFWQuery.toMillis(latest ?? Date.now());
+			settings.addProperty(CFWTimeframe.MEMBER_LATEST, latestMillis);
+			settings.addProperty(CFWTimeframe.MEMBER_EARLIEST, (earliest != null) ? CFWQuery.toMillis(earliest) : XRTimeUnit.m.offset(latestMillis, -30));
+		}else {
+			settings.addProperty(CFWTimeframe.MEMBER_OFFSET, "30-m");
+		}
+
+		return new CFWTimeframe(settings.toString());
+	}
+
+	/******************************************************************************************************
+	 *
+	 ******************************************************************************************************/
+	static toMillis(time) {
+		const millis = (time instanceof Date) ? time.getTime() : time;
+		if(!Number.isFinite(millis)) { throw new Error("The time frame needs a Date or a number with milliseconds, but got '"+time+"'."); }
+		return Math.trunc(millis);
+	}
+
+	//#####################################################################################################
+	// Settings
+	//#####################################################################################################
+
+	/******************************************************************************************************
+	 * Provide data a browser does not have: files, credentials, users, stored queries. See CFWServerData.
+	 ******************************************************************************************************/
+	static setHooks(hooks) { CFWServerData.setHooks(hooks); }
+
+	/******************************************************************************************************
+	 * Set external libraries that are not available as global variables, for example if the website uses a
+	 * bundler: CFWQuery.setLibraries({ jQuery, moment, Chart, CodeMirror }). See Libraries.
+	 ******************************************************************************************************/
+	static setLibraries(libraries) { Libraries.setLibraries(libraries); }
+
+	/******************************************************************************************************
+	 * Change a limit, for example CFWQuery.setConfig("Fetch Limit Default", 1000). See CFWConfig.
+	 ******************************************************************************************************/
+	static setConfig(name, value) { CFWConfig.setValue(name, value); }
+
+	/******************************************************************************************************
+	 * Set the time zone for functions like timeround(), timeparse() and timeformat(). The default is UTC, like
+	 * in the Java project.
+	 *
+	 * This is not the time zone of the client: functions that have a parameter useClientTimezone take that one
+	 * from timeframe({ clientTimezoneOffset: ... }), the default is the one of the browser.
+	 *
+	 * @param timezone "UTC", "local" for the time zone of the browser, or a name like "Europe/Zurich"
+	 ******************************************************************************************************/
+	static setTimezone(timezone) { ZoneId.setSystemDefault(timezone); }
+
+	/******************************************************************************************************
+	 * Write everything that happens to the console of the browser, including the exceptions.
+	 ******************************************************************************************************/
+	static enableConsole(isEnabled = true) { CFWLog.isConsoleEnabled = isEnabled; }
+}
+
+new FeatureQuery().register();

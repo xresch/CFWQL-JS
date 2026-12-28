@@ -1,0 +1,247 @@
+<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=mzTP5OpVWMM&pp=0gcJCa0JAYcqIYzv">Youtube</a> </p>
+
+<p>This command lets you render a chart from your data.</p>
+
+<p>The following query creates random series data and displays them as a line chart: </p>
+<pre><code class="language-cfwquery">| source random records=100 type=series
+| chart 
+	by=[WAREHOUSE, ITEM]
+	x=TIME 
+	y=COUNT </code></pre>
+	
+<p>You can provide multiple columns for the y-axis by using an array. Also you can leave the by-parameter away for no grouping of series: </p>
+<pre><code class="language-cfwquery">| source random records=100 type="stats" seriesCount = 1
+| chart 
+	type = line
+	x = TIME 
+	y = [MIN, AVG, P90, MAX]
+	tension = 0.4 # 0 to 1, makes lines smoother
+	pointradius=2</code></pre>
+	
+	
+	
+<h2>Display Options</h2>
+<p>You can change the look and feel of your chart using various options. </p>
+<pre><code class="language-cfwquery">| source random records=100 type=series
+| chart 
+	by = [WAREHOUSE, ITEM] 
+	type = area
+	x = TIME 
+	y = COUNT
+	height = '250px'
+	stacked = true
+	showaxes = true
+	showlegend = false 
+	spangaps = true
+	xtype = time 
+	ytype = linear
+	xlabel = "Time"
+	ylabel = "Count"
+	ymin = -10
+	ymax = 200
+	tension = 0.4 # 0 to 1, makes lines smoother
+	pointradius = 0</code></pre>
+	
+	
+<h2>Coloring Charts</h2>	
+<p>You can use the colors-parameter to define the colors for your series.
+The colors will be taken sequentially and looped if there are not enough specified.</p>
+<pre><code class="language-cfwquery">| source random type="stats" seriesCount=1
+| chart  
+	type="area" 
+	x="TIME" 
+	y=[MIN, AVG, MAX] 
+	height="400px" 
+	colors = ["yellow", "cyan", "magenta"] # CSS color names
+	#colors = ["#e57f19", "#19e57f", "#7f19e5"] # hex colors
+	#colors = [ "rgba(182, 244, 37, 0.6)", "rgba(37, 182, 244, 0.6)", "rgba(244, 37, 182, 0.6)" ] # rgba colors
+	#colors = ["cfw-green", "cfw-orange", "cfw-red"] # CoreFramework (CFW) cfw color names</code></pre>
+	
+	
+<h2>Adding Thresholds</h2>	
+<p>You can add an array of thresholds to indicate areas of goodness and badness and such. 
+Following is adding green, yellow and red areas on a percent chart using the applications standard colors. You can also define use any CSS colors you like.</p>
+<pre><code class="language-cfwquery">| source random records=100 type="series" seriesCount = 1
+| chart 
+	type = area
+	x = TIME 
+	y = [PERCENT]
+	height = "500px"
+	tension = 0.3
+	thresholds = [
+		  [0, 50, "cfw-green", "Good"] # Arrays contain values as [minValue, maxValue, color, label]
+		, [50, 70, "cfw-yellow", "Warn"]
+		, [70, null, "cfw-red", "AAAAHHH!!!"] # null will take max height
+	]</code></pre>
+	
+<h2>Multiple Charts</h2>	
+<p>If you have multiple series you would like to show in separate charts, you can use the multichart options to split them up. </p>
+<pre><code class="language-cfwquery">| source random records=300 type=series
+| chart
+	by=[WAREHOUSE, ITEM, CLASS] 
+	type=area
+	x=TIME 
+	y=COUNT 
+	multichart=true
+	multicharttitle=true
+	multichartcolumns=3
+	height='150px' # cannot be a percentage value when multichart=true
+	showlegend=false</code></pre>
+	
+<p>By default, all the series are split up into their own charts. You can adjust this behavior by using the option multichartby: </p>
+<pre><code class="language-cfwquery">| source random records=50 type="series" seriesCount = 20
+| chart 
+	by=[WAREHOUSE, ITEM]
+	type = area
+	x = TIME 
+	y = [PERCENT]
+	height = "300px"
+	multichart = true
+	multichartby = [ITEM]
+	multichartcolumns = 3</code></pre>
+	
+	
+	
+<h2>Zoom And Refresh on Zoom</h2>	
+<p>The two options "zoom" can be used to disable the zoom in charts. The option "zoomrefresh" can be used to enable refreshing the data based on the zoomed timeframe.
+With zoomrefresh, the canvas of the chart sends the event 'cfwquery:zoom' to the page. The website can use the values 'earliest' and 'latest' in event.detail to execute the query again.</p>
+<pre><code class="language-cfwquery">| source random type="stats" seriesCount=1 
+| chart  
+	type="area" 
+	x="TIME" 
+	y=[MIN, AVG, P90, MAX] 
+	height="300px" 
+	multichart=true
+	zoom = true
+	zoomrefresh = true</code></pre>
+	
+	
+<h2>Chart Settings as Parameter</h2>	
+<p>You can use a parameter for the chart settings, which allows your users to set their own chart settings.
+One important thing is to wrap them with the tojson()-function to make it work: </p>
+<pre><code class="language-cfwquery">| paramdefaults
+	chart_settings = {charttype: "area"}
+| source random records=100 type="stats" seriesCount = 1
+| chart 
+	x = TIME 
+	y = [MIN, AVG, P90, MAX]
+	# following will override any formatting settings you give to the chart command
+	settings = tojson(param(chart_settings, {charttype: "bar"}))</code></pre>
+
+	
+<h2>Display Details</h2>
+<p>Use the details parameters to display the chart details with another renderer. </p>
+<pre><code class="language-cfwquery">| source random records=300 type=series
+| remove TOTAL
+| formatfield TIME=['timestamp', "yyyy-MM-dd HH:mm:ss"]
+| formatrecord # formats will be applied to details
+	[(COUNT >= 90), "cfw-red"]  
+	[(COUNT >= 80), "cfw-orange"] 
+	[(COUNT >= 70), "cfw-yellow"]  
+	[(COUNT >= 60), "cfw-limegreen"]   
+	[true, "cfw-green"]  
+| chart 
+	by=[WAREHOUSE, ITEM, CLASS]
+	type=area
+	x=TIME 
+	y=COUNT 
+	multichart=true
+	multicharttitle=false
+	multichartcolumns=3
+	padding='10px 2px'
+	height='250px' # cannot be a percentage value when multichart=true
+	showlegend=false
+	details=true
+	detailsrenderer='table'
+	detailssize=50 # number representing percentage
+	detailsposition=bottom</code></pre>	
+	
+<h2>Category Bar Chart</h2>
+<p>You can create a category bar charts by setting the parameter xtype to category:</p>	
+<pre><code class="language-cfwquery">| source random records=100 type=series
+| set ITEM = randomFrom(["Apple", "Pear", "Orange", "Peach", "Lemon"])
+| stats
+	by = [WAREHOUSE, ITEM] 
+    COUNT=count()
+| chart by = [WAREHOUSE] 
+    type=bar
+    x=ITEM
+    xtype=category
+    y=COUNT
+    multichart=false
+</code></pre>
+
+
+<h2>Vertical Colored Bar Chart</h2>
+<p>You can create a vertical bar chart that uses specific colors, e.g. for displaying statuses:</p>	
+<pre><code class="language-cfwquery">
+| source random seriesCount = 22 type = batchjobs 
+| set # add statuses
+	"TEMP" = randomFrom(
+				 [ {"index": 0, Status: "Passed"}
+				, {"index": 1, Status: "Failed"}
+				, {"index": 2, Status: "Blocked"}
+				, {"index": 3, Status: "NotExecuted"}]
+			)
+| unbox "TEMP"
+| remove "TEMP"
+
+| sort index # used to make sure order of labels and colors are matching
+| stats 
+	by = ["SERVICE", "Status"]
+	"Count" = avg("RESULTS")
+| chart 
+	by = ["Status"] 
+    type = bar
+    y = "SERVICE" # use servive name as category
+    ytype = category
+    x = "Count"
+    xtype=linear
+    multichart = false
+    stacked = true
+    swapaxes = true
+    colors = ["cfw-green", "cfw-red", "cfw-yellow", "cfw-gray"]
+</code></pre>
+
+
+<h2>Gantt Chart</h2>
+<p><b>Note:</b> Using the chart-command for creating Gantt Charts is not recommended if you don't know how much data you have to display. 
+Use the <a href="../commands/command_formatboxplot.html" data-manual-type="COMMAND" data-manual-name="formatboxplot">formatboxplot</a> command instead to create a gantt-chart-like view inside of a table.  </p>
+<p>Gantt chart has a bit of a special treatment. The by-parameter will be used to create labels, while x/y parameters take start/end date of the bar in the chart.
+Following will give you a chart containing a time line for each group created with the by-parameter:</p>	
+<pre><code class="language-cfwquery">| source random records=1000 
+| filter
+	FIRSTNAME ~= 'Hera|Aurora|Luna|Zeus|Heracles|Cupid'
+| set
+	FROM = LAST_LOGIN
+	TO = FROM + (VALUE * 5000000)
+| sort FROM
+| chart 
+	by=[FIRSTNAME] 
+	type='gantt'
+	x=FROM # start time in epoch milliseconds
+	y=TO   # end time in epoch milliseconds
+	height="800px"
+</code></pre>
+
+<p>To get only one bar per element, you can use the stats command to filter by first and last element:</p>	
+<pre><code class="language-cfwquery">| source random records=100
+| filter
+	FIRSTNAME ~= 'Hera|Aurora|Luna|Zeus|Heracles|Cupid'
+| set
+	FROM = LAST_LOGIN
+	TO = FROM + (VALUE * 1000000)
+| sort FROM
+| stats
+	by=[FIRSTNAME]
+	FROM=first(FROM)
+	TO=last(TO)
+| set 
+	FROM = timeformat("yyyy-MM-dd'T'HH:mm:ss", FROM)
+	TO = timeformat("yyyy-MM-dd'T'HH:mm:ss", TO)
+| chart 
+	by=[FIRSTNAME] 
+	type='gantt'
+	x=FROM # start time in epoch milliseconds
+	y=TO   # end time in epoch milliseconds
+	</code></pre>

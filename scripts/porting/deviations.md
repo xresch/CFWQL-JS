@@ -1,0 +1,99 @@
+## Differences
+
+Everything that is not listed in this chapter works like the Java original.
+
+### The Environment
+
+| Topic | Java | JavaScript |
+|---|---|---|
+| Execution | Every command is a thread | One command after the other. A command that does not finish is stopped with a warning, and the "Query Time Limit" still applies. The page does not react while a query is running, also with `executeAsync()` |
+| Order of records | Can depend on the timing of the threads | Always the same |
+| Class names | `CFWQuery` is the internal class of a query | `CFWQuery` is the public API, the port of the Java class is `CFWInternalQuery` |
+| Endless commands | Wait until the query time limit | If a command does nothing five times in a row although the previous one is done, it is stopped with a warning |
+| Time zone of the engine | `cfw_jvm_timezone` in `cfw.properties`, UTC by default | UTC by default, can be changed with `CFWQuery.setTimezone()`. `useClientTimezone` uses the zone of the browser |
+| Time zone of the display | The one of the browser | The same: the formats `date` and `timestamp` and the axes of charts use the zone of the browser |
+| Mistake in the query | `success` of the response depends on the servlet | `success` is false, the payload contains a table with the position of the mistake |
+| Boolean without a value | NullPointerException in some comparisons | Is handled as false |
+| Regular expressions | `java.util.regex` | Translated to JavaScript: inline flags, possessive quantifiers, atomic groups, `\Q...\E` and the classes of Java work. `(?i)` also ignores the case of letters like Ä, in Java only of A-Z. `(?i)` in the middle of an expression needs Chrome 125, Edge 125, Firefox 132 or Safari 26 |
+| Browsers | - | At least Chrome 112, Edge 112, Firefox 116 or Safari 17 |
+| Files, Excel, credentials, users, stored queries | Database of the application | Provided by the website with `CFWQuery.setHooks()`. Without the hook, the result contains an error message, never invented data |
+| Permissions | Users of the application | Hook `hasPermission`. Without it, everything is permitted |
+| Query history, statistics (Prometheus) | Saved on the server | Do not exist |
+| Soft references for records | Used against memory problems | Do not exist in JavaScript |
+| Parameters in placeholders | The name is used as regular expression, `$` and `\` in values have a special meaning | Name and value are used as they are |
+| Parsing of a second value of the same name (`parse(String, HttpResponse)`) | Calls itself without end | Not carried over |
+
+### Added for JavaScript
+
+- **Source `direct`:** reads the data passed with `.data()`.
+- **Source `text`, parameter `data`:** second name for `text`, so that the example `| source text data = 'This is my text'` works. If both are defined, `text` is used.
+- **Source `web`, relative URLs:** `/data.json`, `./data.json` and `?a=b` belong to the server of the page.
+
+### Limits of the Browser
+
+- **Source `web`:** other servers have to permit the request (CORS), and the page waits for the response. `digest`, `ntlm` and `kerberos` create an error message, no request is sent. Headers that a browser does not permit are ignored with a warning.
+- **Command `display`, parameter `store`:** is accepted, but there is no file manager to store something.
+
+### Defects of the Original That Are Fixed
+
+Found by reading the Java code while porting it. They have not been executed in Java.
+
+| Where | Java | JavaScript |
+|---|---|---|
+| `stored`, `params` | Documented and read, but never used | The parameters are available in the stored query, and only there |
+| `stored`, unknown ID | NullPointerException | Error message |
+| `Pipeline.remove()` | IndexOutOfBoundsException if the only command is removed, for example `\| mimic ; \| mimic` or `stored remove=['source']` for a query that only has a source. If the last command is removed, the previous one still points to it | Works, the records are passed on |
+| `mimic` without an earlier result or with an unknown name | NullPointerException | Error message |
+| `resultremove` without names | ConcurrentModificationException, or a result is left | Removes all earlier results |
+| `crates type=alpha` with a step below 1 | Never ends | Error message (0 uses the default of 10, as in Java) |
+| `arraySplit()` with a size of 0 or less | Never ends | One chunk with all elements |
+| `parsecsv` without any records | Never ends by itself | Ends |
+| `bollbands` without `period` | NullPointerException, documented is a default of 20 | Uses 20 |
+| `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
+| `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |
+| Mistake in the first command | NullPointerException while creating the details about the mistake | Details are part of the result |
+| Text of a query in the content assist | Added to the page as HTML | Escaped |
+| Description of source `web`, `as=plain` | Says that the field is named `response` | Says `result`, which is the name in both versions |
+
+All of them are covered by tests in `test/js`, except the description of the source web.
+
+### Defects of the Original That Are Kept
+
+Changing them would change the results of existing queries. Except the last one, all are covered by the tests "defects of the Java original that are kept" in `test/js/api.test.js`.
+
+- **`crates type=number`:** there are gaps between the ranges. With a step of 10, the value 10.5 is neither in `0 - 10` nor in `11 - 20`, and ends in the last crate like `>= 9991`.
+- **`crates type=alpha`:** if the step does not divide 26 (also with the default of 10), values that do not start with a letter get the last range like `U - Z`. Otherwise they get `Other`.
+- **`topn others=true`:** the last record is not part of the sum of "Others".
+- **`changepoint` and `decompose`:** if all values of a group are null, every record of the group is returned twice.
+- **`movstdev population=true`:** has no effect.
+- **`round()`:** a precision that is not a number creates an error, because the check looks at the value and not at the precision.
+- **`timetruncate()` with the units `M` and `y`:** returns the last day of the previous month or year instead of the first day.
+- **`nullif()` (`QueryPartValue.equalsIgnoreType()`, a `return` is missing):** values with different types are never the same, for example `nullif('5', 5)` returns `'5'`.
+- **Unknown parameters of a source:** are ignored without a message.
+- **`QueryPartValue.getAsBigDecimal()` (a `return` is missing):** whole numbers that are not stored as BigDecimal are converted through a double. This only matters above 2^53, and numbers are normally stored as BigDecimal.
+
+### Displaying Results
+
+The renderers have been rewritten with the same settings and results. Values are always added as text, never as HTML. The formatter `special` and the descriptions of the manual create elements, addresses of links are checked and the manual is sanitized. Defects of the original JavaScript code that have not been taken over:
+
+- **Script injection:** values starting with `http`, `formatlink`, `formatfield ... 'special'`, `display as=json`, `as=csv`, `as=properties`, tiles, tables without formatter, tooltips of charts, the lists and names of fields in the menus.
+- **Formats:** default of `greenThreshold` in `percent`, objects in `special`, null values, numbers and booleans in `case`, `eachDigit` of `separators`, negative numbers in `thousands`, the default format of `timestamp`, the target of links.
+- **Tiles, properties, XML, CSV, text table:** label padding, settings of properties, invalid XML, quotes in headers, literal `&lt;`.
+- **Data viewer:** sorting by multiple fields, filters with special characters.
+- **Charts:** sums with null values, category charts from arrays, `zoom=true` used as page zoom, chart defaults of the website are not changed.
+
+Parts that need the Java application do not exist: the button to store the data of the data viewer in the file manager, and in the editor the time frame picker and the parameters in the address of the page. The time frame is set with the option `timeframe` or the method `.timeframe()`.
+
+### Tests
+
+- The queries and assertions of the Java tests are unchanged. `npm run check:gates` compares them with the Java files.
+- `TestCFWQueryGeneral.testParameterPlaceholderSubstitution` depends on chance, in Java as well: the query keeps values `>= 20`, but the test expects more than 20. It fails if one of the remaining random values is exactly 20. The test is unchanged and uses real random numbers like all others, so it sometimes fails without a mistake in the code. To repeat a run with the same random numbers, set the environment variable `CFWQUERY_SEED` to a number, which applies to every test.
+- Files and users of the Java tests are provided with the public hooks.
+
+### Licenses
+
+The Core Framework and the library XRUtils have the MIT license, for XRUtils this is defined in its `pom.xml`. The header of one of its files, `XRCSV.java`, says `EPL-License`. This has not been decided here: the header is unchanged in `src/runtime/ported/XRCSV.js`, see the chapter "License" in README.md.
+
+### Manual
+
+194 pages have been taken over. 25 of them contained something that is not correct for the JavaScript version (database, file manager, dashboards, menus of the application) or a mistake in the text, and have been corrected: `000_query`, `100_query_cheatsheet`, `300_query_time`, `800_query_specialcases`, `chart`, `display`, `renameusefirst`, `source`, `statsmatrix`, `stored`, `credentials`, `earliest`, `fileCSV`, `fileExcel`, `fileJson`, `fileString`, `latest`, `message`, `now`, `timeformat`, `userdata`, `csv`, `random`, `text` and `web`. The pages `source_direct` and `900_query_api` are new.
