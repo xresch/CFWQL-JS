@@ -247,6 +247,25 @@ try {
 	await press("Escape", "Escape", 27);
 
 	//--------------------------------------------------
+	// Table with more columns than there is space for
+	await run(() => { editor.setQuery("| source random records=100 type=rpgcharacters"); editor.execute(); });
+	await waitFor("the large table", () => run(() => document.querySelector("#editor .cfwq-loading") === null && document.querySelectorAll("#editor thead th").length > 100));
+	const large = await run(() => {
+		const numbers = [...document.querySelectorAll("#editor tbody .cfwq-format")].filter(element => /^\d+$/.test(element.textContent));
+		const wrapper = document.querySelector("#editor .cfwq-table-wrapper");
+		return {
+			  numbers: numbers.length
+			// more than one line of text
+			, squashed: numbers.filter(element => element.offsetHeight > 1.8 * parseFloat(getComputedStyle(element).fontSize)).length
+			, canScroll: wrapper.scrollWidth > wrapper.clientWidth
+			, isTooWide: document.documentElement.scrollWidth > window.innerWidth
+		};
+	});
+	check("numbers of a large table are on one line, and the table can be scrolled", large.numbers > 1000 && large.squashed === 0 && large.canScroll && !large.isTooWide, JSON.stringify(large));
+	await run(() => window.scrollTo(0, 0));
+	await takePicture("large-table");
+
+	//--------------------------------------------------
 	// Time frame picker, used with the mouse
 	const click = async (selector, text = "") => {
 		const { x, y, isOnTop } = await run((elements, content) => {

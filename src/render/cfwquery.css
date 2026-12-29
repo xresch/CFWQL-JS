@@ -50,7 +50,7 @@
 .cfwq .cfwq-muted { opacity: 0.85; }
 
 /*---------------------------------------------- Formats ---------------------------------------------*/
-.cfwq .cfwq-format { display: inline-block; max-width: 100%; padding: 0 3px; border-radius: 3px; overflow-wrap: anywhere; }
+.cfwq .cfwq-format { display: inline-block; max-width: 100%; padding: 0 3px; border-radius: 3px; }
 .cfwq .cfwq-format a:not(.cfwq-btn) { color: inherit; }
 .cfwq td > .cfwq-wide { width: 100%; }
 .cfwq .cfwq-badge { color: #fff; text-align: center; }

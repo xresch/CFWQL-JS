@@ -303,6 +303,19 @@ Tasks:
 4. Run all test cases.
 ````
 
+### Prompt 8: Numbers in Multiple Lines
+
+````text
+Bug: On large tables, numbers are squashed into multiple lines.
+Query: "| source random records=100 type=rpgcharacters"
+Cause: CSS class cfwq-format attribute "overflow-wrap: anywhere;"
+
+Tasks:
+1. Remove the problemativ CSS attribute.
+2. Explain why this attribute was added.
+3. If this attribute is required, suggest alternatives without implemementing them yet.
+````
+
 
 ## Open Points
 
