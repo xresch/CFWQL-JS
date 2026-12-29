@@ -67,6 +67,38 @@ const countColored = canvas => {
 export const MIN_COLORED = 700;
 
 /**************************************************************************************************************
+ * Connects to a page of the browser.
+ * @param onEvent function(method, params) for everything the browser tells without being asked
+ * @return function send(method, params) that returns a promise with the answer
+ **************************************************************************************************************/
+async function connect(url, onEvent = () => {}) {
+
+	const pending = new Map();
+	let id = 0;
+
+	const socket = new WebSocket(url);
+	await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+	socket.onmessage = ({ data }) => {
+		const { id: answerID, result, error, method, params } = JSON.parse(data);
+		if(answerID === undefined) { onEvent(method, params); return; }
+		const { resolve, reject } = pending.get(answerID);
+		pending.delete(answerID);
+		if(error) { reject(new Error(error.message)); } else { resolve(result); }
+	};
+	return (method, params = {}) => new Promise((resolve, reject) => {
+		pending.set(++id, { resolve, reject });
+		socket.send(JSON.stringify({ id, method, params }));
+	});
+}
+
+/** Creates the function run(func, ...parameters) that executes a function in the page. */
+const createRun = send => async (func, ...parameters) => {
+	const { result, exceptionDetails } = await send("Runtime.evaluate", { expression: "("+func+")(..."+JSON.stringify(parameters)+")", returnByValue: true, awaitPromise: true });
+	if(exceptionDetails) { throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text); }
+	return result.value;
+};
+
+/**************************************************************************************************************
  * @param seconds the browser is stopped after this time, whatever happens
  * @return object with the functions to use the browser. close() has to be called at the end
  **************************************************************************************************************/
@@ -87,17 +119,10 @@ export async function startBrowser(seconds = 90) {
 
 	const errors = [];
 	const loaded = [];
-	const pending = new Map();
-	let socket = null;
-	let id = 0;
-
-	const send = (method, params = {}) => new Promise((resolve, reject) => {
-		pending.set(++id, { resolve, reject });
-		socket.send(JSON.stringify({ id, method, params }));
-	});
+	let send = null;
 
 	const close = async () => {
-		if(socket !== null) { await Promise.race([send("Browser.close").catch(() => {}), wait(2000)]); }
+		if(send !== null) { await Promise.race([send("Browser.close").catch(() => {}), wait(2000)]); }
 		clearTimeout(limit);
 		if(browser.exitCode === null) {
 			const isClosed = await Promise.race([new Promise(resolve => browser.once("exit", () => resolve(true))), wait(5000)]);
@@ -107,35 +132,39 @@ export async function startBrowser(seconds = 90) {
 		try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* is ignored by git */ }
 	};
 
+	const onEvent = (method, params) => {
+		if(method === "Runtime.exceptionThrown") { errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text); }
+		else if(method === "Log.entryAdded" && params.entry.level === "error") { errors.push(params.entry.text+" "+(params.entry.url ?? "")); }
+		else if(method === "Network.responseReceived") { loaded.push(params.response); }
+	};
+
+	let getPages;
+	let mainPage;
 	try {
 		const portFile = path.join(profile, "DevToolsActivePort");
 		const port = await waitFor("start of the browser", () => fs.existsSync(portFile) && fs.readFileSync(portFile, "utf8").split("\n")[0]);
-		const targets = await (await fetch("http://127.0.0.1:"+port+"/json")).json();
-		const connection = new WebSocket(targets.find(target => target.type === "page").webSocketDebuggerUrl);
-		await new Promise((resolve, reject) => { connection.onopen = resolve; connection.onerror = reject; });
-		socket = connection;
+		getPages = async () => (await (await fetch("http://127.0.0.1:"+port+"/json")).json()).filter(({ type }) => type === "page");
+		[mainPage] = await getPages();
+		send = await connect(mainPage.webSocketDebuggerUrl, onEvent);
 	}catch(e) {
 		await close();
 		throw e;
 	}
 
-	socket.onmessage = ({ data }) => {
-		const { id: answerID, result, error, method, params } = JSON.parse(data);
-		if(answerID !== undefined) {
-			const { resolve, reject } = pending.get(answerID);
-			pending.delete(answerID);
-			if(error) { reject(new Error(error.message)); } else { resolve(result); }
-		}
-		else if(method === "Runtime.exceptionThrown") { errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text); }
-		else if(method === "Log.entryAdded" && params.entry.level === "error") { errors.push(params.entry.text+" "+(params.entry.url ?? "")); }
-		else if(method === "Network.responseReceived") { loaded.push(params.response); }
-	};
+	const run = createRun(send);
 
-	/** Executes a function in the page. */
-	const run = async (func, ...parameters) => {
-		const { result, exceptionDetails } = await send("Runtime.evaluate", { expression: "("+func+")(..."+JSON.stringify(parameters)+")", returnByValue: true, awaitPromise: true });
-		if(exceptionDetails) { throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text); }
-		return result.value;
+	/** Waits for a window that is opened by the page, returns the functions { send, run, close } for it. */
+	const waitForWindow = async () => {
+		const opened = await waitFor("a new window", async () => (await getPages()).find(({ id }) => id !== mainPage.id));
+		const sendToWindow = await connect(opened.webSocketDebuggerUrl);
+		return {
+			  send: sendToWindow
+			, run: createRun(sendToWindow)
+			, close: async () => {
+				await sendToWindow("Page.close");
+				await waitFor("the end of the window", async () => (await getPages()).length === 1);
+			}
+		};
 	};
 	const takePicture = async name => {
 		const { data } = await send("Page.captureScreenshot", { format: "png" });
@@ -157,5 +186,5 @@ export async function startBrowser(seconds = 90) {
 
 	for(const domain of ["Page", "Runtime", "Log", "Network"]) { await send(domain+".enable"); }
 
-	return { send, run, takePicture, press, addCountColored, openExamplePage, close, errors, loaded };
+	return { send, run, waitForWindow, takePicture, press, addCountColored, openExamplePage, close, errors, loaded };
 }

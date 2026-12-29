@@ -454,7 +454,8 @@ describe("time frame", () => {
 
 	it("the default are the last 30 minutes", () => {
 		const { E, L } = getRecord(TIMES);
-		assert.equal(L - E, 30 * 60 * 1000);
+		// like in Java, both of them read the clock: there can be some milliseconds between them
+		assert.ok(Math.abs(L - E - 30 * 60 * 1000) < 1000, String(L - E));
 		assert.ok(Math.abs(Date.now() - L) < 5000);
 	});
 
@@ -462,7 +463,7 @@ describe("time frame", () => {
 		for(const [offset, minutes] of [["15-m", 15], ["2-h", 120], ["1-d", 1440]]) {
 			const { E, L } = getRecord(new CFWQuery(TIMES).timeframe({ offset }));
 			// a day with a change to or from daylight saving time is one hour longer or shorter
-			assert.ok(Math.abs((L - E) / 60000 - minutes) <= (offset === "1-d" ? 60 : 0), offset);
+			assert.ok(Math.abs((L - E) / 60000 - minutes) < (offset === "1-d" ? 60 : 0) + 1/60, offset);
 		}
 	});
 

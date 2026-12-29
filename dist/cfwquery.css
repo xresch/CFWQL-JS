@@ -687,6 +687,31 @@ pre.cm-s-darkarmament {
   margin: 8px 0;
   overflow: auto;
 }
+.cfwq.cfwq-print .cfwq-table-wrapper,
+.cfwq.cfwq-print .cfwq-result,
+.cfwq.cfwq-print .cfwq-pre {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.cfwq.cfwq-print .cfwq-sticky thead th {
+  position: static;
+}
+.cfwq.cfwq-print .cfwq-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cfwq.cfwq-print-texttable .cfwq-pre {
+  width: max-content;
+  min-width: 100%;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+@media print {
+  .cfwq.cfwq-print {
+    zoom: var(--cfwq-print-zoom, 1);
+  }
+}
 .cfwq.cfwq-popover {
   position: fixed;
   z-index: 100010;

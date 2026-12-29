@@ -1,9 +1,9 @@
 {
-	"date": "2026-12-29T16:18:34.876Z",
-	"build": "71787520ec411f597f538c13123c3a1e2712dbb41ee3465b9799319b14e5c318",
-	"tests": "ba691307eb8aacc9121a338563c5099c2e0412bf085ce61fd048fd21b7cc4e74",
+	"date": "2026-12-29T20:45:07.726Z",
+	"build": "7597ecac126ff2f9f0776fcab5ad28ff9a11c2bc07177e8b43666790916421e9",
+	"tests": "ab0159aeb54a5a2121b805bf2a978fbfbf802de2bf6c92857fd916b56c51c659",
 	"counts": {
-		"passed": 513,
+		"passed": 609,
 		"failed": 0,
 		"skipped": 0
 	},
@@ -234,7 +234,7 @@
 			}
 		},
 		"test/js/api.test.js": {
-			"passed": 98,
+			"passed": 140,
 			"failed": 0,
 			"skipped": 0
 		},
@@ -244,7 +244,12 @@
 			"skipped": 0
 		},
 		"test/js/editor.test.js": {
-			"passed": 57,
+			"passed": 58,
+			"failed": 0,
+			"skipped": 0
+		},
+		"test/js/examples.test.js": {
+			"passed": 31,
 			"failed": 0,
 			"skipped": 0
 		},
@@ -258,8 +263,13 @@
 			"failed": 0,
 			"skipped": 0
 		},
+		"test/js/history.test.js": {
+			"passed": 21,
+			"failed": 0,
+			"skipped": 0
+		},
 		"test/js/rendering.test.js": {
-			"passed": 55,
+			"passed": 56,
 			"failed": 0,
 			"skipped": 0
 		},

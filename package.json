@@ -12,7 +12,7 @@
 		"build": "node scripts/build.mjs",
 		"test": "node scripts/test.mjs",
 		"test:java": "node scripts/test.mjs test/java",
-		"test:browser": "node scripts/test-browser.mjs && node scripts/test-browser-examples.mjs",
+		"test:browser": "node scripts/test-browser.mjs && node scripts/test-browser-print.mjs && node scripts/test-browser-examples.mjs",
 		"check:code": "node scripts/check-code.mjs",
 		"check:gates": "node scripts/check-gates.mjs",
 		"porting": "node scripts/create-porting.mjs",

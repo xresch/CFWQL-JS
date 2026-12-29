@@ -471,6 +471,25 @@ describe("render: dataviewer", () => {
 		assert.doesNotMatch(view.document.body.querySelector(".cfwq").textContent, /hidden/);
 		assert.equal(view.document.querySelectorAll("img").length, 0);
 	});
+
+	it("print: tables have no scrollbars, long words can be wrapped", () => {
+		const long = "https://example.test/"+"x".repeat(100);
+		const { page } = create({ print: true, sticky: true }, [{ A: long, B: "short" }]);
+		const view = createPage([]);
+		page.window.open = () => ({ document: view.document, focus: () => {} });
+		const click = (parent, text) => page.$(parent).find(".cfwq-btn").filter((index, element) => element.textContent === text).trigger("click");
+		click(page.target, "Print");
+		click(".cfwq-modal-body", "Create Print View");
+
+		const wrapper = view.document.querySelector(".cfwq-table-wrapper");
+		const { overflow, maxHeight } = view.window.getComputedStyle(wrapper);
+		assert.deepEqual({ overflow, maxHeight }, { overflow: "visible", maxHeight: "none" });
+		const [first, second] = wrapper.querySelectorAll("td");
+		assert.equal(first.textContent, long, "the text is unchanged");
+		assert.equal(first.querySelector("a").href, long);
+		assert.equal(first.querySelectorAll("wbr").length, 3);
+		assert.equal(second.querySelectorAll("wbr").length, 0);
+	});
 });
 
 describe("css", () => {
@@ -484,7 +503,8 @@ describe("css", () => {
 		// classes without own styles: ids, prefixes and names only used to find elements
 		const NOT_STYLED = ["cfwq-editor-hint-", "cfwq-message-", "cfwq-style", "cfwq-boxplot-offset", "cfwq-modal-body", "cfwq-title-text", "cfwq-table-hover", "cfwq-table-striped"
 							, "cfwq-property", "cfwq-dark", "cfwq-columns"];
-		const used = new Set(code.match(/cfwq-[a-z][a-z0-9-]*/g));
+		// without variables like --cfwq-line
+		const used = new Set(code.match(/(?<!--)cfwq-[a-z][a-z0-9-]*/g));
 		const missing = [...used].filter(name => !css.includes("."+name) && !NOT_STYLED.includes(name));
 		assert.deepEqual(missing, []);
 	});

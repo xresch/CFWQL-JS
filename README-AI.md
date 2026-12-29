@@ -651,6 +651,20 @@ Tasks:
 3. Run all tests to verify build.
 ````
 
+### Prompt 30: Print View without Scrollbars
+
+````text
+Bug: Print View displays a scroll bar in some cases and hides data in the scrolling when using Ctrl+P.
+Expected: No Scroll Bars for tables on print view.
+
+Tasks:
+1. Find a query that reproduces the problem.
+2. Write a test and check if the problem is catched.
+3. Fix the problem.
+4. Run the new test to check if the problem is fixed.
+5. Run all tests to verify the build.
+````
+
 
 ## Open Points
 

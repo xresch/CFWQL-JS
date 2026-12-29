@@ -10,6 +10,9 @@ const NAME = "dataviewer";
 const DISPLAY_AS = ["table", "panels", "properties", "cards", "tiles", "tileandbar", "statustiles", "statuslist"
 		, "statusbar", "statusbarreverse", "statusmap", "title", "csv", "json", "xml", "texttable"];
 
+/** Space on the paper in pixels, without the margins. Fits for A4 and Letter */
+const PAPER_WIDTH = { portrait: 690, landscape: 950 };
+
 const DEFAULT_SETTINGS = {
 	// The name of the initial renderer
 	renderer: "table",
@@ -356,6 +359,7 @@ function showPrintOptions(state) {
 			  title: String(title.val())
 			, description: String(description.val())
 			, isLandscape: landscape.prop("checked")
+			, renderer: state.renderer
 			, content: RendererRegistry.get(state.renderer).render(definition)
 		});
 		if(!isCreated) { content.append(RenderUtils.createMessage("WARNING", "The browser has blocked the window of the print view.")); }
@@ -368,7 +372,7 @@ function showPrintOptions(state) {
  * Opens a window with the content and the css of this library.
  * @return false if the browser does not allow it
  **************************************************************************************************************/
-function openPrintView({ title, description, isLandscape, content }) {
+function openPrintView({ title, description, isLandscape, renderer, content }) {
 
 	const view = window.open("", "_blank");
 	if(view === null) { return false; }
@@ -386,12 +390,52 @@ function openPrintView({ title, description, isLandscape, content }) {
 	const text = page.createElement("p");
 	text.textContent = description;
 	const target = page.createElement("div");
-	target.className = "cfwq";
+	target.className = "cfwq cfwq-print cfwq-print-"+renderer;
 	target.append(page.adoptNode(content[0]));
+	breakLongWords(target);
+
+	// results in cells can be scrolled if the query defines their size. Charts and the like adapt to it instead
+	for(const nested of target.querySelectorAll(".cfwq-nested")) {
+		if(nested.querySelector("canvas, .cfwq-statusmap-wrapper, .cfwq-tileandbar") !== null) { continue; }
+		for(const name of ["width", "height"]) { nested.style.removeProperty(name); }
+		nested.style.overflow = "visible";
+	}
 
 	page.body.append(heading, text, target);
+
+	// the size is only known with the styles. The event of the links does not bubble, therefore "true"
+	const fit = () => fitToPaper(target, isLandscape);
+	page.head.addEventListener("load", fit, true);
+	fit();
+
 	view.focus();
 	return true;
+}
+
+/**************************************************************************************************************
+ * Permits line breaks in values that are a single long word, for example an address. Otherwise one of them would
+ * be enough to make the whole table much smaller. The text itself stays the same.
+ **************************************************************************************************************/
+function breakLongWords(target) {
+	const page = target.ownerDocument;
+	for(const element of target.querySelectorAll(".cfwq-format, .cfwq-format *")) {
+		for(const node of [...element.childNodes].filter(child => child.nodeType === Node.TEXT_NODE)) {
+			const parts = node.data.split(/(\S{40})(?=\S)/u).filter(part => part !== "");
+			if(parts.length > 1) { node.replaceWith(...parts.flatMap((part, index) => (index === 0) ? [part] : [page.createElement("wbr"), part])); }
+		}
+	}
+}
+
+/**************************************************************************************************************
+ * Paper cannot be scrolled: everything that is wider gets printed smaller, see .cfwq-print in cfwquery.css. The
+ * browsers do this too, but only up to a limit, and cut off the rest.
+ **************************************************************************************************************/
+function fitToPaper(target, isLandscape) {
+	target.style.width = "min-content";
+	const width = target.offsetWidth;
+	target.style.width = "";
+	const zoom = Math.min(1, (isLandscape ? PAPER_WIDTH.landscape : PAPER_WIDTH.portrait) / Math.max(1, width));
+	target.style.setProperty("--cfwq-print-zoom", String(zoom));
 }
 
 RendererRegistry.register(NAME, "Dataviewer", renderDataviewer);

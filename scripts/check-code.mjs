@@ -65,7 +65,7 @@ const eslint = new ESLint({
 		, { files: ["src/commands/**", "src/core/**", "src/functions/**", "src/parse/**", "src/sources/**", "src/runtime/ported/**"], rules: calculatedPositions }
 		, { files: ["test/**/*.js", "scripts/**/*.mjs"], languageOptions: { ...languageOptions, globals: { ...universal, ...node } }, rules: { ...rules, "no-script-url": "off" } }
 		// parts of this script are executed in the page
-		, { files: ["scripts/browser.mjs", "scripts/test-browser.mjs", "scripts/test-browser-examples.mjs"], languageOptions: { ...languageOptions, globals: { ...universal, ...node, ...browser, ...names("editor", "CFWQuery", "fetch", "WebSocket") } } }
+		, { files: ["scripts/browser.mjs", "scripts/test-browser.mjs", "scripts/test-browser-examples.mjs", "scripts/test-browser-print.mjs"], languageOptions: { ...languageOptions, globals: { ...universal, ...node, ...browser, ...names("editor", "CFWQuery", "fetch", "WebSocket") } } }
 		, { files: ["examples.js"], languageOptions: { ...languageOptions, sourceType: "script" }, rules }
 	]
 });

@@ -155,6 +155,16 @@
 .cfwq .cfwq-form-item > span { width: 110px; }
 .cfwq .cfwq-column-list { display: flex; flex-direction: column; max-height: 40vh; margin: 8px 0; overflow: auto; }
 
+/* print view: paper cannot be scrolled, everything has to be visible. A text table is not wrapped, only made smaller */
+.cfwq.cfwq-print .cfwq-table-wrapper, .cfwq.cfwq-print .cfwq-result, .cfwq.cfwq-print .cfwq-pre { height: auto; max-height: none; overflow: visible; }
+.cfwq.cfwq-print .cfwq-sticky thead th { position: static; }
+.cfwq.cfwq-print .cfwq-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cfwq.cfwq-print-texttable .cfwq-pre { width: max-content; min-width: 100%; white-space: pre; overflow-wrap: normal; }
+@media print {
+	/* the value is calculated by the print view */
+	.cfwq.cfwq-print { zoom: var(--cfwq-print-zoom, 1); }
+}
+
 /*---------------------------------------------- Overlays --------------------------------------------*/
 .cfwq.cfwq-popover { position: fixed; z-index: 100010; max-width: min(600px, 90vw); max-height: 90vh; padding: 8px; overflow: hidden; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-surface); color: var(--cfwq-text); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); pointer-events: none; font-size: 13px; }
 .cfwq.cfwq-modal-overlay { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: flex-start; justify-content: center; padding: 3vh 2vw; background: rgba(0, 0, 0, 0.6); color: var(--cfwq-text); }

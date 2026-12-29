@@ -40,7 +40,7 @@ This creates the files in the folder `dist`. Build again after changing somethin
 | `npm run build` | Creates the files in the folder `dist` |
 | `npm test` | Executes all tests with the built files |
 | `npm run test:java` | Only the tests taken over from the Java project |
-| `npm run test:browser` | Uses `index.html` in an installed Chrome or Edge, and clicks on every tab and every example. Needs internet access |
+| `npm run test:browser` | Uses `index.html` in an installed Chrome or Edge, clicks on every tab and every example, and checks the print view. Needs internet access |
 | `npm run check:code` | Searches for mistakes in the code |
 | `npm run check:gates` | Compares everything with the Java project and evaluates the quality gates. Needs the report of `npm test` |
 | `npm run porting` | Creates `docs/PORTING.md` again. Needs the Java project in the parent folder |

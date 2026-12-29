@@ -46847,6 +46847,7 @@ var DISPLAY_AS = [
   "xml",
   "texttable"
 ];
+var PAPER_WIDTH = { portrait: 690, landscape: 950 };
 var DEFAULT_SETTINGS2 = {
   // The name of the initial renderer
   renderer: "table",
@@ -47139,6 +47140,7 @@ function showPrintOptions(state) {
       title: String(title.val()),
       description: String(description.val()),
       isLandscape: landscape.prop("checked"),
+      renderer: state.renderer,
       content: RendererRegistry.get(state.renderer).render(definition)
     });
     if (!isCreated) {
@@ -47148,7 +47150,7 @@ function showPrintOptions(state) {
   Overlays.showModal("Create Print View", content);
 }
 __name(showPrintOptions, "showPrintOptions");
-function openPrintView({ title, description, isLandscape, content }) {
+function openPrintView({ title, description, isLandscape, renderer, content }) {
   const view = window.open("", "_blank");
   if (view === null) {
     return false;
@@ -47164,13 +47166,46 @@ function openPrintView({ title, description, isLandscape, content }) {
   const text = page.createElement("p");
   text.textContent = description;
   const target = page.createElement("div");
-  target.className = "cfwq";
+  target.className = "cfwq cfwq-print cfwq-print-" + renderer;
   target.append(page.adoptNode(content[0]));
+  breakLongWords(target);
+  for (const nested of target.querySelectorAll(".cfwq-nested")) {
+    if (nested.querySelector("canvas, .cfwq-statusmap-wrapper, .cfwq-tileandbar") !== null) {
+      continue;
+    }
+    for (const name of ["width", "height"]) {
+      nested.style.removeProperty(name);
+    }
+    nested.style.overflow = "visible";
+  }
   page.body.append(heading, text, target);
+  const fit = /* @__PURE__ */ __name(() => fitToPaper(target, isLandscape), "fit");
+  page.head.addEventListener("load", fit, true);
+  fit();
   view.focus();
   return true;
 }
 __name(openPrintView, "openPrintView");
+function breakLongWords(target) {
+  const page = target.ownerDocument;
+  for (const element of target.querySelectorAll(".cfwq-format, .cfwq-format *")) {
+    for (const node of [...element.childNodes].filter((child) => child.nodeType === Node.TEXT_NODE)) {
+      const parts = node.data.split(/(\S{40})(?=\S)/u).filter((part) => part !== "");
+      if (parts.length > 1) {
+        node.replaceWith(...parts.flatMap((part, index) => index === 0 ? [part] : [page.createElement("wbr"), part]));
+      }
+    }
+  }
+}
+__name(breakLongWords, "breakLongWords");
+function fitToPaper(target, isLandscape) {
+  target.style.width = "min-content";
+  const width = target.offsetWidth;
+  target.style.width = "";
+  const zoom = Math.min(1, (isLandscape ? PAPER_WIDTH.landscape : PAPER_WIDTH.portrait) / Math.max(1, width));
+  target.style.setProperty("--cfwq-print-zoom", String(zoom));
+}
+__name(fitToPaper, "fitToPaper");
 RendererRegistry.register(NAME5, "Dataviewer", renderDataviewer);
 
 // src/render/CFWQueryRendering.js
