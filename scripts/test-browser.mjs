@@ -273,6 +273,62 @@ try {
 	await takePicture("large-table");
 
 	//--------------------------------------------------
+	// Fullscreen: the editor uses up to 66% of the height, the results use the rest
+	/** Is executed in the page. */
+	const readFullscreen = () => {
+		const getBox = selector => document.querySelector("#editor "+selector).getBoundingClientRect();
+		const [field, text, results, cursor] = [".cfwq-editor-field", ".CodeMirror-sizer", ".cfwq-editor-results", ".CodeMirror-cursor"].map(getBox);
+		const element = document.querySelector("#editor .cfwq-editor-results");
+		return {
+			  percent: Math.round(field.height / window.innerHeight * 1000) / 10
+			, unused: Math.round(field.height - text.height)
+			, resultHeight: Math.round(results.height)
+			, isResultOnTop: element.contains(document.elementFromPoint(results.left + results.width/2, results.top + 20))
+			, isInside: results.top >= field.bottom && results.bottom <= window.innerHeight && window.innerHeight - results.bottom < 20 && results.right <= window.innerWidth
+			, canScroll: element.scrollHeight > element.clientHeight
+			, isCursorVisible: cursor.top >= field.top && cursor.bottom <= field.bottom
+		};
+	};
+	const isFullscreenOk = ({ resultHeight, isResultOnTop, isInside, isCursorVisible }) => resultHeight >= 80 && isResultOnTop && isInside && isCursorVisible;
+	const setLines = count => run(lines => {
+		editor.setQuery("| source random records=100"+"\n# comment".repeat(lines - 1));
+		editor.codeMirror.execCommand("goDocEnd");
+	}, count);
+
+	await run(() => { editor.setQuery("| source random records=100"); editor.toggleFullscreen(); });
+	await run(async () => { await editor.execute(); });
+	await wait(200);
+	const short = await run(readFullscreen);
+	check("fullscreen with a short query: the results use the rest", isFullscreenOk(short) && short.percent < 10 && short.canScroll, JSON.stringify(short));
+	await takePicture("fullscreen-short");
+	await setLines(15);
+	await wait(200);
+	const medium = await run(readFullscreen);
+	check("fullscreen: the editor is as high as the query", isFullscreenOk(medium) && medium.percent > 20 && medium.percent < 50 && Math.abs(medium.unused) < 25, JSON.stringify(medium));
+	await takePicture("fullscreen-medium");
+	await setLines(100);
+	await wait(200);
+	const long = await run(readFullscreen);
+	check("fullscreen: the editor uses at most 66%", isFullscreenOk(long) && Math.abs(long.percent - 66) < 0.5, JSON.stringify(long));
+	await takePicture("fullscreen-long");
+	await run(() => { editor.codeMirror.replaceSelection("\n| sort"); editor.codeMirror.getOption("extraKeys")["Ctrl-Space"](); });
+	await wait(400);
+	const withHelp = await run(readFullscreen);
+	check("fullscreen with the help", isFullscreenOk(withHelp), JSON.stringify(withHelp));
+	await takePicture("fullscreen-help");
+	await press("Escape", "Escape", 27);
+	await send("Emulation.setDeviceMetricsOverride", { width: 740, height: 360, deviceScaleFactor: 1, mobile: true });
+	await run(() => editor.toggleFullscreen(true));
+	await setLines(100);
+	await wait(300);
+	const small = await run(readFullscreen);
+	check("fullscreen on a small screen", isFullscreenOk(small), JSON.stringify(small));
+	await takePicture("fullscreen-small");
+	await send("Emulation.clearDeviceMetricsOverride");
+	await run(() => { editor.toggleFullscreen(false); editor.setQuery("| source empty"); });
+	check("the editor has its normal height after fullscreen", await run(readEditorHeight) === 130, await run(readEditorHeight)+" pixels");
+
+	//--------------------------------------------------
 	// Time frame picker, used with the mouse
 	const click = async (selector, text = "") => {
 		const { x, y, isOnTop } = await run((elements, content) => {

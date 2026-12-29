@@ -851,7 +851,9 @@ pre.cm-s-darkarmament {
   cursor: pointer;
 }
 .cfwq-editor-results {
+  min-width: 0;
   min-height: 80px;
+  margin-top: 4px;
 }
 .cfwq-editor-results.cfwq-loading {
   opacity: 0.5;
@@ -880,16 +882,39 @@ pre.cm-s-darkarmament {
   background: var(--cfwq-surface);
   color: var(--cfwq-text);
 }
-.cfwq.cfwq-fullscreen .cfwq-editor-field {
-  flex: 1;
-  min-height: 0;
+.cfwq.cfwq-fullscreen > * {
+  flex: none;
+}
+.cfwq.cfwq-fullscreen > .cfwq-editor-field {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 60px;
+  max-height: 66vh;
   overflow: hidden;
 }
-.cfwq.cfwq-fullscreen .cfwq-editor-field .CodeMirror {
-  height: 100%;
+.cfwq.cfwq-fullscreen > .cfwq-editor-field > .CodeMirror {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
-.cfwq.cfwq-fullscreen .cfwq-editor-field .CodeMirror-scroll {
+.cfwq.cfwq-fullscreen > .cfwq-editor-field > .CodeMirror > .CodeMirror-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
   max-height: none;
+}
+.cfwq.cfwq-fullscreen > .cfwq-editor-help {
+  max-height: 25vh;
+}
+.cfwq.cfwq-fullscreen > .cfwq-editor-results {
+  flex: 1 1 0;
+  min-height: 80px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.cfwq.cfwq-fullscreen > .cfwq-editor-results > .cfwq-results {
+  height: auto;
 }
 .CodeMirror-hints.cfwq {
   z-index: 100030;

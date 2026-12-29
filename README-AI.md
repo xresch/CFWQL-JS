@@ -377,6 +377,18 @@ Tasks:
 5. Validate the changes by executing all tests.
 ````
 
+### Prompt 13: Results in Fullscreen
+
+````text
+Problem: Results are not shown when Editor is in fullscreen mode.
+Expected A: Results area is also part of the fullscreen.
+Expected B: Editor takes up to 66% of height depending on it's contents, rest is used by result area.
+
+Tasks:
+1. Implement the changes to fix the fullscreen problem.
+2. Execute all tests.
+````
+
 
 ## Open Points
 

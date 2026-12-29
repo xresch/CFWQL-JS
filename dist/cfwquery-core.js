@@ -47791,6 +47791,8 @@ var CFWQueryEditor = class _CFWQueryEditor {
   isTimeframeDefined = false;
   /** true if another time frame was chosen while a query was running */
   isTimeframeOutdated = false;
+  /** marks the place of the option resultElement while it is shown in fullscreen, otherwise null */
+  resultPlace = null;
   /******************************************************************************************************
    * @param container a DOM element, a jQuery object or a CSS selector. Its content is replaced.
    * @param options all of them are optional:
@@ -47894,13 +47896,43 @@ var CFWQueryEditor = class _CFWQueryEditor {
     }
   }
   /******************************************************************************************************
-   *
+   * Shows the editor and the results on the whole page: the editor is as high as its content, up to 66% of
+   * the height, and the results use the rest.
    ******************************************************************************************************/
-  toggleFullscreen(isFullscreen = !this.root.hasClass("cfwq-fullscreen")) {
+  toggleFullscreen(isFullscreen = !this.isFullscreen()) {
     this.root.toggleClass("cfwq-fullscreen", isFullscreen);
     this.fullscreenButton.attr("aria-pressed", String(isFullscreen)).text(isFullscreen ? "Exit Fullscreen" : "Fullscreen");
+    this.moveResultElement(isFullscreen);
     this.codeMirror.refresh();
     this.codeMirror.focus();
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  isFullscreen() {
+    return this.root.hasClass("cfwq-fullscreen");
+  }
+  /******************************************************************************************************
+   * The option resultElement can be anywhere on the page, and would be behind the editor. It is part of the
+   * editor while it is fullscreen, and is moved back to its place afterwards.
+   ******************************************************************************************************/
+  moveResultElement(isFullscreen) {
+    if (!isFullscreen) {
+      this.resultPlace?.replaceWith(this.resultPlace.resultElement);
+      this.resultPlace = null;
+      return;
+    }
+    if (this.resultPlace !== null || this.options.resultElement == null) {
+      return;
+    }
+    const element = CFWQueryRendering.getElement(this.options.resultElement);
+    if (element.contains(this.root[0]) || this.root[0].contains(element)) {
+      return;
+    }
+    this.resultPlace = document.createComment("results of the editor");
+    this.resultPlace.resultElement = element;
+    element.replaceWith(this.resultPlace);
+    this.results.append(element);
   }
   /******************************************************************************************************
    * Removes the editor and the results.
@@ -47909,6 +47941,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
     this.isDestroyed = true;
     this.codeMirror.closeHint?.();
     this.timeframePicker?.close();
+    this.moveResultElement(false);
     RenderUtils.clear($(this.element));
   }
   /******************************************************************************************************
@@ -47948,9 +47981,10 @@ var CFWQueryEditor = class _CFWQueryEditor {
       menu.append(this.executeButton, this.fullscreenButton, manualButton),
       this.field,
       this.help,
-      this.hint
+      this.hint,
+      this.results
     );
-    $(this.element).append(this.root, this.results);
+    $(this.element).append(this.root);
   }
   /******************************************************************************************************
    *
@@ -48003,7 +48037,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
         }, "Shift-Tab"),
         "Esc": /* @__PURE__ */ __name(() => {
           this.hideHelp();
-          if (this.root.hasClass("cfwq-fullscreen")) {
+          if (this.isFullscreen()) {
             this.toggleFullscreen(false);
           }
           this.isTabLeaving = true;
@@ -48225,12 +48259,18 @@ var CFWQueryEditor = class _CFWQueryEditor {
     this.help.empty().append(content).show();
     this.help.find(".cfwquery-manual-button").attr({ role: "button", tabindex: "0" });
     this.help.off("mousedown").on("mousedown", (event) => event.preventDefault());
+    if (this.isFullscreen()) {
+      this.codeMirror.refresh();
+    }
   }
   /******************************************************************************************************
    *
    ******************************************************************************************************/
   hideHelp() {
     this.help.empty().hide();
+    if (this.isFullscreen()) {
+      this.codeMirror.refresh();
+    }
   }
   /******************************************************************************************************
    * Shows the manual in a window, the examples can be tried in this editor. If the manual is not loaded, the

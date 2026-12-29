@@ -184,15 +184,21 @@
 .cfwq .cfwq-editor-help { max-height: 260px; padding: 10px; overflow: auto; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-shade); font-size: 13px; }
 .cfwq .cfwq-editor-help p { margin: 3px 0; }
 .cfwq .cfwquery-manual-button { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 3px; background: var(--cfwq-blue); color: #fff; cursor: pointer; }
-.cfwq-editor-results { min-height: 80px; }
+.cfwq-editor-results { min-width: 0; min-height: 80px; margin-top: 4px; }
 .cfwq-editor-results.cfwq-loading { opacity: 0.5; }
 /* the colors are defined by the theme, see darkarmament.css */
 .cfwq .cfwq-editor-field .CodeMirror { height: auto; border-radius: 3px; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.35; }
 .cfwq .cfwq-editor-field .CodeMirror-scroll { min-height: 130px; max-height: 500px; }
 .cfwq.cfwq-fullscreen { position: fixed; inset: 0; z-index: 99990; margin: 0; padding: 14px; background: var(--cfwq-surface); color: var(--cfwq-text); }
-.cfwq.cfwq-fullscreen .cfwq-editor-field { flex: 1; min-height: 0; overflow: hidden; }
-.cfwq.cfwq-fullscreen .cfwq-editor-field .CodeMirror { height: 100%; }
-.cfwq.cfwq-fullscreen .cfwq-editor-field .CodeMirror-scroll { max-height: none; }
+/* the field is as high as the query, up to 66%, and the results use the rest. Only for the children: results can contain other editors */
+.cfwq.cfwq-fullscreen > * { flex: none; }
+.cfwq.cfwq-fullscreen > .cfwq-editor-field { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 60px; max-height: 66vh; overflow: hidden; }
+.cfwq.cfwq-fullscreen > .cfwq-editor-field > .CodeMirror { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.cfwq.cfwq-fullscreen > .cfwq-editor-field > .CodeMirror > .CodeMirror-scroll { flex: 1 1 auto; min-height: 0; max-height: none; }
+.cfwq.cfwq-fullscreen > .cfwq-editor-help { max-height: 25vh; }
+.cfwq.cfwq-fullscreen > .cfwq-editor-results { flex: 1 1 0; min-height: 80px; overflow: auto; overscroll-behavior: contain; }
+/* same height as without fullscreen, the area has a scrollbar */
+.cfwq.cfwq-fullscreen > .cfwq-editor-results > .cfwq-results { height: auto; }
 
 .CodeMirror-hints.cfwq { z-index: 100030; max-width: min(900px, 95vw); max-height: 320px; border-color: var(--cfwq-line); background: var(--cfwq-surface); font-size: 13px; }
 .CodeMirror-hints.cfwq .CodeMirror-hint { max-width: none; padding: 3px 8px; overflow: hidden; color: var(--cfwq-text); text-overflow: ellipsis; }

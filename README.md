@@ -209,6 +209,8 @@ This adds an editor with an area for the results. **Ctrl + Enter** executes the 
 
 The time frame picker next to the button "Execute" sets the earliest and the latest time for the query. It starts with the last hour, or with the option `timeframe`, for example `timeframe: { offset: "7-d" }` or an instance of `CFWQuery.CFWTimeframe`. To hide it, use `timeframePicker: false`.
 
+The button "Fullscreen" shows the editor and the results on the whole page. The editor is as high as the query, up to 66% of the height, and the results use the rest.
+
 The button "Manual" above the editor opens the whole manual in a window. If `cfwquery-manual.js` is not loaded, it opens the website [xresch.github.io/CFWQL-JS](https://xresch.github.io/CFWQL-JS/) in a new tab.
 
 ### 5. Add the Manual

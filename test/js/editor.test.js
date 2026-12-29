@@ -125,6 +125,30 @@ describe("editor", () => {
 		assert.equal(page.target.querySelector(".cfwq-fullscreen"), null);
 	});
 
+	it("fullscreen contains the results, also the ones in another element", async () => {
+		const query = "| source json data='[{\"A\": \"here\"}]'";
+		const { page, editor } = create({ query });
+		page.window.focus = () => {};	// does not exist in jsdom
+		editor.toggleFullscreen();
+		await editor.execute();
+		assert.match(page.target.querySelector(".cfwq-fullscreen .cfwq-editor-results").textContent, /here/);
+
+		const section = page.document.body.appendChild(page.document.createElement("section"));
+		section.innerHTML = "<p></p><div id='other'></div><p></p>";
+		const other = section.querySelector("#other");
+		const otherEditor = page.CFWQuery.createEditor(page.target, { query, resultElement: "#other" });
+		for(const leave of [() => otherEditor.toggleFullscreen(), () => otherEditor.destroy()]) {
+			otherEditor.toggleFullscreen();
+			await otherEditor.execute();
+			assert.ok(page.target.querySelector(".cfwq-fullscreen").contains(other));
+			leave();
+			assert.equal(section.children[1], other);
+			assert.equal(section.childNodes.length, 3);
+			assert.match(other.textContent, /here/);
+		}
+		assert.deepEqual(page.errors, []);
+	});
+
 	it("missing libraries: message in the container and an error", () => {
 		for(const [libraries, title] of [[["jQuery"], "CodeMirror 5"], [[], "jQuery 3"]]) {
 			const page = createPage(libraries);

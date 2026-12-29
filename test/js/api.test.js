@@ -279,7 +279,9 @@ describe("time frame", () => {
 		const MINUTE = 60 * 1000;
 		const execute = (...time) => getRecord(new CFWQuery(TIMES).timeframe(...time));
 		const assertUntilNow = ({ E, L }, minutes) => {
-			assert.equal(L - E, minutes * MINUTE);
+			// like in Java, the current time is read for each of them, so a few milliseconds can be in between
+			const difference = L - E - minutes * MINUTE;
+			assert.ok(difference >= 0 && difference < 100, difference+" ms");
 			assert.ok(Math.abs(Date.now() - L) < 5000);
 		};
 
