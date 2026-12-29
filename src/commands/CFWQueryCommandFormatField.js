@@ -829,6 +829,23 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 	}
 
 	/***********************************************************************************************
+	 * Adds the formatter "special" to the field, after all the formatters it already has. Is needed if
+	 * a previous command has added a formatter that would replace the content, for example the
+	 * formatter "list" of the command statsmatrix.
+	 ***********************************************************************************************/
+	static addSpecialFormatterAsLast(context, fieldname) {
+
+		const fieldFormats = context.getFieldFormats();
+		const others = new JsonArray();
+		for(const formatter of fieldFormats.get(fieldname) ?? []) {
+			if(formatter.get(0).getAsString() !== "special") { others.add(formatter); }
+		}
+		fieldFormats.add(fieldname, others);
+
+		CFWQueryCommandFormatField.addFormatterByName(context, fieldname, "special");
+	}
+
+	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	autocomplete(result, helper) {

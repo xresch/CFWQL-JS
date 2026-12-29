@@ -451,6 +451,18 @@ Tasks:
 3. Run all tests to verify build.
 ````
 
+### Prompt 19: Commands chartfields and displayfields
+
+````text
+Bug: commands chartfields and displayfields not rendering.
+Expected: Both commands should work as in the original project.
+
+Tasks:
+1. Fix the bugs.
+2. Implement test cases to test the two commands.
+3. Run all tests to verify the build.
+````
+
 
 ## Open Points
 

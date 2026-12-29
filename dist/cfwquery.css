@@ -452,6 +452,12 @@ pre.cm-s-darkarmament {
   height: 100%;
   min-height: 150px;
 }
+.cfwq .cfwq-nested .cfwq-tileandbar {
+  min-height: 0;
+}
+.cfwq .cfwq-nested.cfwq-nested-auto .cfwq-tileandbar {
+  min-height: 80px;
+}
 .cfwq .cfwq-summary {
   flex: 1;
 }
@@ -544,6 +550,9 @@ pre.cm-s-darkarmament {
 }
 .cfwq .cfwq-nested .cfwq-chart-auto {
   min-height: 0;
+}
+.cfwq .cfwq-nested.cfwq-nested-auto .cfwq-chart-auto {
+  min-height: 80px;
 }
 .cfwq .cfwq-chart-column {
   flex-direction: column;

@@ -8,7 +8,7 @@ Source: `com.xresch.cfw.features.query`, and the source `web` of `com.xresch.cfw
 | Sources | 6 ported, and `direct` is new |
 | Commands | 68, with 14 aliases |
 | Functions | 117 |
-| Status | 173 ported, 18 adapted |
+| Status | 171 ported, 20 adapted |
 | Test methods | 176 in 7 classes |
 | Assertions | 1698 |
 | Query strings in the tests | 159 |
@@ -42,12 +42,12 @@ The other sources of the Java project are not part of this version: CFWQuerySour
 | `bollbands` | - | CFWQueryCommandBollBands.js | [command_bollbands.html](commands/command_bollbands.html) | Adapted: The documented default of `period` works |
 | `changepoint` | - | CFWQueryCommandChangepoint.js | [command_changepoint.html](commands/command_changepoint.html) | Ported |
 | `chart` | - | CFWQueryCommandChart.js | [command_chart.html](commands/command_chart.html) | Ported |
-| `chartfields` | `formatchart` | CFWQueryCommandChartFields.js | [command_chartfields.html](commands/command_chartfields.html) | Ported |
+| `chartfields` | `formatchart` | CFWQueryCommandChartFields.js | [command_chartfields.html](commands/command_chartfields.html) | Adapted: Fields given by functions like `fields()` are displayed as charts as well |
 | `comment` | `off` | CFWQueryCommandComment.js | [command_comment.html](commands/command_comment.html) | Ported |
 | `crates` | `bin` | CFWQueryCommandCrates.js | [command_crates.html](commands/command_crates.html) | Adapted: Error message for `type=alpha` with a step below 1 |
 | `decompose` | - | CFWQueryCommandDecompose.js | [command_decompose.html](commands/command_decompose.html) | Ported |
 | `display` | - | CFWQueryCommandDisplay.js | [command_display.html](commands/command_display.html) | Adapted: `store` is accepted but has no effect |
-| `displayfields` | `formatdisplay` | CFWQueryCommandDisplayFields.js | [command_displayfields.html](commands/command_displayfields.html) | Ported |
+| `displayfields` | `formatdisplay` | CFWQueryCommandDisplayFields.js | [command_displayfields.html](commands/command_displayfields.html) | Adapted: Fields given by functions like `fields()` are formatted as well. Without `visiblefields`, the fields of the records in the cell are shown, not the ones of the main result |
 | `distinct` | `uniq`, `dedup` | CFWQueryCommandDistinct.js | [command_distinct.html](commands/command_distinct.html) | Ported |
 | `each` | - | CFWQueryCommandEach.js | [command_each.html](commands/command_each.html) | Ported |
 | `else` | - | CFWQueryCommandElse.js | [command_else.html](commands/command_else.html) | Ported |

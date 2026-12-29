@@ -27,6 +27,9 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 	heightPart = null;
 	widthPart = null;
 
+	/** fields which already got the format in execute() */
+	formattedFields = new Set();
+
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
@@ -229,6 +232,15 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 					}
 
 					specialObject.add("queryResults", result.toJson());
+
+					//-------------------------------------
+					// Add format here as well, functions like
+					// fields() do not know the fields of
+					// previous commands in initializeAction()
+					if(!this.formattedFields.has(fieldname)) {
+						this.formattedFields.add(fieldname);
+						CFWQueryCommandFormatField.addSpecialFormatterAsLast(this.getQueryContext(), fieldname);
+					}
 
 					//-------------------------------------
 					// Replace Value

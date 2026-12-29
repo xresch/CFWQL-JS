@@ -1,9 +1,9 @@
 {
-	"date": "2026-12-29T15:35:32.942Z",
-	"build": "e6d4cf3937ae2b103a7eaba45b3846f5c0e92554a2676c5761be5e79d36ba025",
-	"tests": "815cb69b12b20340925f9646a0a4a4d49703bf6afd2272ca05d9429959d1f88a",
+	"date": "2026-12-29T15:51:07.759Z",
+	"build": "8dbfd1dc2ebdaefd8207b37f4348dc01b958daa9cd62184701c26b84b0b58b5e",
+	"tests": "92919987703e73841f1d747ecbd07f30897031bbbea5478f39f01d27e4836963",
 	"counts": {
-		"passed": 472,
+		"passed": 511,
 		"failed": 0,
 		"skipped": 0
 	},
@@ -245,6 +245,11 @@
 		},
 		"test/js/editor.test.js": {
 			"passed": 57,
+			"failed": 0,
+			"skipped": 0
+		},
+		"test/js/fieldcommands.test.js": {
+			"passed": 39,
 			"failed": 0,
 			"skipped": 0
 		},

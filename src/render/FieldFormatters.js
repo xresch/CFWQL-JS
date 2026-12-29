@@ -540,10 +540,17 @@ export class FieldFormatters {
 		FieldFormatters.setSize(span, object);
 		span.addClass("cfwq-nested");
 
+		// a cell has no height of it's own, so charts and tiles would not be visible with a percentage
+		if(RenderUtils.isNullOrEmpty(object.height) || String(object.height).trim().endsWith("%")) { span.addClass("cfwq-nested-auto"); }
+
 		let queryResult = object.queryResults;
 		if(RenderUtils.isNullOrEmpty(queryResult?.records)) { FieldFormatters.formatShowNulls(span, null, true); return; }
 		if(typeof queryResult.records !== "object") { span.text(String(queryResult.records)); return; }
 		if(!Array.isArray(queryResult.records)) { queryResult = { ...queryResult, records: [queryResult.records] }; }
+
+		// the detected fields are the ones of the main result, the records in the cell have other fields
+		const detectedFields = [...new Set(queryResult.records.flatMap(record => FieldFormatters.isObject(record) ? Object.keys(record) : []))];
+		queryResult = { ...queryResult, detectedFields };
 
 		cell.options.renderQueryResult(span.empty(), queryResult, cell.options);
 	}

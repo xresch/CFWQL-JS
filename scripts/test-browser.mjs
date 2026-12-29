@@ -558,6 +558,48 @@ try {
 	await waitFor("result of the manual", () => run(() => !document.getElementById("editor-page").hidden && document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result") !== null));
 	check("examples of the manual can be opened in the editor", await run(() => editor.getQuery().includes("| crates")));
 
+	// results in the cells of a table: the examples of the manual, and the same without a height
+	for(const [name, content, hasHeight] of [["chartfields", "canvas", true], ["displayfields", ".cfwq-tileandbar", true], ["chartfields", "canvas", false], ["displayfields", ".cfwq-tileandbar", false]]) {
+		await run(title => {
+			document.getElementById("tab-manual").click();
+			[...document.querySelectorAll("#manual nav button")].find(button => button.textContent === title).click();
+			document.querySelector("#manual .cfwq-try").click();
+		}, name);
+		await waitFor("result of "+name, () => run((command, selector) => editor.getQuery().includes("| "+command) && document.querySelector("#editor .cfwq-loading") === null
+																			&& document.querySelector("#editor td "+selector) !== null, name, content));
+		if(!hasHeight) {
+			await run(async () => {
+				editor.setQuery(editor.getQuery().replace(/\n\s*height=.*/, ""));
+				await editor.execute();
+			});
+		}
+		await wait(1000);
+		const cells = await run(selector => {
+			const all = [...document.querySelectorAll("#editor .cfwq-nested")];
+			return {
+				  count: all.length
+				, lists: document.querySelectorAll("#editor td ul").length
+				, messages: [...document.querySelectorAll("#editor .cfwq-message")].map(element => element.textContent)
+				, sizes: [...new Set(all.map(cell => cell.offsetWidth+"x"+cell.offsetHeight))]
+				, wrong: all.filter(cell => {
+					const element = cell.querySelector(selector);
+					if(element === null) { return true; }
+					const { width, height } = element.getBoundingClientRect();
+					const isVisible = width > 20 && height > 20 && width <= cell.offsetWidth && height <= cell.offsetHeight;
+					const isColored = (selector === "canvas") ? window.countColored(element) > 100 : element.querySelector(".cfwq-summary[class*=bg-cfw-]")?.offsetHeight > 20
+									&& element.querySelector(".cfwq-statusbar > [class*=bg-cfw-]")?.offsetHeight >= 10;
+					return !isVisible || !isColored;
+				}).length
+			};
+		}, content);
+		const height = !hasHeight ? 80 : (name === "chartfields") ? 50 : 100;
+		const isSizeOk = (name === "chartfields") ? cells.sizes.join() === "200x"+height : cells.sizes.every(size => size.endsWith("x"+height));
+		check("the example of "+name+" is drawn in the cells"+(hasHeight ? "" : " without a height"),cells.count >= 20 && cells.lists === 0 && cells.wrong === 0 && cells.messages.length === 0 && isSizeOk, JSON.stringify(cells));
+		await run(() => document.querySelector("#editor .cfwq-nested").scrollIntoView({ block: "start" }));
+		await takePicture("manual-"+name+(hasHeight ? "" : "-without-height"));
+	}
+	await run(() => window.scrollTo(0, 0));
+
 	//--------------------------------------------------
 	// Dark and light mode
 	/** Returns the colors that are really used. Brightness is a number from 0 to 255. Is executed in the page. */

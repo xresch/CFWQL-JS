@@ -103,6 +103,8 @@
 .cfwq .cfwq-tile { overflow: hidden; background-color: var(--cfwq-gray); color: #fff; }
 .cfwq .cfwq-tiles-labels > .cfwq-tile { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .cfwq .cfwq-tileandbar { display: flex; flex-direction: column; gap: 3px; height: 100%; min-height: 150px; }
+.cfwq .cfwq-nested .cfwq-tileandbar { min-height: 0; }
+.cfwq .cfwq-nested.cfwq-nested-auto .cfwq-tileandbar { min-height: 80px; }
 .cfwq .cfwq-summary { flex: 1; }
 .cfwq .cfwq-statuslist { display: flex; flex-direction: column; gap: 3px; }
 .cfwq .cfwq-statuslist-item { display: flex; align-items: center; gap: 8px; }
@@ -127,6 +129,7 @@
 .cfwq.cfwq-has-height .cfwq-chart-auto { min-height: 100px; }
 .cfwq .cfwq-chart-spark.cfwq-chart-auto { min-height: 60px; }
 .cfwq .cfwq-nested .cfwq-chart-auto { min-height: 0; }
+.cfwq .cfwq-nested.cfwq-nested-auto .cfwq-chart-auto { min-height: 80px; }
 .cfwq .cfwq-chart-column { flex-direction: column; }
 .cfwq .cfwq-chart-area { position: relative; flex: 1 1 100%; min-width: 0; min-height: 0; }
 .cfwq .cfwq-chart-canvas { position: absolute; inset: 0; }

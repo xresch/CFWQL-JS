@@ -17507,6 +17507,22 @@ var CFWQueryCommandFormatField = class _CFWQueryCommandFormatField extends CFWQu
     }
   }
   /***********************************************************************************************
+   * Adds the formatter "special" to the field, after all the formatters it already has. Is needed if
+   * a previous command has added a formatter that would replace the content, for example the
+   * formatter "list" of the command statsmatrix.
+   ***********************************************************************************************/
+  static addSpecialFormatterAsLast(context, fieldname) {
+    const fieldFormats = context.getFieldFormats();
+    const others = new JsonArray();
+    for (const formatter of fieldFormats.get(fieldname) ?? []) {
+      if (formatter.get(0).getAsString() !== "special") {
+        others.add(formatter);
+      }
+    }
+    fieldFormats.add(fieldname, others);
+    _CFWQueryCommandFormatField.addFormatterByName(context, fieldname, "special");
+  }
+  /***********************************************************************************************
    *
    ***********************************************************************************************/
   autocomplete(result, helper) {
@@ -19923,6 +19939,8 @@ var CFWQueryCommandChartFields = class _CFWQueryCommandChartFields extends CFWQu
   fieldsPart = null;
   heightPart = null;
   widthPart = null;
+  /** fields which already got the format in execute() */
+  formattedFields = /* @__PURE__ */ new Set();
   /***********************************************************************************************
    *
    ***********************************************************************************************/
@@ -20069,6 +20087,10 @@ var CFWQueryCommandChartFields = class _CFWQueryCommandChartFields extends CFWQu
           result.setRecords(array);
         }
         specialObject.add("queryResults", result.toJson());
+        if (!this.formattedFields.has(fieldname)) {
+          this.formattedFields.add(fieldname);
+          CFWQueryCommandFormatField.addSpecialFormatterAsLast(this.getQueryContext(), fieldname);
+        }
         record.add(fieldname, specialObject);
       }
       this.outQueue.add(record);
@@ -20716,6 +20738,8 @@ var CFWQueryCommandDisplayFields = class _CFWQueryCommandDisplayFields extends C
   fieldsPart = null;
   heightPart = null;
   widthPart = null;
+  /** fields which already got the format in execute() */
+  formattedFields = /* @__PURE__ */ new Set();
   /***********************************************************************************************
    *
    ***********************************************************************************************/
@@ -20857,6 +20881,10 @@ var CFWQueryCommandDisplayFields = class _CFWQueryCommandDisplayFields extends C
           result.setRecords(array);
         }
         specialObject.add("queryResults", result.toJson());
+        if (!this.formattedFields.has(fieldname)) {
+          this.formattedFields.add(fieldname);
+          CFWQueryCommandFormatField.addSpecialFormatterAsLast(this.getQueryContext(), fieldname);
+        }
         record.add(fieldname, specialObject);
       }
       this.outQueue.add(record);
@@ -45054,6 +45082,9 @@ var FieldFormatters = class _FieldFormatters {
   static formatSpecialDisplay(span, object, cell) {
     _FieldFormatters.setSize(span, object);
     span.addClass("cfwq-nested");
+    if (RenderUtils.isNullOrEmpty(object.height) || String(object.height).trim().endsWith("%")) {
+      span.addClass("cfwq-nested-auto");
+    }
     let queryResult = object.queryResults;
     if (RenderUtils.isNullOrEmpty(queryResult?.records)) {
       _FieldFormatters.formatShowNulls(span, null, true);
@@ -45066,6 +45097,8 @@ var FieldFormatters = class _FieldFormatters {
     if (!Array.isArray(queryResult.records)) {
       queryResult = { ...queryResult, records: [queryResult.records] };
     }
+    const detectedFields = [...new Set(queryResult.records.flatMap((record) => _FieldFormatters.isObject(record) ? Object.keys(record) : []))];
+    queryResult = { ...queryResult, detectedFields };
     cell.options.renderQueryResult(span.empty(), queryResult, cell.options);
   }
   /******************************************************************************************************
