@@ -535,6 +535,19 @@ Tasks:
 3. Run all tests to verify the build.
 ````
 
+### Prompt 23: Remove Font Awesome
+
+````text
+Problem: There is some code that is related to fontawesome(like setting icons), but fontawesome features are not ported from the original Project.
+Expected: Fontawesome is not supported.
+
+Tasks:
+1. Remove all font-awesome related code.
+2. Remove all test verifications that test fontawesome related code.
+3. Update manual to exclude fontawesome features.
+4. Run all tests to verify build.
+````
+
 
 ## Open Points
 

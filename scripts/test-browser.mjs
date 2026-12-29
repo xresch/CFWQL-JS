@@ -636,9 +636,9 @@ try {
 		await takePicture("manual-"+name+(hasHeight ? "" : "-without-height"));
 	}
 
-	// the buttons are not empty without Font Awesome
+	// the buttons are not empty
 	const queryButtons = await run(async () => {
-		editor.setQuery("| source random records=3 | keep FIRSTNAME | formatquery query='| source empty' | formatquery field='Filter' icon='fa-filter' query='| source empty'");
+		editor.setQuery("| source random records=3 | keep FIRSTNAME | formatquery query='| source empty' | formatquery field='Empty' label='' query='| source empty'");
 		await editor.execute();
 		return [...document.querySelectorAll("#editor td button")].map(button => ({ text: button.textContent.trim(), width: button.offsetWidth, height: button.offsetHeight }));
 	});

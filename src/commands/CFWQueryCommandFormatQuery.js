@@ -23,7 +23,6 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 
 	assignmentParts = new ArrayList();
 	field = null;
-	icon = null;
 	label = null;
 	query = null;
 	//private QueryPart earliest = null;
@@ -75,7 +74,6 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 		return `<ul>
 	<li><b>query:&nbsp;</b>The query that should be executed on button click.</li>
 	<li><b>field:&nbsp;</b>(Optional) The name of the new field that will contain the button to execute the query.(Default: 'More')</li>
-	<li><b>icon:&nbsp;</b>(Optional) The fontawesome icon for the button. (Default: 'fa-plus-circle' if there is a label, otherwise no icon)</li>
 	<li><b>label:&nbsp;</b>(Optional) The label for the button. (Default: '+')</li>
 	<li><b>title:&nbsp;</b>(Optional) The title of the modal panel.(Default: 'Details')</li>
 </ul>
@@ -137,7 +135,6 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 
 			switch(partName) {
 				case "field":		this.field = rightSide; 		break;
-				case "icon":		this.icon = rightSide; 		break;
 				case "label":		this.label = rightSide; 		break;
 				case "query":		this.query = rightSide; 		break;
 				//case "earliest":	earliest = rightSide; 	break;
@@ -156,9 +153,6 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 		//------------------------------------------
 
 		if(this.field == null) {		this.field = QueryPartValue.newString("More"); }
-		// Icons are only visible if the website uses Font Awesome, the label "+" is always visible.
-		// No default icon together with the default label, would be two plus symbols.
-		if(this.icon == null) {		this.icon = QueryPartValue.newString((this.label == null) ? "" : "fa-plus-circle"); }
 		if(this.label == null) {		this.label = QueryPartValue.newString("+"); }
 		if(this.query == null) {		this.query = QueryPartValue.newString(""); }
 		//if(earliest == null){	earliest = QueryPartValue.newNumber( this.getQueryContext().getEarliestMillis() ); }
@@ -198,7 +192,6 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 			const specialObject = new JsonObject();
 
 			specialObject.addProperty("format", "subquery");
-			specialObject.addProperty("icon", this.icon.determineValue(record).getAsString());
 			specialObject.addProperty("label", this.label.determineValue(record).getAsString());
 			specialObject.addProperty("query", this.query.determineValue(record).getAsString().trim());
 			//specialObject.addProperty("earliest", earliest.determineValue(record).getAsNumber());

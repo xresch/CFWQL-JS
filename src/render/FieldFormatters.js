@@ -324,7 +324,7 @@ export class FieldFormatters {
 	/******************************************************************************************************
 	 * @param target "blank" (default) for a new tab, "self" for the same tab, or the name of a window
 	 ******************************************************************************************************/
-	static formatLink(span, value, [linkText, displayAs, icon, target]) {
+	static formatLink(span, value, [linkText, displayAs, target]) {
 
 		if(RenderUtils.isNullOrEmpty(value)) { return; }
 
@@ -340,11 +340,7 @@ export class FieldFormatters {
 		//---------------------------
 		// Content
 		if((displayAs ?? "button") === "button") { link.addClass("cfwq-btn"); }
-		if(icon !== "") { link.append(RenderUtils.createIcon(icon ?? "fa-external-link-square-alt")); }
-
-		const text = linkText ?? "Open Link";
-		if(text !== "") { link.append(document.createTextNode("\u00a0"+text)); }
-		link.attr("aria-label", text === "" ? String(value) : null);
+		link.text(RenderUtils.isNullOrEmpty(linkText) ? "Open Link" : String(linkText));
 
 		span.empty().append(link);
 	}
@@ -568,15 +564,10 @@ export class FieldFormatters {
 	 * Shows a button that executes a query.
 	 ******************************************************************************************************/
 	static formatSpecialSubquery(span, object, cell) {
-		const button = RenderUtils.createButton("", () => cell.options.openQuery(object.title, object.query));
-
-		const hasIcon = (object.icon !== "");
-		if(hasIcon) { button.append(RenderUtils.createIcon(object.icon ?? "fa-external-link-square-alt")); }
-
-		// icons are only visible with Font Awesome, so the button would be empty without a label
-		const label = String(object.label ?? "+");
-		button.append(document.createTextNode((hasIcon && label !== "") ? "\u00a0"+label : label));
-		if(label === "" || label === "+") { button.attr("aria-label", String(object.title ?? "Execute Query")); }
+		// a button without a label would be empty
+		const label = RenderUtils.isNullOrEmpty(object.label) ? "+" : String(object.label);
+		const button = RenderUtils.createButton(label, () => cell.options.openQuery(object.title, object.query));
+		if(label === "+") { button.attr("aria-label", String(object.title ?? "Execute Query")); }
 
 		span.empty().append(button);
 	}

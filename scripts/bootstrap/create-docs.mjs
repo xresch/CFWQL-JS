@@ -143,6 +143,13 @@ Functions with the parameter useClientTimezone use the time zone of the browser.
 		, ["<h2>Download and Store</h2>", "<h2>Download</h2>"]
 		, ["\tstore = true\n", ""]
 	]
+	// there are no icons in the JavaScript version
+	, "commands/command_formatquery.html": [
+		  [/\ticon = "[^"]*square"\r?\n/, ""]
+		, [/icon = "[^"]*filter"/, 'label = "Filter"']
+		, [/icon = "[^"]*chart-area"/, 'label = "Chart"']
+	]
+	, "commands/command_set.html": [[/"button", "[^"]*", "blank"\]/, '"button", "blank"]']]
 	, "commands/command_renameUseFirst.html": [
 		  ["This command was introduced to handle reading data from excel files with headers.", "This command is useful if the names of the fields are part of the data."]
 		, ["Following code will read data from an excel file and use the first row as new field names.", "Following code will use the first record as new field names."]
@@ -247,8 +254,8 @@ Functions with the parameter useClientTimezone use the time zone of the browser.
 /** Corrections for all pages. */
 function correctAll(file, html) {
 
-	// the icon needs Font Awesome
-	html = html.replaceAll(/<i class="fab fa-youtube"><\/i>&nbsp;/g, "").replaceAll(' target="newtab"', "");
+	// there are no icons in the JavaScript version
+	html = html.replaceAll(/<i class="[^"]*"><\/i>&nbsp;/g, "").replaceAll(' target="newtab"', "");
 	// the class was added by the highlighting of the browser when the page was written
 	html = html.replaceAll("language-cfwquery hljs", "language-cfwquery");
 

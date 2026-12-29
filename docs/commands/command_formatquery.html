@@ -20,7 +20,6 @@ This is one way to get more details for your data. In case you want to display t
 | formatquery
 	field = "Details"
 	label = "More"
-	icon = "fa-plus-square"
 	title = "Show all with name " + FIRSTNAME
 	query = 
 `| source random records=1000
@@ -43,7 +42,7 @@ the following gives the possibilities to filter by name and display data as a ch
 
 | formatquery
 	field = "Filter"
-	icon = "fa-filter"
+	label = "Filter"
 	title = "Show all with name " + FIRSTNAME
 	query = 
 `| source random records=1000
@@ -52,7 +51,7 @@ the following gives the possibilities to filter by name and display data as a ch
 
 | formatquery
 	field = "Chart"
-	icon = "fa-chart-area"
+	label = "Chart"
 	title = "Statistics for "+ FIRSTNAME
 	query = 
 `| source random records=100 type="stats" seriesCount = 1

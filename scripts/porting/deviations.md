@@ -35,6 +35,10 @@ Everything that is not listed in this chapter works like the Java original.
 - **Command `display`, parameter `store`:** is accepted, but there is no file manager to store something.
 - **Command `display`, parameter `download`:** the button is shown by default, `download=false` hides it. In the Java project it is only shown with `download=true`.
 
+### Not Supported
+
+- **Icons (Font Awesome):** the parameter `icon` of `formatquery` does not exist and creates an error message. The formatter `link` has the parameters `linkText`, `displayAs` and `target`: in queries of the Java project, the third value (the icon) has to be removed.
+
 ### Defects of the Original That Are Fixed
 
 Found by reading the Java code while porting it. They have not been executed in Java.
@@ -108,6 +112,6 @@ The Core Framework and the library XRUtils have the MIT license, for XRUtils thi
 
 ### Manual
 
-194 pages have been taken over. 25 of them contained something that is not correct for the JavaScript version (database, file manager, dashboards, menus of the application) or a mistake in the text, and have been corrected: `000_query`, `100_query_cheatsheet`, `300_query_time`, `800_query_specialcases`, `chart`, `display`, `renameusefirst`, `source`, `statsmatrix`, `stored`, `credentials`, `earliest`, `fileCSV`, `fileExcel`, `fileJson`, `fileString`, `latest`, `message`, `now`, `timeformat`, `userdata`, `csv`, `random`, `text` and `web`. The pages `source_direct` and `900_query_api` are new.
+194 pages have been taken over. 27 of them contained something that is not correct for the JavaScript version (database, file manager, dashboards, menus of the application, icons) or a mistake in the text, and have been corrected: `000_query`, `100_query_cheatsheet`, `300_query_time`, `800_query_specialcases`, `chart`, `display`, `formatquery`, `renameusefirst`, `set`, `source`, `statsmatrix`, `stored`, `credentials`, `earliest`, `fileCSV`, `fileExcel`, `fileJson`, `fileString`, `latest`, `message`, `now`, `timeformat`, `userdata`, `csv`, `random`, `text` and `web`. The pages `source_direct` and `900_query_api` are new.
 
 The examples of the formatters on the page `formatfield` are marked as queries instead of `bash`, and are separated with `;` if there are multiple ones, so that they can be tried in the editor.

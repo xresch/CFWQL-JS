@@ -31,11 +31,12 @@ describe("formatfield", () => {
 		assert.match(link.rel, /noopener/);
 		assert.match(link.textContent, /Open Link/);
 
-		link = format(url, ["link", EVIL, "link", "fa-star", "self"]).querySelector("a");
+		link = format(url, ["link", EVIL, "link", "self"]).querySelector("a");
 		assert.equal(link.getAttribute("target"), null);
 		assert.match(link.textContent, /<img src=x/);
 		assert.equal(link.querySelector("img"), null);
-		assert.equal(format(url, ["link", "A", "button", "", "mywindow"]).querySelector("a").target, "mywindow");
+		assert.equal(format(url, ["link", "A", "button", "mywindow"]).querySelector("a").target, "mywindow");
+		assert.equal(format(url, ["link", ""]).querySelector("a").textContent, "Open Link", "never an empty button");
 	});
 
 	it("link: dangerous addresses are shown as text", () => {
@@ -180,27 +181,23 @@ describe("formatquery, formatlink and nested results", () => {
 			return { page, buttons, record: result.payload[0].records[0] };
 		};
 
-		// default: exactly one plus, also if the website uses Font Awesome
+		// default
 		const { page, buttons, record } = getButtons("");
 		assert.equal(record.More.label, "+");
 		for(const button of buttons) {
 			assert.equal(button.textContent, "+");
-			assert.equal(button.querySelector("i"), null);
 			assert.equal(button.getAttribute("aria-label"), "Details");
 		}
 		buttons[0].click();
 		await new Promise(resolve => setTimeout(resolve, 150));
 		assert.match(page.document.querySelector(".cfwq-modal .cfwq-editor-results").textContent, /42/);
 
-		// only an icon
-		const [withIcon] = getButtons("icon='fa-filter'").buttons;
-		assert.equal(withIcon.textContent.trim(), "+");
-		assert.ok(withIcon.querySelector("i.fa-filter") !== null);
+		// never an empty button
+		assert.equal(getButtons("label=''").buttons[0].textContent, "+");
 
 		// own labels replace the default
 		const [withLabel] = getButtons("label='Show '+NAME").buttons;
-		assert.equal(withLabel.textContent.trim(), "Show x");
-		assert.ok(withLabel.querySelector("i.fa-plus-circle") !== null);
+		assert.equal(withLabel.textContent, "Show x");
 		assert.equal(withLabel.getAttribute("aria-label"), null);
 	});
 

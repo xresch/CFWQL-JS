@@ -396,7 +396,6 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 				[
 					 ["linkText", "Open Link", "The text for displaying the link."]
 					,["displayAs", "button", "Either 'link' or 'button'."]
-					,["icon", "fa-external-link-square-alt", "A fontawesome icon to prepend to the link text."]
 					 ,["target", "blank", "How to open the link."]
 				]
 			).example(

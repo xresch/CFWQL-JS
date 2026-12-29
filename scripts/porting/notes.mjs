@@ -21,7 +21,7 @@ export const ADAPTED = {
 	, CFWQueryCommandCrates: "Error message for `type=alpha` with a step below 1"
 	, CFWQueryCommandDisplay: "`store` is accepted but has no effect"
 	, CFWQueryCommandDisplayFields: "Fields given by functions like `fields()` are formatted as well. Without `visiblefields`, the fields of the records in the cell are shown, not the ones of the main result"
-	, CFWQueryCommandFormatQuery: "The default label is `+`, because the default icon is only visible with Font Awesome. Without `label` and `icon`, there is no icon"
+	, CFWQueryCommandFormatQuery: "The parameter `icon` does not exist, the default label is `+`"
 	, CFWQueryCommandMimic: "Message if there is no earlier result, works if nothing is left after removing commands"
 	, CFWQueryCommandParseCSV: "Ends if there are no records. With multiple fields, only the record with the headers is removed. Message if there is no header"
 	, CFWQueryCommandResultRemove: "Without names, all earlier results are removed"

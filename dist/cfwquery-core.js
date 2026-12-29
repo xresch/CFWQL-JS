@@ -17252,7 +17252,6 @@ var CFWQueryCommandFormatField = class _CFWQueryCommandFormatField extends CFWQu
         [
           ["linkText", "Open Link", "The text for displaying the link."],
           ["displayAs", "button", "Either 'link' or 'button'."],
-          ["icon", "fa-external-link-square-alt", "A fontawesome icon to prepend to the link text."],
           ["target", "blank", "How to open the link."]
         ]
       ).example(
@@ -22233,7 +22232,6 @@ var CFWQueryCommandFormatQuery = class _CFWQueryCommandFormatQuery extends CFWQu
   static logger = CFWLog.getLogger(_CFWQueryCommandFormatQuery.name);
   assignmentParts = new ArrayList();
   field = null;
-  icon = null;
   label = null;
   query = null;
   //private QueryPart earliest = null;
@@ -22278,7 +22276,6 @@ var CFWQueryCommandFormatQuery = class _CFWQueryCommandFormatQuery extends CFWQu
     return `<ul>
 	<li><b>query:&nbsp;</b>The query that should be executed on button click.</li>
 	<li><b>field:&nbsp;</b>(Optional) The name of the new field that will contain the button to execute the query.(Default: 'More')</li>
-	<li><b>icon:&nbsp;</b>(Optional) The fontawesome icon for the button. (Default: 'fa-plus-circle' if there is a label, otherwise no icon)</li>
 	<li><b>label:&nbsp;</b>(Optional) The label for the button. (Default: '+')</li>
 	<li><b>title:&nbsp;</b>(Optional) The title of the modal panel.(Default: 'Details')</li>
 </ul>
@@ -22319,9 +22316,6 @@ var CFWQueryCommandFormatQuery = class _CFWQueryCommandFormatQuery extends CFWQu
         case "field":
           this.field = rightSide;
           break;
-        case "icon":
-          this.icon = rightSide;
-          break;
         case "label":
           this.label = rightSide;
           break;
@@ -22339,9 +22333,6 @@ var CFWQueryCommandFormatQuery = class _CFWQueryCommandFormatQuery extends CFWQu
     }
     if (this.field == null) {
       this.field = QueryPartValue.newString("More");
-    }
-    if (this.icon == null) {
-      this.icon = QueryPartValue.newString(this.label == null ? "" : "fa-plus-circle");
     }
     if (this.label == null) {
       this.label = QueryPartValue.newString("+");
@@ -22369,7 +22360,6 @@ var CFWQueryCommandFormatQuery = class _CFWQueryCommandFormatQuery extends CFWQu
       newFields.add(fieldname);
       const specialObject = new JsonObject();
       specialObject.addProperty("format", "subquery");
-      specialObject.addProperty("icon", this.icon.determineValue(record).getAsString());
       specialObject.addProperty("label", this.label.determineValue(record).getAsString());
       specialObject.addProperty("query", this.query.determineValue(record).getAsString().trim());
       specialObject.addProperty("title", this.title.determineValue(record).getAsString());
@@ -43982,14 +43972,6 @@ var RenderUtils = class _RenderUtils {
     return link;
   }
   /******************************************************************************************************
-   * Creates an icon of Font Awesome. The website has to load Font Awesome, otherwise nothing is shown.
-   * @param icon name of the icon like "fa-share", other classes of Font Awesome are possible too
-   ******************************************************************************************************/
-  static createIcon(icon) {
-    const classes = String(icon).split(/\s+/).filter((name) => /^fa[a-z0-9-]*$/i.test(name));
-    return $("<i>").addClass("fas").addClass(classes.join(" ")).attr("aria-hidden", "true");
-  }
-  /******************************************************************************************************
    *
    ******************************************************************************************************/
   static createButton(label, onClick) {
@@ -44902,7 +44884,7 @@ var FieldFormatters = class _FieldFormatters {
   /******************************************************************************************************
    * @param target "blank" (default) for a new tab, "self" for the same tab, or the name of a window
    ******************************************************************************************************/
-  static formatLink(span, value, [linkText, displayAs, icon, target]) {
+  static formatLink(span, value, [linkText, displayAs, target]) {
     if (RenderUtils.isNullOrEmpty(value)) {
       return;
     }
@@ -44920,14 +44902,7 @@ var FieldFormatters = class _FieldFormatters {
     if ((displayAs ?? "button") === "button") {
       link.addClass("cfwq-btn");
     }
-    if (icon !== "") {
-      link.append(RenderUtils.createIcon(icon ?? "fa-external-link-square-alt"));
-    }
-    const text = linkText ?? "Open Link";
-    if (text !== "") {
-      link.append(document.createTextNode(" " + text));
-    }
-    link.attr("aria-label", text === "" ? String(value) : null);
+    link.text(RenderUtils.isNullOrEmpty(linkText) ? "Open Link" : String(linkText));
     span.empty().append(link);
   }
   /******************************************************************************************************
@@ -45173,14 +45148,9 @@ var FieldFormatters = class _FieldFormatters {
    * Shows a button that executes a query.
    ******************************************************************************************************/
   static formatSpecialSubquery(span, object, cell) {
-    const button = RenderUtils.createButton("", () => cell.options.openQuery(object.title, object.query));
-    const hasIcon = object.icon !== "";
-    if (hasIcon) {
-      button.append(RenderUtils.createIcon(object.icon ?? "fa-external-link-square-alt"));
-    }
-    const label = String(object.label ?? "+");
-    button.append(document.createTextNode(hasIcon && label !== "" ? " " + label : label));
-    if (label === "" || label === "+") {
+    const label = RenderUtils.isNullOrEmpty(object.label) ? "+" : String(object.label);
+    const button = RenderUtils.createButton(label, () => cell.options.openQuery(object.title, object.query));
+    if (label === "+") {
       button.attr("aria-label", String(object.title ?? "Execute Query"));
     }
     span.empty().append(button);

@@ -115,15 +115,6 @@ export class RenderUtils {
 	}
 
 	/******************************************************************************************************
-	 * Creates an icon of Font Awesome. The website has to load Font Awesome, otherwise nothing is shown.
-	 * @param icon name of the icon like "fa-share", other classes of Font Awesome are possible too
-	 ******************************************************************************************************/
-	static createIcon(icon) {
-		const classes = String(icon).split(/\s+/).filter(name => /^fa[a-z0-9-]*$/i.test(name));
-		return $("<i>").addClass("fas").addClass(classes.join(" ")).attr("aria-hidden", "true");
-	}
-
-	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
 	static createButton(label, onClick) {
