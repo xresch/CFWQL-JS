@@ -392,6 +392,32 @@ try {
 	const closed = await run(readHelp);
 	check("a click outside closes the description", !closed.isVisible && closed.hints === 0, JSON.stringify(closed));
 
+	//--------------------------------------------------
+	// Messages, removed with the mouse
+	await run(() => { editor.setQuery("| source random records=3 | keep VALUE | message [true, 'INFO', '"+"Text ".repeat(200)+"'] [true, 'ERROR', 'Short'] | message [true, 'ERROR', 'Short']"); });
+	await run(async () => { await editor.execute(); });
+	/** Is executed in the page. */
+	const readMessages = () => {
+		const messages = [...document.querySelectorAll("#editor .cfwq-message")];
+		return {
+			  count: messages.length
+			, areButtonsInside: messages.every(element => {
+				const [box, button] = [element, element.querySelector(".cfwq-message-remove")].map(item => item.getBoundingClientRect());
+				return button.width >= 24 && button.top >= box.top && button.bottom <= box.bottom && button.right <= box.right && box.right - button.right < 10;
+			})
+			, links: document.querySelectorAll("#editor .cfwq-remove-all").length
+			, rows: document.querySelectorAll("#editor tbody tr").length
+		};
+	};
+	const shown = await run(readMessages);
+	await takePicture("messages");
+	await click("#editor .cfwq-message-remove");
+	const oneRemoved = await run(readMessages);
+	check("the 'x' removes one message", shown.count >= 2 && shown.areButtonsInside && shown.links === 1 && oneRemoved.count === shown.count - 1 && oneRemoved.links === 1 && oneRemoved.rows === 3, JSON.stringify({ shown, oneRemoved }));
+	await click("#editor button", "Remove All");
+	const allRemoved = await run(readMessages);
+	check("'Remove All' removes all messages and itself", allRemoved.count === 0 && allRemoved.links === 0 && allRemoved.rows === 3, JSON.stringify(allRemoved));
+
 	await openHelp("| source random records=5 | sor");
 	await clickAt(...await run(() => {
 		const box = document.querySelector("#editor .CodeMirror-line").getBoundingClientRect();

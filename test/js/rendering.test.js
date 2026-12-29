@@ -73,6 +73,81 @@ describe("render: target", () => {
 		assert.ok(page.target.querySelector(".cfwq-message") !== null);
 	});
 
+	describe("messages can be removed", () => {
+
+		const MESSAGES = [{ type: "INFO", message: "one" }, { type: "WARNING", message: "two" }, { type: "ERROR", message: "three" }];
+		const show = (messages = MESSAGES, result = createResult(RECORDS), page = createPage()) => {
+			page.CFWQuery.render(page.target, { ...result, messages });
+			const getAll = selector => [...page.target.querySelectorAll(selector)];
+			return {
+				  page, getAll
+				, getTexts: () => getAll(".cfwq-message").map(element => element.textContent)
+				, getButtons: () => getAll(".cfwq-message .cfwq-message-remove")
+				, getLinks: () => getAll("button").filter(button => button.textContent === "Remove All")
+			};
+		};
+		const assertResultIsShown = page => assert.equal(page.target.querySelectorAll("tbody tr").length, RECORDS.length);
+
+		it("with the 'x' of each message, the last one also removes the link", () => {
+			const { page, getTexts, getButtons, getLinks } = show();
+			assert.deepEqual(getTexts(), ["one", "two", "three"]);
+			assert.equal(getButtons().length, 3);
+			assert.ok(getButtons().every(button => button.getAttribute("aria-label") === "Remove message"));
+
+			getButtons()[1].click();
+			assert.deepEqual(getTexts(), ["one", "three"]);
+			getButtons()[0].click();
+			assert.deepEqual(getTexts(), ["three"]);
+			assert.equal(getLinks().length, 1);
+			getButtons()[0].click();
+			assert.deepEqual(getTexts(), []);
+			assert.equal(getLinks().length, 0);
+			assertResultIsShown(page);
+			assert.deepEqual(page.errors, []);
+		});
+
+		it("with 'Remove All', which also removes the link", () => {
+			const { page, getTexts, getLinks } = show();
+			assert.equal(getLinks().length, 1);
+			getLinks()[0].click();
+			assert.deepEqual(getTexts(), []);
+			assert.equal(getLinks().length, 0);
+			assertResultIsShown(page);
+			assert.deepEqual(page.errors, []);
+		});
+
+		it("the focus moves to another message", () => {
+			const { page, getButtons } = show();
+			for(const [index, expected] of [[1, 1], [1, 0]]) {
+				getButtons()[index].focus();
+				getButtons()[index].click();
+				assert.equal(page.document.activeElement, getButtons()[expected]);
+			}
+		});
+
+		it("also the messages inside of the results", () => {
+			const chart = createResult([{ T: 1, V: 1 }], { as: "chart", type: "unknowntype" });
+			for(const messages of [[], MESSAGES]) {
+				const { getTexts, getLinks, getButtons } = show(messages, chart);
+				assert.equal(getTexts().length, messages.length + 1);
+				assert.equal(getButtons().length, messages.length + 1);
+				assert.equal(getLinks().length, 1);
+				getLinks()[0].click();
+				assert.deepEqual(getTexts(), []);
+				assert.equal(getLinks().length, 0);
+			}
+		});
+
+		it("no link without messages, the next result shows its own messages", () => {
+			const { page, getLinks } = show([]);
+			assert.equal(getLinks().length, 0);
+			const next = show(MESSAGES, createResult(RECORDS), page);
+			next.getLinks()[0].click();
+			assert.deepEqual(show(MESSAGES, createResult(RECORDS), page).getTexts(), ["one", "two", "three"]);
+			assert.equal(next.getLinks().length, 1);
+		});
+	});
+
 	it("shows results without messages and payload", () => {
 		const page = createPage();
 		page.CFWQuery.render(page.target, { success: true, messages: [], payload: [] });

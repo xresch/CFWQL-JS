@@ -43877,11 +43877,42 @@ var RenderUtils = class _RenderUtils {
     return $("<button>").attr("type", "button").addClass("cfwq-btn").text(label).on("click", onClick);
   }
   /******************************************************************************************************
-   * Message with the type INFO, SUCCESS, WARNING or ERROR.
+   * Message with the type INFO, SUCCESS, WARNING or ERROR, and with a button "x" to remove it.
    ******************************************************************************************************/
   static createMessage(type, message) {
     const lower = String(type).toLowerCase().replace(/[^a-z]/g, "");
-    return $("<div>").addClass("cfwq-message cfwq-message-" + lower).attr("role", lower === "error" ? "alert" : "status").text(String(message));
+    const element = $("<div>").addClass("cfwq-message cfwq-message-" + lower).attr("role", lower === "error" ? "alert" : "status").text(String(message));
+    const button = _RenderUtils.createButton("", () => _RenderUtils.removeMessage(element)).addClass("cfwq-message-remove").attr({ "aria-label": "Remove message", title: "Remove" });
+    return element.append(button);
+  }
+  /******************************************************************************************************
+   * Removes a message, and with the last one of the results also the link "Remove All".
+   ******************************************************************************************************/
+  static removeMessage(element) {
+    const results = element.closest(".cfwq-results");
+    const messages = results.find(".cfwq-message");
+    const index = messages.index(element);
+    const hasFocus = element[0].contains(document.activeElement);
+    element.remove();
+    if (messages.length <= 1) {
+      results.children(".cfwq-remove-all").remove();
+    }
+    if (hasFocus) {
+      messages.eq(index < messages.length - 1 ? index + 1 : index - 1).find(".cfwq-message-remove").trigger("focus");
+    }
+  }
+  /******************************************************************************************************
+   * Adds the link "Remove All" above the results if they contain messages. It also removes itself.
+   ******************************************************************************************************/
+  static addRemoveAll(results) {
+    if (results.find(".cfwq-message").length === 0) {
+      return;
+    }
+    const link = _RenderUtils.createButton("Remove All", () => {
+      results.find(".cfwq-message").remove();
+      link.remove();
+    });
+    results.prepend(link.addClass("cfwq-remove-all").attr("title", "Remove all messages"));
   }
   /******************************************************************************************************
    * Selects the content of an element, used on double click for csv, json, xml and texttable.
@@ -46915,6 +46946,7 @@ var CFWQueryRendering = class _CFWQueryRendering {
         ));
       }
     }
+    RenderUtils.addRemoveAll(root);
   }
   /******************************************************************************************************
    * The options are available for all renderers and formatters.

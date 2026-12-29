@@ -110,6 +110,9 @@ export class CFWQueryRendering {
 					, $("<pre>").addClass("cfwq-pre").text(JSON.stringify(payload, null, 2))));
 			}
 		}
+
+		// at the end, because the results can contain messages too
+		RenderUtils.addRemoveAll(root);
 	}
 
 	/******************************************************************************************************

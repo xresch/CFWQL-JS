@@ -194,6 +194,8 @@ let result = new CFWQuery("| source random | display as=table").execute();
 CFWQuery.render(targetElement, result);
 ```
 
+Messages of the query are shown above the results. Each one can be removed with its "x", all of them with the link "Remove All".
+
 ### 4. Add the Editor
 
 ```js

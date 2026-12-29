@@ -403,6 +403,18 @@ Tasks:
 3. Execute all tests
 ````
 
+### Prompt 15: Removable Messages
+
+````text
+Problem: Messages displayed on the UI are not removable.
+Expected: Messages are removable with an "x" button on each message, and removable with a "Remove All" link that also removes the link itself.
+
+Tasks:
+1. Implement the improvements.
+2. Add tests to check removal with "x" and removal with "Remove All".
+3. Check the build by running all tests.
+````
+
 
 ## Open Points
 
