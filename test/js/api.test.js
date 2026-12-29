@@ -721,6 +721,77 @@ describe("cases where the Java original fails", () => {
 // Defects of the original that are kept, because a change would change the results of existing queries. These
 // tests do not say that the behaviour is good: they make sure that docs/PORTING.md is correct.
 //#############################################################################################################
+describe("parsecsv", () => {
+
+	const parse = (rows, parameters = "X") => getRecords(new CFWQuery("| source direct | parsecsv "+parameters).data(rows.map(row => (typeof row === "string") ? { X: row } : row)));
+
+	it("the examples of the manual have the expected results", () => {
+		const queries = [];
+		const element = createPage().CFWQuery.CFWQueryManual.createPage("COMMAND", "parsecsv", query => queries.push(query))[0];
+		for(const button of element.querySelectorAll(".cfwq-try")) { button.click(); }
+
+		const ARGENTA = { Firstname: "Argenta", Lastname: "Aurumia", Value: "8008" };
+		const AURORA = { Firstname: "Aurora", Lastname: "Bergusson", Value: "42" };
+		const HERA = { Firstname: "Hera", Lastname: "Lindstroem", Value: "88" };
+		const createMore = (Age, dessert) => ({ Gender: "Female", Age, "Favorite Dessert": dessert+" Tiramisu" });
+		const expected = [
+			  [AURORA, HERA]
+			, [ARGENTA, AURORA, HERA]
+			, [{ ...ARGENTA, ...createMore("21", "Coffee") }, { ...AURORA, ...createMore("14", "Strawberry") }, { ...HERA, ...createMore("675", "Amaretto") }]
+			, [AURORA, ARGENTA, HERA, { Firstname: "Fernanda", Lastname: "Ramirez", Value: "22" }]
+			, [AURORA, HERA]
+		];
+		assert.equal(queries.length, expected.length);
+		queries.forEach((query, index) => assert.deepEqual(getRecords(query), expected[index], query));
+	});
+
+	it("the first record is the header, other fields stay the same", () => {
+		assert.deepEqual(parse([{ X: "A,B", ID: 0 }, { X: "1,2", ID: 1 }, { X: "3,4", ID: 2 }]), [{ X: { A: "1", B: "2" }, ID: 1 }, { X: { A: "3", B: "4" }, ID: 2 }]);
+		assert.deepEqual(parse(["A,B"]), []);
+	});
+
+	it("parameters header and separator, in any order", () => {
+		const expected = [{ X: { A: "1", B: "2,5" } }, { X: { A: "3", B: "4" } }];
+		assert.deepEqual(parse(["1;2,5", "3;4"], "X separator=';' header='A;B'"), expected);
+		assert.deepEqual(parse(["1;2,5", "3;4"], "header='A;B' separator=';' X"), expected);
+		assert.deepEqual(parse(["1<>2,5", "3 <> 4"], "X separator='<>' header='A<>B'"), expected);
+		// a blank header is ignored
+		assert.deepEqual(parse(["A,B", "3,4"], "X header=' '"), [{ X: { A: "3", B: "4" } }]);
+	});
+
+	it("quotes, missing values and JSON", () => {
+		assert.deepEqual(parse(["A,B,C", "\"x, y\",\"say \"\"hi\"\"\", z ", "1,,3", ",2,", "1", "1,2,3,4"]), [
+			  { X: { A: "x, y", B: "say \"hi\"", C: "z" } }
+			, { X: { A: "1", B: null, C: "3" } }
+			, { X: { A: null, B: "2", C: null } }
+			, { X: { A: "1", B: null, C: null } }
+			, { X: { A: "1", B: "2", C: "3" } }
+		]);
+		assert.deepEqual(parse(["A|B", "{\"n\": 1}|[1, 2]"], "X separator='|'"), [{ X: { A: { n: 1 }, B: [1, 2] } }]);
+	});
+
+	it("multiple lines are an array, with their own header or with the parameter", () => {
+		assert.deepEqual(parse(["A,B\n1,2\n3,4", "C\n5"]), [{ X: [{ A: "1", B: "2" }, { A: "3", B: "4" }] }, { X: { C: "5" } }]);
+		assert.deepEqual(parse(["1,2\r\n3,4", "5,6"], "X header='A,B'"), [{ X: [{ A: "1", B: "2" }, { A: "3", B: "4" }] }, { X: { A: "5", B: "6" } }]);
+	});
+
+	it("values that are not text, empty or missing", () => {
+		assert.deepEqual(parse(["A", { X: 42 }, { X: null }, { X: "" }, { Y: 1 }]), [{ X: 42 }, { X: null }, { X: {} }, { Y: 1 }]);
+	});
+
+	it("multiple fields: every field has its own header, only one record is removed for them", () => {
+		const rows = [{ X: "A", Y: "B,C" }, { X: "1", Y: "2,3" }, { X: "4", Y: "5,6" }];
+		assert.deepEqual(parse(rows, "X Y"), [{ X: { A: "1" }, Y: { B: "2", C: "3" } }, { X: { A: "4" }, Y: { B: "5", C: "6" } }]);
+		assert.deepEqual(parse(rows, "[X, Y]"), parse(rows, "X, Y"));
+	});
+
+	it("mistakes create a clear message", () => {
+		const getMessages = (query, data) => new CFWQuery(query).data(data).execute().messages.map(({ message }) => message).join();
+		assert.match(getMessages("| source direct | parsecsv X unknown=1", [{ X: "A" }]), /parsecsv: unknown parameter 'unknown'/);
+		assert.match(getMessages("| source direct | parsecsv X", [{ Y: "no header" }, { X: "1,2" }]), /parsecsv: there is no header for the field 'X'/);
+	});
+});
+
 describe("defects of the Java original that are kept", () => {
 
 	const getCrates = (values, settings) => getRecords(new CFWQuery("| source direct | crates by=V "+settings).data(values.map(V => ({ V })))).map(record => record.CRATE);

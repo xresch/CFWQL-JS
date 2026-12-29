@@ -4334,7 +4334,37 @@ var XRCSV = class _XRCSV {
    *
    *************************************************************************************/
   static toJsonElement(csv, separator, makeFieldsLowercase, parseJsonStrings) {
-    const array = _XRCSV.toJsonArray(csv, separator, makeFieldsLowercase, parseJsonStrings);
+    return _XRCSV.unwrap(_XRCSV.toJsonArray(csv, separator, makeFieldsLowercase, parseJsonStrings));
+  }
+  /*************************************************************************************
+   * Same as toJsonArray(), but for a CSV string without a header. In Java, this is a variant of
+   * toJsonArray() with other types of parameters.
+   *
+   * @param csv the CSV string, every line is a record
+   * @param separator the separator, one or multiple characters, does not support regex
+   * @param headerArray ArrayList with the names of the columns
+   * @param parseJsonStrings if set to true, attempts to convert values starting with either
+   *       "{" or "[" to a JsonObject or JsonArray.
+   *
+   *************************************************************************************/
+  static toJsonArrayWithHeader(csv, separator, headerArray, parseJsonStrings) {
+    const scanner = new Scanner(csv.trim());
+    if (!scanner.hasNext()) {
+      scanner.close();
+      return new JsonArray();
+    }
+    return _XRCSV.readRecords(separator, headerArray, parseJsonStrings, scanner);
+  }
+  /*************************************************************************************
+   * Same as toJsonElement(), but for a CSV string without a header. See toJsonArrayWithHeader().
+   *************************************************************************************/
+  static toJsonElementWithHeader(csv, separator, headerArray, parseJsonStrings) {
+    return _XRCSV.unwrap(_XRCSV.toJsonArrayWithHeader(csv, separator, headerArray, parseJsonStrings));
+  }
+  /*************************************************************************************
+   * No record: an empty object. One record: only the record. Else the array.
+   *************************************************************************************/
+  static unwrap(array) {
     if (array.isEmpty()) {
       return new JsonObject();
     } else if (array.size() === 1) {
@@ -26430,17 +26460,21 @@ var CFWQueryCommandParseCSV = class _CFWQueryCommandParseCSV extends CFWQueryCom
           }
         } else {
           const record = this.inQueue.peek();
+          let isHeader = false;
           for (const part of this.fieldsToParse.getAsParts()) {
             const fieldname = part.determineValue(record).getAsString();
             if (record.has(fieldname)) {
               const value = QueryPartValue.newFromJsonElement(record.get(fieldname));
               const headersString = value.getAsString();
               if (headersString != null && !headersString.includes("\n")) {
-                this.inQueue.poll();
+                isHeader = true;
                 const fieldHeaders = CFW.CSV.splitCSVQuotesAware(this.separator, headersString);
                 this.fieldHeadersMap.put(fieldname, fieldHeaders);
               }
             }
+          }
+          if (isHeader) {
+            this.inQueue.poll();
           }
         }
       } else {
@@ -26458,14 +26492,13 @@ var CFWQueryCommandParseCSV = class _CFWQueryCommandParseCSV extends CFWQueryCom
           if (value.isString()) {
             const csvString = value.getAsString();
             let parsedValue = null;
-            if (fieldHeaders != null) {
-              parsedValue = CFW.CSV.toJsonElement(csvString, this.separator, fieldHeaders, true);
+            const headers = fieldHeaders ?? this.customHeadersArray;
+            if (headers != null) {
+              parsedValue = CFW.CSV.toJsonElementWithHeader(csvString, this.separator, headers, true);
+            } else if (csvString.trim() === "" || csvString.includes("\n")) {
+              parsedValue = CFW.CSV.toJsonElement(csvString, this.separator, false, true);
             } else {
-              if (!csvString.includes("\n") || this.customHeadersArray != null) {
-                parsedValue = CFW.CSV.toJsonElement(csvString, this.separator, this.customHeadersArray, true);
-              } else {
-                parsedValue = CFW.CSV.toJsonElement(csvString, this.separator, false, true);
-              }
+              throw new IllegalArgumentException(_CFWQueryCommandParseCSV.COMMAND_NAME + ": there is no header for the field '" + fieldname + "'. Define it with the parameter 'header', or as the value of the first record.");
             }
             record.add(fieldname, parsedValue);
           }

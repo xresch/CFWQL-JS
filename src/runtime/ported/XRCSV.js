@@ -281,7 +281,49 @@ export class XRCSV {
 	 *************************************************************************************/
 	static toJsonElement(csv, separator, makeFieldsLowercase, parseJsonStrings) {
 
-		const array = XRCSV.toJsonArray(csv, separator, makeFieldsLowercase, parseJsonStrings);
+		return XRCSV.unwrap( XRCSV.toJsonArray(csv, separator, makeFieldsLowercase, parseJsonStrings) );
+
+	}
+
+	/*************************************************************************************
+	 * Same as toJsonArray(), but for a CSV string without a header. In Java, this is a variant of
+	 * toJsonArray() with other types of parameters.
+	 *
+	 * @param csv the CSV string, every line is a record
+	 * @param separator the separator, one or multiple characters, does not support regex
+	 * @param headerArray ArrayList with the names of the columns
+	 * @param parseJsonStrings if set to true, attempts to convert values starting with either
+	 *       "{" or "[" to a JsonObject or JsonArray.
+	 *
+	 *************************************************************************************/
+	static toJsonArrayWithHeader(csv, separator, headerArray, parseJsonStrings) {
+
+		const scanner = new Scanner(csv.trim());
+
+		//----------------------------
+		// Skip if Empty
+		if(!scanner.hasNext()) {
+			scanner.close();
+			return new JsonArray();
+		}
+
+		return XRCSV.readRecords(separator, headerArray, parseJsonStrings, scanner);
+
+	}
+
+	/*************************************************************************************
+	 * Same as toJsonElement(), but for a CSV string without a header. See toJsonArrayWithHeader().
+	 *************************************************************************************/
+	static toJsonElementWithHeader(csv, separator, headerArray, parseJsonStrings) {
+
+		return XRCSV.unwrap( XRCSV.toJsonArrayWithHeader(csv, separator, headerArray, parseJsonStrings) );
+
+	}
+
+	/*************************************************************************************
+	 * No record: an empty object. One record: only the record. Else the array.
+	 *************************************************************************************/
+	static unwrap(array) {
 
 		if(array.isEmpty()) {
 			return new JsonObject();
@@ -292,7 +334,6 @@ export class XRCSV {
 		return array;
 
 	}
-
 
 	/*************************************************************************************
 	 * Creates a JsonArray containing JsonObjects from a CSV string.

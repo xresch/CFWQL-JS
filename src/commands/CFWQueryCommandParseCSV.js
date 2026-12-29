@@ -203,6 +203,7 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 					//------------------------------------
 					// Parse for everyValue
 					const record = this.inQueue.peek(); // do not remove, yet
+					let isHeader = false;
 					for(const part of this.fieldsToParse.getAsParts()) {
 						const fieldname = part.determineValue(record).getAsString();
 
@@ -212,13 +213,15 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 							const headersString = value.getAsString();
 							if(headersString != null
 							&& ! headersString.includes("\n")) { //ignore multiline
-								this.inQueue.poll(); // remove record as it is a header
+								isHeader = true;
 								const fieldHeaders = CFW.CSV.splitCSVQuotesAware(this.separator, headersString);
 								this.fieldHeadersMap.put(fieldname, fieldHeaders);
 							}
 
 						}
 					}
+					// remove record as it is a header. Only once, the original also loses a record for every further field
+					if(isHeader) { this.inQueue.poll(); }
 				}
 			}else {
 				// there was no record at all
@@ -249,16 +252,15 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 						const csvString = value.getAsString();
 
 						let parsedValue = null;
-						if(fieldHeaders != null) { // might be null when multiline
-							parsedValue = CFW.CSV.toJsonElement(csvString, this.separator, fieldHeaders, true);
+						const headers = fieldHeaders ?? this.customHeadersArray; // might be null when multiline
+						if(headers != null) {
+							parsedValue = CFW.CSV.toJsonElementWithHeader(csvString, this.separator, headers, true);
+						}else if(csvString.trim() === "" || csvString.includes("\n") ) {
+							// use headers from multiline CSV
+							parsedValue = CFW.CSV.toJsonElement(csvString, this.separator, false, true);
 						}else {
-
-							if( ! csvString.includes("\n") || this.customHeadersArray != null ) {
-								parsedValue = CFW.CSV.toJsonElement(csvString, this.separator, this.customHeadersArray, true);
-							}else {
-								// use headers from multiline CSV
-								parsedValue = CFW.CSV.toJsonElement(csvString, this.separator, false, true);
-							}
+							throw new IllegalArgumentException(CFWQueryCommandParseCSV.COMMAND_NAME+": there is no header for the field '"+fieldname+"'."
+									+" Define it with the parameter 'header', or as the value of the first record.");
 						}
 
 						record.add(fieldname, parsedValue);

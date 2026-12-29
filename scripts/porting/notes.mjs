@@ -20,7 +20,7 @@ export const ADAPTED = {
 	, CFWQueryCommandCrates: "Error message for `type=alpha` with a step below 1"
 	, CFWQueryCommandDisplay: "`store` is accepted but has no effect"
 	, CFWQueryCommandMimic: "Message if there is no earlier result, works if nothing is left after removing commands"
-	, CFWQueryCommandParseCSV: "Ends if there are no records"
+	, CFWQueryCommandParseCSV: "Ends if there are no records. With multiple fields, only the record with the headers is removed. Message if there is no header"
 	, CFWQueryCommandResultRemove: "Without names, all earlier results are removed"
 	, CFWQueryCommandStored: "Hook `storedQuery`. `params` is applied, message if the query does not exist"
 

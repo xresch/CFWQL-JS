@@ -49,6 +49,8 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `crates type=alpha` with a step below 1 | Never ends | Error message (0 uses the default of 10, as in Java) |
 | `arraySplit()` with a size of 0 or less | Never ends | One chunk with all elements |
 | `parsecsv` without any records | Never ends by itself | Ends |
+| `parsecsv` with multiple fields | Removes one record for every field that has a header, so the first records with data are lost | Only removes the record with the headers |
+| `parsecsv` without a header for a field | NullPointerException | Error message |
 | `bollbands` without `period` | NullPointerException, documented is a default of 20 | Uses 20 |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |

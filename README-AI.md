@@ -438,6 +438,19 @@ Tasks:
 3. Run all existing tests.
 ````
 
+### Prompt 18: Command parsecsv
+
+````text
+Bug: command parsecsv does not work.
+Expected A: parsecsv works as in original Project.
+Expected B: All example queries of parsecsv in the manual work.
+
+Tasks:
+1. Fix the bug.
+2. Implement tests for testing parsecsv.
+3. Run all tests to verify build.
+````
+
 
 ## Open Points
 
