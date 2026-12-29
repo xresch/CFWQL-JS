@@ -1,4 +1,4 @@
-<p>The source direct uses JavaScript objects that have been passed to the query with the method data().
+<p>The source direct uses JavaScript objects, or a text like CSV, that have been passed to the query with the method data().
 It only exists in the JavaScript version of the query language.</p>
 
 <p>The following code filters an array of objects:</p>
@@ -18,9 +18,53 @@ It only exists in the JavaScript version of the query language.</p>
 <ul>
 	<li><b>Array of objects:&nbsp;</b> Every object is a record. Values that are not objects are ignored, a warning tells how many.</li>
 	<li><b>Single object:&nbsp;</b> Is handled as one record.</li>
+	<li><b>Text:&nbsp;</b> A string that contains CSV, JSON, XML or any other text. The parameter 'as' defines how it is parsed.</li>
 	<li><b>Values in the objects:&nbsp;</b> Strings, numbers, booleans, null, arrays and objects. Functions, and fields without a defined value, are left away. Dates become milliseconds since epoch, NaN and Infinity become null.</li>
 </ul>
-<p>The data is copied, queries never change the original objects. If no data has been passed, the source does not return any records and adds a warning to the messages.</p>
+<p>The data is copied, queries never change the original objects. If no data or an empty text has been passed, the source does not return any records and adds a warning to the messages.</p>
+
+
+<h2>Parse a Text</h2>
+<p>If the data is a string, the source tries to determine if it is JSON, CSV or XML:</p>
+<pre><code class="language-javascript">let csv = `NAME,VALUE
+Juno,29
+Pan,68`;
+
+new CFWQuery("| source direct | sort VALUE").data(csv).execute();</code></pre>
+
+<p>Use the parameter 'as' to define how the text is parsed:</p>
+<pre><code class="language-javascript">new CFWQuery("| source direct as=lines").data("first line\nsecond line").execute();</code></pre>
+
+<p>The following options are available for the parameter 'as'(Default: auto):</p>
+<ul>
+	<li><b>auto:&nbsp;</b> Determine if the text is JSON, CSV or XML, and use 'plain' if it is none of them.</li>
+	<li><b>csv:&nbsp;</b> Parse the text as comma-separated-values(CSV). The first line has to contain the names of the fields. All values are strings.</li>
+	<li><b>html:&nbsp;</b> Parse the text as HTML and convert it into a flat table.</li>
+	<li><b>htmltables:&nbsp;</b> Parse the text as HTML and extract all table data found in the HTML.</li>
+	<li><b>htmltree:&nbsp;</b> Parse the text as HTML and convert it into a json structure.</li>
+	<li><b>http:&nbsp;</b> Same as 'plain'. A text does not have a HTTP status or headers, unlike the response of the source web.</li>
+	<li><b>json:&nbsp;</b> Parse the whole text as a json object or array.</li>
+	<li><b>jsonlines:&nbsp;</b> Parse each line of the text as a json object.</li>
+	<li><b>lines:&nbsp;</b> Return every line as its own record, with the field 'line'.</li>
+	<li><b>plain:&nbsp;</b> Return a single record with the whole text in the field 'result'.</li>
+	<li><b>xml:&nbsp;</b> Parse the text as XML and convert it into a flat table.</li>
+	<li><b>xmltree:&nbsp;</b> Parse the text as XML and convert it into a json structure.</li>
+</ul>
+<p>The parameter 'as' is only used for a text. JavaScript objects and arrays are always used as they are.</p>
+
+<p>CSV with another separator than a comma needs the parameter csvSeparator:</p>
+<pre><code class="language-cfwquery">| source direct
+	as = csv
+	csvSeparator = ";"</code></pre>
+
+
+<h2>How Auto Works</h2>
+<ul>
+	<li><b>JSON:&nbsp;</b> The text starts with { or [ and is one valid object or array. For multiple lines with one object each, use as=jsonlines.</li>
+	<li><b>XML:&nbsp;</b> The text starts with &lt; and is valid XML. HTML is often not valid XML, use as=html for it.</li>
+	<li><b>CSV:&nbsp;</b> The first line has at least two different names, there is at least one more line, and all lines have the same number of values. A text with exactly one comma in every line looks the same, use as=plain or as=lines for it.</li>
+	<li><b>Everything else:&nbsp;</b> Is parsed as 'plain'. The messages contain a warning, and the suggestion to set the parameter 'as'.</li>
+</ul>
 
 
 <h2>Use Data Multiple Times</h2>

@@ -146,6 +146,24 @@ if(result.success) {
 
 `execute()` returns the result directly. `executeAsync()` returns a Promise with the same result, so that the browser can update the page before the query starts.
 
+#### Pass Data to the Query
+
+The method `data()` accepts an array of objects, a single object, or a string with a text like CSV, JSON or XML. The source `direct` reads it:
+
+```js
+// objects and arrays
+new CFWQuery("| source direct").data({ "NAME": "Juno", "VALUE": 29 }).execute();
+
+// text: JSON, CSV and XML are detected automatically
+new CFWQuery("| source direct").data("NAME,VALUE\nJuno,29\nPan,68").execute();
+
+// or define how the text is parsed
+new CFWQuery("| source direct as=csv csvSeparator=';'").data("NAME;VALUE\nJuno;29").execute();
+new CFWQuery("| source direct as=lines").data("first line\nsecond line").execute();
+```
+
+The options for `as` are `auto` (default), `csv`, `html`, `htmltables`, `htmltree`, `http`, `json`, `jsonlines`, `lines`, `plain`, `xml` and `xmltree`. If `auto` cannot determine the format, the text is parsed as `plain` and the result contains a warning.
+
 #### Set the Time Frame
 
 The method `timeframe()` sets the earliest and the latest time. They are used by sources that filter by time, by functions like `earliest()` and `latest()`, and for the placeholders `$earliest$` and `$latest$`. Without it, the last 30 minutes are used.

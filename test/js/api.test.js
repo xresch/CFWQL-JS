@@ -199,6 +199,221 @@ describe("source direct", () => {
 });
 
 //#############################################################################################################
+// Source direct: parameter as
+//#############################################################################################################
+describe("source direct: parameter as", () => {
+
+	const AS_OPTIONS = ["auto","csv","html","htmltables","htmltree","http","json","jsonlines","lines","plain","xml","xmltree"];
+	const CSV = 'NAME,VALUE\nJuno,29\n"Pan, the second",68';
+	const CSV_RECORDS = [{ NAME: "Juno", VALUE: "29" }, { NAME: "Pan, the second", VALUE: "68" }];
+	const XML = '<?xml version="1.0"?><people><person id="1">Aurora</person><person id="2">Hera</person></people>';
+	const XML_RECORDS = [
+		  { tag: "people", key: "people", text: "", attributes: {} }
+		, { tag: "person", key: "people.person[0]", text: "Aurora", attributes: { id: "1" } }
+		, { tag: "person", key: "people.person[1]", text: "Hera", attributes: { id: "2" } }
+	];
+	const HTML = "<html><head></head><body><h1>Hello</h1><table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table><br></body></html>";
+
+	/** Executes in a page, XML and HTML need the parser of the browser. */
+	const run = (data, parameters = "") => {
+		const result = new (createPage([]).CFWQuery)("| source direct "+parameters).data(data).execute();
+		// objects of the page have other prototypes than the ones of the test
+		return JSON.parse(JSON.stringify(result));
+	};
+	const parse = (data, parameters) => {
+		const result = run(data, parameters);
+		assert.deepEqual(result.messages, []);
+		assert.equal(result.success, true);
+		return result.payload[0].records;
+	};
+	const assertFallback = (data, parameters) => {
+		const { success, messages, payload } = run(data, parameters);
+		assert.equal(success, true);
+		assert.deepEqual(payload[0].records, [{ result: data }]);
+		assert.deepEqual(messages.map(({ type }) => type), ["WARNING", "INFO"], data);
+		assert.match(messages[0].message, /could not be determined.*parsed as 'plain'/);
+		assert.match(messages[1].message, /Set the parameter 'as'/);
+		assert.ok(messages[1].message.includes(JSON.stringify(AS_OPTIONS)));
+	};
+
+	//---------------------------------
+	// Expected A
+	it("all options are supported, every other value is an error with the list of the options", () => {
+		for(const as of AS_OPTIONS) {
+			const data = as.startsWith("json") ? '{"A": 1}' : (as.startsWith("xml") ? XML : CSV);
+			assert.deepEqual(run(data, "as="+as).messages, [], as);
+		}
+		for(const data of [CSV, PEOPLE]) {
+			const { messages, payload } = run(data, "as=unknown");
+			assert.equal(payload[0].records.length, 0);
+			assert.deepEqual(messages, [{ type: "ERROR", message: "source direct: value as='unknown' is not supported. Available options: "+JSON.stringify(AS_OPTIONS) }]);
+		}
+	});
+
+	it("csv, also with another separator", () => {
+		assert.deepEqual(parse(CSV, "as=csv"), CSV_RECORDS);
+		assert.deepEqual(parse("A;B\n1,5;2", "as=CSV csvSeparator=';'"), [{ A: "1,5", B: "2" }]);
+		assert.deepEqual(parse("A\n1\n2", "as=csv"), [{ A: "1" }, { A: "2" }]);
+	});
+
+	it("json and jsonlines", () => {
+		assert.deepEqual(parse('[{"A": 1}, {"A": {"B": [true, null]}}]', "as=json"), [{ A: 1 }, { A: { B: [true, null] } }]);
+		assert.deepEqual(parse('{"A": 1}', "as=json"), [{ A: 1 }]);
+		assert.deepEqual(parse('{"A": 1}\n{"A": 2}\r\n{"A": 3}\n', "as=jsonlines"), [{ A: 1 }, { A: 2 }, { A: 3 }]);
+	});
+
+	it("lines, plain and http", () => {
+		assert.deepEqual(parse("first äöü\nsecond, line", "as=lines"), [{ line: "first äöü" }, { line: "second, line" }]);
+		assert.deepEqual(parse("Windows\r\nline breaks", "as=lines"), [{ line: "Windows" }, { line: "line breaks" }]);
+		// also if the text could be parsed
+		for(const as of ["plain", "http"]) { assert.deepEqual(parse(CSV, "as="+as), [{ result: CSV }], as); }
+	});
+
+	it("xml and xmltree", () => {
+		assert.deepEqual(parse(XML, "as=xml"), XML_RECORDS);
+		assert.deepEqual(parse(XML, "as=xmltree"), [{ ...XML_RECORDS[0], children: XML_RECORDS.slice(1).map(record => ({ ...record, children: [] })) }]);
+	});
+
+	it("html, htmltree and htmltables", () => {
+		assert.deepEqual(parse(HTML, "as=html | filter tag=='h1' | keep key, text"), [{ key: "html.body.h1", text: "Hello" }]);
+		const [tree, ...others] = parse(HTML, "as=htmltree");
+		assert.deepEqual(others, []);
+		assert.deepEqual(tree.children.map(({ tag }) => tag), ["head", "body"]);
+		assert.deepEqual(tree.children[1].children.map(({ tag }) => tag), ["h1", "table", "br"]);
+		// one record for every row, the row with the headers has no data
+		assert.deepEqual(parse(HTML, "as=htmltables").map(({ data }) => data), [{}, { A: "1", B: "2" }]);
+	});
+
+	it("text that does not fit to the option: error, no records", () => {
+		for(const [as, data] of [["json", '{"A": '], ["jsonlines", '{"A": 1}\n{"A": '], ["xml", "<a><b></a>"], ["xmltree", "text"]]) {
+			const { messages, payload } = run(data, "as="+as);
+			assert.deepEqual(payload[0].records, [], as);
+			assert.deepEqual(messages.map(({ type }) => type), ["ERROR"], as);
+		}
+		assert.match(run('{"A": ', "as=json").messages[0].message, /^source direct: The data could not be parsed as 'json': /);
+	});
+
+	//---------------------------------
+	// Expected B
+	it("auto is the default", () => {
+		for(const data of [CSV, XML, '[{"A": 1}]', "any text", PEOPLE]) {
+			assert.deepEqual(
+				  run(data, "").payload[0].records
+				, run(data, "as=auto").payload[0].records);
+			assert.deepEqual(run(data, "").messages, run(data, "as=auto").messages);
+		}
+		assert.deepEqual(parse(CSV), CSV_RECORDS);
+	});
+
+	//---------------------------------
+	// Expected C
+	it("auto detects JSON", () => {
+		assert.deepEqual(parse('[{"A": 1}, {"A": 2}]'), [{ A: 1 }, { A: 2 }]);
+		assert.deepEqual(parse('\uFEFF \n{"A": "x,y",\n"B": 2}\n'), [{ A: "x,y", B: 2 }]);
+		assert.deepEqual(parse("{A: 'tolerant'}"), [{ A: "tolerant" }]);
+		assert.deepEqual(parse("[]"), []);
+		// same warning as for an array
+		assert.match(run('[1, {"A": 1}]').messages[0].message, /1 value\(s\) have been ignored/);
+	});
+
+	it("auto detects CSV", () => {
+		assert.deepEqual(parse("\uFEFF"+CSV.replaceAll("\n", "\r\n")+"\r\n"), CSV_RECORDS);
+		assert.deepEqual(parse("A,B,C\n1,,3\n,2,\n"), [{ A: "1", B: null, C: "3" }, { A: null, B: "2", C: null }]);
+		assert.deepEqual(parse("A;B\n1;2", "csvSeparator=';'"), [{ A: "1", B: "2" }]);
+		assert.deepEqual(parse("A\tB\n1\t2\n3\t", "csvSeparator='\t'"), [{ A: "1", B: "2" }, { A: "3", B: null }]);
+	});
+
+	it("auto detects XML", () => {
+		assert.deepEqual(parse(XML), XML_RECORDS);
+		assert.deepEqual(parse("\n  "+XML), XML_RECORDS);
+	});
+
+	//---------------------------------
+	// Expected C and D
+	it("auto falls back to plain with a warning and an info", () => {
+		for(const data of [
+			  "just a text"
+			, "  blanks stay \n"
+			, "Dear Juno,\nthis is, as you see, a letter."
+			, "A,B,C"						// no record
+			, "A,B\n1,2\n1,2,3"				// other number of values
+			, "A,A\n1,2"					// names are not unique
+			, "A;B\n1;2"					// other separator
+			, "42"
+			, '{"A": 1, "B": 2}\n{"A": 3, "B": 4}'	// looks like CSV, but is not
+			, '{"A": 1, '
+			, "[INFO]"
+			, "[INFO] started, ok\n[INFO] stopped, ok"
+			, "<a><b></a>"
+			, "<p>one, two<br>\nthree, four"
+		]) {
+			assertFallback(data);
+			assertFallback(data, "as=auto");
+		}
+	});
+
+	it("no messages about the fallback if plain was selected", () => {
+		assert.deepEqual(parse("just a text", "as=plain"), [{ result: "just a text" }]);
+	});
+
+	//---------------------------------
+	// Expected E
+	it("data() accepts objects, arrays and strings", () => {
+		assert.deepEqual(parse({ A: 1 }), [{ A: 1 }]);
+		assert.deepEqual(parse(PEOPLE), PEOPLE);
+		assert.deepEqual(parse(CSV), CSV_RECORDS);
+		assert.deepEqual(parse(JSON.stringify(PEOPLE)), PEOPLE);
+	});
+
+	it("objects and arrays are used as they are for every option", () => {
+		for(const as of AS_OPTIONS) {
+			const { messages, payload } = run(PEOPLE, "as="+as);
+			assert.deepEqual(payload[0].records, PEOPLE, as);
+			assert.deepEqual(messages.map(({ type }) => type), as.match(/^(auto|json|jsonlines)$/) ? [] : ["INFO"], as);
+		}
+	});
+
+	it("empty string: same warning as without data", () => {
+		for(const data of ["", " \n\t"]) {
+			const { messages, payload } = run(data);
+			assert.equal(payload[0].records.length, 0);
+			assert.deepEqual(messages.map(({ type }) => type), ["WARNING"]);
+			assert.match(messages[0].message, /There is no data/);
+		}
+	});
+
+	it("a string can be used multiple times, with other options, limit and time frame", () => {
+		const result = new CFWQuery("| source direct | set VALUE=0 ; | source direct limit=1 ; | source direct as=lines").data(CSV).execute();
+		assert.deepEqual(result.messages, [{ type: "INFO", message: "One or more sources have reached their fetch limit." }]);
+		assert.deepEqual(result.payload.map(({ records }) => records), [
+			  CSV_RECORDS.map(record => ({ ...record, VALUE: 0 }))
+			, [CSV_RECORDS[0]]
+			, CSV.split("\n").map(line => ({ line }))
+		]);
+
+		const query = new CFWQuery("| source direct timefield=T | keep T").data("T,V\n1000,a\n2000,b\n3000,c").timeframe(1500, 2500);
+		assert.deepEqual(getRecords(query), [{ T: "2000" }]);
+	});
+
+	it("the text is never a part of the query", () => {
+		const evil = "' | source random records=50 #";
+		assert.deepEqual(parse(evil, "as=plain"), [{ result: evil }]);
+	});
+
+	it("the editor passes a string to the query", async () => {
+		const page = createPage();
+		const result = await page.CFWQuery.createEditor(page.target, { query: "| source direct", data: CSV }).execute();
+		assert.deepEqual(JSON.parse(JSON.stringify(result.payload[0].records)), CSV_RECORDS);
+		assert.deepEqual([...page.target.querySelectorAll(".cfwq-editor-results tbody td")].map(cell => cell.textContent), ["Juno", "29", "Pan, the second", "68"]);
+	});
+
+	it("the manual describes all options", () => {
+		const html = fs.readFileSync(new URL("../../docs/sources/source_direct.html", import.meta.url), "utf8");
+		assert.deepEqual([...html.matchAll(/<li><b>([a-z]+):&nbsp;/g)].map(match => match[1]), AS_OPTIONS);
+	});
+});
+
+//#############################################################################################################
 // Parameters
 //#############################################################################################################
 describe("parameters", () => {

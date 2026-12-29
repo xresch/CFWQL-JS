@@ -1368,7 +1368,7 @@ The names in curly braces are placeholders.</p>
 	<thead><tr><th>Method</th><th>Description</th></tr></thead>
 	<tbody>
 		<tr><td><code>new CFWQuery(query)</code></td><td>Creates a query out of a string. An object { queryString: "..." } is possible too.</td></tr>
-		<tr><td><code>.data(data)</code></td><td>The array or object for the source "direct".</td></tr>
+		<tr><td><code>.data(data)</code></td><td>The data for the source "direct": an array of objects, a single object, or a string with a text like CSV, JSON or XML. The parameter 'as' of the source defines how a string is parsed.</td></tr>
 		<tr><td><code>.param(key, value)</code></td><td>Sets a parameter. It is read in the query with param('key'), and also replaces the placeholder &#36;key&#36;. See Security below.</td></tr>
 		<tr><td><code>.params({key: value, ...})</code></td><td>Sets multiple parameters.</td></tr>
 		<tr><td><code>.timeframe(earliest, latest)</code></td><td>Sets the time frame. Both times can be milliseconds since epoch, a Date or an object of Moment.js. Without latest, the time frame ends now. The default are the last 30 minutes.</td></tr>
@@ -1498,7 +1498,7 @@ The files in the folder src are examples for all of them.</p>
 	<li>The value of a placeholder like &#36;name&#36; becomes a part of the query. Use the function param('name') for values that are entered by a user: with this function, a value stays a value.</li>
 	<li>A query can send requests with the source web. Do not execute queries of people you do not trust.</li>
 </ul>
-`, "sources/source_csv.html": '<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=1aXFrUvWdiM&t=1s">Youtube</a> </p>\n\n<p>\n	The csv source takes csv data with a header line and converts it into records.\n	By default the values are separated by a comma \',\'.\n	\n</p>\n\n<p>A simple query that takes very simple csv input:</p>\n<pre><code class="language-cfwquery">| source csv \ndata=`\nid,item\n1,apple\n2,orange\n3, strawberry\n`</code></pre>\n\n<p>You can define a separator and use quotes to include separators in values:</p>\n<pre><code class="language-cfwquery">| source csv \nseparator=";"\ndata=`\n	id;item\n	1;"tiramisu"\n	2;"i;scream"\n	3;"\\"   panna cotta    \\""\n`</code></pre>\n\n\n<p>You can use multiple characters for a separator:</p>\n<pre><code class="language-cfwquery">| source csv \nseparator="---"\ndata=`\n	id---character---boolean\n	1---a---true\n	2---b---false\n	3---c---true\n`</code></pre>\n', "sources/source_direct.html": `<p>The source direct uses JavaScript objects that have been passed to the query with the method data().
+`, "sources/source_csv.html": '<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=1aXFrUvWdiM&t=1s">Youtube</a> </p>\n\n<p>\n	The csv source takes csv data with a header line and converts it into records.\n	By default the values are separated by a comma \',\'.\n	\n</p>\n\n<p>A simple query that takes very simple csv input:</p>\n<pre><code class="language-cfwquery">| source csv \ndata=`\nid,item\n1,apple\n2,orange\n3, strawberry\n`</code></pre>\n\n<p>You can define a separator and use quotes to include separators in values:</p>\n<pre><code class="language-cfwquery">| source csv \nseparator=";"\ndata=`\n	id;item\n	1;"tiramisu"\n	2;"i;scream"\n	3;"\\"   panna cotta    \\""\n`</code></pre>\n\n\n<p>You can use multiple characters for a separator:</p>\n<pre><code class="language-cfwquery">| source csv \nseparator="---"\ndata=`\n	id---character---boolean\n	1---a---true\n	2---b---false\n	3---c---true\n`</code></pre>\n', "sources/source_direct.html": `<p>The source direct uses JavaScript objects, or a text like CSV, that have been passed to the query with the method data().
 It only exists in the JavaScript version of the query language.</p>
 
 <p>The following code filters an array of objects:</p>
@@ -1518,9 +1518,53 @@ It only exists in the JavaScript version of the query language.</p>
 <ul>
 	<li><b>Array of objects:&nbsp;</b> Every object is a record. Values that are not objects are ignored, a warning tells how many.</li>
 	<li><b>Single object:&nbsp;</b> Is handled as one record.</li>
+	<li><b>Text:&nbsp;</b> A string that contains CSV, JSON, XML or any other text. The parameter 'as' defines how it is parsed.</li>
 	<li><b>Values in the objects:&nbsp;</b> Strings, numbers, booleans, null, arrays and objects. Functions, and fields without a defined value, are left away. Dates become milliseconds since epoch, NaN and Infinity become null.</li>
 </ul>
-<p>The data is copied, queries never change the original objects. If no data has been passed, the source does not return any records and adds a warning to the messages.</p>
+<p>The data is copied, queries never change the original objects. If no data or an empty text has been passed, the source does not return any records and adds a warning to the messages.</p>
+
+
+<h2>Parse a Text</h2>
+<p>If the data is a string, the source tries to determine if it is JSON, CSV or XML:</p>
+<pre><code class="language-javascript">let csv = \`NAME,VALUE
+Juno,29
+Pan,68\`;
+
+new CFWQuery("| source direct | sort VALUE").data(csv).execute();</code></pre>
+
+<p>Use the parameter 'as' to define how the text is parsed:</p>
+<pre><code class="language-javascript">new CFWQuery("| source direct as=lines").data("first line\\nsecond line").execute();</code></pre>
+
+<p>The following options are available for the parameter 'as'(Default: auto):</p>
+<ul>
+	<li><b>auto:&nbsp;</b> Determine if the text is JSON, CSV or XML, and use 'plain' if it is none of them.</li>
+	<li><b>csv:&nbsp;</b> Parse the text as comma-separated-values(CSV). The first line has to contain the names of the fields. All values are strings.</li>
+	<li><b>html:&nbsp;</b> Parse the text as HTML and convert it into a flat table.</li>
+	<li><b>htmltables:&nbsp;</b> Parse the text as HTML and extract all table data found in the HTML.</li>
+	<li><b>htmltree:&nbsp;</b> Parse the text as HTML and convert it into a json structure.</li>
+	<li><b>http:&nbsp;</b> Same as 'plain'. A text does not have a HTTP status or headers, unlike the response of the source web.</li>
+	<li><b>json:&nbsp;</b> Parse the whole text as a json object or array.</li>
+	<li><b>jsonlines:&nbsp;</b> Parse each line of the text as a json object.</li>
+	<li><b>lines:&nbsp;</b> Return every line as its own record, with the field 'line'.</li>
+	<li><b>plain:&nbsp;</b> Return a single record with the whole text in the field 'result'.</li>
+	<li><b>xml:&nbsp;</b> Parse the text as XML and convert it into a flat table.</li>
+	<li><b>xmltree:&nbsp;</b> Parse the text as XML and convert it into a json structure.</li>
+</ul>
+<p>The parameter 'as' is only used for a text. JavaScript objects and arrays are always used as they are.</p>
+
+<p>CSV with another separator than a comma needs the parameter csvSeparator:</p>
+<pre><code class="language-cfwquery">| source direct
+	as = csv
+	csvSeparator = ";"</code></pre>
+
+
+<h2>How Auto Works</h2>
+<ul>
+	<li><b>JSON:&nbsp;</b> The text starts with { or [ and is one valid object or array. For multiple lines with one object each, use as=jsonlines.</li>
+	<li><b>XML:&nbsp;</b> The text starts with &lt; and is valid XML. HTML is often not valid XML, use as=html for it.</li>
+	<li><b>CSV:&nbsp;</b> The first line has at least two different names, there is at least one more line, and all lines have the same number of values. A text with exactly one comma in every line looks the same, use as=plain or as=lines for it.</li>
+	<li><b>Everything else:&nbsp;</b> Is parsed as 'plain'. The messages contain a warning, and the suggestion to set the parameter 'as'.</li>
+</ul>
 
 
 <h2>Use Data Multiple Times</h2>

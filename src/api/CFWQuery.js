@@ -48,7 +48,9 @@ export class CFWQuery {
 	 * Set the data for the source direct.
 	 * The data is copied when the query is executed, the original is never changed.
 	 *
-	 * @param data an array of objects, or a single object
+	 * @param data an array of objects, a single object, or a string with a text like CSV, JSON or XML. The
+	 *        parameter "as" of the source defines how a string is parsed, by default this is determined
+	 *        automatically.
 	 ******************************************************************************************************/
 	data(data) {
 		this.directData = data;

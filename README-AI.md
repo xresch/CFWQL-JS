@@ -548,6 +548,22 @@ Tasks:
 4. Run all tests to verify build.
 ````
 
+### Prompt 24: Text as Input for Source Direct
+
+````text
+Change: source direct should support different input values.
+Expected A: Source direct has an "as" parameter similar to source web, supporting various ways of parsing the input, plus the option "auto": ["auto","csv","html","htmltables","htmltree","http","json","jsonlines","lines","plain","xml","xmltree"]
+Expected B: Default of as-parameter is "auto".
+Expected C: When as parameter is "auto", query will try to determine if the input is either JSON, CSV or XML, and will fall back to "plain" if it cannot determin the input format.
+Expected D: If fallback to "plain" is used, add a message of type Warning that the fallback happened. Add an info message to suggest to the user to set the as-parameter for the source.
+Expected E: The Developer API method data() `new CFWQuery(...).data()` can accept Javascript Object, Javascript Arrays and additionally string input for passing CSV and other text based inputs.
+
+Tasks:
+1. Implement the changes.
+2. Implement tests to test the Expected A to E.
+3. Run all tests to check the build.
+````
+
 
 ## Open Points
 

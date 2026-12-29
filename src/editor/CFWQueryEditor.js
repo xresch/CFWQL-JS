@@ -53,7 +53,7 @@ export class CFWQueryEditor {
 	 * @param options all of them are optional:
 	 *		query			the initial query
 	 *		execute			set to true to execute the initial query immediately
-	 *		data			the data for the source direct
+	 *		data			the data for the source direct: an array, an object or a string
 	 *		params			object with the parameters for the query
 	 *		timeframe		the initial time frame, see CFWQuery.timeframe(). The default is the last hour
 	 *		timeframePicker	set to false to hide the picker for the time frame. The time frame is then only

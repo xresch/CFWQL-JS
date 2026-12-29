@@ -25,7 +25,7 @@ Everything that is not listed in this chapter works like the Java original.
 
 ### Added for JavaScript
 
-- **Source `direct`:** reads the data passed with `.data()`.
+- **Source `direct`:** reads the data passed with `.data()`: objects, arrays or a text. The parameter `as` has the same options as the one of the source `web`, and additionally `auto` (default), which detects JSON, CSV and XML. If the format is not clear, the text is parsed as `plain` and a warning is added.
 - **Source `text`, parameter `data`:** second name for `text`, so that the example `| source text data = 'This is my text'` works. If both are defined, `text` is used.
 - **Source `web`, relative URLs:** `/data.json`, `./data.json` and `?a=b` belong to the server of the page.
 

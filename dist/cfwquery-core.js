@@ -12091,15 +12091,28 @@ var CFWXML = class _CFWXML {
     __name(this, "CFWXML");
   }
   static logger = CFWLog.getLogger("CFWXML");
+  /** Throws an exception if the text is not valid XML. */
+  static parseOrThrow(xmlString) {
+    const document2 = parseDocument((xmlString ?? "").trim(), "application/xml");
+    const error = document2.getElementsByTagName("parsererror")[0];
+    if (error !== void 0) {
+      throw new Error(cleanText(error.textContent));
+    }
+    return document2;
+  }
+  /** Returns true if the text is valid XML, never adds a message. */
+  static isWellFormed(xmlString) {
+    try {
+      _CFWXML.parseOrThrow(xmlString);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
   /** Returns null and adds an error message if the text is not valid XML. */
   static parseToDocument(xmlString) {
     try {
-      const document2 = parseDocument((xmlString ?? "").trim(), "application/xml");
-      const error = document2.getElementsByTagName("parsererror")[0];
-      if (error !== void 0) {
-        throw new Error(cleanText(error.textContent));
-      }
-      return document2;
+      return _CFWXML.parseOrThrow(xmlString);
     } catch (e) {
       new CFWLog(_CFWXML.logger).severe("Error while parsing XML: " + e.message, e);
       return null;
@@ -43192,13 +43205,83 @@ var CFWQuerySourceText = class _CFWQuerySourceText extends CFWQuerySource {
   }
 };
 
+// src/core/InputTypeDetector.js
+var InputTypeDetector = class _InputTypeDetector {
+  static {
+    __name(this, "InputTypeDetector");
+  }
+  /******************************************************************************************************
+   * @param text the text to check
+   * @param csvSeparator the separator used for CSV
+   * @return CFWQueryStringParserType json, xml or csv, or null if it is none of them
+   ******************************************************************************************************/
+  static detect(text, csvSeparator) {
+    const trimmed = text.trim();
+    if (/^[{[]/.test(trimmed)) {
+      return _InputTypeDetector.isJson(trimmed) ? CFWQueryStringParserType.json : null;
+    }
+    if (trimmed.startsWith("<")) {
+      return CFW.XML.isWellFormed(trimmed) ? CFWQueryStringParserType.xml : null;
+    }
+    return _InputTypeDetector.isCSV(trimmed, csvSeparator) ? CFWQueryStringParserType.csv : null;
+  }
+  /******************************************************************************************************
+   * Returns true if the text is a JSON object or array.
+   ******************************************************************************************************/
+  static isJson(text) {
+    try {
+      JSON.parse(text);
+      return true;
+    } catch (e) {
+    }
+    try {
+      const element = CFW.JSON.fromJson(text);
+      return element.isJsonObject() || [...element.getAsJsonArray()].some((value) => value.isJsonObject());
+    } catch (e) {
+      return false;
+    }
+  }
+  /******************************************************************************************************
+   * Returns true if there is a header with at least two different names, at least one record, and if all
+   * records have the same number of values as the header.
+   ******************************************************************************************************/
+  static isCSV(text, separator) {
+    if (!separator) {
+      return false;
+    }
+    const scanner = new Scanner(text);
+    const header = [...XRCSV.splitCSVQuotesAware(separator, scanner.nextLine())];
+    if (header.length < 2 || header.some((name) => name == null || name === "") || new Set(header).size !== header.length) {
+      return false;
+    }
+    const canBeShorter = separator.trim() === "";
+    let recordCount = 0;
+    while (scanner.hasNext()) {
+      const line = scanner.nextLine();
+      if (line.trim() === "") {
+        continue;
+      }
+      const valueCount = XRCSV.splitCSVQuotesAware(separator, line).size();
+      if (valueCount > header.length || valueCount < header.length && !canBeShorter) {
+        return false;
+      }
+      recordCount++;
+    }
+    return recordCount > 0;
+  }
+};
+
 // src/sources/CFWQuerySourceDirect.js
 var CFWQuerySourceDirect = class _CFWQuerySourceDirect extends CFWQuerySource {
   static {
     __name(this, "CFWQuerySourceDirect");
   }
+  static FIELDNAME_AS = "as";
   static FIELDNAME_TIMEFIELD = "timefield";
   static FIELDNAME_TIMEFORMAT = "timeformat";
+  static FIELDNAME_CSVSEPARATOR = "csvSeparator";
+  /** Option for the parameter as: determine the type of the text. */
+  static AS_AUTO = "auto";
   /******************************************************************
    *
    ******************************************************************/
@@ -43215,7 +43298,7 @@ var CFWQuerySourceDirect = class _CFWQuerySourceDirect extends CFWQuerySource {
    *
    ******************************************************************/
   descriptionShort() {
-    return "Uses the JavaScript objects that have been passed to the query.";
+    return "Uses the JavaScript objects or the text that have been passed to the query.";
   }
   /******************************************************************
    *
@@ -43247,13 +43330,25 @@ var CFWQuerySourceDirect = class _CFWQuerySourceDirect extends CFWQuerySource {
   autocomplete(result, helper) {
   }
   /******************************************************************
+   * Returns a sorted set with all options for the parameter as.
+   ******************************************************************/
+  static getAsOptions() {
+    const options = CFWQueryStringParserType.getNames();
+    options.add(_CFWQuerySourceDirect.AS_AUTO);
+    return options;
+  }
+  /******************************************************************
    *
    ******************************************************************/
   getParameters() {
     return new CFWObject().addField(
+      CFWField.newString(FormFieldType.TEXT, _CFWQuerySourceDirect.FIELDNAME_AS).setDescription("(Optional)Define how a text should be parsed, options: " + CFW.JSON.toJSON(_CFWQuerySourceDirect.getAsOptions()) + " (Default: 'auto').").addValidator(new NotNullOrEmptyValidator()).disableSanitization().setValue(_CFWQuerySourceDirect.AS_AUTO)
+    ).addField(
       CFWField.newString(FormFieldType.TEXTAREA, _CFWQuerySourceDirect.FIELDNAME_TIMEFIELD).setDescription("The field of the object that contains the time")
     ).addField(
       CFWField.newString(FormFieldType.TEXTAREA, _CFWQuerySourceDirect.FIELDNAME_TIMEFORMAT).setDescription("The format of the time in the time field. (Default: 'epoch').").setValue("epoch")
+    ).addField(
+      CFWField.newString(FormFieldType.TEXT, _CFWQuerySourceDirect.FIELDNAME_CSVSEPARATOR).setDescription("(Optional)The separator used in case a text is parsed as CSV. (Default: ',').").disableSanitization().setValue(",")
     );
   }
   /******************************************************************
@@ -43265,15 +43360,36 @@ var CFWQuerySourceDirect = class _CFWQuerySourceDirect extends CFWQuerySource {
    *
    ******************************************************************/
   execute(parameters, outQueue, earliestMillis, latestMillis, limit) {
-    const data = CFW.Context.Request.getDirectData();
-    if (data == null) {
-      this.getParent().getContext().addMessageWarning("source direct: There is no data. Use the method .data(...) of CFWQuery to pass an array or an object.");
+    const context = this.getParent().getContext();
+    let parseAs = parameters.getField(_CFWQuerySourceDirect.FIELDNAME_AS).getValue();
+    if (Strings.isNullOrEmpty(parseAs)) {
+      parseAs = _CFWQuerySourceDirect.AS_AUTO;
+    }
+    parseAs = parseAs.trim().toLowerCase();
+    const options = _CFWQuerySourceDirect.getAsOptions();
+    if (!options.contains(parseAs)) {
+      context.addMessageError("source direct: value as='" + parseAs + "' is not supported. Available options: " + CFW.JSON.toJSON(options));
       return;
+    }
+    const data = CFW.Context.Request.getDirectData();
+    const isText = data != null && data.isJsonPrimitive() && data.isString();
+    if (data == null || isText && Strings.isBlank(data.getAsString())) {
+      context.addMessageWarning("source direct: There is no data. Use the method .data(...) of CFWQuery to pass an array, an object or a text.");
+      return;
+    }
+    let elements;
+    if (isText) {
+      const csvSeparator = parameters.getField(_CFWQuerySourceDirect.FIELDNAME_CSVSEPARATOR).getValue();
+      elements = this.parseText(data.getAsString(), parseAs, csvSeparator);
+    } else {
+      if (![_CFWQuerySourceDirect.AS_AUTO, "json", "jsonlines"].includes(parseAs)) {
+        context.addMessageInfo("source direct: as='" + parseAs + "' has been ignored, because the data is not a text. JavaScript objects and arrays are used as they are.");
+      }
+      elements = _CFWQuerySourceDirect.toElements(data);
     }
     const timefield = parameters.getField(_CFWQuerySourceDirect.FIELDNAME_TIMEFIELD).getValue();
     const timeformat = parameters.getField(_CFWQuerySourceDirect.FIELDNAME_TIMEFORMAT).getValue();
     const timerangeChecker = new JsonTimerangeChecker(timefield, timeformat, earliestMillis, latestMillis).epochAsNewField("_epoch");
-    const elements = data.isJsonArray() ? data.getAsJsonArray() : [data];
     let recordCounter = 0;
     let ignoredCounter = 0;
     for (const current of elements) {
@@ -43284,7 +43400,7 @@ var CFWQuerySourceDirect = class _CFWQuerySourceDirect extends CFWQuerySource {
       if (this.isLimitReached(limit, recordCounter)) {
         break;
       }
-      const record = current.deepCopy();
+      const record = isText ? current : current.deepCopy();
       if (timefield != null && !timerangeChecker.isInTimerange(record, false)) {
         continue;
       }
@@ -43292,7 +43408,44 @@ var CFWQuerySourceDirect = class _CFWQuerySourceDirect extends CFWQuerySource {
       recordCounter++;
     }
     if (ignoredCounter > 0) {
-      this.getParent().getContext().addMessageWarning("source direct: " + ignoredCounter + " value(s) have been ignored, because only objects can be used as records.");
+      context.addMessageWarning("source direct: " + ignoredCounter + " value(s) have been ignored, because only objects can be used as records.");
+    }
+  }
+  /******************************************************************
+   * A single object is one record.
+   ******************************************************************/
+  static toElements(data) {
+    return data.isJsonArray() ? data.getAsJsonArray() : [data];
+  }
+  /******************************************************************
+   * Parses the text and returns the elements for the records.
+   * Adds a message if the text can't be parsed.
+   ******************************************************************/
+  parseText(text, parseAs, csvSeparator) {
+    const context = this.getParent().getContext();
+    text = text.replace(/^\uFEFF/, "");
+    let type;
+    if (parseAs === _CFWQuerySourceDirect.AS_AUTO) {
+      type = InputTypeDetector.detect(text, csvSeparator);
+      if (type == null) {
+        type = CFWQueryStringParserType.plain;
+        context.addMessageWarning("source direct: The format of the data could not be determined (JSON, CSV or XML), it has been parsed as 'plain'.");
+        context.addMessageInfo("source direct: Set the parameter 'as' to define how the data should be parsed, for example: | source direct as=lines. Available options: " + CFW.JSON.toJSON(_CFWQuerySourceDirect.getAsOptions()));
+      }
+    } else {
+      type = CFWQueryStringParserType.valueOf(parseAs);
+    }
+    try {
+      if (type === CFWQueryStringParserType.json) {
+        return _CFWQuerySourceDirect.toElements(CFW.JSON.fromJson(text));
+      }
+      if (type === CFWQueryStringParserType.lines) {
+        text = text.replaceAll("\r\n", "\n");
+      }
+      return [..._CFWQueryCommonStringParser.parse(type, text, csvSeparator)].map((record) => record.getWrappedObject());
+    } catch (e) {
+      context.addMessageError("source direct: The data could not be parsed as '" + type.name() + "': " + e.message);
+      return [];
     }
   }
 };
@@ -47946,7 +48099,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
    * @param options all of them are optional:
    *		query			the initial query
    *		execute			set to true to execute the initial query immediately
-   *		data			the data for the source direct
+   *		data			the data for the source direct: an array, an object or a string
    *		params			object with the parameters for the query
    *		timeframe		the initial time frame, see CFWQuery.timeframe(). The default is the last hour
    *		timeframePicker	set to false to hide the picker for the time frame. The time frame is then only
@@ -48494,7 +48647,9 @@ var CFWQuery = class _CFWQuery {
    * Set the data for the source direct.
    * The data is copied when the query is executed, the original is never changed.
    *
-   * @param data an array of objects, or a single object
+   * @param data an array of objects, a single object, or a string with a text like CSV, JSON or XML. The
+   *        parameter "as" of the source defines how a string is parsed, by default this is determined
+   *        automatically.
    ******************************************************************************************************/
   data(data) {
     this.directData = data;

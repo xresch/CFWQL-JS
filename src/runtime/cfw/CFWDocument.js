@@ -112,13 +112,28 @@ export class CFWXML {
 
 	static logger = CFWLog.getLogger("CFWXML");
 
+	/** Throws an exception if the text is not valid XML. */
+	static parseOrThrow(xmlString) {
+		const document = parseDocument((xmlString ?? "").trim(), "application/xml");
+		const error = document.getElementsByTagName("parsererror")[0];
+		if(error !== undefined) { throw new Error(cleanText(error.textContent)); }
+		return document;
+	}
+
+	/** Returns true if the text is valid XML, never adds a message. */
+	static isWellFormed(xmlString) {
+		try {
+			CFWXML.parseOrThrow(xmlString);
+			return true;
+		}catch(e) {
+			return false;
+		}
+	}
+
 	/** Returns null and adds an error message if the text is not valid XML. */
 	static parseToDocument(xmlString) {
 		try {
-			const document = parseDocument((xmlString ?? "").trim(), "application/xml");
-			const error = document.getElementsByTagName("parsererror")[0];
-			if(error !== undefined) { throw new Error(cleanText(error.textContent)); }
-			return document;
+			return CFWXML.parseOrThrow(xmlString);
 		}catch(e) {
 			new CFWLog(CFWXML.logger).severe("Error while parsing XML: "+e.message, e);
 			return null;
