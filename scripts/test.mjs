@@ -34,9 +34,11 @@ if(!(limitSeconds > 0)) {
 	console.error("--limit has to be a number of seconds.");
 	process.exit(1);
 }
-if(!fs.existsSync(path.join(root, "dist/cfwquery.js"))) {
-	console.error("dist/cfwquery.js does not exist, execute 'npm run build' first.");
-	process.exit(1);
+for(const file of ["dist/cfwquery.js", "dist/cfwquery.css"]) {
+	if(!fs.existsSync(path.join(root, file))) {
+		console.error(file+" does not exist, execute 'npm run build' first.");
+		process.exit(1);
+	}
 }
 
 function findTests(target) {
@@ -52,6 +54,7 @@ const relative = file => path.relative(root, file).replaceAll("\\", "/");
 // Make sure that a report belongs to the current build and tests. Calculated before the first test starts, so that
 // changes made in the meantime are noticed.
 const bundleHash = hashFile(path.join(root, "dist/cfwquery.js"));
+const stylesHash = hashFile(path.join(root, "dist/cfwquery.css"));
 const testsHash = hashTests(root);
 
 /**************************************************************************************************************
@@ -168,6 +171,6 @@ process.exitCode = (counts.failed > 0 || counts.skipped > 0 || counts.passed ===
 
 // read by check-gates.mjs
 if(targets.length === 0 && namePattern === undefined && !isEach) {
-	const report = { date: new Date().toISOString(), bundle: bundleHash, tests: testsHash, counts, files: Object.fromEntries([...perFile].sort()) };
+	const report = { date: new Date().toISOString(), bundle: bundleHash, styles: stylesHash, tests: testsHash, counts, files: Object.fromEntries([...perFile].sort()) };
 	fs.writeFileSync(path.join(root, "test/report.json"), JSON.stringify(report, null, "\t")+"\n");
 }

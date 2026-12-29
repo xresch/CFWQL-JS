@@ -85,6 +85,11 @@ export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https
 	};
 	beforeLoad?.(window);
 
+	// jsdom does not load files of a <link>
+	const style = window.document.createElement("style");
+	style.textContent = source("dist/cfwquery.css");
+	window.document.head.append(style);
+
 	for(const name of libraries) { window.eval(source(FILES[name])); }
 	window.eval(source("dist/cfwquery.js"));
 

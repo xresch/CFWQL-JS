@@ -1,10 +1,12 @@
 /**************************************************************************************************************
- * Creates dist/cfwquery.js: everything in src, the css and the manual pages of the folder docs in one file.
+ * Creates the files for a website:
+ *   dist/cfwquery.js      the code in src and the manual pages of the folder docs
+ *   dist/cfwquery.css     all css files in src, see src/index.css
  *
  *   npm run build
- *   npm run build -- --check      only checks if the file is up to date
+ *   npm run build -- --check      only checks if the files are up to date
  *
- * The file works with a <script> tag (defines the global variable CFWQuery) and with require() in Node.
+ * The code works with a <script> tag (defines the global variable CFWQuery) and with require() in Node.
  * External libraries are never included.
  *
  * @license MIT-License
@@ -44,9 +46,17 @@ const manualPagesPlugin = {
 
 //--------------------------------------------------
 // Build
+const TITLE = `/*!
+ * CFWQuery v${version} - query language of the Core Framework in pure JavaScript
+ * Copyright (c) 2020 xresch, MIT License
+ */`;
+
 const result = await esbuild.build({
-	  entryPoints: [path.join(root, "src/index.js")]
-	, outfile: path.join(root, "dist/cfwquery.js")
+	  entryPoints: [
+		  { in: path.join(root, "src/index.js"), out: "cfwquery" }
+		, { in: path.join(root, "src/index.css"), out: "cfwquery" }
+	]
+	, outdir: path.join(root, "dist")
 	, write: !isCheck
 	, bundle: true
 	, format: "cjs"
@@ -56,7 +66,6 @@ const result = await esbuild.build({
 	, charset: "utf8"
 	, keepNames: true			// messages contain names of classes
 	, legalComments: "none"
-	, loader: { ".css": "text" }
 	, define: { "CFWQUERY_VERSION": JSON.stringify(version) }
 	, plugins: [manualPagesPlugin]
 	, logLevel: isCheck ? "warning" : "info"
@@ -68,10 +77,7 @@ const result = await esbuild.build({
 		, "duplicate-case": "error"
 		, "import-is-undefined": "error"
 	}
-	, banner: { js: `/*!
- * CFWQuery v${version} - query language of the Core Framework in pure JavaScript
- * Copyright (c) 2020 xresch, MIT License
- */
+	, banner: { css: TITLE, js: `${TITLE}
 (function(root, factory) {
 	if(typeof module === "object" && module.exports) { module.exports = factory(); }
 	else { root.CFWQuery = factory(); }
@@ -86,10 +92,15 @@ var exports = module.exports;` }
 if(result.errors.length > 0) { process.exit(1); }
 
 if(isCheck) {
-	const isCurrent = result.outputFiles[0].text === fs.readFileSync(path.join(root, "dist/cfwquery.js"), "utf8");
-	console.log("dist/cfwquery.js is "+(isCurrent ? "" : "not ")+"up to date");
-	process.exit(isCurrent ? 0 : 1);
+	let isEverythingCurrent = true;
+	for(const { path: file, text } of result.outputFiles) {
+		const isCurrent = fs.existsSync(file) && text === fs.readFileSync(file, "utf8");
+		console.log("dist/"+path.basename(file)+" is "+(isCurrent ? "" : "not ")+"up to date");
+		isEverythingCurrent &&= isCurrent;
+	}
+	process.exit(isEverythingCurrent ? 0 : 1);
 }
 
-const size = fs.statSync(path.join(root, "dist/cfwquery.js")).size;
-console.log("dist/cfwquery.js: "+Math.round(size / 1024)+" KB");
+for(const name of ["cfwquery.js", "cfwquery.css"]) {
+	console.log("dist/"+name+": "+Math.round(fs.statSync(path.join(root, "dist", name)).size / 1024)+" KB");
+}

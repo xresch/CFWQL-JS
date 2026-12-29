@@ -1,0 +1,8 @@
+/**************************************************************************************************************
+ * Entry of the build for the styles: everything that is imported here ends up in dist/cfwquery.css.
+ *
+ * MIT-License
+ **************************************************************************************************************/
+@import "./editor/darkarmament.css";
+/* has to be the last one, the colors at the end of it override everything else */
+@import "./render/cfwquery.css";

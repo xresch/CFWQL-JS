@@ -188,7 +188,7 @@ startGate("Gate B - Structure");
 // Build
 {
 	const result = spawnSync(process.execPath, [path.join(root, "scripts/build.mjs"), "--check"], { cwd: root, encoding: "utf8" });
-	check("dist/cfwquery.js is a single file and was created from the current code and manual", (result.status === 0) ? [] : [(result.stdout+result.stderr).trim()]);
+	check("dist/cfwquery.js and dist/cfwquery.css were created from the current code, manual and styles", (result.status === 0) ? [] : [(result.stdout+result.stderr).trim()]);
 }
 
 //--------------------------------------------------
@@ -296,7 +296,7 @@ if(!exists("test/report.json")) {
 	const { passed, failed, skipped } = report.counts;
 
 	check("The report of "+report.date+" belongs to the current build and to the current tests", [
-		  ...(report.bundle === hashFile(path.join(root, "dist/cfwquery.js")) ? [] : ["the build has changed since then, execute 'npm test'"])
+		  ...(report.bundle === hashFile(path.join(root, "dist/cfwquery.js")) && report.styles === hashFile(path.join(root, "dist/cfwquery.css")) ? [] : ["the build has changed since then, execute 'npm test'"])
 		, ...(report.tests === hashTests(root) ? [] : ["the tests have changed since then, execute 'npm test'"])
 	]);
 	check("All tests: "+passed+" passed, "+failed+" failed, "+skipped+" skipped"

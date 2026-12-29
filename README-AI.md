@@ -346,6 +346,20 @@ Tasks:
 4. Run all tests and check if all are successful.
 ````
 
+### Prompt 11: Separate CSS File
+
+````text
+Problem: CSS is included in the javascript file.
+Expected: CSS is delivered in its separate file, added to the dist folder during the build.
+
+Tasks:
+1. Change the project to not merge CSS into cfwquery.js.
+2. Change the project to merge all related CSS files into ./queryJS/dist/cfwquery.css
+3. Change the html page to load the merged file cfwquery.css
+4. Do not write additional tests.
+5. Execute all tests to validate changes.
+````
+
 
 ## Open Points
 

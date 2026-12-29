@@ -6,13 +6,13 @@ The query language of the Core Framework (CFWQL) in pure JavaScript. Queries are
 let result = new CFWQuery("| source text data = 'This is my text' | display as=table").execute();
 ```
 
-- One single file: `dist/cfwquery.js`, containing the language, the display of results, the styles, the editor and the manual.
+- Only two files: `dist/cfwquery.js` with the language, the display of results, the editor and the manual, and `dist/cfwquery.css` with the styles.
 - The sources `csv`, `direct`, `empty`, `json`, `random`, `text` and `web`, and all commands and functions of the Java version.
 - External libraries are not included, they are loaded from a CDN.
 
 | Folder or file | Content |
 |---|---|
-| `dist/cfwquery.js` | The file for your website |
+| `dist/cfwquery.js`, `dist/cfwquery.css` | The files for your website |
 | `index.html` | Example page with editor, API examples and manual. Can be opened with a double click, needs internet access for the libraries |
 | `docs` | Documentation of the language: `general`, `sources`, `commands` and `functions` |
 | `docs/general/900_query_api.html` | Documentation of the JavaScript API |
@@ -32,11 +32,11 @@ npm install
 npm run build
 ```
 
-This creates `dist/cfwquery.js`. The manual pages in `docs` are part of the file, so build again after changing one of them.
+This creates `dist/cfwquery.js` and `dist/cfwquery.css`. The manual pages in `docs` are part of the first one, so build again after changing one of them. The second one contains all css files that are imported in `src/index.css`.
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Creates `dist/cfwquery.js` |
+| `npm run build` | Creates `dist/cfwquery.js` and `dist/cfwquery.css` |
 | `npm test` | Executes all tests with the built file |
 | `npm run test:java` | Only the tests taken over from the Java project |
 | `npm run test:browser` | Uses `index.html` in an installed Chrome or Edge. Needs internet access |
@@ -81,8 +81,11 @@ Load only the libraries you need:
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.js"></script>
 
 <!-- CFWQuery -->
+<link rel="stylesheet" href="cfwquery.css">
 <script src="cfwquery.js"></script>
 ```
+
+The file `cfwquery.css` is needed for everything that is shown: results, the editor and the manual. Load it before the styles of your website, so that you can override them. Keep `cfwquery` in the name of the file: the print view of the data viewer opens a new window and uses the name to load the styles there.
 
 `index.html` contains the same list with checksums (`integrity`), which are recommended for a public website.
 
@@ -174,11 +177,12 @@ The button "Manual" above the editor opens the whole manual in a window.
 
 ### 5. Add the Manual
 
-The manual is part of `cfwquery.js`, there are no other files to copy. Add an empty element to your page and call `renderManual()`. The only library it needs is jQuery:
+The pages of the manual are part of `cfwquery.js`, there are no other files to copy. Add an empty element to your page and call `renderManual()`. The only library it needs is jQuery:
 
 ```html
 <div id="manual"></div>
 
+<link rel="stylesheet" href="cfwquery.css">
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
 <script src="cfwquery.js"></script>
 <script>

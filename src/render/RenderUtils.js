@@ -1,6 +1,4 @@
 import { $, Libraries } from "./Libraries.js";
-import css from "./cfwquery.css";
-import editorTheme from "../editor/darkarmament.css";
 
 /**************************************************************************************************************
  * Helpers for the renderers.
@@ -11,21 +9,19 @@ import editorTheme from "../editor/darkarmament.css";
  **************************************************************************************************************/
 export class RenderUtils {
 
-	static STYLE_ID = "cfwquery-style";
-
 	/** Schemes a link is allowed to have. Everything else, like "javascript:", is shown as text. */
 	static SAFE_SCHEMES = ["http:", "https:", "mailto:", "tel:", "ftp:"];
 
 	/******************************************************************************************************
-	 * Adds the css of this library to the page, does nothing if it is already there.
+	 * Adds the file cfwquery.css to another window, the same way as it is loaded in this page. It is found by
+	 * its name. The content is not copied: browsers do not permit to read it if the page was opened as a file.
 	 ******************************************************************************************************/
-	static addStyles() {
-		if(document.getElementById(RenderUtils.STYLE_ID) !== null) { return; }
-		const style = document.createElement("style");
-		style.id = RenderUtils.STYLE_ID;
-		style.textContent = editorTheme+"\n"+css;
-		// first element, so that the css of the website can override it
-		document.head.prepend(style);
+	static copyStyles(targetDocument) {
+		for(const link of document.querySelectorAll('link[rel~="stylesheet"][href*="cfwquery"]')) {
+			const copy = targetDocument.importNode(link);
+			copy.href = link.href;	// the complete address
+			targetDocument.head.append(copy);
+		}
 	}
 
 	/******************************************************************************************************
@@ -41,7 +37,6 @@ export class RenderUtils {
 	 * inside of it.
 	 ******************************************************************************************************/
 	static createRoot() {
-		RenderUtils.addStyles();
 		return $("<div>").addClass("cfwq").toggleClass("cfwq-dark", RenderUtils.isDark());
 	}
 

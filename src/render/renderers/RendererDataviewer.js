@@ -376,11 +376,10 @@ function openPrintView({ title, description, isLandscape, content }) {
 	const page = view.document;
 	page.title = title;
 
-	const style = page.createElement("style");
-	style.textContent = document.getElementById(RenderUtils.STYLE_ID)?.textContent ?? "";
+	RenderUtils.copyStyles(page);
 	const pageStyle = page.createElement("style");
 	pageStyle.textContent = "@page { size: "+(isLandscape ? "landscape" : "portrait")+"; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }";
-	page.head.append(style, pageStyle);
+	page.head.append(pageStyle);
 
 	const heading = page.createElement("h1");
 	heading.textContent = title;

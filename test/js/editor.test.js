@@ -505,7 +505,7 @@ describe("highlighting", () => {
 	it("the style 'Dark Armament' is loaded, for the editor and for the queries in the manual", () => {
 		const { page, codeMirror } = create({ query: "| source empty | top 5" });
 		const getColor = (element, property = "color") => page.window.getComputedStyle(element)[property];
-		assert.match(page.document.getElementById("cfwquery-style").textContent, /\.cm-s-darkarmament /);
+		assert.match(page.document.querySelector("head style").textContent, /\.cm-s-darkarmament /);
 
 		const editor = codeMirror.getWrapperElement();
 		assert.ok(editor.classList.contains("cm-s-darkarmament"));
