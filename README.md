@@ -17,6 +17,7 @@ let result = new CFWQuery("| source text data = 'This is my text' | display as=t
 | `docs` | Documentation of the language: `general`, `sources`, `commands` and `functions` |
 | `docs/general/900_query_api.html` | Documentation of the JavaScript API |
 | `docs/PORTING.md` | List of everything that has been ported, and the differences to the Java version |
+| `README-AI.md` | How this project was created with AI: tools and prompts |
 | `src` | Source code, one file for every source, command and function |
 | `test` | `java`: tests taken over from the Java project, `js`: additional tests |
 

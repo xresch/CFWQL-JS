@@ -39,11 +39,35 @@ for(const className of [...Object.keys(ADAPTED), ...Object.keys(REMOVED_METHODS)
 // Tables
 const createTable = (header, rows) => ["| "+header.join(" | ")+" |", "|"+header.map(() => "---").join("|")+"|", ...rows.map(row => "| "+row.join(" | ")+" |")].join("\n");
 
-/** The page of the manual is defined in the code of the component. */
+const pages = Object.fromEntries(["sources", "commands", "functions"].map(folder => [folder, fs.readdirSync(path.join(root, "docs", folder))]));
+const componentsWithoutPage = [];
+
+/** Returns the value of a constant like: static FUNCTION_NAME = "abs"; */
+function findConstant(tokens, constant) {
+	const index = tokens.findIndex((token, i) => token.value === constant && tokens[i-1]?.value === "static" && tokens[i+1]?.value === "=");
+	return (tokens[index+2]?.type === "string") ? tokens[index+2].value : undefined;
+}
+
+/**************************************************************************************************************
+ * The page of the manual is defined in the code of the component, in one of these two forms:
+ *   "function_type.html"
+ *   "function_"+CFWQueryFunctionAbs.FUNCTION_NAME+".html"
+ * Short forms like g() do not define a page, they extend the class of the long form and use its page.
+ **************************************************************************************************************/
 function findPage(folder, className) {
 	const tokens = readJavaScript(fs.readFileSync(path.join(root, "src", folder, className+".js"), "utf8"));
-	const name = tokens.find(({ type, value }) => type === "string" && /^(source|command|function)_\w+\.html$/.test(value))?.value;
-	return (name === undefined) ? "-" : "["+name+"]("+folder+"/"+name+")";
+	let name = tokens.find(({ type, value }) => type === "string" && /^(source|command|function)_\w+\.html$/.test(value))?.value;
+	if(name === undefined) {
+		const start = tokens.findIndex(({ type, value }, i) => type === "string" && /^(source|command|function)_$/.test(value) && tokens[i+6]?.value === ".html");
+		const constant = (start === -1) ? undefined : findConstant(tokens, tokens[start+4].value);
+		if(constant !== undefined) { name = tokens[start].value+constant+".html"; }
+	}
+	const parent = tokens[tokens.findIndex(({ value }) => value === "extends")+1]?.value;
+	if(name === undefined && fs.existsSync(path.join(root, "src", folder, parent+".js"))) { return findPage(folder, parent); }
+
+	// compared with the list of files, because Windows would also find a file with different upper and lower case
+	if(!pages[folder].includes(name)) { componentsWithoutPage.push(className+" ("+(name ?? "no page defined")+")"); return "-"; }
+	return "["+name+"]("+folder+"/"+name+")";
 }
 
 const createComponentTable = (folder, list, hasAliases) => createTable(
@@ -111,6 +135,12 @@ Every test method of the Java project, with the number of assertions and query s
 
 ${inventory.tests.map(({ className, methods }) => "### "+className+"\n\n"+createTable(["Method", "Assertions", "Queries"], methods.map(({ name, assertions, queries }) => [name, assertions, queries]))).join("\n\n")}
 `;
+
+findPage("sources", "CFWQuerySourceDirect");
+if(componentsWithoutPage.length > 0) {
+	console.error("No page of the manual was found for: "+componentsWithoutPage.join(", "));
+	process.exit(1);
+}
 
 fs.writeFileSync(path.join(root, "docs/porting.json"), JSON.stringify(inventory, null, "\t")+"\n");
 fs.writeFileSync(path.join(root, "docs/PORTING.md"), markdown);

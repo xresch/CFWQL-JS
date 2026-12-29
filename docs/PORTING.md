@@ -22,7 +22,7 @@ Source: `com.xresch.cfw.features.query`, and the source `web` of `com.xresch.cfw
 
 | Name | File in src/sources | Manual | Status |
 |---|---|---|---|
-| `csv` | CFWQuerySourceCSV.js | - | Ported |
+| `csv` | CFWQuerySourceCSV.js | [source_csv.html](sources/source_csv.html) | Ported |
 | `empty` | CFWQuerySourceEmpty.js | [source_empty.html](sources/source_empty.html) | Ported |
 | `json` | CFWQuerySourceJson.js | [source_json.html](sources/source_json.html) | Ported |
 | `random` | CFWQuerySourceRandom.js | [source_random.html](sources/source_random.html) | Ported |
@@ -36,74 +36,74 @@ The other sources of the Java project are not part of this version: CFWQuerySour
 
 | Name | Aliases | File in src/commands | Manual | Status |
 |---|---|---|---|---|
-| `source` | `src` | CFWQueryCommandSource.js | - | Adapted: No separate thread for the source, the records are read before the next command starts |
-| `aggregate` | - | CFWQueryCommandAggregate.js | - | Ported |
-| `await` | - | CFWQueryCommandAwait.js | - | Adapted: Queries are executed one after another, so earlier queries are always completed |
-| `bollbands` | - | CFWQueryCommandBollBands.js | - | Adapted: The documented default of `period` works |
-| `changepoint` | - | CFWQueryCommandChangepoint.js | - | Ported |
-| `chart` | - | CFWQueryCommandChart.js | - | Ported |
-| `chartfields` | `formatchart` | CFWQueryCommandChartFields.js | - | Ported |
-| `comment` | `off` | CFWQueryCommandComment.js | - | Ported |
-| `crates` | `bin` | CFWQueryCommandCrates.js | - | Adapted: Error message for `type=alpha` with a step below 1 |
-| `decompose` | - | CFWQueryCommandDecompose.js | - | Ported |
-| `display` | - | CFWQueryCommandDisplay.js | - | Adapted: `store` is accepted but has no effect |
-| `displayfields` | `formatdisplay` | CFWQueryCommandDisplayFields.js | - | Ported |
-| `distinct` | `uniq`, `dedup` | CFWQueryCommandDistinct.js | - | Ported |
-| `each` | - | CFWQueryCommandEach.js | - | Ported |
-| `else` | - | CFWQueryCommandElse.js | - | Ported |
-| `end` | - | CFWQueryCommandEnd.js | - | Ported |
-| `execute` | - | CFWQueryCommandExecute.js | - | Ported |
-| `filter` | `grep` | CFWQueryCommandFilter.js | - | Ported |
-| `formatboxplot` | - | CFWQueryCommandFormatBoxplot.js | - | Ported |
-| `formatcss` | - | CFWQueryCommandFormatCSS.js | - | Ported |
-| `formatfield` | `fieldformat` | CFWQueryCommandFormatField.js | - | Ported |
-| `formatlink` | - | CFWQueryCommandFormatLink.js | - | Ported |
-| `formatquery` | - | CFWQueryCommandFormatQuery.js | - | Ported |
-| `formatrecord` | `recordformat` | CFWQueryCommandFormatRecord.js | - | Ported |
-| `forwardfill` | - | CFWQueryCommandForwardFill.js | - | Ported |
-| `globals` | `global` | CFWQueryCommandGlobals.js | - | Ported |
-| `hide` | - | CFWQueryCommandHide.js | - | Ported |
-| `if` | - | CFWQueryCommandIf.js | - | Ported |
-| `index` | - | CFWQueryCommandIndex.js | - | Ported |
-| `keep` | - | CFWQueryCommandKeep.js | - | Ported |
-| `maparrays` | - | CFWQueryCommandMapArrays.js | - | Ported |
-| `message` | - | CFWQueryCommandMessage.js | - | Ported |
-| `metadata` | `meta` | CFWQueryCommandMetadata.js | - | Ported |
-| `mimic` | - | CFWQueryCommandMimic.js | - | Adapted: Message if there is no earlier result, works if nothing is left after removing commands |
-| `movavg` | - | CFWQueryCommandMovAvg.js | - | Ported |
-| `movdiff` | - | CFWQueryCommandMovDiff.js | - | Ported |
-| `move` | - | CFWQueryCommandMove.js | - | Ported |
-| `movoutlier` | - | CFWQueryCommandMovOutlier.js | - | Ported |
-| `movstdev` | - | CFWQueryCommandMovStdev.js | - | Ported |
-| `nullto` | - | CFWQueryCommandNullTo.js | - | Ported |
-| `outlier` | - | CFWQueryCommandOutlier.js | - | Ported |
-| `paramdefaults` | `defaultparams` | CFWQueryCommandParamDefaults.js | - | Ported |
-| `parsecsv` | - | CFWQueryCommandParseCSV.js | - | Adapted: Ends if there are no records |
-| `percentiles` | - | CFWQueryCommandPercentiles.js | - | Ported |
-| `psar` | - | CFWQueryCommandPSAR.js | - | Ported |
-| `record` | - | CFWQueryCommandRecord.js | - | Ported |
-| `remove` | - | CFWQueryCommandRemove.js | - | Ported |
-| `rename` | - | CFWQueryCommandRename.js | - | Ported |
-| `renameUseFirst` | - | CFWQueryCommandRenameUseFirst.js | - | Ported |
-| `resultcompare` | - | CFWQueryCommandResultCompare.js | - | Ported |
-| `resultconcat` | - | CFWQueryCommandResultConcat.js | - | Ported |
-| `resultcopy` | - | CFWQueryCommandResultCopy.js | - | Ported |
-| `resultjoin` | - | CFWQueryCommandResultJoin.js | - | Ported |
-| `resultremove` | - | CFWQueryCommandResultRemove.js | - | Adapted: Without names, all earlier results are removed |
-| `rsi` | - | CFWQueryCommandRSI.js | - | Ported |
-| `score` | - | CFWQueryCommandScore.js | - | Ported |
-| `set` | - | CFWQueryCommandSet.js | - | Ported |
-| `skip` | - | CFWQueryCommandSkip.js | - | Ported |
-| `sort` | - | CFWQueryCommandSort.js | - | Ported |
-| `stats` | - | CFWQueryCommandStats.js | - | Ported |
-| `statsmatrix` | - | CFWQueryCommandStatsMatrix.js | - | Ported |
-| `stored` | - | CFWQueryCommandStored.js | - | Adapted: Hook `storedQuery`. `params` is applied, message if the query does not exist |
-| `tail` | - | CFWQueryCommandTail.js | - | Ported |
-| `top` | - | CFWQueryCommandTop.js | - | Ported |
-| `topN` | - | CFWQueryCommandTopN.js | - | Ported |
-| `unbox` | - | CFWQueryCommandUnbox.js | - | Ported |
-| `undefinedto` | `undefto` | CFWQueryCommandUndefinedTo.js | - | Ported |
-| `unhide` | - | CFWQueryCommandUnhide.js | - | Ported |
+| `source` | `src` | CFWQueryCommandSource.js | [command_source.html](commands/command_source.html) | Adapted: No separate thread for the source, the records are read before the next command starts |
+| `aggregate` | - | CFWQueryCommandAggregate.js | [command_aggregate.html](commands/command_aggregate.html) | Ported |
+| `await` | - | CFWQueryCommandAwait.js | [command_await.html](commands/command_await.html) | Adapted: Queries are executed one after another, so earlier queries are always completed |
+| `bollbands` | - | CFWQueryCommandBollBands.js | [command_bollbands.html](commands/command_bollbands.html) | Adapted: The documented default of `period` works |
+| `changepoint` | - | CFWQueryCommandChangepoint.js | [command_changepoint.html](commands/command_changepoint.html) | Ported |
+| `chart` | - | CFWQueryCommandChart.js | [command_chart.html](commands/command_chart.html) | Ported |
+| `chartfields` | `formatchart` | CFWQueryCommandChartFields.js | [command_chartfields.html](commands/command_chartfields.html) | Ported |
+| `comment` | `off` | CFWQueryCommandComment.js | [command_comment.html](commands/command_comment.html) | Ported |
+| `crates` | `bin` | CFWQueryCommandCrates.js | [command_crates.html](commands/command_crates.html) | Adapted: Error message for `type=alpha` with a step below 1 |
+| `decompose` | - | CFWQueryCommandDecompose.js | [command_decompose.html](commands/command_decompose.html) | Ported |
+| `display` | - | CFWQueryCommandDisplay.js | [command_display.html](commands/command_display.html) | Adapted: `store` is accepted but has no effect |
+| `displayfields` | `formatdisplay` | CFWQueryCommandDisplayFields.js | [command_displayfields.html](commands/command_displayfields.html) | Ported |
+| `distinct` | `uniq`, `dedup` | CFWQueryCommandDistinct.js | [command_distinct.html](commands/command_distinct.html) | Ported |
+| `each` | - | CFWQueryCommandEach.js | [command_each.html](commands/command_each.html) | Ported |
+| `else` | - | CFWQueryCommandElse.js | [command_else.html](commands/command_else.html) | Ported |
+| `end` | - | CFWQueryCommandEnd.js | [command_end.html](commands/command_end.html) | Ported |
+| `execute` | - | CFWQueryCommandExecute.js | [command_execute.html](commands/command_execute.html) | Ported |
+| `filter` | `grep` | CFWQueryCommandFilter.js | [command_filter.html](commands/command_filter.html) | Ported |
+| `formatboxplot` | - | CFWQueryCommandFormatBoxplot.js | [command_formatboxplot.html](commands/command_formatboxplot.html) | Ported |
+| `formatcss` | - | CFWQueryCommandFormatCSS.js | [command_formatcss.html](commands/command_formatcss.html) | Ported |
+| `formatfield` | `fieldformat` | CFWQueryCommandFormatField.js | [command_formatfield.html](commands/command_formatfield.html) | Ported |
+| `formatlink` | - | CFWQueryCommandFormatLink.js | [command_formatlink.html](commands/command_formatlink.html) | Ported |
+| `formatquery` | - | CFWQueryCommandFormatQuery.js | [command_formatquery.html](commands/command_formatquery.html) | Ported |
+| `formatrecord` | `recordformat` | CFWQueryCommandFormatRecord.js | [command_formatrecord.html](commands/command_formatrecord.html) | Ported |
+| `forwardfill` | - | CFWQueryCommandForwardFill.js | [command_forwardfill.html](commands/command_forwardfill.html) | Ported |
+| `globals` | `global` | CFWQueryCommandGlobals.js | [command_globals.html](commands/command_globals.html) | Ported |
+| `hide` | - | CFWQueryCommandHide.js | [command_hide.html](commands/command_hide.html) | Ported |
+| `if` | - | CFWQueryCommandIf.js | [command_if.html](commands/command_if.html) | Ported |
+| `index` | - | CFWQueryCommandIndex.js | [command_index.html](commands/command_index.html) | Ported |
+| `keep` | - | CFWQueryCommandKeep.js | [command_keep.html](commands/command_keep.html) | Ported |
+| `maparrays` | - | CFWQueryCommandMapArrays.js | [command_maparrays.html](commands/command_maparrays.html) | Ported |
+| `message` | - | CFWQueryCommandMessage.js | [command_message.html](commands/command_message.html) | Ported |
+| `metadata` | `meta` | CFWQueryCommandMetadata.js | [command_metadata.html](commands/command_metadata.html) | Ported |
+| `mimic` | - | CFWQueryCommandMimic.js | [command_mimic.html](commands/command_mimic.html) | Adapted: Message if there is no earlier result, works if nothing is left after removing commands |
+| `movavg` | - | CFWQueryCommandMovAvg.js | [command_movavg.html](commands/command_movavg.html) | Ported |
+| `movdiff` | - | CFWQueryCommandMovDiff.js | [command_movdiff.html](commands/command_movdiff.html) | Ported |
+| `move` | - | CFWQueryCommandMove.js | [command_move.html](commands/command_move.html) | Ported |
+| `movoutlier` | - | CFWQueryCommandMovOutlier.js | [command_movoutlier.html](commands/command_movoutlier.html) | Ported |
+| `movstdev` | - | CFWQueryCommandMovStdev.js | [command_movstdev.html](commands/command_movstdev.html) | Ported |
+| `nullto` | - | CFWQueryCommandNullTo.js | [command_nullto.html](commands/command_nullto.html) | Ported |
+| `outlier` | - | CFWQueryCommandOutlier.js | [command_outlier.html](commands/command_outlier.html) | Ported |
+| `paramdefaults` | `defaultparams` | CFWQueryCommandParamDefaults.js | [command_paramdefaults.html](commands/command_paramdefaults.html) | Ported |
+| `parsecsv` | - | CFWQueryCommandParseCSV.js | [command_parsecsv.html](commands/command_parsecsv.html) | Adapted: Ends if there are no records |
+| `percentiles` | - | CFWQueryCommandPercentiles.js | [command_percentiles.html](commands/command_percentiles.html) | Ported |
+| `psar` | - | CFWQueryCommandPSAR.js | [command_psar.html](commands/command_psar.html) | Ported |
+| `record` | - | CFWQueryCommandRecord.js | [command_record.html](commands/command_record.html) | Ported |
+| `remove` | - | CFWQueryCommandRemove.js | [command_remove.html](commands/command_remove.html) | Ported |
+| `rename` | - | CFWQueryCommandRename.js | [command_rename.html](commands/command_rename.html) | Ported |
+| `renameUseFirst` | - | CFWQueryCommandRenameUseFirst.js | [command_renameUseFirst.html](commands/command_renameUseFirst.html) | Ported |
+| `resultcompare` | - | CFWQueryCommandResultCompare.js | [command_resultcompare.html](commands/command_resultcompare.html) | Ported |
+| `resultconcat` | - | CFWQueryCommandResultConcat.js | [command_resultconcat.html](commands/command_resultconcat.html) | Ported |
+| `resultcopy` | - | CFWQueryCommandResultCopy.js | [command_resultcopy.html](commands/command_resultcopy.html) | Ported |
+| `resultjoin` | - | CFWQueryCommandResultJoin.js | [command_resultjoin.html](commands/command_resultjoin.html) | Ported |
+| `resultremove` | - | CFWQueryCommandResultRemove.js | [command_resultremove.html](commands/command_resultremove.html) | Adapted: Without names, all earlier results are removed |
+| `rsi` | - | CFWQueryCommandRSI.js | [command_rsi.html](commands/command_rsi.html) | Ported |
+| `score` | - | CFWQueryCommandScore.js | [command_score.html](commands/command_score.html) | Ported |
+| `set` | - | CFWQueryCommandSet.js | [command_set.html](commands/command_set.html) | Ported |
+| `skip` | - | CFWQueryCommandSkip.js | [command_skip.html](commands/command_skip.html) | Ported |
+| `sort` | - | CFWQueryCommandSort.js | [command_sort.html](commands/command_sort.html) | Ported |
+| `stats` | - | CFWQueryCommandStats.js | [command_stats.html](commands/command_stats.html) | Ported |
+| `statsmatrix` | - | CFWQueryCommandStatsMatrix.js | [command_statsmatrix.html](commands/command_statsmatrix.html) | Ported |
+| `stored` | - | CFWQueryCommandStored.js | [command_stored.html](commands/command_stored.html) | Adapted: Hook `storedQuery`. `params` is applied, message if the query does not exist |
+| `tail` | - | CFWQueryCommandTail.js | [command_tail.html](commands/command_tail.html) | Ported |
+| `top` | - | CFWQueryCommandTop.js | [command_top.html](commands/command_top.html) | Ported |
+| `topN` | - | CFWQueryCommandTopN.js | [command_topN.html](commands/command_topN.html) | Ported |
+| `unbox` | - | CFWQueryCommandUnbox.js | [command_unbox.html](commands/command_unbox.html) | Ported |
+| `undefinedto` | `undefto` | CFWQueryCommandUndefinedTo.js | [command_undefinedto.html](commands/command_undefinedto.html) | Ported |
+| `unhide` | - | CFWQueryCommandUnhide.js | [command_unhide.html](commands/command_unhide.html) | Ported |
 
 The command `nomessage` is disabled in the Java project, and therefore not available in JavaScript as well.
 
@@ -111,123 +111,123 @@ The command `nomessage` is disabled in the Java project, and therefore not avail
 
 | Name | File in src/functions | Manual | Status |
 |---|---|---|---|
-| `abs` | CFWQueryFunctionAbs.js | - | Ported |
-| `array` | CFWQueryFunctionArray.js | - | Ported |
-| `arrayAdd` | CFWQueryFunctionArrayAdd.js | - | Ported |
-| `arrayConcat` | CFWQueryFunctionArrayConcat.js | - | Ported |
-| `arrayDedup` | CFWQueryFunctionArrayDedup.js | - | Ported |
-| `arrayLookup` | CFWQueryFunctionArrayLookup.js | - | Ported |
-| `arrayReverse` | CFWQueryFunctionArrayReverse.js | - | Ported |
-| `arraySplit` | CFWQueryFunctionArraySplit.js | - | Adapted: A size of 0 or less returns one chunk |
-| `arrayStringify` | CFWQueryFunctionArrayStringify.js | - | Ported |
-| `avg` | CFWQueryFunctionAvg.js | - | Ported |
-| `case` | CFWQueryFunctionCase.js | - | Ported |
-| `ceil` | CFWQueryFunctionCeil.js | - | Ported |
-| `clone` | CFWQueryFunctionClone.js | - | Ported |
-| `coalesce` | CFWQueryFunctionCoalesce.js | - | Ported |
+| `abs` | CFWQueryFunctionAbs.js | [function_abs.html](functions/function_abs.html) | Ported |
+| `array` | CFWQueryFunctionArray.js | [function_array.html](functions/function_array.html) | Ported |
+| `arrayAdd` | CFWQueryFunctionArrayAdd.js | [function_arrayAdd.html](functions/function_arrayAdd.html) | Ported |
+| `arrayConcat` | CFWQueryFunctionArrayConcat.js | [function_arrayConcat.html](functions/function_arrayConcat.html) | Ported |
+| `arrayDedup` | CFWQueryFunctionArrayDedup.js | [function_arrayDedup.html](functions/function_arrayDedup.html) | Ported |
+| `arrayLookup` | CFWQueryFunctionArrayLookup.js | [function_arrayLookup.html](functions/function_arrayLookup.html) | Ported |
+| `arrayReverse` | CFWQueryFunctionArrayReverse.js | [function_arrayReverse.html](functions/function_arrayReverse.html) | Ported |
+| `arraySplit` | CFWQueryFunctionArraySplit.js | [function_arraySplit.html](functions/function_arraySplit.html) | Adapted: A size of 0 or less returns one chunk |
+| `arrayStringify` | CFWQueryFunctionArrayStringify.js | [function_arrayStringify.html](functions/function_arrayStringify.html) | Ported |
+| `avg` | CFWQueryFunctionAvg.js | [function_avg.html](functions/function_avg.html) | Ported |
+| `case` | CFWQueryFunctionCase.js | [function_case.html](functions/function_case.html) | Ported |
+| `ceil` | CFWQueryFunctionCeil.js | [function_ceil.html](functions/function_ceil.html) | Ported |
+| `clone` | CFWQueryFunctionClone.js | [function_clone.html](functions/function_clone.html) | Ported |
+| `coalesce` | CFWQueryFunctionCoalesce.js | [function_coalesce.html](functions/function_coalesce.html) | Ported |
 | `contains` | CFWQueryFunctionContains.js | [function_contains.html](functions/function_contains.html) | Ported |
-| `corr` | CFWQueryFunctionCorr.js | - | Ported |
-| `cos` | CFWQueryFunctionCos.js | - | Ported |
-| `count` | CFWQueryFunctionCount.js | - | Ported |
-| `countif` | CFWQueryFunctionCountIf.js | - | Ported |
+| `corr` | CFWQueryFunctionCorr.js | [function_corr.html](functions/function_corr.html) | Ported |
+| `cos` | CFWQueryFunctionCos.js | [function_cos.html](functions/function_cos.html) | Ported |
+| `count` | CFWQueryFunctionCount.js | [function_count.html](functions/function_count.html) | Ported |
+| `countif` | CFWQueryFunctionCountIf.js | [function_countif.html](functions/function_countif.html) | Ported |
 | `countnulls` | CFWQueryFunctionCountNulls.js | [function_countnulls.html](functions/function_countnulls.html) | Ported |
-| `credentials` | CFWQueryFunctionCredentials.js | - | Adapted: Hook `credentials` |
-| `decode` | CFWQueryFunctionDecode.js | - | Ported |
-| `decodeBase64` | CFWQueryFunctionDecodeBase64.js | - | Ported |
-| `distinct` | CFWQueryFunctionDistinct.js | - | Ported |
-| `distinctStream` | CFWQueryFunctionDistinctStream.js | - | Ported |
-| `encode` | CFWQueryFunctionEncode.js | - | Ported |
-| `encodeBase64` | CFWQueryFunctionEncodeBase64.js | - | Ported |
-| `endsWith` | CFWQueryFunctionEndsWith.js | - | Ported |
-| `earliest` | CFWQueryFunctionEarliest.js | - | Ported |
-| `earliestSet` | CFWQueryFunctionEarliestSet.js | - | Ported |
-| `extract` | CFWQueryFunctionExtract.js | - | Ported |
-| `extractAll` | CFWQueryFunctionExtractAll.js | - | Ported |
-| `extractBounds` | CFWQueryFunctionExtractBounds.js | - | Ported |
-| `fields` | CFWQueryFunctionFields.js | - | Ported |
-| `fieldsMatching` | CFWQueryFunctionFieldsMatching.js | - | Ported |
-| `fileCSV` | CFWQueryFunctionFileCSV.js | - | Adapted: Hook `file`. The documented default separator works |
-| `fileExcel` | CFWQueryFunctionFileExcel.js | - | Adapted: Hook `excel` |
-| `fileJson` | CFWQueryFunctionFileJson.js | - | Adapted: Hook `file` |
-| `fileString` | CFWQueryFunctionFileString.js | - | Adapted: Hook `file` |
-| `first` | CFWQueryFunctionFirst.js | - | Ported |
-| `floor` | CFWQueryFunctionFloor.js | - | Ported |
-| `g` | CFWQueryFunctionG.js | - | Ported |
-| `globals` | CFWQueryFunctionGlobals.js | - | Ported |
-| `if` | CFWQueryFunctionIf.js | - | Ported |
-| `indexof` | CFWQueryFunctionIndexOf.js | - | Ported |
-| `interval` | CFWQueryFunctionInterval.js | - | Ported |
-| `intervalpoints` | CFWQueryFunctionIntervalPoints.js | - | Ported |
-| `intervalunit` | CFWQueryFunctionIntervalUnit.js | - | Ported |
-| `isArray` | CFWQueryFunctionIsArray.js | - | Ported |
-| `isboolean` | CFWQueryFunctionIsBoolean.js | - | Ported |
-| `isnull` | CFWQueryFunctionIsNull.js | - | Ported |
-| `isnullorempty` | CFWQueryFunctionIsNullOrEmpty.js | - | Ported |
-| `isnumber` | CFWQueryFunctionIsNumber.js | - | Ported |
-| `isobject` | CFWQueryFunctionIsObject.js | - | Ported |
-| `isstring` | CFWQueryFunctionIsString.js | - | Ported |
-| `isundef` | CFWQueryFunctionIsUndef.js | - | Ported |
-| `last` | CFWQueryFunctionLast.js | - | Ported |
+| `credentials` | CFWQueryFunctionCredentials.js | [function_credentials.html](functions/function_credentials.html) | Adapted: Hook `credentials` |
+| `decode` | CFWQueryFunctionDecode.js | [function_decode.html](functions/function_decode.html) | Ported |
+| `decodeBase64` | CFWQueryFunctionDecodeBase64.js | [function_decodeBase64.html](functions/function_decodeBase64.html) | Ported |
+| `distinct` | CFWQueryFunctionDistinct.js | [function_distinct.html](functions/function_distinct.html) | Ported |
+| `distinctStream` | CFWQueryFunctionDistinctStream.js | [function_distinctStream.html](functions/function_distinctStream.html) | Ported |
+| `encode` | CFWQueryFunctionEncode.js | [function_encode.html](functions/function_encode.html) | Ported |
+| `encodeBase64` | CFWQueryFunctionEncodeBase64.js | [function_encodeBase64.html](functions/function_encodeBase64.html) | Ported |
+| `endsWith` | CFWQueryFunctionEndsWith.js | [function_endsWith.html](functions/function_endsWith.html) | Ported |
+| `earliest` | CFWQueryFunctionEarliest.js | [function_earliest.html](functions/function_earliest.html) | Ported |
+| `earliestSet` | CFWQueryFunctionEarliestSet.js | [function_earliestSet.html](functions/function_earliestSet.html) | Ported |
+| `extract` | CFWQueryFunctionExtract.js | [function_extract.html](functions/function_extract.html) | Ported |
+| `extractAll` | CFWQueryFunctionExtractAll.js | [function_extractAll.html](functions/function_extractAll.html) | Ported |
+| `extractBounds` | CFWQueryFunctionExtractBounds.js | [function_extractBounds.html](functions/function_extractBounds.html) | Ported |
+| `fields` | CFWQueryFunctionFields.js | [function_fields.html](functions/function_fields.html) | Ported |
+| `fieldsMatching` | CFWQueryFunctionFieldsMatching.js | [function_fieldsMatching.html](functions/function_fieldsMatching.html) | Ported |
+| `fileCSV` | CFWQueryFunctionFileCSV.js | [function_fileCSV.html](functions/function_fileCSV.html) | Adapted: Hook `file`. The documented default separator works |
+| `fileExcel` | CFWQueryFunctionFileExcel.js | [function_fileExcel.html](functions/function_fileExcel.html) | Adapted: Hook `excel` |
+| `fileJson` | CFWQueryFunctionFileJson.js | [function_fileJson.html](functions/function_fileJson.html) | Adapted: Hook `file` |
+| `fileString` | CFWQueryFunctionFileString.js | [function_fileString.html](functions/function_fileString.html) | Adapted: Hook `file` |
+| `first` | CFWQueryFunctionFirst.js | [function_first.html](functions/function_first.html) | Ported |
+| `floor` | CFWQueryFunctionFloor.js | [function_floor.html](functions/function_floor.html) | Ported |
+| `g` | CFWQueryFunctionG.js | [function_globals.html](functions/function_globals.html) | Ported |
+| `globals` | CFWQueryFunctionGlobals.js | [function_globals.html](functions/function_globals.html) | Ported |
+| `if` | CFWQueryFunctionIf.js | [function_if.html](functions/function_if.html) | Ported |
+| `indexof` | CFWQueryFunctionIndexOf.js | [function_indexof.html](functions/function_indexof.html) | Ported |
+| `interval` | CFWQueryFunctionInterval.js | [function_interval.html](functions/function_interval.html) | Ported |
+| `intervalpoints` | CFWQueryFunctionIntervalPoints.js | [function_intervalpoints.html](functions/function_intervalpoints.html) | Ported |
+| `intervalunit` | CFWQueryFunctionIntervalUnit.js | [function_intervalunit.html](functions/function_intervalunit.html) | Ported |
+| `isArray` | CFWQueryFunctionIsArray.js | [function_isArray.html](functions/function_isArray.html) | Ported |
+| `isboolean` | CFWQueryFunctionIsBoolean.js | [function_isboolean.html](functions/function_isboolean.html) | Ported |
+| `isnull` | CFWQueryFunctionIsNull.js | [function_isnull.html](functions/function_isnull.html) | Ported |
+| `isnullorempty` | CFWQueryFunctionIsNullOrEmpty.js | [function_isnullorempty.html](functions/function_isnullorempty.html) | Ported |
+| `isnumber` | CFWQueryFunctionIsNumber.js | [function_isnumber.html](functions/function_isnumber.html) | Ported |
+| `isobject` | CFWQueryFunctionIsObject.js | [function_isobject.html](functions/function_isobject.html) | Ported |
+| `isstring` | CFWQueryFunctionIsString.js | [function_isstring.html](functions/function_isstring.html) | Ported |
+| `isundef` | CFWQueryFunctionIsUndef.js | [function_isundef.html](functions/function_isundef.html) | Ported |
+| `last` | CFWQueryFunctionLast.js | [function_last.html](functions/function_last.html) | Ported |
 | `lastindexof` | CFWQueryFunctionLastIndexOf.js | [function_lastindexof.html](functions/function_lastindexof.html) | Ported |
 | `latest` | CFWQueryFunctionLatest.js | [function_latest.html](functions/function_latest.html) | Ported |
-| `latestSet` | CFWQueryFunctionLatestSet.js | - | Ported |
-| `length` | CFWQueryFunctionLength.js | - | Ported |
-| `literal` | CFWQueryFunctionLiteral.js | - | Ported |
-| `lowercase` | CFWQueryFunctionLowercase.js | - | Ported |
-| `m` | CFWQueryFunctionM.js | - | Ported |
-| `matches` | CFWQueryFunctionMatches.js | - | Ported |
-| `max` | CFWQueryFunctionMax.js | - | Ported |
+| `latestSet` | CFWQueryFunctionLatestSet.js | [function_latestSet.html](functions/function_latestSet.html) | Ported |
+| `length` | CFWQueryFunctionLength.js | [function_length.html](functions/function_length.html) | Ported |
+| `literal` | CFWQueryFunctionLiteral.js | [function_literal.html](functions/function_literal.html) | Ported |
+| `lowercase` | CFWQueryFunctionLowercase.js | [function_lowercase.html](functions/function_lowercase.html) | Ported |
+| `m` | CFWQueryFunctionM.js | [function_meta.html](functions/function_meta.html) | Ported |
+| `matches` | CFWQueryFunctionMatches.js | [function_matches.html](functions/function_matches.html) | Ported |
+| `max` | CFWQueryFunctionMax.js | [function_max.html](functions/function_max.html) | Ported |
 | `median` | CFWQueryFunctionMedian.js | [function_median.html](functions/function_median.html) | Ported |
-| `message` | CFWQueryFunctionMessage.js | - | Ported |
-| `meta` | CFWQueryFunctionMeta.js | - | Ported |
+| `message` | CFWQueryFunctionMessage.js | [function_message.html](functions/function_message.html) | Ported |
+| `meta` | CFWQueryFunctionMeta.js | [function_meta.html](functions/function_meta.html) | Ported |
 | `min` | CFWQueryFunctionMin.js | [function_min.html](functions/function_min.html) | Ported |
-| `now` | CFWQueryFunctionNow.js | - | Ported |
-| `nullif` | CFWQueryFunctionNullIf.js | - | Ported |
-| `nullto` | CFWQueryFunctionNullTo.js | - | Ported |
-| `object` | CFWQueryFunctionObject.js | - | Ported |
-| `objectLookup` | CFWQueryFunctionObjectLookup.js | - | Ported |
-| `p` | CFWQueryFunctionP.js | - | Ported |
-| `param` | CFWQueryFunctionParam.js | - | Ported |
+| `now` | CFWQueryFunctionNow.js | [function_now.html](functions/function_now.html) | Ported |
+| `nullif` | CFWQueryFunctionNullIf.js | [function_nullif.html](functions/function_nullif.html) | Ported |
+| `nullto` | CFWQueryFunctionNullTo.js | [function_nullto.html](functions/function_nullto.html) | Ported |
+| `object` | CFWQueryFunctionObject.js | [function_object.html](functions/function_object.html) | Ported |
+| `objectLookup` | CFWQueryFunctionObjectLookup.js | [function_objectLookup.html](functions/function_objectLookup.html) | Ported |
+| `p` | CFWQueryFunctionP.js | [function_param.html](functions/function_param.html) | Ported |
+| `param` | CFWQueryFunctionParam.js | [function_param.html](functions/function_param.html) | Ported |
 | `perc` | CFWQueryFunctionPerc.js | [function_perc.html](functions/function_perc.html) | Ported |
-| `prev` | CFWQueryFunctionPrev.js | - | Ported |
-| `random` | CFWQueryFunctionRandom.js | - | Ported |
-| `randomColorGroup` | CFWQueryFunctionRandomColorGroup.js | - | Ported |
-| `randomColorHSL` | CFWQueryFunctionRandomColorHSL.js | - | Ported |
+| `prev` | CFWQueryFunctionPrev.js | [function_prev.html](functions/function_prev.html) | Ported |
+| `random` | CFWQueryFunctionRandom.js | [function_random.html](functions/function_random.html) | Ported |
+| `randomColorGroup` | CFWQueryFunctionRandomColorGroup.js | [function_randomColorGroup.html](functions/function_randomColorGroup.html) | Ported |
+| `randomColorHSL` | CFWQueryFunctionRandomColorHSL.js | [function_randomColorHSL.html](functions/function_randomColorHSL.html) | Ported |
 | `randomfloat` | CFWQueryFunctionRandomFloat.js | [function_randomfloat.html](functions/function_randomfloat.html) | Ported |
 | `randomFrom` | CFWQueryFunctionRandomFrom.js | [function_randomfrom.html](functions/function_randomfrom.html) | Ported |
-| `record` | CFWQueryFunctionRecord.js | - | Ported |
-| `records` | CFWQueryFunctionRecords.js | - | Ported |
-| `replace` | CFWQueryFunctionReplace.js | - | Ported |
-| `replaceFirst` | CFWQueryFunctionReplaceFirst.js | - | Ported |
-| `replaceRegex` | CFWQueryFunctionReplaceRegex.js | - | Ported |
-| `round` | CFWQueryFunctionRound.js | - | Ported |
-| `sin` | CFWQueryFunctionSin.js | - | Ported |
-| `separators` | CFWQueryFunctionSeparators.js | - | Ported |
-| `sourceEach` | CFWQueryFunctionSourceEach.js | - | Ported |
-| `sourcepage` | CFWQueryFunctionSourcepage.js | - | Ported |
-| `split` | CFWQueryFunctionSplit.js | - | Ported |
-| `startsWith` | CFWQueryFunctionStartsWith.js | - | Ported |
-| `stdev` | CFWQueryFunctionStdev.js | - | Ported |
-| `subquery` | CFWQueryFunctionSubquery.js | - | Ported |
+| `record` | CFWQueryFunctionRecord.js | [function_record.html](functions/function_record.html) | Ported |
+| `records` | CFWQueryFunctionRecords.js | [function_records.html](functions/function_records.html) | Ported |
+| `replace` | CFWQueryFunctionReplace.js | [function_replace.html](functions/function_replace.html) | Ported |
+| `replaceFirst` | CFWQueryFunctionReplaceFirst.js | [function_replaceFirst.html](functions/function_replaceFirst.html) | Ported |
+| `replaceRegex` | CFWQueryFunctionReplaceRegex.js | [function_replaceRegex.html](functions/function_replaceRegex.html) | Ported |
+| `round` | CFWQueryFunctionRound.js | [function_round.html](functions/function_round.html) | Ported |
+| `sin` | CFWQueryFunctionSin.js | [function_sin.html](functions/function_sin.html) | Ported |
+| `separators` | CFWQueryFunctionSeparators.js | [function_separators.html](functions/function_separators.html) | Ported |
+| `sourceEach` | CFWQueryFunctionSourceEach.js | [function_sourceEach.html](functions/function_sourceEach.html) | Ported |
+| `sourcepage` | CFWQueryFunctionSourcepage.js | [function_sourcepage.html](functions/function_sourcepage.html) | Ported |
+| `split` | CFWQueryFunctionSplit.js | [function_split.html](functions/function_split.html) | Ported |
+| `startsWith` | CFWQueryFunctionStartsWith.js | [function_startsWith.html](functions/function_startsWith.html) | Ported |
+| `stdev` | CFWQueryFunctionStdev.js | [function_stdev.html](functions/function_stdev.html) | Ported |
+| `subquery` | CFWQueryFunctionSubquery.js | [function_subquery.html](functions/function_subquery.html) | Ported |
 | `substring` | CFWQueryFunctionSubstring.js | [function_substring.html](functions/function_substring.html) | Ported |
-| `sum` | CFWQueryFunctionSum.js | - | Ported |
-| `sumif` | CFWQueryFunctionSumIf.js | - | Ported |
-| `tan` | CFWQueryFunctionTan.js | - | Ported |
-| `timeformat` | CFWQueryFunctionTimeFormat.js | - | Ported |
-| `timeframeDuration` | CFWQueryFunctionTimeframeDuration.js | - | Ported |
-| `timeframeMax` | CFWQueryFunctionTimeframeMax.js | - | Ported |
-| `timeframeOffset` | CFWQueryFunctionTimeframeOffset.js | - | Ported |
-| `timeOffset` | CFWQueryFunctionTimeOffset.js | - | Ported |
+| `sum` | CFWQueryFunctionSum.js | [function_sum.html](functions/function_sum.html) | Ported |
+| `sumif` | CFWQueryFunctionSumIf.js | [function_sumif.html](functions/function_sumif.html) | Ported |
+| `tan` | CFWQueryFunctionTan.js | [function_tan.html](functions/function_tan.html) | Ported |
+| `timeformat` | CFWQueryFunctionTimeFormat.js | [function_timeformat.html](functions/function_timeformat.html) | Ported |
+| `timeframeDuration` | CFWQueryFunctionTimeframeDuration.js | [function_timeframeDuration.html](functions/function_timeframeDuration.html) | Ported |
+| `timeframeMax` | CFWQueryFunctionTimeframeMax.js | [function_timeframeMax.html](functions/function_timeframeMax.html) | Ported |
+| `timeframeOffset` | CFWQueryFunctionTimeframeOffset.js | [function_timeframeOffset.html](functions/function_timeframeOffset.html) | Ported |
+| `timeOffset` | CFWQueryFunctionTimeOffset.js | [function_timeOffset.html](functions/function_timeOffset.html) | Ported |
 | `timeparse` | CFWQueryFunctionTimeParse.js | [function_timeparse.html](functions/function_timeparse.html) | Ported |
-| `timeround` | CFWQueryFunctionTimeRound.js | - | Ported |
-| `timetruncate` | CFWQueryFunctionTimeTruncate.js | - | Ported |
+| `timeround` | CFWQueryFunctionTimeRound.js | [function_timeround.html](functions/function_timeround.html) | Ported |
+| `timetruncate` | CFWQueryFunctionTimeTruncate.js | [function_timetruncate.html](functions/function_timetruncate.html) | Ported |
 | `tojson` | CFWQueryFunctionToJSON.js | [function_tojson.html](functions/function_tojson.html) | Ported |
-| `trim` | CFWQueryFunctionTrim.js | - | Ported |
+| `trim` | CFWQueryFunctionTrim.js | [function_trim.html](functions/function_trim.html) | Ported |
 | `type` | CFWQueryFunctionType.js | [function_type.html](functions/function_type.html) | Ported |
-| `uppercase` | CFWQueryFunctionUppercase.js | - | Ported |
-| `userdata` | CFWQueryFunctionUserdata.js | - | Adapted: Hook `user` |
-| `value` | CFWQueryFunctionValue.js | - | Ported |
-| `sourceWebResponse` | CFWQueryFunctionSourceWebResponse.js | - | Ported |
+| `uppercase` | CFWQueryFunctionUppercase.js | [function_uppercase.html](functions/function_uppercase.html) | Ported |
+| `userdata` | CFWQueryFunctionUserdata.js | [function_userdata.html](functions/function_userdata.html) | Adapted: Hook `user` |
+| `value` | CFWQueryFunctionValue.js | [function_value.html](functions/function_value.html) | Ported |
+| `sourceWebResponse` | CFWQueryFunctionSourceWebResponse.js | [function_sourceWebResponse.html](functions/function_sourceWebResponse.html) | Ported |
 
 ## Methods That Do Not Exist in JavaScript
 

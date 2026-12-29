@@ -1,0 +1,270 @@
+# How This Project Was Created with AI
+
+The code, the tests and the documentation in the folder `queryJS` have been written by an AI, following the prompts in this file. The template was the query language of the Core Framework in Java, including its tests and its manual.
+
+Created on 28 and 29 December 2026. The information comes from the journal of Craft Anything and from the session logs of Claude Code. What they do not contain is marked as unknown.
+
+
+## Tools
+
+| Tool | Version | Used for |
+|---|---|---|
+| Craft Anything | 0.7.0 | Desktop application that managed the project: passed the request to the builder, asked for approvals, kept a journal, and checked the result |
+| Claude Code | 2.1.358 | The "builder", started by Craft Anything. Read the Java code, wrote all files and executed the tests |
+| Claude Opus 5.6 | `claude-opus-5-6` | The AI model used by Claude Code, in all sessions |
+| AI assistant in a chat | unknown | Was connected to Craft Anything. Studied the Java project before the start, reviewed the work of the builder and sent it notes. Its model is not part of the records |
+
+Programs used by the builder: Node.js 26.15.1 (portable, only in this folder), the Java 17 compiler, Google Chrome 156 for the tests of the page, and the packages in `package.json`.
+
+
+## Who Did What
+
+- **Owner:** wrote the specification with the quality gates and the change requests, and decided about approvals. According to the prompt, the owner also executed the original Java tests.
+- **AI assistant in the chat:** added facts and working rules to the specification (part 2 of the first prompt), and sent 84 notes during the first build.
+- **Claude Code:** did the work in this folder.
+
+It is not recorded whether a person has reviewed the code.
+
+
+## How It Was Done
+
+1. **Conversion:** Claude wrote a converter (`scripts/bootstrap`) that translated the Java sources and tests to JavaScript as a starting point. It was used once. Build and tests do not need it.
+2. **Revision:** The result was corrected. The parts of Java and of the libraries it depends on were written again in JavaScript (`src/runtime`).
+3. **New parts:** API, source `direct`, display of results, charts, editor, example page and additional tests.
+4. **Documentation:** The manual pages were taken over from the Java project by a script and corrected for the browser.
+5. **Checks:** `npm test`, `npm run test:browser` and `npm run check:gates`, which compares the project with the Java files.
+
+The differences to the Java version are listed in `docs/PORTING.md`.
+
+### Sessions of Claude Code
+
+Times in UTC. The first build was interrupted multiple times. Every new session received the first prompt again and continued with the existing files.
+
+| Session | Time | Main work |
+|---|---|---|
+| 1 | 28 Dec, 12:14 | Stopped after a few seconds |
+| 2 | 28 Dec, 12:22 - 12:45 | Converter, conversion, first corrections |
+| 3 | 28 Dec, 13:08 - 13:36 | Runtime, API, build. All 176 Java tests passed for the first time |
+| 4 | 28 Dec, 13:52 - 14:21 | Display of results, charts, editor |
+| 5 | 28 Dec, 14:26 - 14:34 | Corrections of the tokenizer |
+| 6 | 28 Dec, 15:15 - 15:45 | Manual, additional tests, example page, scripts for the quality gates |
+| 7 | 28 Dec, 16:01 - 16:02 | Stopped after a short time |
+| 8 | 28 Dec, 16:01 - 16:21, and 29 Dec | README, final checks, dark mode, this file |
+
+
+## Prompts
+
+The prompts are unchanged, including spelling. Craft Anything adds general instructions for the builder to every prompt, for example how to report progress. They belong to the application and are not included here.
+
+### Prompt 1: Create the Project
+
+````text
+PART 1 is the owner's specification and is authoritative. PART 2 adds facts already found in the source and working rules. If they ever conflict, PART 1 wins.
+````
+
+#### Part 1: Specification of the Owner
+
+````text
+# Main Instructions
+There is a full DSL called CFWQuery in this project to query manipulate and display data, consisting mainly of sources, commands and functions.
+The main package containing the language is: com.xresch.cfw.features.query
+
+I want to create a full copy of that DSL(CFWQuery) in pure Javascript to run it in a browser.
+
+The project should compile to a single javascript file that can be imported and used in a website.
+
+Do not compile external libaries like jquery, lodash or code mirror, but load them separately in html from a CDN.
+Try to stick as much as possible to the javascript libraries already used in the original Java Project.
+The javascript should ship with a code editor that can easily be shown on the website. Use a distribution of code mirror for the editor if possible.
+
+Add a subfolder "./queryJS" where you create the new javascript project.
+Add a subfolder "./queryJS/docs" containing all the documentation on how to use the query language.
+Add a file "./queryJS/index.html" containing a test example that uses the resulting javascript.
+Add a file "./queryJS/README.md" that explains how to build the project and how to integrate it into a website.
+
+XRUtils code can be found in following repository: https://github.com/xresch/XRUtils
+
+# Instruction for new Javascript
+Make the Javascript version have the following additional properties:
+
+## Existing Sources: csv, empty, json, text, random, web
+Recreate the existing sources csv, empty, json, text, random and web in the new Javascript project.
+Do not recreate other sources like postgres, applog, appdb threaddump etc...
+
+## New Source direct
+Add a source "direct" to the query language, which allows to pass Javascript Objects and Arrays directly from Javascript. Check source "json" for an example.
+
+## Usage in Javascript
+Will be executed with "new CFWQuery({queryString}).data({JsonArrayOrObject}).param({key},{value}).param({key},{value}).execute()" and returns the result as the JsonObject structure that is already used by the original Query Language.
+
+## Basic Call Example
+let result = new CFWQuery("| source text data = 'This is my text' | display as=table").execute()
+
+## Basic Call Example with Rendering
+Render the results to the targetElement:
+let targetElement = $('div'); // or a plain javascript dom element
+new CFWQuery("| source text data = 'This is my text' | display as=table").execute(targetElement)
+
+## Manual Rendering
+let result = new CFWQuery("| source text data = 'This is my text' | display as=table").execute();
+// ... let developer do something with results
+let targetElement = $('div'); // or a plain javascript dom element
+CFWQuery.render(targetElement, result);
+
+## Example Call with JS Array input and parameters
+let result = new CFWQuery("| source direct | filter FIRSTNAME == param('filterName') | display as=param('displayAs')")
+	.data([
+		{"FIRSTNAME":"Juno","LASTNAME":"Jakobsson","VALUE":29,"INDEX":0}
+		,{"FIRSTNAME":"Uranus","LASTNAME":"Bergqvist","VALUE":20,"INDEX":1}
+		,{"FIRSTNAME":"Venus","LASTNAME":"Bergqvist","VALUE":46,"INDEX":2}
+		,{"FIRSTNAME":"Minerva","LASTNAME":"Gustafsson","VALUE":68,"INDEX":3}
+		,{"FIRSTNAME":"Pan","LASTNAME":"Jansson","VALUE":68,"INDEX":4}
+	])
+	.param("filterName","Minerva")
+	.param("displayAs", "table")
+	.execute()
+
+## Example Structure of the Result
+{"success":true,"messages":[{"type":"INFO","message":"Value is: 43 --- Value is: 45"},{"type":"WARNING","message":"Value is: 56"},{"type":"ERROR","message":"Value is: 92 --- Value is: 96 --- Value is: 83 --- Value is: 71 --- Value is: 68"},{"type":"SUCCESS","message":"Value is: 10 --- Value is: 32"}],"payload":[{"globals":{"myGlobal":"globalsInfo"},"metadata":{"myMetaInfo":"metaInfo"},"displaySettings":{"fieldFormats":{"FIRSTNAME":[["align","center"]],"LASTNAME":[["css","font-weight","bold"]]},"bgstylefield":"_bgcolor","textstylefield":"_textcolor","as":"table"},"detectedFields":["FIRSTNAME","LASTNAME","VALUE"],"execTimeMillis":5,"records":[{"FIRSTNAME":"Bacchus","LASTNAME":"Eliasson","VALUE":92,"_bgcolor":"cfw-green","_textcolor":"white"},{"FIRSTNAME":"Aurora","LASTNAME":"Arvidsson","VALUE":43,"_bgcolor":"cfw-green","_textcolor":"white"},{"FIRSTNAME":"Apollo","LASTNAME":"Engstroem","VALUE":10,"_bgcolor":"cfw-green","_textcolor":"white"},{"FIRSTNAME":"Heracles","LASTNAME":"Forsberg","VALUE":96,"_bgcolor":"cfw-green","_textcolor":"white"},{"FIRSTNAME":"Saturn","LASTNAME":"Lindqvist","VALUE":83,"_bgcolor":"cfw-green","_textcolor":"white"},{"FIRSTNAME":"Somnus","LASTNAME":"Lindqvist","VALUE":56,"_bgcolor":"cfw-green","_textcolor":"white"},{"FIRSTNAME":"Mercury","LASTNAME":"Engstroem","VALUE":45,"_bgcolor":"cfw-green","_textcolor":"white"},{"FIRSTNAME":"Somnus","LASTNAME":"Nystroem","VALUE":71,"_bgcolor":"cfw-green","_textcolor":"white"},{"FIRSTNAME":"Cupid","LASTNAME":"Bergman","VALUE":68,"_bgcolor":"cfw-green","_textcolor":"white"},{"FIRSTNAME":"Hermes","LASTNAME":"Holm","VALUE":32,"_bgcolor":"cfw-green","_textcolor":"white"}],"resultCount":10}]}
+
+## Example Structure: Query
+Above example structure was created with the following DSL query:
+| meta
+	myMetaInfo = "metaInfo"
+| globals
+	myGlobal = "globalsInfo"
+| source random records = 10
+| keep FIRSTNAME LASTNAME VALUE
+| message
+	mode='all'
+	separator=" --- "
+	[(VALUE > 60), "ERROR", "Value is: "+VALUE]
+	[(VALUE > 50), "WARNING", "Value is: "+VALUE]
+	[(VALUE > 40), "INFO", "Value is: "+VALUE]
+	[(VALUE > 0), "SUCCESS", "Value is: "+VALUE]
+| formatfield
+	FIRSTNAME  = ['align', "center"]
+	LASTNAME = ['css', "font-weight", "bold"]
+| formatrecord
+	[true, "cfw-green"]
+| display as=table
+
+# Testing and Quality Gates
+Recreate all the tests of the existing Java Project related to the query language: \src\test\java\com\xresch\cfw\tests\features\query) for testing the new Javascript project.
+Check all Quality Gates until all success criteria are fullfilled and none of the fail criteria are failing.
+
+1. Quality Gate A - Code: All query features have been recreated in the Javascript project, plus new source "direct".
+	* Success Criteria: Sources sources csv, empty, json, text, random and web have been recreated.
+	* Success Criteria: New source direct has been created.
+	* Success Criteria: All commands of the the CFWQuery language have been recreated.
+	* Success Criteria: All functions of the the CFWQuery language have been recreated.
+	* Fail Criteria: Any of the sources csv, empty, json, text, random are missing.
+	* Fail Criteria: Source "direct" is missing.
+	* Fail Criteria: Any of the commands of the the CFWQuery language is missing.
+	* Fail Criteria: Any of the functions of the CFWQuery language is missing.
+
+2. Quality Gate B - Code Structure: Make sure the new code is maintainable:
+	* Success Criteria: New javascript code is properly commented with a similar commenting style as in the original Java project.
+	* Success Criteria: The code for the CFWQuery sources, commands and functions are split up into their own files.
+	* Fail Criteria: New javascript code is not properly commented.
+	* Fail Criteria: The code for the CFWQuery sources, commands and functions are not split up into their own files.
+
+3. Quality Gate C - Tests: Check if all the tests have been recreated for the new project.
+	* Success Criteria: All tests recreated, except tests related to sources that are not recreated.
+	* Success Criteria: All tests use the same CFWQuery queries for the test.
+	* Success Criteria: All assertions have been recreated for the testing of the new javascript project.
+	* Fail Criteria: Any of the tests is missing, except tests related to sources that are not recreated.
+	* Fail Criteria: CFWQuery queries have been altered.
+	* Fail Criteria: Assertions have been removed.
+
+4. Quality Gate D - Test Execution: The tests run successfully. Adapt code until every single test passes.
+	* Success Criteria: Every test has been executed successfully.
+	* Fail Criteria: Any of the test fails.
+````
+
+#### Part 2: Facts and Working Rules
+
+Added by the AI assistant in the chat, before the build was started.
+
+````text
+WRITE SCOPE
+- Create and edit files only under ./queryJS. Everything else in this repository is read-only reference. Do not commit, push or publish.
+
+FACTS FROM THE SOURCE (check them, then rely on them)
+- The owner ran the Java tests manually today: all query-related Java tests pass. Treat the Java tests as a correct baseline. If a recreated test fails, the JavaScript code or its test harness is wrong, not the test.
+- src/main/java/com/xresch/cfw/features/query/FeatureQuery.java register() is the main registration list. By manual count: 68 commands (NoMessage is commented out there), 116 functions.
+- Source "web" is NOT in that package. It is src/main/java/com/xresch/cfw/extensions/web/CFWQuerySourceWeb.java, registered by FeatureWebExtensions.java together with one more function, sourceWebResponse (CFWQueryFunctionSourceWebResponse.java). Port both. Their manual pages are in extensions/web/resources. Search for any other registerCommand/registerFunction calls in the repository too.
+- Commands and functions can have aliases; port them all.
+- Language manuals: features/query/manual (general pages, commands, functions, sources).
+- Existing browser code to reuse: features/query/resources (cfw_query_rendering.js, cfw_query_editor.js, hightlight_cfwquery.js, cfw_query.css) and features/core/resources/js (core/*.js, rendering/*.js). Library versions in that folder: jQuery 3.6.0, lodash 4.17.15, moment 2.29.4, Chart.js 4.4.1 with its moment adapter, annotation, datalabels and zoom plugins, highlight.js, bootstrap bundle. Load the ones needed from a CDN.
+- Tests: TestCFWQueryCommands, TestCFWQueryFunctions, TestCFWQueryGeneral, TestCFWQueryParsing, TestCFWQueryParts, TestCFWQueryTokenizer, TestTokenizerOld, plus testdata/*.json. They extend a database test master and assert on internals (CFWQueryTokenizer, CFWQueryParser, QueryPart classes, command lists, queues), not only on results. Mirror the Java class structure closely enough that those assertions can be recreated one for one.
+- CFWQueryExecutor.java defines $param$ substitution (user params first, then defaultparams), the parser debug result on errors, and removal of results marked as template.
+- In Java, commands of one query are piped and run in parallel; queries run one after another. JavaScript can process sequentially, but record order, streaming/limit behaviour and results must match.
+
+DESIGN DECISIONS
+- Name clash: the public class is CFWQuery with the API from PART 1. The port of the internal Java class CFWQuery needs another name; document the mapping.
+- execute() is synchronous and returns the result object directly, as specified. A browser can only support source web in a synchronous call with a synchronous XMLHttpRequest, so use that there and document its limits (main thread blocks, CORS applies, digest/ntlm authentication not controllable from page code). Also add an optional executeAsync() returning a Promise with the same result.
+- Server-bound items that still count as commands/functions (for example stored, credentials, userdata, fileCSV, fileExcel, fileJson, fileString): they must exist, parse and be documented. Read each Java implementation, then back it with a small documented hook through which the website supplies the data. Without a configured hook they add a clear error message to the result. Never stub silently or return fake data.
+- External libraries are never bundled: the output holds only this project's own code and CSS. Core query execution without rendering should need as few of them as possible.
+- CodeMirror: choose a distribution that loads with a plain script tag from a CDN. Provide a CFWQuery highlighting mode, autocomplete for sources, commands, functions and parameters, Ctrl+Enter to execute, and one documented call that places editor plus results area into a container.
+- Never use eval or new Function on query text. Escape data when rendering unless the original deliberately outputs HTML; document those cases.
+
+METHOD
+1. Write queryJS/docs/PORTING.md first: every registered source, command, function and alias, and every Java test method with its number of assertions. Generate the lists from the Java files with a script kept in queryJS, not by memory.
+2. Read each Java implementation before porting it. Match names, parameters, defaults, precedence, null handling, type coercion, number formatting and error cases. Look up behaviour that lives in dependencies (Gson, Joda/java.time, XRUtils) instead of guessing.
+3. One file per source, command and function, with comment blocks in the Java project's style and its MIT licence notice.
+4. Convert the tests without altering query strings or assertions. Run them against the built single file, using the same library versions as the CDN ones as dev dependencies. Add separate tests for source direct, source web (local mock server), the public API examples and rendering.
+5. If a test seems impossible to pass, find out why by comparing with the Java code. Do not weaken, skip or special-case it. Never detect test data in production code. If a test depends on infrastructure that does not exist in JavaScript, leave the assertion in place and report it.
+6. Add a gate-check script (npm run check:gates) that compares PORTING data with the code: every registered item has its own file and is registered in the bundle, every Java test method exists in JavaScript with at least as many assertions, and every query string in the Java tests appears unchanged in the JavaScript tests.
+7. Documentation in docs/ must cover the general language, every source, command and function, corrected where the JavaScript version differs.
+
+BEFORE FINISHING
+- Run the build, the full test suite and the gate check. Open index.html in a browser if one is available and run its sample queries.
+- Report real numbers: tests passed/failed/skipped, items ported/adapted, each gate with its evidence, known differences from Java, and anything not verified. A gate that is not met must be reported as not met.
+````
+
+### Notes During the First Build
+
+84 notes of the AI assistant in the chat, the complete text is in [docs/AI-PROMPTS.md](docs/AI-PROMPTS.md).
+
+| Notes | Topics |
+|---|---|
+| 1 - 6 | Node.js without an installation, number of tests to expect, rules for the conversion |
+| 7 - 18 | Review of the converted code: overloaded methods, numbers, interfaces, source `web` |
+| 19 - 48 | JSON, time, regular expressions, null values, security of the display, defects of the original |
+| 49 - 69 | Display of results, charts, editor, content assist, styles, missing tests |
+| 70 - 84 | Causes of failed tests, licenses, differences to document, order of the final checks |
+
+The chat also asked the builder one question:
+
+````text
+In at most 12 short lines: what is your plan and order of work, which Java behaviours do you expect to be hardest to match in JavaScript, and is anything blocking you?
+````
+
+### Prompt 2: Continue
+
+Created by Craft Anything after an interruption, not written by the owner.
+
+````text
+Your last run stopped before it finished (it was paused, or the app or the computer stopped). Everything you made so far is in app/. Pick up where you left off: see what's done and what's left (your checklist and core_unknowns_show), finish the task, then build it again, fix any errors. Check it with rebuild_check. Reply with 1-3 plain sentences on what you did.
+````
+
+### Prompt 3: Dark Mode
+
+````text
+Okay, now make the index.html use a dark-theme by default, and add a switch in the navigation bar to change between light and dark mode.
+````
+
+### Prompt 4: This File
+
+````text
+Okay, now create a file ./queryJS/README-AI.md, documenting what tools (Craft Anything and Claude) and what prompts have been used to create the new project.
+````
+
+
+## Open Points
+
+- **License of one file:** the header of `src/runtime/ported/XRCSV.js` says `EPL-License`, the `pom.xml` of XRUtils says MIT. This has to be clarified with the author.
+- **A test that depends on chance:** `testParameterPlaceholderSubstitution` sometimes fails, see `docs/PORTING.md`.
+- **Cookbook:** note 41 asked for a page with the cookbook from `ServletQuery.java`. It has not been created.
+- **Defects of the Java project:** the notes and `docs/PORTING.md` describe defects of the original, also about security. They have been found by reading the code, and have not been changed in the Java project.
