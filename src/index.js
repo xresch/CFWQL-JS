@@ -1,6 +1,6 @@
 /**************************************************************************************************************
- * Entry of the build: everything that is imported here ends up in dist/cfwquery.js, which defines one global
- * variable: CFWQuery.
+ * Entry of the build for the core: everything that is imported here ends up in dist/cfwquery-core.js, which
+ * defines one global variable: CFWQuery. The manual has its own entry, see manual/index.js.
  *
  * @license MIT-License
  **************************************************************************************************************/
@@ -8,19 +8,14 @@ import "./core/FeatureQueryComponents.js";
 import { CFWQuery } from "./api/CFWQuery.js";
 import { CFWQueryEditor } from "./editor/CFWQueryEditor.js";
 import * as internals from "./internals.js";
-import { CFWQueryManual } from "./manual/CFWQueryManual.js";
-import { registerManualPages } from "./manual/ManualPages.js";
 import { CFWTimeframe } from "./runtime/ported/CFWTimeframe.js";
-
-registerManualPages();
 
 CFWQuery.internals = internals;
 
 // can be used for the method timeframe()
 CFWQuery.CFWTimeframe = CFWTimeframe;
 
-// for websites that want to build their own editor or show single pages of the manual
+// for websites that want to build their own editor
 CFWQuery.CFWQueryEditor = CFWQueryEditor;
-CFWQuery.CFWQueryManual = CFWQueryManual;
 
 export default CFWQuery;

@@ -601,7 +601,7 @@ describe("manual", () => {
 		const chapter = /### 5\. Add the Manual[\s\S]*?(?=\n### 6)/.exec(readme)[0];
 		const [html, button, script] = [...chapter.matchAll(/```(?:html|js)\r?\n([\s\S]*?)```/g)].map(match => match[1]);
 		const libraries = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
-		assert.deepEqual(libraries, ["https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js", "cfwquery.js"]);
+		assert.deepEqual(libraries, ["https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js", "cfwquery-core.js", "cfwquery-manual.js"]);
 
 		const page = createPage(["jQuery"]);
 		page.document.body.innerHTML = html.replace(/<script[\s\S]*<\/script>/, "")+button;
@@ -736,5 +736,69 @@ describe("manual", () => {
 	it("unknown pages", () => {
 		const page = createPage();
 		assert.match(page.CFWQuery.CFWQueryManual.createPage("COMMAND", EVIL)[0].textContent, /no manual page for '<img/);
+	});
+});
+
+describe("files", () => {
+
+	const findButton = (element, text) => [...element.querySelectorAll("button")].find(button => button.textContent === text);
+
+	it("without cfwquery-manual.js: suggestions have descriptions, the buttons open the website in a new tab", async () => {
+		const page = createPage(ALL_LIBRARIES, { files: ["cfwquery-core.js"] });
+		const opened = [];
+		page.window.open = (...parameters) => { opened.push(parameters); return null; };
+		const website = ["https://xresch.github.io/CFWQL-JS/", "_blank", "noopener"];
+
+		const editor = page.CFWQuery.createEditor(page.target, { query: "| sor" });
+		findButton(page.target, "Manual").click();
+		assert.deepEqual(opened, [website]);
+		assert.equal(page.document.querySelector(".cfwq-modal"), null);
+
+		editor.codeMirror.setCursor(0, 5);
+		editor.codeMirror.getOption("extraKeys")["Ctrl-Space"]();
+		await wait();
+		const help = page.target.querySelector(".cfwq-editor-help");
+		assert.match(help.textContent, /Sorts the values based on the specified fields/);
+		findButton(help, "Manual: sort").click();
+		assert.deepEqual(opened, [website, website]);
+
+		page.CFWQuery.openManual()();
+		assert.equal(opened.length, 3);
+		assert.throws(() => page.CFWQuery.renderManual("#target"), /needs the file cfwquery-manual\.js/);
+		assert.match(page.target.textContent, /needs the file cfwquery-manual\.js/);
+		assert.deepEqual(page.errors, []);
+	});
+
+	it("cfwquery-core.js does not contain the pages of the manual", () => {
+		const read = name => fs.readFileSync(new URL("../../dist/"+name, import.meta.url), "utf8");
+		const [, title] = /<h1>([^<]+)<\/h1>/.exec(fs.readFileSync(new URL("../../docs/general/900_query_api.html", import.meta.url), "utf8"));
+		assert.equal(read("cfwquery-core.js").includes("<h1>"+title), false);
+		for(const name of ["cfwquery-manual.js", "cfwquery-bundle.js"]) { assert.ok(read(name).includes("<h1>"+title), name); }
+	});
+
+	it("cfwquery-manual.js needs cfwquery-core.js", () => {
+		assert.throws(() => createPage(["jQuery"], { files: ["cfwquery-manual.js"] }), /Load the file cfwquery-core\.js before cfwquery-manual\.js/);
+	});
+
+	it("cfwquery-bundle.js needs no other file, and does not change the libraries of the website", async () => {
+		const page = createPage([], { files: ["cfwquery-bundle.js"], beforeLoad: window => {
+			window.jQuery = "of the website";
+			window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+		} });
+		for(const name of ["$", "moment", "Chart", "CodeMirror"]) { assert.equal(page.window[name], undefined, name); }
+		assert.equal(page.window.jQuery, "of the website");
+
+		const editor = page.CFWQuery.createEditor(page.target, { query: "| source random type=series records=20 | chart by=ITEM x=TIME y=COUNT" });
+		await editor.execute();
+		assert.equal(page.target.querySelectorAll(".cfwq-editor-results canvas").length, 1);
+		assert.equal(page.target.querySelectorAll(".cfwq-message").length, 0);
+
+		// the styles of CFWQuery and of CodeMirror
+		assert.equal(page.window.getComputedStyle(editor.codeMirror.getWrapperElement()).backgroundColor, "rgb(13, 17, 23)");
+		assert.equal(page.window.getComputedStyle(editor.codeMirror.getWrapperElement()).position, "relative");
+
+		findButton(page.target, "Manual").click();
+		assert.ok(page.document.querySelectorAll(".cfwq-modal nav button").length > 190);
+		assert.deepEqual(page.errors, []);
 	});
 });

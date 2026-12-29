@@ -12,7 +12,8 @@ export class MissingLibraryError extends Error {
 }
 
 /**************************************************************************************************************
- * Gives access to the external libraries. They are not part of the build, the website loads them from a CDN.
+ * Gives access to the external libraries. The website loads them from a CDN, only
+ * cfwquery-bundle.js contains them.
  *
  * The libraries are searched when they are needed, so it does not matter if they are loaded before or after
  * this library. The execution of queries does not need any of them.

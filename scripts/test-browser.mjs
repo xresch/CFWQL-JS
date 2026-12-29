@@ -127,6 +127,11 @@ try {
 	console.log(product+"\n");
 	check("libraries are loaded from the CDN", loaded.filter(({ url, status }) => url.startsWith("https://cdn.jsdelivr.net/") && status === 200).length === 11, loaded.map(({ url, status }) => status+" "+url).join("\n"));
 
+	// the styles of CodeMirror and CFWQuery work together: the area for the text has at least 130 pixels
+	const readEditorHeight = () => document.querySelector(".cfwq-editor-field .CodeMirror").offsetHeight;
+	const editorHeight = await run(readEditorHeight);
+	check("height of the editor", editorHeight >= 130 && editorHeight <= 500, editorHeight+" pixels");
+
 	//--------------------------------------------------
 	// Queries of the editor
 	const samples = await run(() => [...document.querySelectorAll("#samples button")].map(button => button.textContent));
@@ -447,6 +452,49 @@ try {
 	const phoneManual = await run(readManualWindow);
 	check("the window with the manual fits on a phone", isManualWindowOk(phoneManual), JSON.stringify(phoneManual));
 	await takePicture("phone-manual-window");
+	await send("Emulation.clearDeviceMetricsOverride");
+
+	//--------------------------------------------------
+	// Pages that only load one file of the folder dist
+	const openPage = async (name, head) => {
+		const file = path.join(output, name+".html");
+		fs.writeFileSync(file, "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>"+name+"</title>\n"+head+"\n</head><body><div id=\"target\"></div><div id=\"manual\"></div></body></html>\n");
+		loaded.length = 0;
+		await send("Page.navigate", { url: pathToFileURL(file).href });
+		await waitFor("page "+name, () => run(title => document.readyState === "complete" && document.title === title, name));
+	};
+	/** Address of a file in the folder dist, relative to the folder with the pictures. */
+	const getScript = name => "<script src=\""+path.relative(output, path.join(root, "dist", name)).replaceAll("\\", "/")+"\"></script>";
+
+	await openPage("bundle", getScript("cfwquery-bundle.js"));
+	await send("Runtime.evaluate", { expression: "window.countColored = "+countColored });
+	await run(() => {
+		window.editor = CFWQuery.createEditor("#target", { query: "| source random type=series records=120 seriesCount=3 | chart by=ITEM x=TIME y=COUNT height='220px' zoom=true pointlabels=true thresholds=[ [0, 50, 'cfw-green', 'Good'] ]", execute: true });
+		CFWQuery.renderManual("#manual");
+	});
+	await waitFor("chart of the bundle", () => run(() => document.querySelector("#target canvas") !== null));
+	await wait(500);
+	const bundle = await run(() => ({
+		  coloredPixels: window.countColored(document.querySelector("#target canvas"))
+		, messages: [...document.querySelectorAll("#target .cfwq-message")].map(element => element.textContent)
+		, pages: document.querySelectorAll("#manual nav button").length
+		, keyword: getComputedStyle(document.querySelector("#target .cm-keyword")).color
+		, globals: ["$", "jQuery", "moment", "Chart", "CodeMirror"].filter(name => window[name] !== undefined)
+	}));
+	bundle.editorHeight = await run(readEditorHeight);
+	const files = loaded.map(({ url }) => url).filter(url => !url.endsWith("/bundle.html"));
+	check("cfwquery-bundle.js works without any other file", bundle.coloredPixels > MIN_COLORED && bundle.messages.length === 0 && bundle.pages > 190 && bundle.keyword === "rgb(204, 23, 177)"
+			&& bundle.editorHeight >= 130 && bundle.editorHeight <= 500 &&bundle.globals.length === 0 && files.length === 1, JSON.stringify({ ...bundle, files }));
+	await takePicture("bundle");
+
+	await openPage("core", getScript("cfwquery-core.js"));
+	const core = await run(() => {
+		const calls = [];
+		window.open = (...parameters) => { calls.push(parameters[0]); return null; };
+		CFWQuery.openManual();
+		return { records: new CFWQuery("| source random records=7").execute().payload[0].records.length, calls };
+	});
+	check("cfwquery-core.js works alone, the manual is the website", core.records === 7 && core.calls.join() === "https://xresch.github.io/CFWQL-JS/", JSON.stringify(core));
 
 	check("no errors in the console", errors.length === 0, errors.join("\n"));
 	await send("Browser.close").catch(() => {});

@@ -15,8 +15,11 @@ export class RenderUtils {
 	/******************************************************************************************************
 	 * Adds the file cfwquery.css to another window, the same way as it is loaded in this page. It is found by
 	 * its name. The content is not copied: browsers do not permit to read it if the page was opened as a file.
+	 * If cfwquery-bundle.js is used, the styles are in an element that can be copied.
 	 ******************************************************************************************************/
 	static copyStyles(targetDocument) {
+		const style = document.getElementById("cfwquery-style");
+		if(style !== null) { targetDocument.head.append(targetDocument.importNode(style, true)); }
 		for(const link of document.querySelectorAll('link[rel~="stylesheet"][href*="cfwquery"]')) {
 			const copy = targetDocument.importNode(link);
 			copy.href = link.href;	// the complete address

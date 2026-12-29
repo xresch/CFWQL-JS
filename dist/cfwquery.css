@@ -1,6 +1,6 @@
 /*!
  * CFWQuery v1.0.0 - query language of the Core Framework in pure JavaScript
- * Copyright (c) 2026 xresch, MIT License
+ * Copyright (c) 2020 xresch, MIT License
  */
 /* src/editor/darkarmament.css */
 .cm-s-darkarmament.CodeMirror,
@@ -90,6 +90,13 @@ pre.cm-s-darkarmament {
 .cfwq *::before,
 .cfwq *::after {
   box-sizing: border-box;
+}
+.cfwq .CodeMirror-scroll,
+.cfwq .CodeMirror-sizer,
+.cfwq .CodeMirror-gutter,
+.cfwq .CodeMirror-gutters,
+.cfwq .CodeMirror-linenumber {
+  box-sizing: content-box;
 }
 .cfwq.cfwq-results {
   display: flex;

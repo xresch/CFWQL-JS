@@ -1,13 +1,14 @@
 /**************************************************************************************************************
- * Loads the built single file the same way as a <script> tag does, and exports the classes used by the tests.
+ * Loads the built files the same way as <script> tags do, and exports the classes used by the tests.
  *
  * @license MIT-License
  **************************************************************************************************************/
 import fs from "node:fs";
 import vm from "node:vm";
 
-const bundle = new URL("../../dist/cfwquery.js", import.meta.url);
-vm.runInThisContext(fs.readFileSync(bundle, "utf8"), { filename: "dist/cfwquery.js" });
+for(const file of ["dist/cfwquery-core.js", "dist/cfwquery-manual.js"]) {
+	vm.runInThisContext(fs.readFileSync(new URL("../../"+file, import.meta.url), "utf8"), { filename: file });
+}
 
 export const CFWQuery = globalThis.CFWQuery;
 

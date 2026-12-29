@@ -2,7 +2,7 @@
  * Checks if everything of the Java project is available and tested in JavaScript, and shows the evidence:
  *
  *   Gate A  Code:       all sources, commands and functions, and the source direct
- *   Gate B  Structure:  comments, every component in its own file, one single build
+ *   Gate B  Structure:  comments, every component in its own file, current build
  *   Gate C  Tests:      all Java tests with unchanged queries and assertions
  *   Gate D  Results:    every test passes with the current build
  *
@@ -18,7 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { hashFile, hashTests } from "./hash.mjs";
+import { BUILD_FILES, hashBuild, hashTests } from "./hash.mjs";
 import { createInventory, describeTests, hash, hasJavaProject, REQUESTED_SOURCES } from "./porting/inventory.mjs";
 import { REMOVED_METHODS } from "./porting/notes.mjs";
 import { readJava, readJavaScript, readMethods } from "./porting/tokens.mjs";
@@ -55,13 +55,13 @@ const compareLists = (expectedList, actualList, what) => [
 const saved = exists("docs/porting.json") ? JSON.parse(read("docs/porting.json")) : null;
 const hasJava = hasJavaProject(project);
 const expected = hasJava ? createInventory(project) : saved;
-if(expected === null || !exists("dist/cfwquery.js")) {
-	console.error("docs/porting.json or dist/cfwquery.js is missing, execute 'npm run porting' and 'npm run build' first.");
+if(expected === null || !BUILD_FILES.every(exists)) {
+	console.error("docs/porting.json or a file in the folder dist is missing, execute 'npm run porting' and 'npm run build' first.");
 	process.exit(1);
 }
 
 // the build is loaded like in a browser, the registry says what is really available
-vm.runInThisContext(read("dist/cfwquery.js"), { filename: "dist/cfwquery.js" });
+for(const file of ["dist/cfwquery-core.js", "dist/cfwquery-manual.js"]) { vm.runInThisContext(read(file), { filename: file }); }
 const { CFWQueryCommand, CFWQueryFunction, CFWQueryRegistry, CFWQuerySource } = globalThis.CFWQuery.internals;
 const toObject = map => Object.fromEntries([...map.entrySet()].map(entry => [entry.getKey(), entry.getValue()]));
 
@@ -188,7 +188,7 @@ startGate("Gate B - Structure");
 // Build
 {
 	const result = spawnSync(process.execPath, [path.join(root, "scripts/build.mjs"), "--check"], { cwd: root, encoding: "utf8" });
-	check("dist/cfwquery.js and dist/cfwquery.css were created from the current code, manual and styles", (result.status === 0) ? [] : [(result.stdout+result.stderr).trim()]);
+	check(BUILD_FILES.join(", ")+" were created from the current code, manual and styles", (result.status === 0) ? [] : [(result.stdout+result.stderr).trim()]);
 }
 
 //--------------------------------------------------
@@ -204,14 +204,15 @@ startGate("Gate B - Structure");
 	for(const name of ["jquery", "moment", "chart.js", "codemirror"]) {
 		if(!libraries.some(library => library[1] === name)) { problems.push("index.html does not load "+name); }
 	}
-	if(!html.includes("<script src=\"dist/cfwquery.js\">")) { problems.push("index.html does not load dist/cfwquery.js"); }
+	if(!html.includes("<script src=\"dist/cfwquery-core.js\">")) { problems.push("index.html does not load dist/cfwquery-core.js"); }
 
-	for(const file of listFiles("src", ".js")) {
+	// the entry of dist/cfwquery-bundle.js is the only file that imports libraries
+	for(const file of listFiles("src", ".js").filter(name => name !== "src/bundle.js")) {
 		for(const [, target] of read(file).matchAll(/^(?:import\b[^;"']*|export\s*(?:\{[^}]*\}|\*)\s*from\s*)["']([^"']+)["'];/gm)) {
 			if(!target.startsWith(".") && target !== "virtual:manual-pages") { problems.push(file+" imports the library "+target); }
 		}
 	}
-	check(libraries.length+" library files are loaded from a CDN in index.html, with the tested versions. No library is part of the build", problems);
+	check(libraries.length+" library files are loaded from a CDN in index.html, with the tested versions. Only the bundle contains libraries", problems);
 }
 
 //--------------------------------------------------
@@ -226,7 +227,7 @@ startGate("Gate B - Structure");
 }
 
 {
-	const files = ["index.html", "README.md", "LICENSE", "docs/PORTING.md", "dist/cfwquery.js"];
+	const files = ["index.html", "README.md", "LICENSE", "docs/PORTING.md", ...BUILD_FILES];
 	check("Files exist: "+files.join(", "), files.filter(file => !exists(file)).map(file => "missing: "+file));
 }
 
@@ -296,7 +297,7 @@ if(!exists("test/report.json")) {
 	const { passed, failed, skipped } = report.counts;
 
 	check("The report of "+report.date+" belongs to the current build and to the current tests", [
-		  ...(report.bundle === hashFile(path.join(root, "dist/cfwquery.js")) && report.styles === hashFile(path.join(root, "dist/cfwquery.css")) ? [] : ["the build has changed since then, execute 'npm test'"])
+		  ...(report.build === hashBuild(root) ? [] : ["the build has changed since then, execute 'npm test'"])
 		, ...(report.tests === hashTests(root) ? [] : ["the tests have changed since then, execute 'npm test'"])
 	]);
 	check("All tests: "+passed+" passed, "+failed+" failed, "+skipped+" skipped"

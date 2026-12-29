@@ -360,6 +360,23 @@ Tasks:
 5. Execute all tests to validate changes.
 ````
 
+### Prompt 12: Separate Files for Core and Manual, Bundle
+
+````text
+Problem: The manual is a rather big part of the final cfwquery.js.
+Expected A: All manual pages and related code is in it's separate file "cfwquery-manual.js". Do not create a separate CSS file for the manual.
+Expected B: The short descriptions for the autocomplete are still in cfwquery.js
+Expected C: Developer can load cfwquery-manual.js if he wishes to do so or not.
+Expected D: The manual button of the editor will open the manual as it is currently implemented if cfwquery-manual.js is loaded, else it will open the github repositories website https://xresch.github.io/CFWQL-JS/ in a new tab.
+
+Tasks:
+1. Implement the changes needed to create a separate file dist/cfwquery-manual.js
+2. Change the build to rename dist/cfwquery.js to be dist/cfwquery-core.js
+3. Implement the changes needed to create a separate file dist/cfwquery-bundle.js, which contains everything needed to run cfwqueryJS, including CSS and dependencies like codemirror.
+4. Update the documentation in README.md and add information about the dist files and how to integrate them in a webpage.
+5. Validate the changes by executing all tests.
+````
+
 
 ## Open Points
 

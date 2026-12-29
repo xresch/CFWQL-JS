@@ -51,9 +51,10 @@ function createContext(canvas) {
  * @param libraries names of the libraries that should be loaded
  * @param beforeLoad function(window) that is called before the libraries are loaded
  * @param url address of the page, requests to other servers are only possible if they permit it
+ * @param files the files of the folder dist that should be loaded
  * @return object: { window, document, CFWQuery, $, errors }, errors contains everything that was not caught
  **************************************************************************************************************/
-export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https://example.test/page" } = {}) {
+export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https://example.test/page", files = ["cfwquery-core.js", "cfwquery-manual.js"] } = {}) {
 
 	const errors = [];
 	const virtualConsole = new VirtualConsole();
@@ -86,12 +87,14 @@ export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https
 	beforeLoad?.(window);
 
 	// jsdom does not load files of a <link>
-	const style = window.document.createElement("style");
-	style.textContent = source("dist/cfwquery.css");
-	window.document.head.append(style);
+	if(!files.includes("cfwquery-bundle.js")) {
+		const style = window.document.createElement("style");
+		style.textContent = source("dist/cfwquery.css");
+		window.document.head.append(style);
+	}
 
 	for(const name of libraries) { window.eval(source(FILES[name])); }
-	window.eval(source("dist/cfwquery.js"));
+	for(const file of files) { window.eval(source("dist/"+file)); }
 
 	return { window, document: window.document, CFWQuery: window.CFWQuery, $: window.jQuery, errors, target: window.document.getElementById("target") };
 }

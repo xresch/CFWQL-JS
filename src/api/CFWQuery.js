@@ -1,9 +1,9 @@
 import { CFWQueryExecutor } from "../core/CFWQueryExecutor.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { CFWQueryEditor } from "../editor/CFWQueryEditor.js";
-import { CFWQueryManual } from "../manual/CFWQueryManual.js";
 import { CFWQueryRendering } from "../render/CFWQueryRendering.js";
 import { Libraries } from "../render/Libraries.js";
+import { ManualAccess } from "../render/ManualAccess.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWConfig } from "../runtime/cfw/CFWConfig.js";
 import { CFWContextRequest } from "../runtime/cfw/CFWContextRequest.js";
@@ -183,7 +183,8 @@ export class CFWQuery {
 
 	/******************************************************************************************************
 	 * Shows the manual of the query language in an element: a list of all pages, a search field and the
-	 * selected page. The only library it needs is jQuery, with CodeMirror the examples have colors.
+	 * selected page. Needs the file cfwquery-manual.js. The only library it needs is jQuery, with CodeMirror
+	 * the examples have colors.
 	 *
 	 *   CFWQuery.renderManual("#manual");
 	 *
@@ -195,26 +196,27 @@ export class CFWQuery {
 	 ******************************************************************************************************/
 	static renderManual(container, options = {}) {
 		const element = CFWQueryRendering.getElement(container);
+		let manual;
 		try {
-			Libraries.require("jQuery", "The manual");
+			manual = ManualAccess.require();
 		}catch(e) {
 			// show the message where the manual should be
 			element.textContent = e.message;
 			throw e;
 		}
-		CFWQueryManual.render(element, options.onTry ?? null, options.type ?? null, options.name ?? null);
+		manual.render(element, options.onTry ?? null, options.type ?? null, options.name ?? null);
 	}
 
 	/******************************************************************************************************
 	 * Shows the same manual in a window above the page, for example for a button. The window is also closed
-	 * when the user tries an example.
+	 * when the user tries an example. If the file cfwquery-manual.js is not loaded, the website of the project
+	 * is opened in a new tab instead.
 	 *
 	 * @param options see renderManual()
 	 * @return function that closes the window
 	 ******************************************************************************************************/
 	static openManual(options = {}) {
-		Libraries.require("jQuery", "The manual");
-		return CFWQueryManual.openPage(options.type ?? null, options.name ?? null, options.onTry ?? null);
+		return ManualAccess.open(options.type ?? null, options.name ?? null, options.onTry ?? null);
 	}
 
 	/******************************************************************************************************

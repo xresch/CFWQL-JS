@@ -18,6 +18,8 @@
 	--cfwq-surface: #23272b;	--cfwq-text: #e4e6e8;
 }
 .cfwq *, .cfwq *::before, .cfwq *::after { box-sizing: border-box; }
+/* CodeMirror calculates with this value. Same as in codemirror.css, so that it does not matter which file is loaded first */
+.cfwq .CodeMirror-scroll, .cfwq .CodeMirror-sizer, .cfwq .CodeMirror-gutter, .cfwq .CodeMirror-gutters, .cfwq .CodeMirror-linenumber { box-sizing: content-box; }
 
 /*---------------------------------------------- Layout ----------------------------------------------*/
 .cfwq.cfwq-results { display: flex; flex-direction: column; gap: 8px; width: 100%; }

@@ -1,6 +1,7 @@
 <h1>JavaScript API</h1>
-<p>Everything is available in the global variable CFWQuery, after the file cfwquery.js has been loaded.
-Results, the editor and the manual also need the styles in the file cfwquery.css.
+<p>Everything is available in the global variable CFWQuery, after the file cfwquery-core.js has been loaded.
+Results, the editor and the manual also need the styles in the file cfwquery.css, and the external libraries.
+The file cfwquery-bundle.js contains all of this, no other file is needed.
 The names in curly braces are placeholders.</p>
 
 
@@ -91,7 +92,7 @@ CFWQuery.render("#target", result);</code></pre>
 
 
 <h2>Manual</h2>
-<p>Shows this manual with the list of all pages and the search, either in an element of the page or in a window. Only needs jQuery, with CodeMirror the examples have colors:</p>
+<p>Shows this manual with the list of all pages and the search, either in an element of the page or in a window. Needs the file cfwquery-manual.js, loaded after cfwquery-core.js, and jQuery. With CodeMirror the examples have colors:</p>
 <pre><code class="language-javascript">CFWQuery.renderManual("#manual");
 CFWQuery.openManual();</code></pre>
 <p>Both have the same options, and all of them can be left away:</p>
@@ -103,6 +104,7 @@ CFWQuery.openManual();</code></pre>
 	, onTry: query =&gt; editor.setQuery(query)
 });</code></pre>
 <p>The method openManual() returns a function that closes the window.</p>
+<p>Without the file cfwquery-manual.js, openManual() and the button "Manual" of the editor open the website of the project in a new tab, and renderManual() throws an error.</p>
 
 
 <h2>Hooks</h2>

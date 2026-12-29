@@ -1,9 +1,9 @@
 import { CFWQueryAutocompleteHandler } from "../core/CFWQueryAutocompleteHandler.js";
 import { CFWQueryRegistry } from "../core/CFWQueryRegistry.js";
-import { CFWQueryManual } from "../manual/CFWQueryManual.js";
 import { CFWQueryRendering } from "../render/CFWQueryRendering.js";
 import { HTMLSanitizer } from "../render/HTMLSanitizer.js";
 import { $, Libraries } from "../render/Libraries.js";
+import { ManualAccess } from "../render/ManualAccess.js";
 import { RenderUtils } from "../render/RenderUtils.js";
 import { CFWContextRequest } from "../runtime/cfw/CFWContextRequest.js";
 import { toPlainValue } from "../runtime/gson/Gson.js";
@@ -502,12 +502,13 @@ export class CFWQueryEditor {
 	hideHelp() { this.help.empty().hide(); }
 
 	/******************************************************************************************************
-	 * Shows the manual in a window, the examples can be tried in this editor.
+	 * Shows the manual in a window, the examples can be tried in this editor. If the manual is not loaded, the
+	 * website of the project is opened in a new tab.
 	 * @param type (optional) type of the page to start with, like "COMMAND"
 	 * @param name (optional) name of the page to start with, like "sort"
 	 ******************************************************************************************************/
 	openManual(type = null, name = null) {
-		CFWQueryManual.openPage(type, name, query => { this.setQuery(query); this.execute(); });
+		ManualAccess.open(type, name, query => { this.setQuery(query); this.execute(); });
 	}
 }
 

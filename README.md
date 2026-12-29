@@ -6,13 +6,13 @@ The query language of the Core Framework (CFWQL) in pure JavaScript. Queries are
 let result = new CFWQuery("| source text data = 'This is my text' | display as=table").execute();
 ```
 
-- Only two files: `dist/cfwquery.js` with the language, the display of results, the editor and the manual, and `dist/cfwquery.css` with the styles.
+- Load one single file with everything, or only the files you need, see [Files in the Folder dist](#files-in-the-folder-dist).
 - The sources `csv`, `direct`, `empty`, `json`, `random`, `text` and `web`, and all commands and functions of the Java version.
-- External libraries are not included, they are loaded from a CDN.
+- External libraries are loaded from a CDN, or are already included if you use the single file.
 
 | Folder or file | Content |
 |---|---|
-| `dist/cfwquery.js`, `dist/cfwquery.css` | The files for your website |
+| `dist` | The files for your website |
 | `index.html` | Example page with editor, API examples and manual. Can be opened with a double click, needs internet access for the libraries |
 | `docs` | Documentation of the language: `general`, `sources`, `commands` and `functions` |
 | `docs/general/900_query_api.html` | Documentation of the JavaScript API |
@@ -32,12 +32,12 @@ npm install
 npm run build
 ```
 
-This creates `dist/cfwquery.js` and `dist/cfwquery.css`. The manual pages in `docs` are part of the first one, so build again after changing one of them. The second one contains all css files that are imported in `src/index.css`.
+This creates the files in the folder `dist`. Build again after changing something in `src` or a manual page in `docs`.
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Creates `dist/cfwquery.js` and `dist/cfwquery.css` |
-| `npm test` | Executes all tests with the built file |
+| `npm run build` | Creates the files in the folder `dist` |
+| `npm test` | Executes all tests with the built files |
 | `npm run test:java` | Only the tests taken over from the Java project |
 | `npm run test:browser` | Uses `index.html` in an installed Chrome or Edge. Needs internet access |
 | `npm run check:code` | Searches for mistakes in the code |
@@ -48,11 +48,53 @@ This creates `dist/cfwquery.js` and `dist/cfwquery.css`. The manual pages in `do
 The test `testParameterPlaceholderSubstitution` depends on chance, in Java as well: it fails if one of its random records has exactly the value 20. If only this test fails, execute the tests again. The reason is explained in `docs/PORTING.md`.
 
 
+## Files in the Folder dist
+
+| File | Size | Content |
+|---|---|---|
+| `cfwquery-bundle.js` | 3.9 MB | Everything in one file: the core, the manual, the styles and all external libraries |
+| `cfwquery-core.js` | 2.1 MB | The language, the display of results and the editor, including the short descriptions for the suggestions of the editor |
+| `cfwquery-manual.js` | 0.3 MB | The manual. Optional, needs `cfwquery-core.js` |
+| `cfwquery.css` | 24 KB | The styles for results, the editor and the manual |
+
+Use either the bundle, or the core with the other files:
+
+| | Bundle | Separate files |
+|---|---|---|
+| Files to load | 1 | `cfwquery-core.js`, `cfwquery.css`, the libraries you need, and `cfwquery-manual.js` if you want |
+| External libraries | Included, no internet access needed | From a CDN or your own server |
+| Good for | A quick start, pages without internet access | Small pages, websites that already use some of the libraries |
+
+
 ## Integrate It into a Website
 
 ### 1. Load the Files
 
-Load only the libraries you need:
+#### Option A: One File
+
+```html
+<script src="cfwquery-bundle.js"></script>
+```
+
+Load it in the `<head>`, before the styles of your website, so that you can override the styles of CFWQuery. Do not load any of the other files.
+
+The libraries in the bundle are only used by CFWQuery. They do not create global variables like `$`, `moment` or `Chart`, and do not replace the ones of your website. So use a CSS selector or a DOM element instead of `$('#result')`, if your website does not load jQuery itself.
+
+#### Option B: Separate Files
+
+```html
+<link rel="stylesheet" href="cfwquery.css">
+<script src="cfwquery-core.js"></script>
+
+<!-- the manual, can be left away -->
+<script src="cfwquery-manual.js"></script>
+```
+
+- **`cfwquery-core.js`** is always needed.
+- **`cfwquery-manual.js`** has to be loaded after `cfwquery-core.js`. Without it, the button "Manual" of the editor opens the website [xresch.github.io/CFWQL-JS](https://xresch.github.io/CFWQL-JS/) in a new tab. The suggestions of the editor still show the short descriptions.
+- **`cfwquery.css`** is needed for everything that is shown: results, the editor and the manual. Load it before the styles of your website, so that you can override them. Keep `cfwquery` in the name of the file: the print view of the data viewer opens a new window and uses the name to load the styles there.
+
+In addition, load the libraries you need:
 
 | You want to | Libraries |
 |---|---|
@@ -79,13 +121,7 @@ Load only the libraries you need:
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.css">
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.js"></script>
-
-<!-- CFWQuery -->
-<link rel="stylesheet" href="cfwquery.css">
-<script src="cfwquery.js"></script>
 ```
-
-The file `cfwquery.css` is needed for everything that is shown: results, the editor and the manual. Load it before the styles of your website, so that you can override them. Keep `cfwquery` in the name of the file: the print view of the data viewer opens a new window and uses the name to load the styles there.
 
 `index.html` contains the same list with checksums (`integrity`), which are recommended for a public website.
 
@@ -148,7 +184,7 @@ The units for an offset are `s`, `m` (minutes), `h`, `d`, `M` (months) and `y`. 
 ### 3. Show the Result
 
 ```js
-let targetElement = $('#result'); // or a DOM element, or a CSS selector
+let targetElement = $('#result'); // or a DOM element, or a CSS selector like '#result'
 
 // execute and show
 new CFWQuery("| source random | display as=table").execute(targetElement);
@@ -173,18 +209,19 @@ This adds an editor with an area for the results. **Ctrl + Enter** executes the 
 
 The time frame picker next to the button "Execute" sets the earliest and the latest time for the query. It starts with the last hour, or with the option `timeframe`, for example `timeframe: { offset: "7-d" }` or an instance of `CFWQuery.CFWTimeframe`. To hide it, use `timeframePicker: false`.
 
-The button "Manual" above the editor opens the whole manual in a window.
+The button "Manual" above the editor opens the whole manual in a window. If `cfwquery-manual.js` is not loaded, it opens the website [xresch.github.io/CFWQL-JS](https://xresch.github.io/CFWQL-JS/) in a new tab.
 
 ### 5. Add the Manual
 
-The pages of the manual are part of `cfwquery.js`, there are no other files to copy. Add an empty element to your page and call `renderManual()`. The only library it needs is jQuery:
+The manual with all of its pages is in the file `cfwquery-manual.js`, there are no other files to copy. The bundle already contains it. Add an empty element to your page and call `renderManual()`. The only library it needs is jQuery:
 
 ```html
 <div id="manual"></div>
 
 <link rel="stylesheet" href="cfwquery.css">
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
-<script src="cfwquery.js"></script>
+<script src="cfwquery-core.js"></script>
+<script src="cfwquery-manual.js"></script>
 <script>
 	CFWQuery.renderManual("#manual");
 </script>
@@ -238,4 +275,4 @@ Without the needed hook, the result contains an error message. All hooks and set
 
 ## License
 
-MIT License, see `LICENSE`. The Core Framework and XRUtils are published under the MIT License. One file taken over from XRUtils, `src/runtime/ported/XRCSV.js`, has a header with a different statement in the original (`EPL-License`), although the `pom.xml` of XRUtils says MIT. Please clarify this with the author before you publish the file.
+MIT License, see `LICENSE`. The licenses of the libraries in `dist/cfwquery-bundle.js` are at the end of that file, all of them are MIT too. The Core Framework and XRUtils are published under the MIT License. One file taken over from XRUtils, `src/runtime/ported/XRCSV.js`, has a header with a different statement in the original (`EPL-License`), although the `pom.xml` of XRUtils says MIT. Please clarify this with the author before you publish the file.

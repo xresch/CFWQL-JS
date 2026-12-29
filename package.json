@@ -5,7 +5,7 @@
 	"license": "MIT",
 	"private": true,
 	"type": "module",
-	"main": "dist/cfwquery.js",
+	"main": "dist/cfwquery-core.js",
 	"files": ["dist", "docs", "README.md", "LICENSE"],
 	"engines": { "node": ">=22" },
 	"scripts": {

@@ -42,3 +42,14 @@ export { JavaRegex, Pattern } from "./runtime/java/JavaRegex.js";
 export { Calendar, Instant, JavaDate, setWeekDefinition, SimpleDateFormat } from "./runtime/java/JavaTime.js";
 export { JavaUtils, System } from "./runtime/java/JavaUtils.js";
 export { XRTimeUnit } from "./runtime/ported/XRTimeUnit.js";
+
+// used by cfwquery-manual.js, see manual/index.js
+export { FeatureWebExtensions } from "./core/FeatureWebExtensions.js";
+export { CFWQueryMode } from "./editor/CFWQueryMode.js";
+export { HTMLSanitizer } from "./render/HTMLSanitizer.js";
+export { $, Libraries } from "./render/Libraries.js";
+export { ManualAccess } from "./render/ManualAccess.js";
+export { Overlays } from "./render/Overlays.js";
+export { RenderUtils } from "./render/RenderUtils.js";
+export { CFWFiles } from "./runtime/cfw/CFWFiles.js";
+export { CFWSecurity } from "./runtime/cfw/CFWSecurity.js";
