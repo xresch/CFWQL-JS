@@ -43903,7 +43903,7 @@ function $(...parameters) {
 __name($, "$");
 
 // src/render/cfwquery.css
-var cfwquery_default = '/**************************************************************************************************************\n * Styles for results, the editor and the manual. Everything is inside of the class .cfwq, so the rest of the\n * website is not affected. Part of dist/cfwquery.js, a website does not have to load it.\n *\n * MIT-License\n **************************************************************************************************************/\n.cfwq {\n	--cfwq-green: #31c237;		--cfwq-limegreen: #a0dd3a;	--cfwq-yellow: #ffd530;	--cfwq-orange: #ff9d18;	--cfwq-red: #eb1717;\n	--cfwq-blue: #0c62c0;		--cfwq-indigo: #6610f2;		--cfwq-purple: #8b43c0;	--cfwq-pink: #e83e8c;\n	--cfwq-teal: #20c997;		--cfwq-cyan: #0894be;		--cfwq-white: #fff;		--cfwq-lightgray: #dedede;\n	--cfwq-gray: #939393;		--cfwq-darkgray: #545455;	--cfwq-black: #000;\n	--cfwq-surface: #fff;		--cfwq-text: #212529;		--cfwq-line: rgba(128, 128, 128, 0.35);	--cfwq-shade: rgba(128, 128, 128, 0.1);\n	--cfwq-token-command: #0b5cad;	--cfwq-token-source: #8a3ab9;	--cfwq-token-function: #9a5b00;	--cfwq-token-string: #1a7f37;\n	--cfwq-token-number: #b3261e;	--cfwq-token-param: #a8326e;	--cfwq-token-comment: #6a737d;\n	box-sizing: border-box;\n	line-height: 1.4;\n}\n.cfwq.cfwq-dark {\n	--cfwq-green: #28a438;		--cfwq-limegreen: #89bb35;	--cfwq-yellow: #efbf00;	--cfwq-orange: #eb8905;	--cfwq-red: #c70707;\n	--cfwq-surface: #23272b;	--cfwq-text: #e4e6e8;\n	--cfwq-token-command: #6cb6ff;	--cfwq-token-source: #d2a8ff;	--cfwq-token-function: #ffc66d;	--cfwq-token-string: #7ee787;\n	--cfwq-token-number: #ff9b8e;	--cfwq-token-param: #ff9ac9;	--cfwq-token-comment: #9aa4ae;\n}\n.cfwq *, .cfwq *::before, .cfwq *::after { box-sizing: border-box; }\n\n/*---------------------------------------------- Layout ----------------------------------------------*/\n.cfwq.cfwq-results { display: flex; flex-direction: column; gap: 8px; width: 100%; }\n.cfwq.cfwq-has-height { height: 100%; }\n.cfwq .cfwq-row { display: flex; flex: 1 1 auto; width: 100%; min-height: 0; }\n.cfwq .cfwq-column { flex: 0 0 auto; min-width: 0; padding: 0 4px; }\n/* flex: the result uses the height that is left below the title, without it there would be a second scrollbar */\n.cfwq .cfwq-result { display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: auto; }\n.cfwq .cfwq-result > * { flex: 0 1 auto; width: 100%; }\n.cfwq .cfwq-nested .cfwq-result { height: 100%; }\n.cfwq .cfwq-title { margin: 8px 0 4px; font-size: 1.5em; }\n\n.cfwq .cfwq-message { padding: 8px 12px; border-left: 5px solid var(--cfwq-cyan); border-radius: 3px; background: var(--cfwq-shade); white-space: pre-wrap; overflow-wrap: anywhere; }\n.cfwq .cfwq-message-success { border-color: var(--cfwq-green); }\n.cfwq .cfwq-message-warning { border-color: var(--cfwq-orange); }\n.cfwq .cfwq-message-error { border-color: var(--cfwq-red); }\n\n.cfwq .cfwq-btn { display: inline-block; margin: 0; padding: 3px 10px; border: 1px solid transparent; border-radius: 3px; background: var(--cfwq-blue); color: #fff; font: inherit; font-size: 13px; line-height: 1.4; text-decoration: none; cursor: pointer; }\n.cfwq .cfwq-btn:hover { filter: brightness(1.15); }\n.cfwq .cfwq-btn:disabled { opacity: 0.5; cursor: default; filter: none; }\n.cfwq .cfwq-btn.cfwq-highlight { background: var(--cfwq-yellow); color: #000; }\n.cfwq :focus-visible { outline: 2px solid var(--cfwq-cyan); outline-offset: 1px; }\n.cfwq input:not([type=checkbox]), .cfwq select:not(.cfwq-btn) { padding: 2px 6px; border: 1px solid var(--cfwq-line); border-radius: 3px; background: var(--cfwq-surface); color: var(--cfwq-text); font: inherit; font-size: 13px; }\n.cfwq input.cfwq-highlight { background: var(--cfwq-yellow); color: #000; }\n.cfwq .cfwq-clickable { cursor: pointer; }\n.cfwq .cfwq-muted { opacity: 0.85; }\n\n/*---------------------------------------------- Formats ---------------------------------------------*/\n.cfwq .cfwq-format { display: inline-block; max-width: 100%; padding: 0 3px; border-radius: 3px; overflow-wrap: anywhere; }\n.cfwq .cfwq-format a:not(.cfwq-btn) { color: inherit; }\n.cfwq td > .cfwq-wide { width: 100%; }\n.cfwq .cfwq-badge { color: #fff; text-align: center; }\n.cfwq .cfwq-null { background: var(--cfwq-blue); }\n.cfwq .cfwq-left { text-align: left; }		.cfwq .cfwq-center { text-align: center; }	.cfwq .cfwq-right { text-align: right; }\n.cfwq .cfwq-bold { font-weight: bold; }\n.cfwq .cfwq-preline { white-space: pre-line; }		.cfwq .cfwq-prewrap { white-space: pre-wrap; }\n.cfwq .cfwq-lowercase { text-transform: lowercase; }	.cfwq .cfwq-uppercase { text-transform: uppercase; }\n.cfwq .cfwq-indicator { display: inline-block; }\n.cfwq .cfwq-egg { display: inline-block; width: 0.55em; height: 0.75em; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }\n.cfwq .cfwq-nested { display: inline-block; width: 100%; overflow: auto; }\n.cfwq ul, .cfwq ol { margin: 0; padding-left: 20px; }\n\n.cfwq .cfwq-boxplot { display: flex; align-items: center; width: 100%; min-width: 60px; height: 100%; min-height: 16px; }\n.cfwq .cfwq-boxplot > div { flex: 0 0 auto; }\n.cfwq .cfwq-boxplot-tick { height: 12px; }\n.cfwq .cfwq-boxplot-whisker { height: 2px; flex-shrink: 1; }\n.cfwq .cfwq-boxplot > .cfwq-boxplot-box { height: 16px; min-width: 2px; flex-shrink: 1; }\n.cfwq .cfwq-boxplot-median { height: 100%; border-right: 2px solid #fff; }\n\n/*---------------------------------------------- Renderers -------------------------------------------*/\n.cfwq .cfwq-table-wrapper { width: 100%; overflow-x: auto; }\n.cfwq .cfwq-table-wrapper.cfwq-sticky { max-height: 80vh; overflow: auto; }\n.cfwq .cfwq-sticky thead th { position: sticky; top: 0; z-index: 1; background: var(--cfwq-surface); color: var(--cfwq-text); }\n.cfwq .cfwq-table { width: 100%; border-collapse: collapse; }\n.cfwq .cfwq-table th, .cfwq .cfwq-table td { padding: 10px 8px; border-top: 1px solid var(--cfwq-line); text-align: left; vertical-align: top; }\n.cfwq .cfwq-table th { border-bottom: 2px solid var(--cfwq-line); }\n.cfwq .cfwq-table-narrow th, .cfwq .cfwq-table-narrow td { padding: 3px 6px; }\n.cfwq .cfwq-table-striped > tbody > tr:nth-child(odd) { background-color: var(--cfwq-shade); }\n.cfwq .cfwq-table-hover > tbody > tr:hover > td { box-shadow: inset 0 0 0 100vmax rgba(128, 128, 128, 0.18); }\n\n.cfwq .cfwq-panels { display: flex; flex-direction: column; gap: 6px; }\n.cfwq .cfwq-card { position: relative; min-width: 0; border: 1px solid var(--cfwq-line); border-radius: 4px; overflow: hidden; }\n.cfwq .cfwq-card-header { padding: 12px; background-color: var(--cfwq-shade); font-weight: bold; }\n.cfwq .cfwq-card-header.cfwq-narrow { padding: 5px 10px; }\n.cfwq .cfwq-panel-header { display: flex; gap: 8px; cursor: pointer; }\n.cfwq .cfwq-panel-arrow { flex: none; width: 10px; text-align: center; }\n.cfwq [aria-expanded=true] > .cfwq-panel-arrow { transform: rotate(90deg); }\n.cfwq .cfwq-card-body { padding: 10px; }\n.cfwq .cfwq-properties { display: flex; flex: 1; flex-wrap: wrap; gap: 4px 20px; font-weight: normal; }\n.cfwq .cfwq-properties-title { flex: 1 1 200px; }\n.cfwq .cfwq-properties-fields { display: flex; flex: 3 1 300px; flex-wrap: wrap; gap: 2px 16px; }\n.cfwq .cfwq-colorbar { position: absolute; top: 0; bottom: 0; left: 0; z-index: 1; width: 5px; }\n.cfwq .cfwq-cards { display: grid; grid-template-columns: repeat(var(--cfwq-columns, 3), minmax(0, 1fr)); gap: 10px; }\n.cfwq .cfwq-titles { font-size: 1.2em; }\n\n.cfwq .cfwq-tiles { display: flex; flex-wrap: wrap; gap: 3px; }\n.cfwq .cfwq-tile { overflow: hidden; background-color: var(--cfwq-gray); color: #fff; }\n.cfwq .cfwq-tiles-labels > .cfwq-tile { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; text-align: center; }\n.cfwq .cfwq-tileandbar { display: flex; flex-direction: column; gap: 3px; height: 100%; min-height: 150px; }\n.cfwq .cfwq-summary { flex: 1; }\n.cfwq .cfwq-statuslist { display: flex; flex-direction: column; gap: 3px; }\n.cfwq .cfwq-statuslist-item { display: flex; align-items: center; gap: 8px; }\n.cfwq .cfwq-statuslist-item > .cfwq-clickable { flex: none; }\n:where(.cfwq .cfwq-statuslist-item > .cfwq-clickable) { background-color: var(--cfwq-gray); }\n.cfwq .cfwq-statusbar { display: flex; width: 100%; min-height: 10px; }\n.cfwq .cfwq-statusbar.cfwq-reverse { flex-direction: row-reverse; }\n.cfwq .cfwq-statusbar > div { flex: 1 1 0; }\n/* the size of the wrapper must never depend on the map inside, see RendererStatus.js */\n.cfwq .cfwq-statusmap-wrapper { position: relative; width: 100%; height: 100%; min-height: 250px; overflow: hidden; }\n.cfwq.cfwq-has-height .cfwq-statusmap-wrapper, .cfwq .cfwq-nested .cfwq-statusmap-wrapper { min-height: 50px; }\n.cfwq .cfwq-statusmap { position: absolute; inset: 0; display: grid; gap: 1px; }\n.cfwq .cfwq-statusmap > div { min-width: 0; min-height: 0; }\n\n.cfwq .cfwq-pre { margin: 0; padding: 10px; overflow: auto; background: var(--cfwq-shade); color: inherit; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 13px; line-height: 1.35; white-space: pre; tab-size: 4; }\n\n/*---------------------------------------------- Charts ----------------------------------------------*/\n.cfwq .cfwq-charts { display: flex; flex-wrap: wrap; align-content: flex-start; width: 100%; height: 100%; }\n.cfwq .cfwq-charts > .cfwq-message { width: 100%; }\n.cfwq .cfwq-chart { display: flex; min-width: 0; }\n.cfwq .cfwq-chart-auto { min-height: 320px; }\n.cfwq.cfwq-has-height .cfwq-chart-auto { min-height: 100px; }\n.cfwq .cfwq-chart-spark.cfwq-chart-auto { min-height: 60px; }\n.cfwq .cfwq-nested .cfwq-chart-auto { min-height: 0; }\n.cfwq .cfwq-chart-column { flex-direction: column; }\n.cfwq .cfwq-chart-area { position: relative; flex: 1 1 100%; min-width: 0; min-height: 0; }\n.cfwq .cfwq-chart-canvas { position: absolute; inset: 0; }\n.cfwq .cfwq-chart-details { flex: 1 1 50%; min-width: 0; min-height: 0; overflow: auto; }\n.cfwq .cfwq-zoom-reset { position: absolute; top: 4px; right: 4px; }\n.cfwq.cfwq-chart-tooltip { position: fixed; z-index: 100020; max-width: 90vw; padding: 5px 8px; border-radius: 3px; background: #000; color: #fff; font-size: 12px; pointer-events: none; }\n.cfwq .cfwq-color-box { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 2px solid; vertical-align: -1px; }\n\n/*---------------------------------------------- Dataviewer ------------------------------------------*/\n.cfwq .cfwq-dataviewer { display: flex; flex-direction: column; gap: 6px; height: 100%; }\n.cfwq .cfwq-dataviewer-menu { display: flex; flex-wrap: wrap; align-items: end; justify-content: flex-end; gap: 6px 10px; }\n.cfwq .cfwq-dataviewer-menu label { display: flex; flex-direction: column; font-size: 12px; }\n.cfwq .cfwq-dataviewer-button { position: relative; align-self: flex-end; }\n.cfwq .cfwq-dataviewer-dropdown { position: absolute; top: 100%; right: 0; z-index: 10; flex-direction: column; align-items: stretch; width: 220px; padding: 10px; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-surface); color: var(--cfwq-text); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }\n.cfwq .cfwq-dataviewer-content { display: flex; flex: 1; flex-direction: column; gap: 6px; min-height: 0; }\n.cfwq .cfwq-dataviewer-result { flex: 1 1 auto; width: 100%; min-height: 0; }\n.cfwq .cfwq-navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; font-size: 13px; }\n.cfwq .cfwq-pages { display: flex; }\n.cfwq .cfwq-pages .cfwq-btn { min-width: 28px; padding: 2px 7px; border: 1px solid var(--cfwq-line); border-radius: 0; background: transparent; color: inherit; }\n.cfwq .cfwq-pages .cfwq-active { background: var(--cfwq-blue); color: #fff; }\n.cfwq .cfwq-form-item { display: flex; gap: 10px; margin-bottom: 8px; }\n.cfwq .cfwq-form-item > span { width: 110px; }\n.cfwq .cfwq-column-list { display: flex; flex-direction: column; max-height: 40vh; margin: 8px 0; overflow: auto; }\n\n/*---------------------------------------------- Overlays --------------------------------------------*/\n.cfwq.cfwq-popover { position: fixed; z-index: 100010; max-width: min(600px, 90vw); max-height: 90vh; padding: 8px; overflow: hidden; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-surface); color: var(--cfwq-text); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); pointer-events: none; font-size: 13px; }\n.cfwq.cfwq-modal-overlay { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: flex-start; justify-content: center; padding: 3vh 2vw; background: rgba(0, 0, 0, 0.6); color: var(--cfwq-text); }\n.cfwq .cfwq-modal { display: flex; flex-direction: column; width: min(1400px, 96vw); max-height: 94vh; border-radius: 6px; background: var(--cfwq-surface); }\n.cfwq .cfwq-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--cfwq-line); }\n.cfwq .cfwq-modal-header h3 { margin: 0; font-size: 1.2em; }\n.cfwq .cfwq-modal-close { background: transparent; color: inherit; font-size: 22px; line-height: 1; }\n.cfwq .cfwq-modal-body { padding: 14px; overflow: auto; }\n\n/*---------------------------------------------- Editor ----------------------------------------------*/\n.cfwq.cfwq-editor { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }\n.cfwq .cfwq-editor-menu { display: flex; flex-wrap: wrap; gap: 6px; }\n.cfwq .cfwq-execute { min-width: 100px; font-weight: bold; }\n.cfwq .cfwq-editor-field { min-width: 0; border: 1px solid var(--cfwq-line); border-radius: 4px; }\n.cfwq .cfwq-editor-hint { font-size: 12px; opacity: 0.8; }\n.cfwq .cfwq-editor-help { max-height: 260px; padding: 10px; overflow: auto; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-shade); font-size: 13px; }\n.cfwq .cfwq-editor-help p { margin: 3px 0; }\n.cfwq .cfwquery-manual-button { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 3px; background: var(--cfwq-blue); color: #fff; cursor: pointer; }\n.cfwq-editor-results { min-height: 80px; }\n.cfwq-editor-results.cfwq-loading { opacity: 0.5; }\n.cfwq .CodeMirror.cm-s-cfwq { height: auto; background: var(--cfwq-surface); color: var(--cfwq-text); font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.35; }\n.cfwq .cm-s-cfwq .CodeMirror-scroll { min-height: 130px; max-height: 500px; }\n.cfwq .cm-s-cfwq .CodeMirror-gutters { border-right: 1px solid var(--cfwq-line); background: var(--cfwq-surface); }\n.cfwq .cm-s-cfwq .CodeMirror-linenumber { color: var(--cfwq-gray); }\n.cfwq .cm-s-cfwq .CodeMirror-cursor { border-left-color: var(--cfwq-text); }\n.cfwq .cm-s-cfwq .CodeMirror-selected { background: rgba(8, 148, 190, 0.3); }\n.cfwq.cfwq-fullscreen { position: fixed; inset: 0; z-index: 99990; margin: 0; padding: 14px; background: var(--cfwq-surface); color: var(--cfwq-text); }\n.cfwq.cfwq-fullscreen .cfwq-editor-field { flex: 1; min-height: 0; overflow: hidden; }\n.cfwq.cfwq-fullscreen .CodeMirror.cm-s-cfwq { height: 100%; }\n.cfwq.cfwq-fullscreen .cm-s-cfwq .CodeMirror-scroll { max-height: none; }\n\n.cfwq .cm-keyword { color: var(--cfwq-token-command); font-weight: bold; }\n.cfwq .cm-builtin { color: var(--cfwq-token-source); font-weight: bold; }\n.cfwq .cm-def { color: var(--cfwq-token-function); }\n.cfwq .cm-string { color: var(--cfwq-token-string); }\n.cfwq .cm-number, .cfwq .cm-atom { color: var(--cfwq-token-number); }\n.cfwq .cm-variable-2 { color: var(--cfwq-token-param); font-weight: bold; }\n.cfwq .cm-comment { color: var(--cfwq-token-comment); font-style: italic; }\n.cfwq .cm-operator, .cfwq .cm-variable { color: inherit; }\n\n.CodeMirror-hints.cfwq { z-index: 100030; max-width: min(900px, 95vw); max-height: 320px; border-color: var(--cfwq-line); background: var(--cfwq-surface); font-size: 13px; }\n.CodeMirror-hints.cfwq .CodeMirror-hint { max-width: none; padding: 3px 8px; overflow: hidden; color: var(--cfwq-text); text-overflow: ellipsis; }\n.CodeMirror-hints.cfwq .CodeMirror-hint span { margin-left: 12px; opacity: 0.75; }\n.CodeMirror-hints.cfwq .CodeMirror-hint-active { background: var(--cfwq-blue); color: #fff; }\n\n/*---------------------------------------------- Manual ----------------------------------------------*/\n.cfwq.cfwq-manual { display: flex; gap: 20px; height: 100%; }\n.cfwq .cfwq-manual-list { display: flex; flex: 0 0 220px; flex-direction: column; gap: 8px; max-height: 90vh; }\n.cfwq .cfwq-manual-list nav { overflow: auto; }\n.cfwq .cfwq-manual-list h4 { margin: 10px 0 4px; }\n.cfwq .cfwq-manual-list button { display: block; width: 100%; padding: 3px 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }\n.cfwq .cfwq-manual-list button:hover { background: var(--cfwq-shade); }\n.cfwq .cfwq-manual-list button[aria-current] { background: var(--cfwq-blue); color: #fff; }\n.cfwq .cfwq-manual-content { flex: 1; min-width: 0; max-height: 90vh; overflow: auto; }\n.cfwq .cfwq-manual-page h1 { margin: 0 0 12px; font-size: 1.7em; }\n.cfwq .cfwq-manual-page h2 { margin: 22px 0 8px; font-size: 1.25em; }\n.cfwq .cfwq-manual-page h3 { margin: 16px 0 6px; font-size: 1.1em; }\n.cfwq .cfwq-manual-page p { margin: 8px 0; }\n.cfwq .cfwq-manual-page pre { margin: 8px 0; padding: 10px; overflow: auto; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-shade); color: inherit; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 13px; tab-size: 4; }\n.cfwq .cfwq-manual-page code { color: inherit; font-family: inherit; }\n.cfwq .cfwq-manual-page p code, .cfwq .cfwq-manual-page li code, .cfwq .cfwq-manual-page td code { padding: 1px 4px; border-radius: 3px; background: var(--cfwq-shade); font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 0.92em; }\n.cfwq .cfwq-manual-page table { border-collapse: collapse; }\n.cfwq .cfwq-manual-page th, .cfwq .cfwq-manual-page td { padding: 5px 8px; border: 1px solid var(--cfwq-line); text-align: left; vertical-align: top; }\n.cfwq .cfwq-try { margin-bottom: 12px; }\n/* classes used in the pages of the Java project */\n.cfwq .cfwq-manual-page .d-flex { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }\n.cfwq .cfwq-manual-page .card { flex: 1 1 300px; min-width: 0; border: 1px solid var(--cfwq-line); border-radius: 4px; }\n.cfwq .cfwq-manual-page .card-header { padding: 5px 10px; background: var(--cfwq-shade); font-weight: bold; }\n.cfwq .cfwq-manual-page .card-body { padding: 10px; }\n.cfwq .cfwq-manual-page .badge { padding: 2px 6px; border-radius: 3px; background: var(--cfwq-blue); color: #fff; font-size: 0.85em; }\n.cfwq .cfwq-manual-page .bg-danger, .cfwq .cfwq-manual-page .badge-danger { padding: 2px 8px; border-radius: 3px; background: var(--cfwq-red); color: #fff; }\n\n@media (max-width: 700px) {\n	.cfwq .cfwq-row { flex-wrap: wrap; }\n	.cfwq .cfwq-row > .cfwq-column { width: 100% !important; }\n	.cfwq .cfwq-cards { grid-template-columns: minmax(0, 1fr); }\n	.cfwq.cfwq-manual { flex-direction: column; }\n	.cfwq .cfwq-manual-list { flex-basis: auto; max-height: 35vh; }\n}\n\n/*---------------------------------------------- Colors ----------------------------------------------*/\n/* Have to be the last rules: they are used for elements that already have a color, like tiles, cards and badges.\n * Use :where() for default colors in selectors with more than one level, otherwise they would win against these. */\n.cfwq .bg-cfw-green, .cfwq .table-cfw-green > td { background-color: var(--cfwq-green); }\n.cfwq .bg-cfw-limegreen, .cfwq .table-cfw-limegreen > td { background-color: var(--cfwq-limegreen); }\n.cfwq .bg-cfw-yellow, .cfwq .table-cfw-yellow > td { background-color: var(--cfwq-yellow); }\n.cfwq .bg-cfw-orange, .cfwq .table-cfw-orange > td { background-color: var(--cfwq-orange); }\n.cfwq .bg-cfw-red, .cfwq .table-cfw-red > td { background-color: var(--cfwq-red); }\n.cfwq .bg-cfw-blue, .cfwq .table-cfw-blue > td { background-color: var(--cfwq-blue); }\n.cfwq .bg-cfw-indigo, .cfwq .table-cfw-indigo > td { background-color: var(--cfwq-indigo); }\n.cfwq .bg-cfw-purple, .cfwq .table-cfw-purple > td { background-color: var(--cfwq-purple); }\n.cfwq .bg-cfw-pink, .cfwq .table-cfw-pink > td { background-color: var(--cfwq-pink); }\n.cfwq .bg-cfw-teal, .cfwq .table-cfw-teal > td { background-color: var(--cfwq-teal); }\n.cfwq .bg-cfw-cyan, .cfwq .bg-cfw-info, .cfwq .table-cfw-cyan > td, .cfwq .table-cfw-info > td { background-color: var(--cfwq-cyan); }\n.cfwq .bg-cfw-white, .cfwq .table-cfw-white > td { background-color: var(--cfwq-white); }\n.cfwq .bg-cfw-lightgray, .cfwq .table-cfw-lightgray > td { background-color: var(--cfwq-lightgray); }\n.cfwq .bg-cfw-gray, .cfwq .table-cfw-gray > td { background-color: var(--cfwq-gray); }\n.cfwq .bg-cfw-darkgray, .cfwq .table-cfw-darkgray > td { background-color: var(--cfwq-darkgray); }\n.cfwq .bg-cfw-black, .cfwq .table-cfw-black > td { background-color: var(--cfwq-black); }\n\n.cfwq .text-cfw-green { color: var(--cfwq-green); }			.cfwq .border-cfw-green { border-color: var(--cfwq-green); }\n.cfwq .text-cfw-limegreen { color: var(--cfwq-limegreen); }	.cfwq .border-cfw-limegreen { border-color: var(--cfwq-limegreen); }\n.cfwq .text-cfw-yellow { color: var(--cfwq-yellow); }		.cfwq .border-cfw-yellow { border-color: var(--cfwq-yellow); }\n.cfwq .text-cfw-orange { color: var(--cfwq-orange); }		.cfwq .border-cfw-orange { border-color: var(--cfwq-orange); }\n.cfwq .text-cfw-red { color: var(--cfwq-red); }				.cfwq .border-cfw-red { border-color: var(--cfwq-red); }\n.cfwq .text-cfw-blue { color: var(--cfwq-blue); }			.cfwq .border-cfw-blue { border-color: var(--cfwq-blue); }\n.cfwq .text-cfw-indigo { color: var(--cfwq-indigo); }		.cfwq .border-cfw-indigo { border-color: var(--cfwq-indigo); }\n.cfwq .text-cfw-purple { color: var(--cfwq-purple); }		.cfwq .border-cfw-purple { border-color: var(--cfwq-purple); }\n.cfwq .text-cfw-pink { color: var(--cfwq-pink); }			.cfwq .border-cfw-pink { border-color: var(--cfwq-pink); }\n.cfwq .text-cfw-teal { color: var(--cfwq-teal); }			.cfwq .border-cfw-teal { border-color: var(--cfwq-teal); }\n.cfwq .text-cfw-cyan, .cfwq .text-cfw-info { color: var(--cfwq-cyan); }	.cfwq .border-cfw-cyan, .cfwq .border-cfw-info { border-color: var(--cfwq-cyan); }\n.cfwq .text-cfw-white { color: var(--cfwq-white); }			.cfwq .border-cfw-white { border-color: var(--cfwq-white); }\n.cfwq .text-cfw-lightgray { color: var(--cfwq-lightgray); }	.cfwq .border-cfw-lightgray { border-color: var(--cfwq-lightgray); }\n.cfwq .text-cfw-gray { color: var(--cfwq-gray); }			.cfwq .border-cfw-gray { border-color: var(--cfwq-gray); }\n.cfwq .text-cfw-darkgray { color: var(--cfwq-darkgray); }	.cfwq .border-cfw-darkgray { border-color: var(--cfwq-darkgray); }\n.cfwq .text-cfw-black { color: var(--cfwq-black); }			.cfwq .border-cfw-black { border-color: var(--cfwq-black); }\n';
+var cfwquery_default = '/**************************************************************************************************************\n * Styles for results, the editor and the manual. Everything is inside of the class .cfwq, so the rest of the\n * website is not affected. Part of dist/cfwquery.js, a website does not have to load it.\n *\n * MIT-License\n **************************************************************************************************************/\n.cfwq {\n	--cfwq-green: #31c237;		--cfwq-limegreen: #a0dd3a;	--cfwq-yellow: #ffd530;	--cfwq-orange: #ff9d18;	--cfwq-red: #eb1717;\n	--cfwq-blue: #0c62c0;		--cfwq-indigo: #6610f2;		--cfwq-purple: #8b43c0;	--cfwq-pink: #e83e8c;\n	--cfwq-teal: #20c997;		--cfwq-cyan: #0894be;		--cfwq-white: #fff;		--cfwq-lightgray: #dedede;\n	--cfwq-gray: #939393;		--cfwq-darkgray: #545455;	--cfwq-black: #000;\n	--cfwq-surface: #fff;		--cfwq-text: #212529;		--cfwq-line: rgba(128, 128, 128, 0.35);	--cfwq-shade: rgba(128, 128, 128, 0.1);\n	--cfwq-token-command: #0b5cad;	--cfwq-token-source: #8a3ab9;	--cfwq-token-function: #9a5b00;	--cfwq-token-string: #1a7f37;\n	--cfwq-token-number: #b3261e;	--cfwq-token-param: #a8326e;	--cfwq-token-comment: #6a737d;\n	box-sizing: border-box;\n	line-height: 1.4;\n}\n.cfwq.cfwq-dark {\n	--cfwq-green: #28a438;		--cfwq-limegreen: #89bb35;	--cfwq-yellow: #efbf00;	--cfwq-orange: #eb8905;	--cfwq-red: #c70707;\n	--cfwq-surface: #23272b;	--cfwq-text: #e4e6e8;\n	--cfwq-token-command: #6cb6ff;	--cfwq-token-source: #d2a8ff;	--cfwq-token-function: #ffc66d;	--cfwq-token-string: #7ee787;\n	--cfwq-token-number: #ff9b8e;	--cfwq-token-param: #ff9ac9;	--cfwq-token-comment: #9aa4ae;\n}\n.cfwq *, .cfwq *::before, .cfwq *::after { box-sizing: border-box; }\n\n/*---------------------------------------------- Layout ----------------------------------------------*/\n.cfwq.cfwq-results { display: flex; flex-direction: column; gap: 8px; width: 100%; }\n.cfwq.cfwq-has-height { height: 100%; }\n.cfwq .cfwq-row { display: flex; flex: 1 1 auto; width: 100%; min-height: 0; }\n.cfwq .cfwq-column { flex: 0 0 auto; min-width: 0; padding: 0 4px; }\n/* flex: the result uses the height that is left below the title, without it there would be a second scrollbar */\n.cfwq .cfwq-result { display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: auto; }\n.cfwq .cfwq-result > * { flex: 0 1 auto; width: 100%; }\n.cfwq .cfwq-nested .cfwq-result { height: 100%; }\n.cfwq .cfwq-title { margin: 8px 0 4px; font-size: 1.5em; }\n\n.cfwq .cfwq-message { padding: 8px 12px; border-left: 5px solid var(--cfwq-cyan); border-radius: 3px; background: var(--cfwq-shade); white-space: pre-wrap; overflow-wrap: anywhere; }\n.cfwq .cfwq-message-success { border-color: var(--cfwq-green); }\n.cfwq .cfwq-message-warning { border-color: var(--cfwq-orange); }\n.cfwq .cfwq-message-error { border-color: var(--cfwq-red); }\n\n.cfwq .cfwq-btn { display: inline-block; margin: 0; padding: 3px 10px; border: 1px solid transparent; border-radius: 3px; background: var(--cfwq-blue); color: #fff; font: inherit; font-size: 13px; line-height: 1.4; text-decoration: none; cursor: pointer; }\n.cfwq .cfwq-btn:hover { filter: brightness(1.15); }\n.cfwq .cfwq-btn:disabled { opacity: 0.5; cursor: default; filter: none; }\n.cfwq .cfwq-btn.cfwq-highlight { background: var(--cfwq-yellow); color: #000; }\n.cfwq :focus-visible { outline: 2px solid var(--cfwq-cyan); outline-offset: 1px; }\n.cfwq input:not([type=checkbox]), .cfwq select:not(.cfwq-btn) { padding: 2px 6px; border: 1px solid var(--cfwq-line); border-radius: 3px; background: var(--cfwq-surface); color: var(--cfwq-text); font: inherit; font-size: 13px; }\n.cfwq input.cfwq-highlight { background: var(--cfwq-yellow); color: #000; }\n.cfwq .cfwq-clickable { cursor: pointer; }\n.cfwq .cfwq-muted { opacity: 0.85; }\n\n/*---------------------------------------------- Formats ---------------------------------------------*/\n.cfwq .cfwq-format { display: inline-block; max-width: 100%; padding: 0 3px; border-radius: 3px; overflow-wrap: anywhere; }\n.cfwq .cfwq-format a:not(.cfwq-btn) { color: inherit; }\n.cfwq td > .cfwq-wide { width: 100%; }\n.cfwq .cfwq-badge { color: #fff; text-align: center; }\n.cfwq .cfwq-null { background: var(--cfwq-blue); }\n.cfwq .cfwq-left { text-align: left; }		.cfwq .cfwq-center { text-align: center; }	.cfwq .cfwq-right { text-align: right; }\n.cfwq .cfwq-bold { font-weight: bold; }\n.cfwq .cfwq-preline { white-space: pre-line; }		.cfwq .cfwq-prewrap { white-space: pre-wrap; }\n.cfwq .cfwq-lowercase { text-transform: lowercase; }	.cfwq .cfwq-uppercase { text-transform: uppercase; }\n.cfwq .cfwq-indicator { display: inline-block; }\n.cfwq .cfwq-egg { display: inline-block; width: 0.55em; height: 0.75em; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }\n.cfwq .cfwq-nested { display: inline-block; width: 100%; overflow: auto; }\n.cfwq ul, .cfwq ol { margin: 0; padding-left: 20px; }\n\n.cfwq .cfwq-boxplot { display: flex; align-items: center; width: 100%; min-width: 60px; height: 100%; min-height: 16px; }\n.cfwq .cfwq-boxplot > div { flex: 0 0 auto; }\n.cfwq .cfwq-boxplot-tick { height: 12px; }\n.cfwq .cfwq-boxplot-whisker { height: 2px; flex-shrink: 1; }\n.cfwq .cfwq-boxplot > .cfwq-boxplot-box { height: 16px; min-width: 2px; flex-shrink: 1; }\n.cfwq .cfwq-boxplot-median { height: 100%; border-right: 2px solid #fff; }\n\n/*---------------------------------------------- Renderers -------------------------------------------*/\n.cfwq .cfwq-table-wrapper { width: 100%; overflow-x: auto; }\n.cfwq .cfwq-table-wrapper.cfwq-sticky { max-height: 80vh; overflow: auto; }\n.cfwq .cfwq-sticky thead th { position: sticky; top: 0; z-index: 1; background: var(--cfwq-surface); color: var(--cfwq-text); }\n.cfwq .cfwq-table { width: 100%; border-collapse: collapse; }\n.cfwq .cfwq-table th, .cfwq .cfwq-table td { padding: 10px 8px; border-top: 1px solid var(--cfwq-line); text-align: left; vertical-align: top; }\n.cfwq .cfwq-table th { border-bottom: 2px solid var(--cfwq-line); }\n.cfwq .cfwq-table-narrow th, .cfwq .cfwq-table-narrow td { padding: 3px 6px; }\n.cfwq .cfwq-table-striped > tbody > tr:nth-child(odd) { background-color: var(--cfwq-shade); }\n.cfwq .cfwq-table-hover > tbody > tr:hover > td { box-shadow: inset 0 0 0 100vmax rgba(128, 128, 128, 0.18); }\n\n.cfwq .cfwq-panels { display: flex; flex-direction: column; gap: 6px; }\n.cfwq .cfwq-card { position: relative; min-width: 0; border: 1px solid var(--cfwq-line); border-radius: 4px; overflow: hidden; }\n.cfwq .cfwq-card-header { padding: 12px; background-color: var(--cfwq-shade); font-weight: bold; }\n.cfwq .cfwq-card-header.cfwq-narrow { padding: 5px 10px; }\n.cfwq .cfwq-panel-header { display: flex; gap: 8px; cursor: pointer; }\n.cfwq .cfwq-panel-arrow { flex: none; width: 10px; text-align: center; }\n.cfwq [aria-expanded=true] > .cfwq-panel-arrow { transform: rotate(90deg); }\n.cfwq .cfwq-card-body { padding: 10px; }\n.cfwq .cfwq-properties { display: flex; flex: 1; flex-wrap: wrap; gap: 4px 20px; font-weight: normal; }\n.cfwq .cfwq-properties-title { flex: 1 1 200px; }\n.cfwq .cfwq-properties-fields { display: flex; flex: 3 1 300px; flex-wrap: wrap; gap: 2px 16px; }\n.cfwq .cfwq-colorbar { position: absolute; top: 0; bottom: 0; left: 0; z-index: 1; width: 5px; }\n.cfwq .cfwq-cards { display: grid; grid-template-columns: repeat(var(--cfwq-columns, 3), minmax(0, 1fr)); gap: 10px; }\n.cfwq .cfwq-titles { font-size: 1.2em; }\n\n.cfwq .cfwq-tiles { display: flex; flex-wrap: wrap; gap: 3px; }\n.cfwq .cfwq-tile { overflow: hidden; background-color: var(--cfwq-gray); color: #fff; }\n.cfwq .cfwq-tiles-labels > .cfwq-tile { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; text-align: center; }\n.cfwq .cfwq-tileandbar { display: flex; flex-direction: column; gap: 3px; height: 100%; min-height: 150px; }\n.cfwq .cfwq-summary { flex: 1; }\n.cfwq .cfwq-statuslist { display: flex; flex-direction: column; gap: 3px; }\n.cfwq .cfwq-statuslist-item { display: flex; align-items: center; gap: 8px; }\n.cfwq .cfwq-statuslist-item > .cfwq-clickable { flex: none; }\n:where(.cfwq .cfwq-statuslist-item > .cfwq-clickable) { background-color: var(--cfwq-gray); }\n.cfwq .cfwq-statusbar { display: flex; width: 100%; min-height: 10px; }\n.cfwq .cfwq-statusbar.cfwq-reverse { flex-direction: row-reverse; }\n.cfwq .cfwq-statusbar > div { flex: 1 1 0; }\n/* the size of the wrapper must never depend on the map inside, see RendererStatus.js */\n.cfwq .cfwq-statusmap-wrapper { position: relative; width: 100%; height: 100%; min-height: 250px; overflow: hidden; }\n.cfwq.cfwq-has-height .cfwq-statusmap-wrapper, .cfwq .cfwq-nested .cfwq-statusmap-wrapper { min-height: 50px; }\n.cfwq .cfwq-statusmap { position: absolute; inset: 0; display: grid; gap: 1px; }\n.cfwq .cfwq-statusmap > div { min-width: 0; min-height: 0; }\n\n.cfwq .cfwq-pre { margin: 0; padding: 10px; overflow: auto; background: var(--cfwq-shade); color: inherit; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 13px; line-height: 1.35; white-space: pre; tab-size: 4; }\n\n/*---------------------------------------------- Charts ----------------------------------------------*/\n.cfwq .cfwq-charts { display: flex; flex-wrap: wrap; align-content: flex-start; width: 100%; height: 100%; }\n.cfwq .cfwq-charts > .cfwq-message { width: 100%; }\n.cfwq .cfwq-chart { display: flex; min-width: 0; }\n.cfwq .cfwq-chart-auto { min-height: 320px; }\n.cfwq.cfwq-has-height .cfwq-chart-auto { min-height: 100px; }\n.cfwq .cfwq-chart-spark.cfwq-chart-auto { min-height: 60px; }\n.cfwq .cfwq-nested .cfwq-chart-auto { min-height: 0; }\n.cfwq .cfwq-chart-column { flex-direction: column; }\n.cfwq .cfwq-chart-area { position: relative; flex: 1 1 100%; min-width: 0; min-height: 0; }\n.cfwq .cfwq-chart-canvas { position: absolute; inset: 0; }\n.cfwq .cfwq-chart-details { flex: 1 1 50%; min-width: 0; min-height: 0; overflow: auto; }\n.cfwq .cfwq-zoom-reset { position: absolute; top: 4px; right: 4px; }\n.cfwq.cfwq-chart-tooltip { position: fixed; z-index: 100020; max-width: 90vw; padding: 5px 8px; border-radius: 3px; background: #000; color: #fff; font-size: 12px; pointer-events: none; }\n.cfwq .cfwq-color-box { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 2px solid; vertical-align: -1px; }\n\n/*---------------------------------------------- Dataviewer ------------------------------------------*/\n.cfwq .cfwq-dataviewer { display: flex; flex-direction: column; gap: 6px; height: 100%; }\n.cfwq .cfwq-dataviewer-menu { display: flex; flex-wrap: wrap; align-items: end; justify-content: flex-end; gap: 6px 10px; }\n.cfwq .cfwq-dataviewer-menu label { display: flex; flex-direction: column; font-size: 12px; }\n.cfwq .cfwq-dataviewer-button { position: relative; align-self: flex-end; }\n.cfwq .cfwq-dataviewer-dropdown { position: absolute; top: 100%; right: 0; z-index: 10; flex-direction: column; align-items: stretch; width: 220px; padding: 10px; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-surface); color: var(--cfwq-text); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }\n.cfwq .cfwq-dataviewer-content { display: flex; flex: 1; flex-direction: column; gap: 6px; min-height: 0; }\n.cfwq .cfwq-dataviewer-result { flex: 1 1 auto; width: 100%; min-height: 0; }\n.cfwq .cfwq-navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; font-size: 13px; }\n.cfwq .cfwq-pages { display: flex; }\n.cfwq .cfwq-pages .cfwq-btn { min-width: 28px; padding: 2px 7px; border: 1px solid var(--cfwq-line); border-radius: 0; background: transparent; color: inherit; }\n.cfwq .cfwq-pages .cfwq-active { background: var(--cfwq-blue); color: #fff; }\n.cfwq .cfwq-form-item { display: flex; gap: 10px; margin-bottom: 8px; }\n.cfwq .cfwq-form-item > span { width: 110px; }\n.cfwq .cfwq-column-list { display: flex; flex-direction: column; max-height: 40vh; margin: 8px 0; overflow: auto; }\n\n/*---------------------------------------------- Overlays --------------------------------------------*/\n.cfwq.cfwq-popover { position: fixed; z-index: 100010; max-width: min(600px, 90vw); max-height: 90vh; padding: 8px; overflow: hidden; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-surface); color: var(--cfwq-text); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); pointer-events: none; font-size: 13px; }\n.cfwq.cfwq-modal-overlay { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: flex-start; justify-content: center; padding: 3vh 2vw; background: rgba(0, 0, 0, 0.6); color: var(--cfwq-text); }\n.cfwq .cfwq-modal { display: flex; flex-direction: column; width: min(1400px, 96vw); max-height: 94vh; border-radius: 6px; background: var(--cfwq-surface); }\n.cfwq .cfwq-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--cfwq-line); }\n.cfwq .cfwq-modal-header h3 { margin: 0; font-size: 1.2em; }\n.cfwq .cfwq-modal-close { background: transparent; color: inherit; font-size: 22px; line-height: 1; }\n.cfwq .cfwq-modal-body { padding: 14px; overflow: auto; }\n\n/*---------------------------------------------- Editor ----------------------------------------------*/\n.cfwq.cfwq-editor { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }\n.cfwq .cfwq-editor-menu { display: flex; flex-wrap: wrap; gap: 6px; }\n.cfwq .cfwq-timeframe { position: relative; display: flex; gap: 1px; }\n.cfwq .cfwq-timeframe > .cfwq-btn { border-radius: 0; }\n.cfwq .cfwq-timeframe > .cfwq-btn:first-child { border-radius: 3px 0 0 3px; }\n.cfwq .cfwq-timeframe > .cfwq-btn:nth-child(3) { border-radius: 0 3px 3px 0; }\n.cfwq .cfwq-timeframe-toggle { min-width: 130px; }\n.cfwq .cfwq-timeframe-toggle::after { content: ""; display: inline-block; margin-left: 7px; border: 4px solid transparent; border-top-color: currentColor; border-bottom: 0; vertical-align: 2px; }\n.cfwq .cfwq-timeframe:not(.cfwq-timeframe-open) > .cfwq-timeframe-dropdown { display: none; }\n.cfwq .cfwq-timeframe-dropdown { position: absolute; top: calc(100% + 3px); left: 0; z-index: 20; width: 380px; max-width: calc(100vw - 64px); border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-surface); color: var(--cfwq-text); color-scheme: light; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); font-size: 13px; }\n.cfwq.cfwq-dark .cfwq-timeframe-dropdown { color-scheme: dark; }\n.cfwq .cfwq-timeframe-section + .cfwq-timeframe-section { border-top: 1px solid var(--cfwq-line); }\n.cfwq .cfwq-timeframe-title { display: flex; gap: 8px; width: 100%; padding: 6px 10px; border: 0; background: var(--cfwq-shade); color: inherit; font: inherit; font-weight: bold; text-align: left; cursor: pointer; }\n.cfwq .cfwq-timeframe-content { padding: 8px 10px; }\n.cfwq .cfwq-timeframe-presets { columns: 2; column-gap: 8px; }\n.cfwq .cfwq-timeframe-preset { display: block; width: 100%; padding: 3px 8px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }\n.cfwq .cfwq-timeframe-preset:hover { background: var(--cfwq-shade); }\n.cfwq .cfwq-timeframe-preset[aria-pressed=true] { background: var(--cfwq-blue); color: #fff; }\n.cfwq .cfwq-timeframe-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }\n.cfwq .cfwq-timeframe-row > span { flex: 0 0 52px; }\n.cfwq .cfwq-timeframe-row > input, .cfwq .cfwq-timeframe-row > select { flex: 1 1 0; min-width: 0; }\n.cfwq .cfwq-execute { min-width: 100px; font-weight: bold; }\n.cfwq .cfwq-editor-field { min-width: 0; border: 1px solid var(--cfwq-line); border-radius: 4px; }\n.cfwq .cfwq-editor-hint { font-size: 12px; opacity: 0.8; }\n.cfwq .cfwq-editor-help { max-height: 260px; padding: 10px; overflow: auto; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-shade); font-size: 13px; }\n.cfwq .cfwq-editor-help p { margin: 3px 0; }\n.cfwq .cfwquery-manual-button { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 3px; background: var(--cfwq-blue); color: #fff; cursor: pointer; }\n.cfwq-editor-results { min-height: 80px; }\n.cfwq-editor-results.cfwq-loading { opacity: 0.5; }\n.cfwq .CodeMirror.cm-s-cfwq { height: auto; background: var(--cfwq-surface); color: var(--cfwq-text); font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.35; }\n.cfwq .cm-s-cfwq .CodeMirror-scroll { min-height: 130px; max-height: 500px; }\n.cfwq .cm-s-cfwq .CodeMirror-gutters { border-right: 1px solid var(--cfwq-line); background: var(--cfwq-surface); }\n.cfwq .cm-s-cfwq .CodeMirror-linenumber { color: var(--cfwq-gray); }\n.cfwq .cm-s-cfwq .CodeMirror-cursor { border-left-color: var(--cfwq-text); }\n.cfwq .cm-s-cfwq .CodeMirror-selected { background: rgba(8, 148, 190, 0.3); }\n.cfwq.cfwq-fullscreen { position: fixed; inset: 0; z-index: 99990; margin: 0; padding: 14px; background: var(--cfwq-surface); color: var(--cfwq-text); }\n.cfwq.cfwq-fullscreen .cfwq-editor-field { flex: 1; min-height: 0; overflow: hidden; }\n.cfwq.cfwq-fullscreen .CodeMirror.cm-s-cfwq { height: 100%; }\n.cfwq.cfwq-fullscreen .cm-s-cfwq .CodeMirror-scroll { max-height: none; }\n\n.cfwq .cm-keyword { color: var(--cfwq-token-command); font-weight: bold; }\n.cfwq .cm-builtin { color: var(--cfwq-token-source); font-weight: bold; }\n.cfwq .cm-def { color: var(--cfwq-token-function); }\n.cfwq .cm-string { color: var(--cfwq-token-string); }\n.cfwq .cm-number, .cfwq .cm-atom { color: var(--cfwq-token-number); }\n.cfwq .cm-variable-2 { color: var(--cfwq-token-param); font-weight: bold; }\n.cfwq .cm-comment { color: var(--cfwq-token-comment); font-style: italic; }\n.cfwq .cm-operator, .cfwq .cm-variable { color: inherit; }\n\n.CodeMirror-hints.cfwq { z-index: 100030; max-width: min(900px, 95vw); max-height: 320px; border-color: var(--cfwq-line); background: var(--cfwq-surface); font-size: 13px; }\n.CodeMirror-hints.cfwq .CodeMirror-hint { max-width: none; padding: 3px 8px; overflow: hidden; color: var(--cfwq-text); text-overflow: ellipsis; }\n.CodeMirror-hints.cfwq .CodeMirror-hint span { margin-left: 12px; opacity: 0.75; }\n.CodeMirror-hints.cfwq .CodeMirror-hint-active { background: var(--cfwq-blue); color: #fff; }\n\n/*---------------------------------------------- Manual ----------------------------------------------*/\n.cfwq.cfwq-manual { display: flex; gap: 20px; height: 100%; }\n.cfwq .cfwq-manual-list { display: flex; flex: 0 0 220px; flex-direction: column; gap: 8px; max-height: 90vh; }\n.cfwq .cfwq-manual-list nav { overflow: auto; }\n.cfwq .cfwq-manual-list h4 { margin: 10px 0 4px; }\n.cfwq .cfwq-manual-list button { display: block; width: 100%; padding: 3px 8px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }\n.cfwq .cfwq-manual-list button:hover { background: var(--cfwq-shade); }\n.cfwq .cfwq-manual-list button[aria-current] { background: var(--cfwq-blue); color: #fff; }\n.cfwq .cfwq-manual-content { flex: 1; min-width: 0; max-height: 90vh; overflow: auto; }\n.cfwq .cfwq-manual-page h1 { margin: 0 0 12px; font-size: 1.7em; }\n.cfwq .cfwq-manual-page h2 { margin: 22px 0 8px; font-size: 1.25em; }\n.cfwq .cfwq-manual-page h3 { margin: 16px 0 6px; font-size: 1.1em; }\n.cfwq .cfwq-manual-page p { margin: 8px 0; }\n.cfwq .cfwq-manual-page pre { margin: 8px 0; padding: 10px; overflow: auto; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-shade); color: inherit; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 13px; tab-size: 4; }\n.cfwq .cfwq-manual-page code { color: inherit; font-family: inherit; }\n.cfwq .cfwq-manual-page p code, .cfwq .cfwq-manual-page li code, .cfwq .cfwq-manual-page td code { padding: 1px 4px; border-radius: 3px; background: var(--cfwq-shade); font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 0.92em; }\n.cfwq .cfwq-manual-page table { border-collapse: collapse; }\n.cfwq .cfwq-manual-page th, .cfwq .cfwq-manual-page td { padding: 5px 8px; border: 1px solid var(--cfwq-line); text-align: left; vertical-align: top; }\n.cfwq .cfwq-try { margin-bottom: 12px; }\n/* classes used in the pages of the Java project */\n.cfwq .cfwq-manual-page .d-flex { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }\n.cfwq .cfwq-manual-page .card { flex: 1 1 300px; min-width: 0; border: 1px solid var(--cfwq-line); border-radius: 4px; }\n.cfwq .cfwq-manual-page .card-header { padding: 5px 10px; background: var(--cfwq-shade); font-weight: bold; }\n.cfwq .cfwq-manual-page .card-body { padding: 10px; }\n.cfwq .cfwq-manual-page .badge { padding: 2px 6px; border-radius: 3px; background: var(--cfwq-blue); color: #fff; font-size: 0.85em; }\n.cfwq .cfwq-manual-page .bg-danger, .cfwq .cfwq-manual-page .badge-danger { padding: 2px 8px; border-radius: 3px; background: var(--cfwq-red); color: #fff; }\n\n@media (max-width: 700px) {\n	.cfwq .cfwq-row { flex-wrap: wrap; }\n	.cfwq .cfwq-row > .cfwq-column { width: 100% !important; }\n	.cfwq .cfwq-cards { grid-template-columns: minmax(0, 1fr); }\n	.cfwq.cfwq-manual { flex-direction: column; }\n	.cfwq .cfwq-manual-list { flex-basis: auto; max-height: 35vh; }\n}\n\n/*---------------------------------------------- Colors ----------------------------------------------*/\n/* Have to be the last rules: they are used for elements that already have a color, like tiles, cards and badges.\n * Use :where() for default colors in selectors with more than one level, otherwise they would win against these. */\n.cfwq .bg-cfw-green, .cfwq .table-cfw-green > td { background-color: var(--cfwq-green); }\n.cfwq .bg-cfw-limegreen, .cfwq .table-cfw-limegreen > td { background-color: var(--cfwq-limegreen); }\n.cfwq .bg-cfw-yellow, .cfwq .table-cfw-yellow > td { background-color: var(--cfwq-yellow); }\n.cfwq .bg-cfw-orange, .cfwq .table-cfw-orange > td { background-color: var(--cfwq-orange); }\n.cfwq .bg-cfw-red, .cfwq .table-cfw-red > td { background-color: var(--cfwq-red); }\n.cfwq .bg-cfw-blue, .cfwq .table-cfw-blue > td { background-color: var(--cfwq-blue); }\n.cfwq .bg-cfw-indigo, .cfwq .table-cfw-indigo > td { background-color: var(--cfwq-indigo); }\n.cfwq .bg-cfw-purple, .cfwq .table-cfw-purple > td { background-color: var(--cfwq-purple); }\n.cfwq .bg-cfw-pink, .cfwq .table-cfw-pink > td { background-color: var(--cfwq-pink); }\n.cfwq .bg-cfw-teal, .cfwq .table-cfw-teal > td { background-color: var(--cfwq-teal); }\n.cfwq .bg-cfw-cyan, .cfwq .bg-cfw-info, .cfwq .table-cfw-cyan > td, .cfwq .table-cfw-info > td { background-color: var(--cfwq-cyan); }\n.cfwq .bg-cfw-white, .cfwq .table-cfw-white > td { background-color: var(--cfwq-white); }\n.cfwq .bg-cfw-lightgray, .cfwq .table-cfw-lightgray > td { background-color: var(--cfwq-lightgray); }\n.cfwq .bg-cfw-gray, .cfwq .table-cfw-gray > td { background-color: var(--cfwq-gray); }\n.cfwq .bg-cfw-darkgray, .cfwq .table-cfw-darkgray > td { background-color: var(--cfwq-darkgray); }\n.cfwq .bg-cfw-black, .cfwq .table-cfw-black > td { background-color: var(--cfwq-black); }\n\n.cfwq .text-cfw-green { color: var(--cfwq-green); }			.cfwq .border-cfw-green { border-color: var(--cfwq-green); }\n.cfwq .text-cfw-limegreen { color: var(--cfwq-limegreen); }	.cfwq .border-cfw-limegreen { border-color: var(--cfwq-limegreen); }\n.cfwq .text-cfw-yellow { color: var(--cfwq-yellow); }		.cfwq .border-cfw-yellow { border-color: var(--cfwq-yellow); }\n.cfwq .text-cfw-orange { color: var(--cfwq-orange); }		.cfwq .border-cfw-orange { border-color: var(--cfwq-orange); }\n.cfwq .text-cfw-red { color: var(--cfwq-red); }				.cfwq .border-cfw-red { border-color: var(--cfwq-red); }\n.cfwq .text-cfw-blue { color: var(--cfwq-blue); }			.cfwq .border-cfw-blue { border-color: var(--cfwq-blue); }\n.cfwq .text-cfw-indigo { color: var(--cfwq-indigo); }		.cfwq .border-cfw-indigo { border-color: var(--cfwq-indigo); }\n.cfwq .text-cfw-purple { color: var(--cfwq-purple); }		.cfwq .border-cfw-purple { border-color: var(--cfwq-purple); }\n.cfwq .text-cfw-pink { color: var(--cfwq-pink); }			.cfwq .border-cfw-pink { border-color: var(--cfwq-pink); }\n.cfwq .text-cfw-teal { color: var(--cfwq-teal); }			.cfwq .border-cfw-teal { border-color: var(--cfwq-teal); }\n.cfwq .text-cfw-cyan, .cfwq .text-cfw-info { color: var(--cfwq-cyan); }	.cfwq .border-cfw-cyan, .cfwq .border-cfw-info { border-color: var(--cfwq-cyan); }\n.cfwq .text-cfw-white { color: var(--cfwq-white); }			.cfwq .border-cfw-white { border-color: var(--cfwq-white); }\n.cfwq .text-cfw-lightgray { color: var(--cfwq-lightgray); }	.cfwq .border-cfw-lightgray { border-color: var(--cfwq-lightgray); }\n.cfwq .text-cfw-gray { color: var(--cfwq-gray); }			.cfwq .border-cfw-gray { border-color: var(--cfwq-gray); }\n.cfwq .text-cfw-darkgray { color: var(--cfwq-darkgray); }	.cfwq .border-cfw-darkgray { border-color: var(--cfwq-darkgray); }\n.cfwq .text-cfw-black { color: var(--cfwq-black); }			.cfwq .border-cfw-black { border-color: var(--cfwq-black); }\n';
 
 // src/render/RenderUtils.js
 var RenderUtils = class _RenderUtils {
@@ -44234,7 +44234,7 @@ var Overlays = class _Overlays {
     }, "close");
     const onKey = /* @__PURE__ */ __name((event) => {
       const isOnTop = $(".cfwq-modal-overlay").last()[0] === overlay[0];
-      if (event.key !== "Escape" || !isOnTop || document.querySelector(".CodeMirror-hints") !== null) {
+      if (event.key !== "Escape" || !isOnTop || document.querySelector(".CodeMirror-hints, .cfwq-timeframe-open") !== null) {
         return;
       }
       event.stopPropagation();
@@ -44378,7 +44378,8 @@ var virtual_manual_pages_default = { "general/000_query.html": `<h1>Query Langua
 			<div>Timeframe</div>
 		</div>
 		<div class="card-body maxvw-40">
-			The website defines the time frame for a query with the method timeframe(), the default are the last 30 minutes.
+			The time frame of a query is selected with the picker next to the button "Execute" of the editor, the default is the last hour.
+			Without an editor, the website defines it with the method timeframe(), and the default are the last 30 minutes.
 			It depends on the source if time is actually used and how it is applied. Check the
 			documentation for the source you are using or use the content assist.
 		</div>
@@ -45658,13 +45659,19 @@ CFWQuery.render("#target", result);</code></pre>
 	, resultElement: "#anotherElement"
 	, onResult: result =&gt; console.log(result)
 });</code></pre>
-<p>All options can be left away. The returned object has the methods execute(), getQuery(), setQuery(query), setOptions(options), toggleFullscreen(), focus() and destroy().</p>
+<p>All options can be left away. The returned object has the methods execute(), getQuery(), setQuery(query), setOptions(options), getTimeframe(), toggleFullscreen(), focus() and destroy().</p>
 <ul>
 	<li><b>Ctrl + Space:&nbsp;</b> Content assist</li>
 	<li><b>Ctrl + Enter:&nbsp;</b> Execute the query</li>
 	<li><b>Ctrl + Alt + Up/Down:&nbsp;</b> Duplicate the selected lines</li>
 	<li><b>Alt + Up/Down:&nbsp;</b> Move the selected lines</li>
 	<li><b>Esc, then Tab:&nbsp;</b> Leave the editor with the keyboard</li>
+</ul>
+<p>The time frame picker next to the button "Execute" defines the earliest and the latest time for the query. The user can choose a preset, any other offset from now or a custom time, and shift it with the arrows. The query is then executed again.</p>
+<ul>
+	<li><b>timeframe:&nbsp;</b> The option for the initial value, the default is the last hour. To change it later, use editor.setOptions({ timeframe: { offset: "7-d" } }).</li>
+	<li><b>timeframePicker: false:&nbsp;</b> Hides the picker. The website defines the time frame with the option timeframe, and the default are the last 30 minutes.</li>
+	<li><b>createQuery:&nbsp;</b> An own function(queryString) that returns the CFWQuery to execute, instead of the options data and params. If it sets a time frame, this one is used until another one is chosen.</li>
 </ul>
 
 
@@ -46345,7 +46352,8 @@ Following is adding green, yellow and red areas on a percent chart using the app
 	
 <h2>Zoom And Refresh on Zoom</h2>	
 <p>The two options "zoom" can be used to disable the zoom in charts. The option "zoomrefresh" can be used to enable refreshing the data based on the zoomed timeframe.
-With zoomrefresh, the canvas of the chart sends the event 'cfwquery:zoom' to the page. The website can use the values 'earliest' and 'latest' in event.detail to execute the query again.</p>
+In an editor, zooming then selects the visible time in the time frame picker and executes the query again.
+The canvas of the chart also sends the event 'cfwquery:zoom' to the page. Without an editor, the website can use the values 'earliest' and 'latest' in event.detail to execute the query again.</p>
 <pre><code class="language-cfwquery">| source random type="stats" seriesCount=1 
 | chart  
 	type="area" 
@@ -54172,6 +54180,352 @@ var CFWQueryRendering = class _CFWQueryRendering {
   }
 };
 
+// src/editor/TimeframePicker.js
+var TimeframePicker = class _TimeframePicker {
+  static {
+    __name(this, "TimeframePicker");
+  }
+  static DEFAULT_OFFSET = "1-h";
+  static PRESETS = [
+    "5-m",
+    "15-m",
+    "30-m",
+    "1-h",
+    "2-h",
+    "4-h",
+    "6-h",
+    "12-h",
+    "24-h",
+    "2-d",
+    "7-d",
+    "14-d",
+    "1-M",
+    "2-M",
+    "3-M",
+    "6-M",
+    "12-M",
+    "24-M"
+  ];
+  static UNITS = ["s", "m", "h", "d", "M", "y"];
+  /** An offset can't start before the year 1, the date fields of a browser do not support it. */
+  static MIN_TIME = Date.parse("0001-01-01T00:00:00Z");
+  static idCounter = 0;
+  value = {};
+  isOpen = false;
+  /******************************************************************************************************
+   * @param settings initial time frame, see CFWQuery.timeframe(). The default is the last hour.
+   * @param onChange function(settings), called when the user has chosen another time frame
+   ******************************************************************************************************/
+  constructor(settings, onChange) {
+    this.onChange = onChange;
+    this.id = "cfwq-timeframe-" + ++_TimeframePicker.idCounter;
+    this.createElements();
+    this.setValue(settings);
+  }
+  //#####################################################################################################
+  // Value
+  //#####################################################################################################
+  /******************************************************************************************************
+   * Returns { offset } or { earliest, latest }.
+   ******************************************************************************************************/
+  getValue() {
+    return { ...this.value };
+  }
+  /******************************************************************************************************
+   * Does not call onChange. The settings are not checked, mistakes are reported when a query is executed.
+   ******************************************************************************************************/
+  setValue(settings) {
+    this.value = { ...settings };
+    if (this.value.offset == null && this.value.earliest == null && this.value.latest == null) {
+      this.value.offset = _TimeframePicker.DEFAULT_OFFSET;
+    }
+    this.update();
+  }
+  /******************************************************************************************************
+   * Returns the amount and the unit of an offset like "30-m", or null if it is not valid.
+   ******************************************************************************************************/
+  static parseOffset(offset) {
+    const [, count, unit] = /^(\d+)-(\w+)$/.exec(String(offset)) ?? [];
+    return _TimeframePicker.UNITS.includes(unit) ? { count: Number(count), unit } : null;
+  }
+  /******************************************************************************************************
+   * Returns the time that would be used at this moment, in milliseconds. Same rules as for a query: the
+   * last 30 minutes if there is a mistake in the settings.
+   ******************************************************************************************************/
+  getRange() {
+    const now = Date.now();
+    const { offset, earliest, latest } = this.value;
+    if (offset != null) {
+      const { count, unit } = _TimeframePicker.parseOffset(offset) ?? { count: 30, unit: "m" };
+      return { earliest: XRTimeUnit.valueOf(unit).offset(now, -count), latest: now };
+    }
+    const end = Number(latest ?? now);
+    const start = Number(earliest ?? XRTimeUnit.m.offset(end, -30));
+    return Number.isFinite(start) && Number.isFinite(end) ? { earliest: start, latest: end } : { earliest: XRTimeUnit.m.offset(now, -30), latest: now };
+  }
+  /******************************************************************************************************
+   * Moves the time frame by its own duration.
+   * @param direction "earlier" or "later"
+   ******************************************************************************************************/
+  shift(direction) {
+    const { earliest, latest } = this.getRange();
+    const duration = latest - earliest;
+    this.choose(direction === "earlier" ? { earliest: earliest - duration, latest: earliest } : { earliest: latest, latest: latest + duration });
+  }
+  /******************************************************************************************************
+   * Used for everything the user does.
+   ******************************************************************************************************/
+  choose(time) {
+    const { clientTimezoneOffset } = this.value;
+    this.close(true);
+    this.setValue(clientTimezoneOffset == null ? time : { ...time, clientTimezoneOffset });
+    this.onChange(this.getValue());
+  }
+  //#####################################################################################################
+  // Format
+  //#####################################################################################################
+  /******************************************************************************************************
+   * Returns a text like "Last 15 minutes".
+   ******************************************************************************************************/
+  static formatOffset(offset) {
+    const parsed = _TimeframePicker.parseOffset(offset);
+    if (parsed === null) {
+      return String(offset);
+    }
+    const name = XRTimeUnit.valueOf(parsed.unit).longName();
+    return "Last " + parsed.count + " " + (parsed.count === 1 ? name.slice(0, -1) : name);
+  }
+  /******************************************************************************************************
+   * Returns a text like "14:00 to 15:00" or "3 Mar 08:00 to 5 Mar 17:30", in the time zone of the browser.
+   * Only contains what is needed, see cfw_format_timerangeToString() in the Java project.
+   ******************************************************************************************************/
+  static formatRange(earliest, latest) {
+    const dates = [new Date(earliest), new Date(latest)];
+    const today = /* @__PURE__ */ new Date();
+    const isAny = /* @__PURE__ */ __name((getPart) => dates.some((date) => getPart(date) !== getPart(today)), "isAny");
+    const hasYear = isAny((date) => date.getFullYear());
+    const hasDay = hasYear || isAny((date) => date.toDateString());
+    return dates.map((date) => {
+      const parts = [];
+      if (hasDay) {
+        parts.push(date.getDate(), date.toLocaleDateString("en-US", { month: "short" }));
+      }
+      if (hasYear) {
+        parts.push(date.getFullYear());
+      }
+      if (!hasYear || dates[0].toDateString() === dates[1].toDateString()) {
+        parts.push(_TimeframePicker.toTimeInput(date));
+      }
+      return parts.join(" ");
+    }).join(" to ");
+  }
+  /******************************************************************************************************
+   * Values for the fields of the browser, "2026-12-29" and "14:05", in the time zone of the browser.
+   ******************************************************************************************************/
+  static toDateInput(date) {
+    return [String(date.getFullYear()).padStart(4, "0"), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+  }
+  static toTimeInput(date) {
+    return String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0");
+  }
+  //#####################################################################################################
+  // Elements
+  //#####################################################################################################
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  createElements() {
+    this.toggleButton = RenderUtils.createButton("", () => {
+      if (this.isOpen) {
+        this.close();
+      } else {
+        this.open();
+      }
+    }).addClass("cfwq-timeframe-toggle").attr({ "aria-expanded": "false", "aria-controls": this.id });
+    this.dropdown = $("<div>").addClass("cfwq-timeframe-dropdown").attr({ id: this.id, role: "group", "aria-label": "Time Frame" }).append(
+      this.createSection("Presets", this.createPresets()),
+      this.createSection("Relative Time", this.createRelativeTime()),
+      this.createSection("Custom Time", this.createCustomTime())
+    );
+    this.element = $("<div>").addClass("cfwq-timeframe").append(
+      RenderUtils.createButton("‹", () => this.shift("earlier")).attr({ "aria-label": "Earlier", title: "Earlier" }),
+      this.toggleButton,
+      RenderUtils.createButton("›", () => this.shift("later")).attr({ "aria-label": "Later", title: "Later" }),
+      this.dropdown
+    );
+    this.element.on("keydown", (event) => {
+      if (event.key !== "Escape" || !this.isOpen) {
+        return;
+      }
+      event.stopPropagation();
+      this.close(true);
+    });
+    this.element.on("focusout", (event) => {
+      if (event.relatedTarget && !this.element[0].contains(event.relatedTarget)) {
+        this.close();
+      }
+    });
+    this.closeOutside = (event) => {
+      if (!this.element[0].contains(event.target)) {
+        this.close();
+      }
+    };
+  }
+  /******************************************************************************************************
+   * One of the sections of the dropdown, only one of them is open.
+   ******************************************************************************************************/
+  createSection(title, content) {
+    const section = $("<div>").addClass("cfwq-timeframe-section");
+    const id = this.id + "-" + title.toLowerCase().replace(/\W+/g, "-");
+    const button = $("<button>").attr({ type: "button", "aria-expanded": "false", "aria-controls": id }).addClass("cfwq-timeframe-title").append($("<span>").addClass("cfwq-panel-arrow").attr("aria-hidden", "true").text("›"), document.createTextNode(title)).on("click", () => this.showSection(section));
+    return section.append(button, content.addClass("cfwq-timeframe-content").attr("id", id));
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  showSection(section) {
+    for (const element of this.dropdown.children(".cfwq-timeframe-section").get()) {
+      const isShown = element === section[0];
+      $(element).children(".cfwq-timeframe-title").attr("aria-expanded", String(isShown));
+      $(element).children(".cfwq-timeframe-content").toggle(isShown);
+    }
+    this.showProblem(null);
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  createPresets() {
+    this.presetButtons = _TimeframePicker.PRESETS.map((offset) => $("<button>").attr({ type: "button", "data-offset": offset }).addClass("cfwq-timeframe-preset").text(_TimeframePicker.formatOffset(offset)).on("click", () => this.choose({ offset })));
+    return $("<div>").addClass("cfwq-timeframe-presets").append(this.presetButtons);
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  createRelativeTime() {
+    this.countInput = $("<input>").attr({ type: "number", min: "1", step: "1", "aria-label": "Amount" });
+    this.unitSelect = $("<select>").attr("aria-label", "Unit").append(_TimeframePicker.UNITS.map((unit) => $("<option>").attr("value", unit).text(XRTimeUnit.valueOf(unit).longName())));
+    const row = $("<div>").addClass("cfwq-timeframe-row").append($("<span>").text("Last"), this.countInput, this.unitSelect);
+    return this.createForm([row], () => this.confirmRelativeTime());
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  createCustomTime() {
+    this.customInputs = {};
+    const rows = ["Earliest", "Latest"].map((label) => {
+      const date = $("<input>").attr({ type: "date", "aria-label": label + " Date" });
+      const time = $("<input>").attr({ type: "time", "aria-label": label + " Time" });
+      this.customInputs[label.toLowerCase()] = { date, time };
+      return $("<div>").addClass("cfwq-timeframe-row").append($("<span>").text(label), date, time);
+    });
+    return this.createForm(rows, () => this.confirmCustomTime());
+  }
+  /******************************************************************************************************
+   * Not a real form: the editor could be placed in a form of the website.
+   ******************************************************************************************************/
+  createForm(rows, onConfirm) {
+    return $("<div>").append(rows, RenderUtils.createButton("Confirm", onConfirm)).on("keydown", "input, select", (event) => {
+      if (event.key !== "Enter") {
+        return;
+      }
+      event.preventDefault();
+      onConfirm();
+    });
+  }
+  //#####################################################################################################
+  // Behavior
+  //#####################################################################################################
+  /******************************************************************************************************
+   * Shows the current value everywhere.
+   ******************************************************************************************************/
+  update() {
+    const { offset } = this.value;
+    const { earliest, latest } = this.getRange();
+    this.toggleButton.text(offset != null ? _TimeframePicker.formatOffset(offset) : _TimeframePicker.formatRange(earliest, latest));
+    for (const button of this.presetButtons) {
+      button.attr("aria-pressed", String(button.attr("data-offset") === offset));
+    }
+    const { count, unit } = _TimeframePicker.parseOffset(offset) ?? { count: 4, unit: "h" };
+    this.countInput.val(count);
+    this.unitSelect.val(unit);
+    for (const [name, millis] of Object.entries({ earliest, latest })) {
+      const date = new Date(millis);
+      this.customInputs[name].date.val(_TimeframePicker.toDateInput(date));
+      this.customInputs[name].time.val(_TimeframePicker.toTimeInput(date));
+    }
+  }
+  /******************************************************************************************************
+   * Opens the section that contains the current value.
+   ******************************************************************************************************/
+  open() {
+    this.isOpen = true;
+    this.update();
+    const { offset } = this.value;
+    const index = offset == null ? 2 : _TimeframePicker.PRESETS.includes(offset) ? 0 : 1;
+    this.showSection(this.dropdown.children(".cfwq-timeframe-section").eq(index));
+    this.element.addClass("cfwq-timeframe-open");
+    this.toggleButton.attr("aria-expanded", "true");
+    document.addEventListener("mousedown", this.closeOutside, true);
+  }
+  /******************************************************************************************************
+   * @param hasFocus true to set the focus to the button, otherwise it would be lost with the dropdown
+   ******************************************************************************************************/
+  close(hasFocus = false) {
+    if (!this.isOpen) {
+      return;
+    }
+    this.isOpen = false;
+    if (hasFocus) {
+      this.toggleButton.trigger("focus");
+    }
+    this.showProblem(null);
+    this.element.removeClass("cfwq-timeframe-open");
+    this.toggleButton.attr("aria-expanded", "false");
+    document.removeEventListener("mousedown", this.closeOutside, true);
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  confirmRelativeTime() {
+    const count = Number(this.countInput.val());
+    const unit = String(this.unitSelect.val());
+    if (!Number.isInteger(count) || count < 1) {
+      this.showProblem("The amount has to be a whole number and at least 1.");
+      return;
+    }
+    const isPossible = count < 2 ** 31 && XRTimeUnit.valueOf(unit).offset(Date.now(), -count) >= _TimeframePicker.MIN_TIME;
+    if (!isPossible) {
+      this.showProblem("The amount is too high.");
+      return;
+    }
+    this.choose({ offset: count + "-" + unit });
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  confirmCustomTime() {
+    const [earliest, latest] = [this.customInputs.earliest, this.customInputs.latest].map(({ date, time }) => (/* @__PURE__ */ new Date(date.val() + "T" + time.val())).getTime());
+    if (Number.isNaN(earliest) || Number.isNaN(latest)) {
+      this.showProblem("Enter a date and a time for earliest and latest.");
+      return;
+    }
+    if (earliest >= latest) {
+      this.showProblem("Earliest time has to be before latest time.");
+      return;
+    }
+    this.choose({ earliest, latest });
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  showProblem(message) {
+    this.dropdown.children(".cfwq-message").remove();
+    if (message !== null) {
+      this.dropdown.append(RenderUtils.createMessage("ERROR", message));
+    }
+  }
+};
+
 // src/editor/CFWQueryEditor.js
 var CFWQueryEditor = class _CFWQueryEditor {
   static {
@@ -54182,6 +54536,12 @@ var CFWQueryEditor = class _CFWQueryEditor {
   isDestroyed = false;
   /** true after Esc: the next Tab moves the focus out of the editor */
   isTabLeaving = false;
+  /** the picker for the time frame, or null if the editor has none */
+  timeframePicker = null;
+  /** true if the user or the website has defined a time frame, otherwise the one of createQuery is used */
+  isTimeframeDefined = false;
+  /** true if another time frame was chosen while a query was running */
+  isTimeframeOutdated = false;
   /******************************************************************************************************
    * @param container a DOM element, a jQuery object or a CSS selector. Its content is replaced.
    * @param options all of them are optional:
@@ -54189,11 +54549,14 @@ var CFWQueryEditor = class _CFWQueryEditor {
    *		execute			set to true to execute the initial query immediately
    *		data			the data for the source direct
    *		params			object with the parameters for the query
-   *		timeframe		the time frame, see CFWQuery.timeframe()
+   *		timeframe		the initial time frame, see CFWQuery.timeframe(). The default is the last hour
+   *		timeframePicker	set to false to hide the picker for the time frame. The time frame is then only
+   *						defined by the website, and the default are the last 30 minutes
    *		resultElement	element for the results, the default is an area below the editor
    *		onResult		function(result), called after every execution
-   *		createQuery		function(queryString) that returns the CFWQuery to execute. Replaces data, params
-   *						and timeframe, and is called for every execution
+   *		createQuery		function(queryString) that returns the CFWQuery to execute. Replaces data and
+   *						params, and is called for every execution. If it defines a time frame, this one is
+   *						used until another one is chosen
    ******************************************************************************************************/
   constructor(container, options) {
     this.element = CFWQueryRendering.getElement(container);
@@ -54231,9 +54594,21 @@ var CFWQueryEditor = class _CFWQueryEditor {
   }
   /******************************************************************************************************
    * Change options, for example setOptions({ params: { min: 10 } }). See constructor.
+   * The changes are used for the next execution. The options query, execute and timeframePicker only have
+   * an effect when the editor is created.
    ******************************************************************************************************/
   setOptions(options) {
     Object.assign(this.options, options);
+    if ("timeframe" in options && this.timeframePicker !== null) {
+      this.isTimeframeDefined = options.timeframe != null;
+      this.timeframePicker.setValue(options.timeframe);
+    }
+  }
+  /******************************************************************************************************
+   * Returns the chosen time frame, either { offset: "1-h" } or { earliest: ..., latest: ... }.
+   ******************************************************************************************************/
+  getTimeframe() {
+    return this.timeframePicker?.getValue() ?? { ...this.options.timeframe };
   }
   /******************************************************************************************************
    *
@@ -54254,13 +54629,19 @@ var CFWQueryEditor = class _CFWQueryEditor {
     this.hideHelp();
     try {
       const query = this.options.createQuery(queryString);
+      this.applyTimeframe(query);
       await new Promise((resolve) => setTimeout(resolve, 20));
       const target = this.options.resultElement ?? this.results;
+      this.observeZoom(target);
       const result = await query.executeAsync(this.isDestroyed ? null : target);
       this.options.onResult?.(result);
       return result;
     } finally {
       this.setExecuting(false);
+      if (this.isTimeframeOutdated) {
+        this.isTimeframeOutdated = false;
+        this.execute();
+      }
     }
   }
   /******************************************************************************************************
@@ -54278,6 +54659,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
   destroy() {
     this.isDestroyed = true;
     this.codeMirror.closeHint?.();
+    this.timeframePicker?.close();
     RenderUtils.clear($(this.element));
   }
   /******************************************************************************************************
@@ -54307,8 +54689,14 @@ var CFWQueryEditor = class _CFWQueryEditor {
       }
       this.openManual(event.currentTarget.dataset.manualType, event.currentTarget.dataset.manualName);
     });
+    const menu = $("<div>").addClass("cfwq-editor-menu");
+    if (this.options.timeframePicker !== false) {
+      this.isTimeframeDefined = this.options.timeframe != null;
+      this.timeframePicker = new TimeframePicker(this.options.timeframe, () => this.onTimeframeChosen());
+      menu.append(this.timeframePicker.element);
+    }
     this.root = RenderUtils.createRoot().addClass("cfwq-editor").append(
-      $("<div>").addClass("cfwq-editor-menu").append(this.executeButton, this.fullscreenButton, manualButton),
+      menu.append(this.executeButton, this.fullscreenButton, manualButton),
       this.field,
       this.help,
       this.hint
@@ -54396,6 +54784,47 @@ var CFWQueryEditor = class _CFWQueryEditor {
     this.isExecuting = isExecuting;
     this.executeButton.prop("disabled", isExecuting).text(isExecuting ? "Executing..." : "Execute").removeClass("cfwq-highlight");
     $(this.results).attr("aria-busy", String(isExecuting)).toggleClass("cfwq-loading", isExecuting);
+  }
+  //#####################################################################################################
+  // Time Frame
+  //#####################################################################################################
+  /******************************************************************************************************
+   * The query is executed again with the new time frame, like in the Java project.
+   ******************************************************************************************************/
+  onTimeframeChosen() {
+    this.isTimeframeDefined = true;
+    if (this.isExecuting) {
+      this.isTimeframeOutdated = true;
+    } else {
+      this.execute();
+    }
+  }
+  /******************************************************************************************************
+   * Sets the time frame of the picker for the query.
+   ******************************************************************************************************/
+  applyTimeframe(query) {
+    if (this.timeframePicker === null) {
+      return;
+    }
+    if (!this.isTimeframeDefined) {
+      this.timeframePicker.setValue(query.timeframeSettings);
+    }
+    query.timeframe(this.timeframePicker.getValue());
+  }
+  /******************************************************************************************************
+   * Charts with zoomrefresh=true: zooming chooses the visible time and executes the query again.
+   ******************************************************************************************************/
+  observeZoom(target) {
+    if (this.timeframePicker === null) {
+      return;
+    }
+    $(CFWQueryRendering.getElement(target)).off("cfwquery:zoom.cfwqEditor").on("cfwquery:zoom.cfwqEditor", (event) => {
+      const { earliest, latest } = event.originalEvent?.detail ?? {};
+      if (this.isDestroyed || !Number.isFinite(earliest) || !Number.isFinite(latest)) {
+        return;
+      }
+      this.timeframePicker.choose({ earliest: Math.floor(earliest), latest: Math.floor(latest) });
+    });
   }
   //#####################################################################################################
   // Edit Lines
@@ -54570,7 +54999,9 @@ CFWQueryRendering.showQuery = (element, queryString, createQuery) => {
     showQueryWithoutEditor(element, queryString, createQuery);
     return;
   }
-  new CFWQueryEditor(element, { query: queryString, createQuery, execute: true });
+  const { timeframeSettings } = createQuery(queryString);
+  const timeframe = Object.keys(timeframeSettings).length > 0 ? timeframeSettings : { offset: "30-m" };
+  new CFWQueryEditor(element, { query: queryString, createQuery, timeframe, execute: true });
 };
 
 // src/api/CFWQuery.js

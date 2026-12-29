@@ -137,6 +137,243 @@ describe("editor", () => {
 	});
 });
 
+describe("time frame picker", () => {
+
+	const TIMES = "| source empty | set E=earliest() L=latest()";
+	const HOUR = 60 * 60 * 1000;
+
+	/** Creates an editor. Every result is added to the list: { E, L }, the time frame that was really used. */
+	const open = (options = {}) => {
+		const times = [];
+		const { page, editor } = create({ query: TIMES, onResult: ({ payload }) => times.push(payload[0].records[0]), ...options });
+		const find = selector => page.target.querySelector(".cfwq-timeframe "+selector);
+		const findButton = text => [...page.target.querySelectorAll(".cfwq-timeframe button")].find(button => button.textContent === text);
+		const isOpen = () => page.window.getComputedStyle(find(".cfwq-timeframe-dropdown")).display !== "none";
+		return { page, editor, times, find, findButton, isOpen, toggle: find(".cfwq-timeframe-toggle"), getMessage: () => find(".cfwq-message")?.textContent };
+	};
+	const assertDuration = ({ E, L }, duration, end = Date.now()) => {
+		assert.ok(Math.abs(L - E - duration) < 1000, "duration "+(L-E));
+		assert.ok(Math.abs(L - end) < 5000, "end "+(L-end));
+	};
+	const press = (page, element, key) => element.dispatchEvent(new page.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+
+	it("is part of the editor and starts with the last hour, like in the Java project", async () => {
+		const { page, editor, times, toggle, isOpen } = open();
+		assert.equal(page.target.querySelector(".cfwq-editor-menu").firstElementChild.className, "cfwq-timeframe");
+		assert.equal(toggle.textContent, "Last 1 hour");
+		assert.equal(isOpen(), false);
+		assert.deepEqual({ ...editor.getTimeframe() }, { offset: "1-h" });
+		await editor.execute();
+		assertDuration(times[0], HOUR);
+	});
+
+	it("can be hidden, then the website defines the time frame", async () => {
+		const { page, editor, times } = open({ timeframePicker: false });
+		assert.equal(page.target.querySelector(".cfwq-timeframe"), null);
+		await editor.execute();
+		editor.setOptions({ timeframe: { earliest: 1000, latest: 5000 } });
+		assert.deepEqual({ ...editor.getTimeframe() }, { earliest: 1000, latest: 5000 });
+		await editor.execute();
+		assertDuration(times[0], HOUR / 2);
+		assert.deepEqual({ ...times[1] }, { E: 1000, L: 5000 });
+	});
+
+	it("a preset executes the query with the new time", async () => {
+		const { page, times, toggle, isOpen, findButton } = open();
+		toggle.click();
+		assert.equal(isOpen(), true);
+		assert.equal(toggle.getAttribute("aria-expanded"), "true");
+		assert.deepEqual([...page.target.querySelectorAll(".cfwq-timeframe-preset[aria-pressed=true]")].map(button => button.textContent), ["Last 1 hour"]);
+
+		findButton("Last 7 days").click();
+		assert.equal(isOpen(), false);
+		assert.equal(toggle.textContent, "Last 7 days");
+		await wait();
+		assert.equal(times.length, 1);
+		assertDuration(times[0], 7 * 24 * HOUR);
+	});
+
+	it("has all presets of the Java project", () => {
+		const { page } = open();
+		const file = new URL("../../../src/main/java/com/xresch/cfw/features/core/resources/js/core/cfw_fields.js", import.meta.url);
+		const presets = [...page.target.querySelectorAll(".cfwq-timeframe-preset")].map(button => button.dataset.offset);
+		assert.equal(presets.length, 18);
+		// the Java project is not available if only this folder has been copied
+		if(fs.existsSync(file)) { assert.deepEqual(presets, [...fs.readFileSync(file, "utf8").matchAll(/id="time-preset-([^"]+)"/g)].map(match => match[1])); }
+	});
+
+	it("relative time", async () => {
+		const { page, times, toggle, find, findButton, getMessage } = open();
+		toggle.click();
+		findButton("\u203aRelative Time").click();
+		const [count, unit] = [find("input[type=number]"), find("select")];
+		const confirm = () => count.closest(".cfwq-timeframe-content").querySelector(".cfwq-btn").click();
+
+		unit.value = "d";
+		for(const [value, message] of [["", /whole number/], ["0", /at least 1/], ["-3", /at least 1/], ["1.5", /whole number/], ["99999999", /too high/], ["99999999999999", /too high/]]) {
+			count.value = value;
+			confirm();
+			assert.match(getMessage(), message, value);
+		}
+		assert.equal(times.length, 0);
+
+		count.value = "3";
+		press(page, count, "Enter");
+		assert.equal(getMessage(), undefined);
+		assert.equal(toggle.textContent, "Last 3 days");
+		await wait();
+		assertDuration(times[0], 3 * 24 * HOUR);
+	});
+
+	it("custom time, in the time zone of the browser", async () => {
+		const { times, editor, toggle, find, findButton, getMessage, page } = open();
+		toggle.click();
+		findButton("\u203aCustom Time").click();
+		const [earliestDate, latestDate] = page.target.querySelectorAll(".cfwq-timeframe input[type=date]");
+		const [earliestTime, latestTime] = page.target.querySelectorAll(".cfwq-timeframe input[type=time]");
+		assert.match(earliestDate.value+" "+earliestTime.value, /^\d{4}-\d\d-\d\d \d\d:\d\d$/, "contains the current time");
+		const confirm = () => earliestDate.closest(".cfwq-timeframe-content").querySelector(".cfwq-btn").click();
+
+		[earliestDate.value, earliestTime.value, latestDate.value, latestTime.value] = ["2024-03-05", "08:30", "2024-03-05", "08:30"];
+		confirm();
+		assert.equal(getMessage(), "Earliest time has to be before latest time.");
+		latestTime.value = "";
+		confirm();
+		assert.match(getMessage(), /Enter a date and a time/);
+
+		latestTime.value = "10:00";
+		confirm();
+		await wait();
+		const expected = { earliest: new Date(2024, 2, 5, 8, 30).getTime(), latest: new Date(2024, 2, 5, 10, 0).getTime() };
+		assert.deepEqual({ ...times[0] }, { E: expected.earliest, L: expected.latest });
+		assert.deepEqual({ ...editor.getTimeframe() }, expected);
+		assert.equal(toggle.textContent, "5 Mar 2024 08:30 to 5 Mar 2024 10:00");
+
+		// opens with the section of the current value
+		toggle.click();
+		assert.equal(find("[aria-expanded=true].cfwq-timeframe-title").textContent, "\u203aCustom Time");
+	});
+
+	it("the arrows shift the time by its duration", async () => {
+		const { times, editor, find } = open({ timeframe: { earliest: new Date(10 * HOUR), latest: 12 * HOUR } });
+		find("[aria-label=Earlier]").click();
+		await wait();
+		find("[aria-label=Later]").click();
+		await wait();
+		find("[aria-label=Later]").click();
+		await wait();
+		assert.deepEqual(times.map(({ E, L }) => [E / HOUR, L / HOUR]), [[8, 10], [10, 12], [12, 14]]);
+
+		editor.setOptions({ timeframe: { offset: "2-h" } });
+		find("[aria-label=Earlier]").click();
+		await wait();
+		assertDuration(times[3], 2 * HOUR, Date.now() - 2 * HOUR);
+	});
+
+	it("another time while a query is running: the last one is shown", async () => {
+		const { times, editor, find } = open({ timeframe: { earliest: 10 * HOUR, latest: 11 * HOUR } });
+		editor.execute();
+		for(let i = 0; i < 3; i++) { find("[aria-label=Earlier]").click(); }
+		await wait(200);
+		assert.deepEqual(times.map(({ E }) => E / HOUR), [10, 7]);
+	});
+
+	it("options: initial value, later changes, time zone, and mistakes", async () => {
+		const { times, editor, toggle, find, findButton } = open({ timeframe: { offset: "1-y", clientTimezoneOffset: -120 } });
+		assert.equal(toggle.textContent, "Last 1 year");
+		findButton("Last 5 minutes").click();
+		assert.deepEqual({ ...editor.getTimeframe() }, { offset: "5-m", clientTimezoneOffset: -120 });
+		await wait();
+
+		editor.setOptions({ timeframe: { latest: 5 * HOUR } });
+		assert.equal(times.length, 1, "setOptions does not execute the query");
+		await editor.execute();
+		assert.deepEqual({ ...times[1] }, { E: 4.5 * HOUR, L: 5 * HOUR });
+
+		editor.setOptions({ timeframe: null });
+		assert.equal(toggle.textContent, "Last 1 hour");
+		editor.setOptions({ params: {} });
+
+		editor.setOptions({ timeframe: { offset: EVIL } });
+		assert.equal(toggle.textContent, EVIL);
+		assert.equal(toggle.children.length, 0);
+		const result = await create({ query: TIMES, timeframe: { offset: "abc" } }).editor.execute();
+		assert.match(result.messages[0].message, /has to look like '30-m'/);
+		find("[aria-label=Earlier]").click();
+		assert.equal(editor.getTimeframe().latest - editor.getTimeframe().earliest, HOUR / 2);
+	});
+
+	it("an own function createQuery can define the time frame, until the user chooses another one", async () => {
+		const page = createPage();
+		const times = [];
+		const editor = page.CFWQuery.createEditor(page.target, {
+			  query: TIMES
+			, createQuery: query => new page.CFWQuery(query).timeframe({ offset: "12-h" })
+			, onResult: ({ payload }) => times.push(payload[0].records[0])
+		});
+		await editor.execute();
+		assertDuration(times[0], 12 * HOUR);
+		assert.equal(page.target.querySelector(".cfwq-timeframe-toggle").textContent, "Last 12 hours");
+		page.target.querySelector("[data-offset='2-d']").click();
+		await wait();
+		assertDuration(times[1], 48 * HOUR);
+	});
+
+	it("is closed with Escape and with a click next to it", () => {
+		const { page, editor, toggle, find, isOpen } = open();
+		toggle.click();
+		press(page, find("input"), "Escape");
+		assert.equal(isOpen(), false);
+		assert.equal(page.document.activeElement, toggle);
+
+		toggle.click();
+		find(".cfwq-timeframe-title").dispatchEvent(new page.window.MouseEvent("mousedown", { bubbles: true }));
+		assert.equal(isOpen(), true);
+		page.document.body.dispatchEvent(new page.window.MouseEvent("mousedown", { bubbles: true }));
+		assert.equal(isOpen(), false);
+
+		toggle.click();
+		editor.destroy();
+		page.document.body.dispatchEvent(new page.window.MouseEvent("mousedown", { bubbles: true }));
+		assert.deepEqual(page.errors, []);
+	});
+
+	it("queries of buttons start with the time frame of the first query, Escape closes the picker before the window", async () => {
+		const page = createPage();
+		const data = [{ SUB: { format: "subquery", label: "Open", query: TIMES } }];
+		const openButton = async timeframe => {
+			new page.CFWQuery("| source direct | formatfield SUB=['special']").data(data).timeframe(timeframe).execute(page.target);
+			page.target.querySelector("tbody button").click();
+			await wait(150);
+			return page.document.querySelector(".cfwq-modal .cfwq-timeframe-toggle");
+		};
+
+		assert.equal((await openButton()).textContent, "Last 30 minutes");
+		page.document.querySelector(".cfwq-modal-close").click();
+
+		const toggle = await openButton({ earliest: new Date(2020, 0, 1).getTime(), latest: new Date(2021, 0, 1).getTime() });
+		assert.equal(toggle.textContent, "1 Jan 2020 to 1 Jan 2021");
+		assert.match(page.document.querySelector(".cfwq-modal .cfwq-editor-results").textContent, new RegExp(new Date(2020, 0, 1).getTime()+"|2020-01-01"));
+		toggle.click();
+		press(page, toggle, "Escape");
+		assert.ok(page.document.querySelector(".cfwq-modal") !== null);
+		press(page, toggle, "Escape");
+		assert.equal(page.document.querySelector(".cfwq-modal"), null);
+	});
+
+	it("zooming a chart with zoomrefresh=true selects the visible time", async () => {
+		const { page, editor, times } = open();
+		await editor.execute();
+		const zoom = detail => page.target.querySelector(".cfwq-editor-results").firstElementChild
+				.dispatchEvent(new page.window.CustomEvent("cfwquery:zoom", { bubbles: true, detail }));
+		zoom({ earliest: 1000.7, latest: 5000.2 });
+		await wait();
+		zoom({ earliest: undefined, latest: 5000 });
+		await wait();
+		assert.deepEqual(times.slice(1).map(({ E, L }) => [E, L]), [[1000, 5000]]);
+	});
+});
+
 describe("content assist", () => {
 
 	const getHints = page => [...page.document.querySelectorAll(".CodeMirror-hint")];

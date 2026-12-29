@@ -86,9 +86,9 @@ export class Overlays {
 		};
 
 		const onKey = event => {
-			// only the window on top, and not if the key closes the suggestions of the editor
+			// only the window on top, and not if the key closes the suggestions or the time frame picker of the editor
 			const isOnTop = $(".cfwq-modal-overlay").last()[0] === overlay[0];
-			if(event.key !== "Escape" || !isOnTop || document.querySelector(".CodeMirror-hints") !== null) { return; }
+			if(event.key !== "Escape" || !isOnTop || document.querySelector(".CodeMirror-hints, .cfwq-timeframe-open") !== null) { return; }
 			event.stopPropagation();
 			close();
 		};

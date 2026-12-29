@@ -161,6 +161,25 @@
 /*---------------------------------------------- Editor ----------------------------------------------*/
 .cfwq.cfwq-editor { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .cfwq .cfwq-editor-menu { display: flex; flex-wrap: wrap; gap: 6px; }
+.cfwq .cfwq-timeframe { position: relative; display: flex; gap: 1px; }
+.cfwq .cfwq-timeframe > .cfwq-btn { border-radius: 0; }
+.cfwq .cfwq-timeframe > .cfwq-btn:first-child { border-radius: 3px 0 0 3px; }
+.cfwq .cfwq-timeframe > .cfwq-btn:nth-child(3) { border-radius: 0 3px 3px 0; }
+.cfwq .cfwq-timeframe-toggle { min-width: 130px; }
+.cfwq .cfwq-timeframe-toggle::after { content: ""; display: inline-block; margin-left: 7px; border: 4px solid transparent; border-top-color: currentColor; border-bottom: 0; vertical-align: 2px; }
+.cfwq .cfwq-timeframe:not(.cfwq-timeframe-open) > .cfwq-timeframe-dropdown { display: none; }
+.cfwq .cfwq-timeframe-dropdown { position: absolute; top: calc(100% + 3px); left: 0; z-index: 20; width: 380px; max-width: calc(100vw - 64px); border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-surface); color: var(--cfwq-text); color-scheme: light; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); font-size: 13px; }
+.cfwq.cfwq-dark .cfwq-timeframe-dropdown { color-scheme: dark; }
+.cfwq .cfwq-timeframe-section + .cfwq-timeframe-section { border-top: 1px solid var(--cfwq-line); }
+.cfwq .cfwq-timeframe-title { display: flex; gap: 8px; width: 100%; padding: 6px 10px; border: 0; background: var(--cfwq-shade); color: inherit; font: inherit; font-weight: bold; text-align: left; cursor: pointer; }
+.cfwq .cfwq-timeframe-content { padding: 8px 10px; }
+.cfwq .cfwq-timeframe-presets { columns: 2; column-gap: 8px; }
+.cfwq .cfwq-timeframe-preset { display: block; width: 100%; padding: 3px 8px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cfwq .cfwq-timeframe-preset:hover { background: var(--cfwq-shade); }
+.cfwq .cfwq-timeframe-preset[aria-pressed=true] { background: var(--cfwq-blue); color: #fff; }
+.cfwq .cfwq-timeframe-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.cfwq .cfwq-timeframe-row > span { flex: 0 0 52px; }
+.cfwq .cfwq-timeframe-row > input, .cfwq .cfwq-timeframe-row > select { flex: 1 1 0; min-width: 0; }
 .cfwq .cfwq-execute { min-width: 100px; font-weight: bold; }
 .cfwq .cfwq-editor-field { min-width: 0; border: 1px solid var(--cfwq-line); border-radius: 4px; }
 .cfwq .cfwq-editor-hint { font-size: 12px; opacity: 0.8; }

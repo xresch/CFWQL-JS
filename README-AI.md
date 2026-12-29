@@ -50,7 +50,7 @@ Times in UTC. The first build was interrupted multiple times. Every new session 
 | 5 | 28 Dec, 14:26 - 14:34 | Corrections of the tokenizer |
 | 6 | 28 Dec, 15:15 - 15:45 | Manual, additional tests, example page, scripts for the quality gates |
 | 7 | 28 Dec, 16:01 - 16:02 | Stopped after a short time |
-| 8 | 28 Dec, 16:01 - 16:21, and 29 Dec | README, final checks, dark mode, this file |
+| 8 | 28 Dec, 16:01 - 16:21, and 29 Dec | README, final checks, dark mode, this file, time frame picker |
 
 
 ## Prompts
@@ -260,6 +260,17 @@ Okay, now make the index.html use a dark-theme by default, and add a switch in t
 
 ````text
 Okay, now create a file ./queryJS/README-AI.md, documenting what tools (Craft Anything and Claude) and what prompts have been used to create the new project.
+````
+
+### Prompt 5: Time Frame Picker
+
+Was interrupted as well, and continued with prompt 2.
+
+````text
+In the original project, the Query Editor has a Timeframe Picker, which sets the time earliest and latest used for the Query.
+Tasks:
+1. Check if you have already recreate the Javascript time picker, if not do so.
+2. Add the Javascript time picker to the Editor when it is created by default.
 ````
 
 

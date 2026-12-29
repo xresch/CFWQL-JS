@@ -8,6 +8,7 @@ import { RenderUtils } from "../render/RenderUtils.js";
 import { CFWContextRequest } from "../runtime/cfw/CFWContextRequest.js";
 import { toPlainValue } from "../runtime/gson/Gson.js";
 import { CFWQueryMode } from "./CFWQueryMode.js";
+import { TimeframePicker } from "./TimeframePicker.js";
 
 /**************************************************************************************************************
  * An editor for queries with an area for the results, see cfw_query_editor.js in the Java project.
@@ -34,6 +35,15 @@ export class CFWQueryEditor {
 	/** true after Esc: the next Tab moves the focus out of the editor */
 	isTabLeaving = false;
 
+	/** the picker for the time frame, or null if the editor has none */
+	timeframePicker = null;
+
+	/** true if the user or the website has defined a time frame, otherwise the one of createQuery is used */
+	isTimeframeDefined = false;
+
+	/** true if another time frame was chosen while a query was running */
+	isTimeframeOutdated = false;
+
 	/******************************************************************************************************
 	 * @param container a DOM element, a jQuery object or a CSS selector. Its content is replaced.
 	 * @param options all of them are optional:
@@ -41,11 +51,14 @@ export class CFWQueryEditor {
 	 *		execute			set to true to execute the initial query immediately
 	 *		data			the data for the source direct
 	 *		params			object with the parameters for the query
-	 *		timeframe		the time frame, see CFWQuery.timeframe()
+	 *		timeframe		the initial time frame, see CFWQuery.timeframe(). The default is the last hour
+	 *		timeframePicker	set to false to hide the picker for the time frame. The time frame is then only
+	 *						defined by the website, and the default are the last 30 minutes
 	 *		resultElement	element for the results, the default is an area below the editor
 	 *		onResult		function(result), called after every execution
-	 *		createQuery		function(queryString) that returns the CFWQuery to execute. Replaces data, params
-	 *						and timeframe, and is called for every execution
+	 *		createQuery		function(queryString) that returns the CFWQuery to execute. Replaces data and
+	 *						params, and is called for every execution. If it defines a time frame, this one is
+	 *						used until another one is chosen
 	 ******************************************************************************************************/
 	constructor(container, options) {
 
@@ -89,8 +102,21 @@ export class CFWQueryEditor {
 
 	/******************************************************************************************************
 	 * Change options, for example setOptions({ params: { min: 10 } }). See constructor.
+	 * The changes are used for the next execution. The options query, execute and timeframePicker only have
+	 * an effect when the editor is created.
 	 ******************************************************************************************************/
-	setOptions(options) { Object.assign(this.options, options); }
+	setOptions(options) {
+		Object.assign(this.options, options);
+		if("timeframe" in options && this.timeframePicker !== null) {
+			this.isTimeframeDefined = (options.timeframe != null);
+			this.timeframePicker.setValue(options.timeframe);
+		}
+	}
+
+	/******************************************************************************************************
+	 * Returns the chosen time frame, either { offset: "1-h" } or { earliest: ..., latest: ... }.
+	 ******************************************************************************************************/
+	getTimeframe() { return this.timeframePicker?.getValue() ?? { ...this.options.timeframe }; }
 
 	/******************************************************************************************************
 	 *
@@ -110,16 +136,22 @@ export class CFWQueryEditor {
 		this.hideHelp();
 		try {
 			const query = this.options.createQuery(queryString);
+			this.applyTimeframe(query);
 
 			// the execution blocks the page, so give the browser the time to show that it is running
 			await new Promise(resolve => setTimeout(resolve, 20));
 
 			const target = this.options.resultElement ?? this.results;
+			this.observeZoom(target);
 			const result = await query.executeAsync(this.isDestroyed ? null : target);
 			this.options.onResult?.(result);
 			return result;
 		}finally {
 			this.setExecuting(false);
+			if(this.isTimeframeOutdated) {
+				this.isTimeframeOutdated = false;
+				this.execute();
+			}
 		}
 	}
 
@@ -139,6 +171,7 @@ export class CFWQueryEditor {
 	destroy() {
 		this.isDestroyed = true;
 		this.codeMirror.closeHint?.();
+		this.timeframePicker?.close();
 		RenderUtils.clear($(this.element));
 	}
 
@@ -175,8 +208,15 @@ export class CFWQueryEditor {
 			this.openManual(event.currentTarget.dataset.manualType, event.currentTarget.dataset.manualName);
 		});
 
+		const menu = $("<div>").addClass("cfwq-editor-menu");
+		if(this.options.timeframePicker !== false) {
+			this.isTimeframeDefined = (this.options.timeframe != null);
+			this.timeframePicker = new TimeframePicker(this.options.timeframe, () => this.onTimeframeChosen());
+			menu.append(this.timeframePicker.element);
+		}
+
 		this.root = RenderUtils.createRoot().addClass("cfwq-editor").append(
-			  $("<div>").addClass("cfwq-editor-menu").append(this.executeButton, this.fullscreenButton, manualButton)
+			  menu.append(this.executeButton, this.fullscreenButton, manualButton)
 			, this.field, this.help, this.hint);
 
 		$(this.element).append(this.root, this.results);
@@ -248,6 +288,44 @@ export class CFWQueryEditor {
 		this.isExecuting = isExecuting;
 		this.executeButton.prop("disabled", isExecuting).text(isExecuting ? "Executing..." : "Execute").removeClass("cfwq-highlight");
 		$(this.results).attr("aria-busy", String(isExecuting)).toggleClass("cfwq-loading", isExecuting);
+	}
+
+	//#####################################################################################################
+	// Time Frame
+	//#####################################################################################################
+
+	/******************************************************************************************************
+	 * The query is executed again with the new time frame, like in the Java project.
+	 ******************************************************************************************************/
+	onTimeframeChosen() {
+		this.isTimeframeDefined = true;
+		if(this.isExecuting) { this.isTimeframeOutdated = true; }
+		else { this.execute(); }
+	}
+
+	/******************************************************************************************************
+	 * Sets the time frame of the picker for the query.
+	 ******************************************************************************************************/
+	applyTimeframe(query) {
+		if(this.timeframePicker === null) { return; }
+
+		// an own function createQuery can define the time frame, the picker has to show what is used
+		if(!this.isTimeframeDefined) { this.timeframePicker.setValue(query.timeframeSettings); }
+		query.timeframe(this.timeframePicker.getValue());
+	}
+
+	/******************************************************************************************************
+	 * Charts with zoomrefresh=true: zooming chooses the visible time and executes the query again.
+	 ******************************************************************************************************/
+	observeZoom(target) {
+		if(this.timeframePicker === null) { return; }
+
+		// if multiple editors share an element, it contains the result of the last one that has been executed
+		$(CFWQueryRendering.getElement(target)).off("cfwquery:zoom.cfwqEditor").on("cfwquery:zoom.cfwqEditor", event => {
+			const { earliest, latest } = event.originalEvent?.detail ?? {};
+			if(this.isDestroyed || !Number.isFinite(earliest) || !Number.isFinite(latest)) { return; }
+			this.timeframePicker.choose({ earliest: Math.floor(earliest), latest: Math.floor(latest) });
+		});
 	}
 
 	//#####################################################################################################
@@ -434,5 +512,9 @@ export class CFWQueryEditor {
 const showQueryWithoutEditor = CFWQueryRendering.showQuery;
 CFWQueryRendering.showQuery = (element, queryString, createQuery) => {
 	if(Libraries.get("CodeMirror") === null) { showQueryWithoutEditor(element, queryString, createQuery); return; }
-	new CFWQueryEditor(element, { query: queryString, createQuery, execute: true });
+
+	// starts with the time frame of the query that has created the button, see CFWQuery.timeframe() for the default
+	const { timeframeSettings } = createQuery(queryString);
+	const timeframe = (Object.keys(timeframeSettings).length > 0) ? timeframeSettings : { offset: "30-m" };
+	new CFWQueryEditor(element, { query: queryString, createQuery, timeframe, execute: true });
 };

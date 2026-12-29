@@ -82,7 +82,14 @@ The renderers have been rewritten with the same settings and results. Values are
 - **Data viewer:** sorting by multiple fields, filters with special characters.
 - **Charts:** sums with null values, category charts from arrays, `zoom=true` used as page zoom, chart defaults of the website are not changed.
 
-Parts that need the Java application do not exist: the button to store the data of the data viewer in the file manager, and in the editor the time frame picker and the parameters in the address of the page. The time frame is set with the option `timeframe` or the method `.timeframe()`.
+Parts that need the Java application do not exist: the button to store the data of the data viewer in the file manager, and in the editor the parameters in the address of the page.
+
+The time frame picker of the editor has been rewritten without Bootstrap (`src/editor/TimeframePicker.js`). The default is the last hour, like in the original. Differences:
+
+- The arrows shift an offset like "Last 1 hour" from the current time, not from the time when it was chosen.
+- Seconds and years are available as units too.
+- A custom time needs a date and a time in all fields.
+- If another time is chosen while a query is running, the query is executed again afterwards. The original ignores it.
 
 ### Tests
 

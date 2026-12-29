@@ -71,13 +71,19 @@ CFWQuery.render("#target", result);</code></pre>
 	, resultElement: "#anotherElement"
 	, onResult: result =&gt; console.log(result)
 });</code></pre>
-<p>All options can be left away. The returned object has the methods execute(), getQuery(), setQuery(query), setOptions(options), toggleFullscreen(), focus() and destroy().</p>
+<p>All options can be left away. The returned object has the methods execute(), getQuery(), setQuery(query), setOptions(options), getTimeframe(), toggleFullscreen(), focus() and destroy().</p>
 <ul>
 	<li><b>Ctrl + Space:&nbsp;</b> Content assist</li>
 	<li><b>Ctrl + Enter:&nbsp;</b> Execute the query</li>
 	<li><b>Ctrl + Alt + Up/Down:&nbsp;</b> Duplicate the selected lines</li>
 	<li><b>Alt + Up/Down:&nbsp;</b> Move the selected lines</li>
 	<li><b>Esc, then Tab:&nbsp;</b> Leave the editor with the keyboard</li>
+</ul>
+<p>The time frame picker next to the button "Execute" defines the earliest and the latest time for the query. The user can choose a preset, any other offset from now or a custom time, and shift it with the arrows. The query is then executed again.</p>
+<ul>
+	<li><b>timeframe:&nbsp;</b> The option for the initial value, the default is the last hour. To change it later, use editor.setOptions({ timeframe: { offset: "7-d" } }).</li>
+	<li><b>timeframePicker: false:&nbsp;</b> Hides the picker. The website defines the time frame with the option timeframe, and the default are the last 30 minutes.</li>
+	<li><b>createQuery:&nbsp;</b> An own function(queryString) that returns the CFWQuery to execute, instead of the options data and params. If it sets a time frame, this one is used until another one is chosen.</li>
 </ul>
 
 

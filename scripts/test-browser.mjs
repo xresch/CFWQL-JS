@@ -247,6 +247,47 @@ try {
 	await press("Escape", "Escape", 27);
 
 	//--------------------------------------------------
+	// Time frame picker, used with the mouse
+	const click = async (selector, text = "") => {
+		const { x, y, isOnTop } = await run((elements, content) => {
+			const element = [...document.querySelectorAll(elements)].find(candidate => candidate.textContent.includes(content) && candidate.offsetHeight > 0);
+			const box = element.getBoundingClientRect();
+			const center = { x: box.left+box.width/2, y: box.top+box.height/2 };
+			return { ...center, isOnTop: element.contains(document.elementFromPoint(center.x, center.y)) };
+		}, selector, text);
+		check("'"+(text || selector)+"' can be clicked", isOnTop);
+		for(const type of ["mousePressed", "mouseReleased"]) { await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); }
+	};
+	/** Is executed in the page: true if the results contain a duration in minutes. */
+	const hasDuration = minutes => document.querySelector("#editor .cfwq-loading") === null
+			&& [...document.querySelectorAll("#editor .cfwq-editor-results tbody td")].some(cell => Number(cell.textContent) === minutes);
+
+	await run(() => { window.scrollTo(0, 0); editor.setQuery("| source empty | set MINUTES = round((latest() - earliest()) / 60000)"); editor.execute(); });
+	await waitFor("the last hour", () => run(hasDuration, 60));
+	check("the editor uses the last hour by default", true);
+	await click("#editor .cfwq-timeframe-toggle");
+	await takePicture("timeframe-presets");
+	await click("#editor .cfwq-timeframe-preset", "Last 6 hours");
+	await waitFor("the last 6 hours", () => run(hasDuration, 360));
+	check("a preset executes the query with the new time frame", true);
+
+	await click("#editor .cfwq-timeframe-toggle");
+	await click("#editor .cfwq-timeframe-title", "Relative Time");
+	await takePicture("timeframe-relative");
+	await click("#editor .cfwq-timeframe-title", "Custom Time");
+	await run(() => {
+		const [date, time] = ["date", "time"].map(type => document.querySelectorAll("#editor .cfwq-timeframe input[type="+type+"]"));
+		date.forEach(input => { input.value = "2026-03-05"; });
+		time[0].value = "08:00";
+		time[1].value = "09:30";
+	});
+	await takePicture("timeframe-custom");
+	await click("#editor .cfwq-timeframe-content .cfwq-btn", "Confirm");
+	await waitFor("the custom time", () => run(hasDuration, 90));
+	check("a custom time executes the query with the new time frame", true);
+	await run(() => editor.setOptions({ timeframe: { offset: "1-h" } }));
+
+	//--------------------------------------------------
 	// API
 	await run(() => document.getElementById("tab-api").click());
 	const count = await run(() => {
@@ -335,6 +376,13 @@ try {
 		check("the tab '"+tab+"' fits on a phone", width <= 390, width+" pixels");
 		await takePicture("phone-"+tab);
 	}
+	await run(() => { document.getElementById("tab-editor").click(); document.querySelector("#editor .cfwq-timeframe-toggle").click(); });
+	const picker = await run(() => {
+		const { left, right } = document.querySelector("#editor .cfwq-timeframe-dropdown").getBoundingClientRect();
+		return { left, right, width: document.documentElement.scrollWidth };
+	});
+	check("the time frame picker fits on a phone", picker.left >= 0 && picker.right <= 390 && picker.width <= 390, JSON.stringify(picker));
+	await takePicture("phone-timeframe");
 
 	check("no errors in the console", errors.length === 0, errors.join("\n"));
 	await send("Browser.close").catch(() => {});

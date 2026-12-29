@@ -130,7 +130,11 @@ const editor = CFWQuery.createEditor("#container", {
 });
 ```
 
-This adds an editor with an area for the results. **Ctrl + Enter** executes the query, **Ctrl + Space** shows suggestions. `CFWQuery.renderManual("#manual")` adds the manual to a page.
+This adds an editor with an area for the results. **Ctrl + Enter** executes the query, **Ctrl + Space** shows suggestions.
+
+The time frame picker next to the button "Execute" sets the earliest and the latest time for the query. It starts with the last hour, or with the option `timeframe`, for example `timeframe: { offset: "7-d" }`. To hide it, use `timeframePicker: false`.
+
+`CFWQuery.renderManual("#manual")` adds the manual to a page.
 
 ### 5. Provide Data for Files, Users and Stored Queries
 
