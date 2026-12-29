@@ -291,6 +291,166 @@ CFWQuery.setHooks({
 Without the needed hook, the result contains an error message. All hooks and settings are described in `docs/general/900_query_api.html`.
 
 
+## Extend the Query Language
+
+You can add your own sources, commands and functions: extend the base class, and register an instance with the `CFWQueryRegistry`. All classes are available in `CFWQuery.internals`:
+
+| Component | Base class | Register |
+|---|---|---|
+| Source | `CFWQuerySource` | `CFWQueryRegistry.registerSource(new MySource(null));` |
+| Command | `CFWQueryCommand` | `CFWQueryRegistry.registerCommand(new MyCommand(null));` |
+| Function | `CFWQueryFunction` | `CFWQueryRegistry.registerFunction(new MyFunction(null));` |
+
+Put them into your own script, and load it directly after `cfwquery-core.js` or `cfwquery-bundle.js`, before the editor or the manual is created. They are then available in all queries, in the suggestions of the editor and in the manual. The project does not have to be built again.
+
+- The names have to be unique. If a name already exists, the component is not registered: call `CFWQuery.enableConsole()` first to see the error in the console.
+- The methods `description...()` return HTML for the editor and the manual, except `descriptionSyntax()`, which is shown as text.
+- Errors thrown in `execute()` are shown as messages in the result. The method cannot wait for a Promise, so load your data before the query is executed.
+- All methods are described in the base classes in `src/core`. The folders `src/sources`, `src/commands` and `src/functions` contain many more examples.
+
+### Add a Source
+
+Reads data from somewhere and adds the records to `outQueue`:
+
+```js
+const { CFWField, CFWObject, CFWQueryRegistry, CFWQuerySource, EnhancedJsonObject, FormFieldType, fromPlainValue } = CFWQuery.internals;
+
+const tasks = [
+	  { TITLE: "Write documentation", STATUS: "open" }
+	, { TITLE: "Fix the build", STATUS: "done" }
+];
+
+class TasksSource extends CFWQuerySource {
+
+	uniqueName() { return "tasks"; }
+	descriptionShort() { return "Reads the tasks of the project."; }
+	descriptionTime() { return "Not applicable"; }
+	descriptionHTML() { return "<p>Returns one record for every task.</p>"; }
+	descriptionRequiredPermission() { return "None"; }
+	hasPermission(user) { return true; }
+	parametersPermissionCheck(parameters) { /* nothing to check */ }
+	autocomplete(result, helper) { /* no additional suggestions */ }
+
+	getParameters() {
+		return new CFWObject()
+			.addField(
+				CFWField.newString(FormFieldType.TEXT, "status")
+					.setDescription("(Optional) Only read tasks with this status.")
+					.setValue(null)
+					.disableSanitization() // take the value as it is, without escaping HTML
+			);
+	}
+
+	execute(parameters, outQueue, earliestMillis, latestMillis, limit) {
+		const status = parameters.getField("status").getValue();
+		for(const task of tasks) {
+			if(status === null || task.STATUS === status) {
+				outQueue.add(new EnhancedJsonObject(fromPlainValue(task)));
+			}
+		}
+	}
+}
+
+CFWQueryRegistry.registerSource(new TasksSource(null));
+```
+
+```
+| source tasks status=open
+```
+
+### Add a Command
+
+Takes the records from `inQueue`, and passes them to the next command with `outQueue`:
+
+```js
+const { CFWQueryCommand, CFWQueryRegistry, ParseException, QueryPartAssignment } = CFWQuery.internals;
+
+class RowNumberCommand extends CFWQueryCommand {
+
+	fieldname = "ROW";
+	counter = 0;
+
+	uniqueNameAndAliases() { return ["rownumber", "rownum"]; }
+	getTags() { return ["general"]; }
+	descriptionShort() { return "Adds a field with the number of the row."; }
+	descriptionSyntax() { return "rownumber [name=<fieldname>]"; }
+	descriptionSyntaxDetailsHTML() { return "<ul><li><b>name:&nbsp;</b>(Optional) Name of the new field. (Default: ROW)</li></ul>"; }
+	descriptionHTML() { return "<p>The first row has the number 1.</p>"; }
+	autocomplete(result, helper) { /* no additional suggestions */ }
+
+	// called when the query is parsed: only check the parameters here
+	setAndValidateQueryParts(parser, parts) {
+		this.parts = parts;
+	}
+
+	// called before the first command is executed: read the values
+	initializeAction() {
+		for(const part of this.parts) {
+			if(!(part instanceof QueryPartAssignment) || part.getLeftSideAsString(null) !== "name") {
+				throw new ParseException("rownumber: only the parameter 'name' is supported.", -1);
+			}
+			this.fieldname = part.determineValue(null).getAsString();
+		}
+		// new fields are only shown if they are added here
+		this.fieldnameAdd(this.fieldname);
+	}
+
+	execute(context) {
+		while(this.keepPolling()) {
+			const record = this.inQueue.poll();
+			record.addProperty(this.fieldname, ++this.counter);
+			this.outQueue.add(record);
+		}
+		this.setDoneIfPreviousDone();
+	}
+}
+
+CFWQueryRegistry.registerCommand(new RowNumberCommand(null));
+```
+
+```
+| source tasks
+| rownumber name=NR
+```
+
+Use the methods `fieldnameRemove()`, `fieldnameRename()` and `fieldnameKeep()` if your command removes or renames fields.
+
+### Add a Function
+
+Returns a `QueryPartValue`, created with a method like `newString()`, `newNumber()`, `newBoolean()` or `newNull()`:
+
+```js
+const { CFWQueryFunction, CFWQueryRegistry, QueryPartValue } = CFWQuery.internals;
+
+class InitialFunction extends CFWQueryFunction {
+
+	uniqueName() { return "initial"; }
+	getTags() { return ["strings"]; }
+	descriptionShort() { return "Returns the first letter of a text."; }
+	descriptionSyntax() { return "initial(textOrFieldname)"; }
+	descriptionSyntaxDetailsHTML() { return "<ul><li><b>textOrFieldname:&nbsp;</b>The text or the name of a field.</li></ul>"; }
+	descriptionHTML() { return "<p>Returns null if there is no text.</p>"; }
+
+	// for commands like stats: return true, collect the values in aggregate(), return the result in execute()
+	supportsAggregation() { return false; }
+	aggregate(object, parameters) { /* not supported */ }
+
+	// the parameters are already evaluated: names of fields are replaced with the values of the record
+	execute(object, parameters, unevalParams) {
+		if(parameters.size() === 0 || parameters.get(0).isNullOrEmptyString()) { return QueryPartValue.newNull(); }
+		return QueryPartValue.newString(parameters.get(0).getAsString().charAt(0));
+	}
+}
+
+CFWQueryRegistry.registerFunction(new InitialFunction(null));
+```
+
+```
+| source tasks
+| set INITIAL = initial(TITLE)
+```
+
+
 ## Good to Know
 
 - **Browsers:** Chrome 112, Edge 112, Firefox 116, Safari 17 or newer.

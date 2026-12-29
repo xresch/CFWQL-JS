@@ -32,6 +32,7 @@ export { QuoteSensitiveTokenizer } from "./parse/old/QuoteSensitiveTokenizer.js"
 export { CFW } from "./runtime/cfw/CFW.js";
 export { CFWContextRequest } from "./runtime/cfw/CFWContextRequest.js";
 export { CFWLog } from "./runtime/cfw/CFWLog.js";
+export { CFWField, CFWObject, FormFieldType } from "./runtime/cfw/CFWObject.js";
 export { User } from "./runtime/cfw/CFWServerData.js";
 export { fromPlainValue, JsonArray, JsonNull, JsonObject, JsonPrimitive, toPlainValue } from "./runtime/gson/Gson.js";
 export { BigDecimal } from "./runtime/java/BigDecimal.js";

@@ -665,6 +665,23 @@ Tasks:
 5. Run all tests to verify the build.
 ````
 
+### Prompt 31: Document How to Extend the Query Language
+
+````text
+(Note: I reverted all the changes from the last prompt, too much additional code. Redoing this with adjusted prompt)
+Problem: Developers do not know how to extend the query language.
+Expected: API for extending the query language is documented for sources, commands and functions.
+
+Tasks:
+2. Document additional info to existing docu in README.md on how to extend with custom sources, commands and functions using the existing registery:
+	- CFWQueryRegistry.registerSource(new source(null));
+	- CFWQueryRegistry.registerCommand(new command(null));
+	- CFWQueryRegistry.registerFunction(new func(null));
+	- And a short example on how to implement the respective interfaces.
+3. If any code changes have been done, add tests cases if changed code is not already covered.
+4. Run all tests to verify build.
+````
+
 
 ## Open Points
 
