@@ -589,6 +589,18 @@ Tasks:
 4. Run all tests to verify build.
 ````
 
+### Prompt 26: Example Buttons above the Data
+
+````text
+Problem: On Tab "Your Data"m the example buttons are below the textarea.
+Expected: The example buttons are before the text area.
+
+Tasks:
+1. Implement the changes.
+2. Do not implement additional tests.
+3. Run existing tests to verify build.
+````
+
 
 ## Open Points
 

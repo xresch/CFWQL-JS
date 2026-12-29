@@ -359,7 +359,6 @@ for(const { id, name, text, examples } of EXAMPLE_TABS) {
 	page.setAttribute("aria-labelledby", tab.id);
 
 	createElement(page, "p", text);
-	if(id === "your-data") { page.append(dataArea); }
 	const samples = createElement(page, "div", undefined, "samples");
 	for(const example of examples) {
 		const button = createElement(samples, "button", example.name);
@@ -367,6 +366,7 @@ for(const { id, name, text, examples } of EXAMPLE_TABS) {
 		button.setAttribute("aria-pressed", String(example === START));
 		button.addEventListener("click", () => loadExample(button, example));
 	}
+	if(id === "your-data") { page.append(dataArea); }
 }
 
 //##########################################################################
