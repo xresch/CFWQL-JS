@@ -227,7 +227,7 @@ startGate("Gate B - Structure");
 }
 
 {
-	const files = ["index.html", "README.md", "LICENSE", "docs/PORTING.md", ...BUILD_FILES];
+	const files = ["index.html", "examples.js", "README.md", "LICENSE", "docs/PORTING.md", ...BUILD_FILES];
 	check("Files exist: "+files.join(", "), files.filter(file => !exists(file)).map(file => "missing: "+file));
 }
 

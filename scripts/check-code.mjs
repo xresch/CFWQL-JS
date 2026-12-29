@@ -65,11 +65,12 @@ const eslint = new ESLint({
 		, { files: ["src/commands/**", "src/core/**", "src/functions/**", "src/parse/**", "src/sources/**", "src/runtime/ported/**"], rules: calculatedPositions }
 		, { files: ["test/**/*.js", "scripts/**/*.mjs"], languageOptions: { ...languageOptions, globals: { ...universal, ...node } }, rules: { ...rules, "no-script-url": "off" } }
 		// parts of this script are executed in the page
-		, { files: ["scripts/test-browser.mjs"], languageOptions: { ...languageOptions, globals: { ...universal, ...node, ...browser, ...names("editor", "CFWQuery", "fetch", "WebSocket") } } }
+		, { files: ["scripts/browser.mjs", "scripts/test-browser.mjs", "scripts/test-browser-examples.mjs"], languageOptions: { ...languageOptions, globals: { ...universal, ...node, ...browser, ...names("editor", "CFWQuery", "fetch", "WebSocket") } } }
+		, { files: ["examples.js"], languageOptions: { ...languageOptions, sourceType: "script" }, rules }
 	]
 });
 
-const results = await eslint.lintFiles(["src", "test", "scripts"]);
+const results = await eslint.lintFiles(["src", "test", "scripts", "examples.js"]);
 let count = 0;
 for(const result of results) {
 	for(const message of result.messages) {

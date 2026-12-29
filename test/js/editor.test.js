@@ -476,6 +476,25 @@ describe("content assist", () => {
 			}
 		});
 
+		it("does not cover the line of the cursor: the page is scrolled as far as needed", () => {
+			const { page, editor, codeMirror } = openHelp();
+			const scrolled = [];
+			page.window.scrollBy = options => scrolled.push(options);
+			const show = (bottom, isFullscreen) => {
+				scrolled.length = 0;
+				editor.toggleFullscreen(isFullscreen);
+				const getCoordinates = codeMirror.cursorCoords;
+				codeMirror.cursorCoords = () => ({ left: 0, right: 0, top: bottom - 20, bottom });
+				editor.showSuggestions();
+				codeMirror.cursorCoords = getCoordinates;
+				return scrolled.map(({ top }) => top);
+			};
+			const half = page.window.innerHeight / 2;
+			assert.deepEqual(show(half + 200, false), [230]);
+			assert.deepEqual(show(half - 30, false), []);
+			assert.deepEqual(show(half + 200, true), []);
+		});
+
 		it("is closed by a click outside, also in fullscreen, but not by a click on it", () => {
 			for(const isFullscreen of [false, true]) {
 				for(const getOutside of [page => page.document.body, page => page.target.querySelector(".cfwq-editor-results"), page => page.target.querySelector(".CodeMirror")]) {

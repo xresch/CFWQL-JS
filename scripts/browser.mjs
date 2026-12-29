@@ -1,0 +1,161 @@
+/**************************************************************************************************************
+ * Starts an installed Chrome or Edge without a window, and controls it with the protocol of its developer tools.
+ * Every browser has its own empty profile, so multiple of them can run at the same time.
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+/** Folder for the pictures, is ignored by git. */
+export const output = path.join(root, ".tools/browser");
+
+const BROWSERS = [
+	  process.env.CFWQUERY_BROWSER
+	, "C:/Program Files/Google/Chrome/Application/chrome.exe"
+	, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+	, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+	, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"
+];
+
+export const wait = millis => new Promise(resolve => setTimeout(resolve, millis));
+
+export async function waitFor(what, condition, seconds = 15) {
+	const end = Date.now() + seconds*1000;
+	while(Date.now() < end) {
+		const value = await condition();
+		if(value) { return value; }
+		await wait(50);
+	}
+	throw new Error("Waited "+seconds+" seconds for: "+what);
+}
+
+/**************************************************************************************************************
+ * Counts the checks and writes them to the console.
+ **************************************************************************************************************/
+export function createChecks() {
+	const checks = {
+		  count: 0
+		, problems: []
+		, check: (name, condition, details = "") => {
+			checks.count++;
+			console.log((condition ? "ok      " : "FAILED  ")+name+(condition ? "" : "  "+details));
+			if(!condition) { checks.problems.push(name); }
+		}
+	};
+	return checks;
+}
+
+/**************************************************************************************************************
+ * Counts pixels with a color, but not the gray and black ones of lines and texts. Is executed in the page.
+ **************************************************************************************************************/
+const countColored = canvas => {
+	if(canvas.width === 0 || canvas.height === 0) { return 0; }
+	const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+	let count = 0;
+	for(let i = 0; i < data.length; i += 4) {
+		if(data[i+3] > 60 && Math.max(data[i], data[i+1], data[i+2]) - Math.min(data[i], data[i+1], data[i+2]) > 40) { count++; }
+	}
+	return count;
+};
+
+/** The colored rectangles of a legend are smaller than this, so a chart that only has a legend is a problem. */
+export const MIN_COLORED = 700;
+
+/**************************************************************************************************************
+ * @param seconds the browser is stopped after this time, whatever happens
+ * @return object with the functions to use the browser. close() has to be called at the end
+ **************************************************************************************************************/
+export async function startBrowser(seconds = 90) {
+
+	const executable = BROWSERS.find(file => file && fs.existsSync(file));
+	if(executable === undefined) {
+		console.error("No browser was found. Set the environment variable CFWQUERY_BROWSER to the path of Chrome or Edge.");
+		process.exit(1);
+	}
+
+	fs.mkdirSync(output, { recursive: true });
+	const profile = fs.mkdtempSync(path.join(output, "profile-"));
+	const browser = spawn(executable, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir="+profile, "--no-first-run"
+			, "--no-default-browser-check", "--disable-background-networking", "--disable-sync", "--window-size=1440,1000", "about:blank"], { stdio: "ignore" });
+
+	const limit = setTimeout(() => { console.error("Stopped, not finished after "+seconds+" seconds."); browser.kill("SIGKILL"); process.exit(1); }, seconds*1000);
+
+	const errors = [];
+	const loaded = [];
+	const pending = new Map();
+	let socket = null;
+	let id = 0;
+
+	const send = (method, params = {}) => new Promise((resolve, reject) => {
+		pending.set(++id, { resolve, reject });
+		socket.send(JSON.stringify({ id, method, params }));
+	});
+
+	const close = async () => {
+		if(socket !== null) { await Promise.race([send("Browser.close").catch(() => {}), wait(2000)]); }
+		clearTimeout(limit);
+		if(browser.exitCode === null) {
+			const isClosed = await Promise.race([new Promise(resolve => browser.once("exit", () => resolve(true))), wait(5000)]);
+			if(!isClosed) { browser.kill("SIGKILL"); }
+		}
+		// only the profile that was created above
+		try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* is ignored by git */ }
+	};
+
+	try {
+		const portFile = path.join(profile, "DevToolsActivePort");
+		const port = await waitFor("start of the browser", () => fs.existsSync(portFile) && fs.readFileSync(portFile, "utf8").split("\n")[0]);
+		const targets = await (await fetch("http://127.0.0.1:"+port+"/json")).json();
+		const connection = new WebSocket(targets.find(target => target.type === "page").webSocketDebuggerUrl);
+		await new Promise((resolve, reject) => { connection.onopen = resolve; connection.onerror = reject; });
+		socket = connection;
+	}catch(e) {
+		await close();
+		throw e;
+	}
+
+	socket.onmessage = ({ data }) => {
+		const { id: answerID, result, error, method, params } = JSON.parse(data);
+		if(answerID !== undefined) {
+			const { resolve, reject } = pending.get(answerID);
+			pending.delete(answerID);
+			if(error) { reject(new Error(error.message)); } else { resolve(result); }
+		}
+		else if(method === "Runtime.exceptionThrown") { errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text); }
+		else if(method === "Log.entryAdded" && params.entry.level === "error") { errors.push(params.entry.text+" "+(params.entry.url ?? "")); }
+		else if(method === "Network.responseReceived") { loaded.push(params.response); }
+	};
+
+	/** Executes a function in the page. */
+	const run = async (func, ...parameters) => {
+		const { result, exceptionDetails } = await send("Runtime.evaluate", { expression: "("+func+")(..."+JSON.stringify(parameters)+")", returnByValue: true, awaitPromise: true });
+		if(exceptionDetails) { throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text); }
+		return result.value;
+	};
+	const takePicture = async name => {
+		const { data } = await send("Page.captureScreenshot", { format: "png" });
+		fs.writeFileSync(path.join(output, name+".png"), Buffer.from(data, "base64"));
+	};
+	const press = async (key, code, keyCode, modifiers = 0) => {
+		await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code, windowsVirtualKeyCode: keyCode, modifiers });
+		await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode, modifiers });
+	};
+	/** Makes window.countColored() available in the current page. */
+	const addCountColored = () => send("Runtime.evaluate", { expression: "window.countColored = "+countColored });
+
+	/** Opens index.html and waits for the result of the first query. */
+	const openExamplePage = async () => {
+		await send("Page.navigate", { url: pathToFileURL(path.join(root, "index.html")).href });
+		await waitFor("first result", () => run(() => document.readyState === "complete" && document.querySelector("#editor .cfwq-result") !== null));
+		await addCountColored();
+	};
+
+	for(const domain of ["Page", "Runtime", "Log", "Network"]) { await send(domain+".enable"); }
+
+	return { send, run, takePicture, press, addCountColored, openExamplePage, close, errors, loaded };
+}

@@ -14,6 +14,7 @@ let result = new CFWQuery("| source text data = 'This is my text' | display as=t
 |---|---|
 | `dist` | The files for your website |
 | `index.html` | Example page with editor, API examples and manual. Can be opened with a double click, needs internet access for the libraries |
+| `examples.js` | The example queries of `index.html`, grouped by tab. Add your own examples here |
 | `docs` | Documentation of the language: `general`, `sources`, `commands` and `functions` |
 | `docs/general/900_query_api.html` | Documentation of the JavaScript API |
 | `docs/PORTING.md` | List of everything that has been ported, and the differences to the Java version |
@@ -39,7 +40,7 @@ This creates the files in the folder `dist`. Build again after changing somethin
 | `npm run build` | Creates the files in the folder `dist` |
 | `npm test` | Executes all tests with the built files |
 | `npm run test:java` | Only the tests taken over from the Java project |
-| `npm run test:browser` | Uses `index.html` in an installed Chrome or Edge. Needs internet access |
+| `npm run test:browser` | Uses `index.html` in an installed Chrome or Edge, and clicks on every tab and every example. Needs internet access |
 | `npm run check:code` | Searches for mistakes in the code |
 | `npm run check:gates` | Compares everything with the Java project and evaluates the quality gates. Needs the report of `npm test` |
 | `npm run porting` | Creates `docs/PORTING.md` again. Needs the Java project in the parent folder |
@@ -227,7 +228,7 @@ const editor = CFWQuery.createEditor("#container", {
 
 This adds an editor with an area for the results. **Ctrl + Enter** executes the query, **Ctrl + Space** shows suggestions.
 
-The description of the suggestions covers the lower half of the page. It is closed by a click outside of it, by Escape, and when a query is executed or the manual is opened.
+The description of the suggestions covers the lower half of the page. If the line of the cursor would be covered, the page is scrolled. The description is closed by a click outside of it, by Escape, and when a query is executed or the manual is opened.
 
 The time frame picker next to the button "Execute" sets the earliest and the latest time for the query. It starts with the last hour, or with the option `timeframe`, for example `timeframe: { offset: "7-d" }` or an instance of `CFWQuery.CFWTimeframe`. To hide it, use `timeframePicker: false`.
 
@@ -291,7 +292,7 @@ Without the needed hook, the result contains an error message. All hooks and set
 ## Good to Know
 
 - **Browsers:** Chrome 112, Edge 112, Firefox 116, Safari 17 or newer.
-- **Source `web`:** the page waits until the response has arrived. Other servers have to permit the request (CORS). Only basic authentication is possible, `digest` and `ntlm` create an error message. If `index.html` is opened with a double click, most servers do not permit requests.
+- **Source `web`:** the page waits until the response has arrived. Other servers have to permit the request (CORS). Only basic authentication is possible, `digest` and `ntlm` create an error message. If `index.html` is opened with a double click, only servers that permit requests from everywhere can be used, like the ones of the examples in the tab "Web".
 - **Security:** use `param('name')` for values entered by a user, and not the placeholder `$name$`, which becomes a part of the query. Do not execute queries of people you do not trust, because a query can send requests with the source `web`.
 - **Dark pages:** if the text of the page is light, dark colors are used for everything that is created from then on. The function `setTheme()` in `index.html` shows how to switch while the page is open. The text field of the editor and the queries in the manual are always dark: like in the original, they have the colors of the style "Dark Armament" (`src/editor/darkarmament.css`).
 - **Names:** the class `CFWQuery` is the public API. The port of the Java class with the same name is `CFWInternalQuery`.

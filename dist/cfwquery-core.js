@@ -48509,6 +48509,9 @@ var CFWQueryEditor = class _CFWQueryEditor {
     const query = editor.getValue();
     const position = editor.indexFromPos(cursor);
     const { items, description } = _CFWQueryEditor.getSuggestions(query, position);
+    if (items.length > 0 || description !== null) {
+      this.scrollAboveHelp();
+    }
     if (description !== null) {
       this.showHelp($("<div>").append(HTMLSanitizer.toFragment(description)));
     } else {
@@ -48565,6 +48568,19 @@ var CFWQueryEditor = class _CFWQueryEditor {
     this.help.off("mousedown").on("mousedown", (event) => event.preventDefault());
     window.addEventListener("click", this.onHelpEvent, true);
     window.addEventListener("keydown", this.onHelpEvent, true);
+  }
+  /******************************************************************************************************
+   * Scrolls the page as far as needed, so that the line of the cursor is not covered by the help. Fullscreen
+   * cannot be scrolled, there the editor is always at the top.
+   ******************************************************************************************************/
+  scrollAboveHelp() {
+    if (this.isFullscreen()) {
+      return;
+    }
+    const hidden = this.codeMirror.cursorCoords(null, "window").bottom + 30 - window.innerHeight / 2;
+    if (hidden > 0) {
+      window.scrollBy({ top: hidden, behavior: "instant" });
+    }
   }
   /******************************************************************************************************
    *

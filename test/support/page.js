@@ -48,25 +48,9 @@ function createContext(canvas) {
 }
 
 /**************************************************************************************************************
- * @param libraries names of the libraries that should be loaded
- * @param beforeLoad function(window) that is called before the libraries are loaded
- * @param url address of the page, requests to other servers are only possible if they permit it
- * @param files the files of the folder dist that should be loaded
- * @return object: { window, document, CFWQuery, $, errors }, errors contains everything that was not caught
+ * Adds everything to the window of jsdom that every browser has.
  **************************************************************************************************************/
-export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https://example.test/page", files = ["cfwquery-core.js", "cfwquery-manual.js"] } = {}) {
-
-	const errors = [];
-	const virtualConsole = new VirtualConsole();
-	virtualConsole.on("jsdomError", error => errors.push(error));
-
-	const dom = new JSDOM('<!DOCTYPE html><html><head></head><body><div id="target"></div></body></html>'
-						, { url, runScripts: "outside-only", pretendToBeVisual: true, virtualConsole });
-	const { window } = dom;
-	openWindows.push(window);
-
-	//------------------------------
-	// Things every browser has
+function prepareWindow(window) {
 	Object.assign(window, { TextEncoder, TextDecoder, structuredClone });
 	const contexts = new WeakMap();
 	window.HTMLCanvasElement.prototype.getContext = function() {
@@ -84,6 +68,27 @@ export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https
 		range.getClientRects = () => [];
 		return range;
 	};
+}
+
+/**************************************************************************************************************
+ * @param libraries names of the libraries that should be loaded
+ * @param beforeLoad function(window) that is called before the libraries are loaded
+ * @param url address of the page, requests to other servers are only possible if they permit it
+ * @param files the files of the folder dist that should be loaded
+ * @return object: { window, document, CFWQuery, $, errors }, errors contains everything that was not caught
+ **************************************************************************************************************/
+export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https://example.test/page", files = ["cfwquery-core.js", "cfwquery-manual.js"] } = {}) {
+
+	const errors = [];
+	const virtualConsole = new VirtualConsole();
+	virtualConsole.on("jsdomError", error => errors.push(error));
+
+	const dom = new JSDOM('<!DOCTYPE html><html><head></head><body><div id="target"></div></body></html>'
+						, { url, runScripts: "outside-only", pretendToBeVisual: true, virtualConsole });
+	const { window } = dom;
+	openWindows.push(window);
+
+	prepareWindow(window);
 	beforeLoad?.(window);
 
 	// jsdom does not load files of a <link>
@@ -97,6 +102,43 @@ export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https
 	for(const file of files) { window.eval(source("dist/"+file)); }
 
 	return { window, document: window.document, CFWQuery: window.CFWQuery, $: window.jQuery, errors, target: window.document.getElementById("target") };
+}
+
+/**************************************************************************************************************
+ * Opens index.html. The libraries are the ones of the folder node_modules instead of the ones of the CDN, all
+ * other scripts are loaded in the order of the page.
+ *
+ * @return object: { window, document, errors, evaluate }, evaluate(code) returns the value of a constant of the page
+ **************************************************************************************************************/
+export function openExamplePage() {
+
+	const errors = [];
+	const virtualConsole = new VirtualConsole();
+	virtualConsole.on("jsdomError", error => errors.push(error));
+
+	const scripts = [];
+	const html = read("index.html").replace(/<script(?: src="([^"]+)"[^>]*)?>([\s\S]*?)<\/script>/g, (all, file, code) => {
+		if(file === undefined) { scripts.push(code); }
+		else if(!file.startsWith("https:")) { scripts.push(source(file)); }
+		return "";
+	});
+
+	const { window } = new JSDOM(html, { url: "https://example.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole });
+	openWindows.push(window);
+	prepareWindow(window);
+	// is used by Chart.js, sizes never change in jsdom
+	window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+
+	// as elements: constants can be used by the scripts that follow, like in a browser
+	const execute = code => {
+		const element = window.document.createElement("script");
+		element.textContent = code;
+		window.document.head.append(element);
+	};
+	for(const name of ALL_LIBRARIES) { execute(source(FILES[name])); }
+	scripts.forEach(execute);
+
+	return { window, document: window.document, errors, evaluate: code => window.eval(code) };
 }
 
 /** Text that would execute code if it was used as HTML. */

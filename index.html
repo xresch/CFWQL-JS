@@ -35,6 +35,9 @@
 	<!-- the manual, can be left away -->
 	<script src="dist/cfwquery-manual.js"></script>
 
+	<!-- the example queries of this page -->
+	<script src="examples.js"></script>
+
 	<!-- before the page is shown, so that it does not flicker: dark is the default, the choice of the user is remembered -->
 	<script>
 		try {
@@ -68,7 +71,7 @@
 		.tabs button { padding: 9px 18px; border: 0; border-radius: 6px 6px 0 0; background: transparent; color: #dce6f0; font: inherit; cursor: pointer; }
 		.tabs button:hover { background: rgba(255, 255, 255, 0.12); }
 		.tabs button[aria-selected=true] { background: var(--page); color: var(--text); font-weight: 600; }
-		.tabs button:focus-visible, .theme-switch:focus-visible, .samples button:focus-visible, .panel button.run:focus-visible { outline: 2px solid #38a3d1; outline-offset: -3px; }
+		.tabs button:focus-visible, .theme-switch:focus-visible, .samples button:focus-visible, .example-tabs button:focus-visible, .panel button.run:focus-visible, .data button:focus-visible { outline: 2px solid #38a3d1; outline-offset: -3px; }
 
 		.theme-switch { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: #dce6f0; font: inherit; font-size: 14px; cursor: pointer; }
 		.theme-switch:hover { color: #fff; }
@@ -77,9 +80,23 @@
 		.theme-switch[aria-checked=true] span { background: #1f7ad6; }
 		.theme-switch[aria-checked=true] span::after { left: 21px; }
 
+		/* the page can be scrolled so far that the description of the suggestions does not cover the query */
+		#editor-page { padding-bottom: 30vh; }
 		.panel { margin-bottom: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 		.panel h2 { margin: 0 0 6px; font-size: 18px; }
 		.panel p { margin: 0 0 12px; }
+
+		.example-tabs { display: flex; flex-wrap: wrap; gap: 0 2px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+		.example-tabs button { margin-bottom: -1px; padding: 8px 12px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+		.example-tabs button:hover { border-bottom-color: var(--control-line); }
+		.example-tabs button[aria-selected=true] { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+		.data { margin-bottom: 14px; padding: 10px; border: 2px dashed var(--control-line); border-radius: 6px; }
+		.data.is-dragging { border-color: var(--accent); background: var(--control); }
+		.data textarea { display: block; box-sizing: border-box; width: 100%; height: 170px; padding: 8px 10px; resize: vertical; border: 1px solid var(--control-line); border-radius: 4px; background: var(--output); color: var(--text); font: 13px/1.5 ui-monospace, Consolas, monospace; tab-size: 4; }
+		.data-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; font-size: 14px; }
+		.data button { padding: 5px 14px; border: 1px solid var(--control-line); border-radius: 4px; background: var(--control); color: var(--text); font: inherit; cursor: pointer; }
+		.data button:hover { border-color: var(--accent); }
 
 		.samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 		.samples button { padding: 5px 12px; border: 1px solid var(--control-line); border-radius: 16px; background: var(--control); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
@@ -124,7 +141,22 @@
 		<div class="panel">
 			<h2>Try a Query</h2>
 			<p>Choose an example or write your own query, and select the time frame it should use. <b>Ctrl + Enter</b> executes it, <b>Ctrl + Space</b> shows suggestions.</p>
-			<div class="samples" id="samples"></div>
+			<!-- the tabs and their buttons are created with the content of examples.js -->
+			<div class="example-tabs" id="example-tabs" role="tablist" aria-label="Examples"></div>
+			<div id="example-pages"></div>
+			<!-- is moved into the tab "Your Data" -->
+			<div class="data" id="data">
+				<textarea id="data-input" aria-label="Your data" placeholder="Paste JSON, CSV, XML or any other text" spellcheck="false" wrap="off"></textarea>
+				<div class="data-actions">
+					<button type="button" id="data-open">Open File</button>
+					<input type="file" id="data-file" aria-label="File with your data" hidden>
+					<button type="button" id="data-show">Show Data</button>
+					<button type="button" id="data-clear">Clear</button>
+					<span>You can also drop a file here.</span>
+					<b id="data-status" role="status"></b>
+					<button type="button" id="data-restore" hidden>Restore Previous Data</button>
+				</div>
+			</div>
 			<div id="editor"></div>
 		</div>
 	</section>
@@ -144,121 +176,197 @@
 
 <script>
 //##########################################################################
-// Data for the source "direct"
+// Editor
 //##########################################################################
-const PEOPLE = [
-	  {"FIRSTNAME": "Juno", "LASTNAME": "Jakobsson", "VALUE": 29, "INDEX": 0}
-	, {"FIRSTNAME": "Uranus", "LASTNAME": "Bergqvist", "VALUE": 20, "INDEX": 1}
-	, {"FIRSTNAME": "Venus", "LASTNAME": "Bergqvist", "VALUE": 46, "INDEX": 2}
-	, {"FIRSTNAME": "Minerva", "LASTNAME": "Gustafsson", "VALUE": 68, "INDEX": 3}
-	, {"FIRSTNAME": "Pan", "LASTNAME": "Jansson", "VALUE": 68, "INDEX": 4}
-];
-
-//##########################################################################
-// Queries of the Editor
-//##########################################################################
-const SAMPLES = {
-	"Table": `| source random records=100
-| keep FIRSTNAME, LASTNAME, LOCATION, VALUE, LIKES_TIRAMISU
-| filter VALUE >= 40
-| sort VALUE reverse=true
-| formatfield
-	VALUE = ['threshold', 0, 50, 70, 80, 90, "bg"]
-	LIKES_TIRAMISU = ['boolean']
-| display as=table
-	menu=true`
-
-	, "From Javascript": `# The array has been passed to the editor by this page
-| source direct
-| set FULLNAME = FIRSTNAME + " " + LASTNAME
-| filter VALUE >= param('min')
-| sort VALUE reverse=true
-| keep FULLNAME, VALUE`
-
-	, "Statistics": `| source random records=1000
-| stats
-	by=LOCATION
-	COUNT = count()
-	AVG = avg(VALUE)
-	MAX = max(VALUE)
-| set AVG = round(AVG, 1)
-| sort COUNT reverse=true
-| top 10`
-
-	, "Chart": `| source random type=series records=240
-| chart
-	type=area
-	by=[WAREHOUSE, ITEM]
-	x=TIME
-	y=COUNT
-	height="400px"`
-
-	, "Tiles": `| source random records=60
-| keep FIRSTNAME, LASTNAME, VALUE
-| formatrecord
-	[(VALUE >= 80), "cfw-red"]
-	[(VALUE >= 60), "cfw-orange"]
-	[(VALUE >= 40), "cfw-yellow", "black"]
-	[true, "cfw-green"]
-| display as=tiles
-	titlefields=[FIRSTNAME, LASTNAME]
-	visiblefields=[VALUE]`
-
-	, "Panels": `| source random records=8
-| display as=panels
-	titlefields=[INDEX, FIRSTNAME, LASTNAME]
-	titleformat='{0}: {1} {2}'
-	visiblefields=[LOCATION, EMAIL, VALUE]`
-
-	, "JSON": `| source json data=\`[
-	  { "server": "alpha", "cpu": { "user": 12, "system": 5 } }
-	, { "server": "beta",  "cpu": { "user": 71, "system": 9 } }
-]\`
-| set TOTAL = cpu.user + cpu.system
-| formatfield TOTAL = ['postfix', " %"]`
-
-	, "Multiple Results": `| globals multidisplay=2
-| metadata name="Some People" title=true
-| source random records=10
-| keep LOCATION, VALUE
-;
-| metadata name="By Location" title=true
-| source random records=300
-| stats by=LOCATION AVG=avg(VALUE)
-| set AVG = round(AVG, 1)
-| chart type=bar x=LOCATION xtype=category y=AVG height="300px"`
-
-	, "Messages": `| source random records=10
-| keep FIRSTNAME, VALUE
-| message
-	mode='all'
-	separator=", "
-	[(VALUE > 60), "ERROR", "High: "+VALUE]
-	[(VALUE > 30), "WARNING", "Medium: "+VALUE]
-	[true, "SUCCESS", "Low: "+VALUE]`
-};
+const START = EXAMPLE_TABS[0].examples[0];
 
 let lastResult = null;
+/** The last query that was not written by the user. */
+let lastLoadedQuery = START.query;
 
 const editor = CFWQuery.createEditor("#editor", {
-	  query: SAMPLES["Table"]
+	  query: START.query
 	, execute: true
-	, data: PEOPLE
-	, params: { min: 25 }
+	, data: START.data // is read by the source "direct"
 	, onResult: result => { lastResult = result; }
 });
 
-for(const [name, query] of Object.entries(SAMPLES)) {
-	const button = document.createElement("button");
-	button.type = "button";
-	button.textContent = name;
-	button.setAttribute("aria-pressed", String(name === "Table"));
-	button.addEventListener("click", () => {
-		for(const other of document.querySelectorAll("#samples button")) { other.setAttribute("aria-pressed", String(other === button)); }
-		editor.setQuery(query);
-		editor.execute();
+function loadQuery(query) {
+	lastLoadedQuery = query;
+	editor.setQuery(query);
+	return editor.execute();
+}
+
+//##########################################################################
+// Your Data
+//##########################################################################
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
+
+const dataArea = document.getElementById("data");
+const dataInput = document.getElementById("data-input");
+const dataFile = document.getElementById("data-file");
+const dataStatus = document.getElementById("data-status");
+const dataRestore = document.getElementById("data-restore");
+
+/** The data of the last example, to know if the user has changed something. */
+let lastExampleData = START.data;
+let previousData = null;
+
+/** Writes a text into the field. Data of the user that gets replaced can be restored. */
+function setData(data, status = "") {
+	const old = dataInput.value;
+	dataInput.value = data;
+	previousData = (old.trim() !== "" && old !== lastExampleData && old !== dataInput.value) ? old : null;
+	dataRestore.hidden = (previousData === null);
+	dataStatus.textContent = status;
+	editor.setOptions({ data: dataInput.value });
+}
+
+/** Returns a query that shows the data. The source finds out the format of JSON, XML and CSV with commas by itself. */
+function suggestQuery(data, filename = "") {
+
+	const extension = filename.toLowerCase().split(".").at(-1);
+	const type = { jsonl: "jsonlines", ndjson: "jsonlines", html: "html", htm: "html", txt: "lines", log: "lines" }[extension];
+	if(type !== undefined) { return "| source direct as="+type; }
+
+	// CSV with another separator, for example copied from a spreadsheet: the separator is in all of the first lines
+	const lines = data.split("\n").filter(line => line.trim() !== "").slice(0, 10);
+	if(lines.length >= 2 && !/^\s*[{[<]/.test(data)) {
+		const count = separator => Math.min(...lines.map(line => line.split(separator).length - 1));
+		const [separator] = [",", ";", "\t", "|"].sort((a, b) => count(b) - count(a));
+		if(separator !== "," && count(separator) > 0) { return "| source direct as=csv csvSeparator=\""+separator+"\""; }
+	}
+	return "| source direct";
+}
+
+/** Shows new data. A query of the user is kept if it uses the data. */
+function showNewData(filename) {
+	const query = editor.getQuery();
+	if(query !== lastLoadedQuery && /\bdirect\b/.test(query)) { return editor.execute(); }
+	markExample(null);
+	return loadQuery(suggestQuery(dataInput.value, filename));
+}
+
+/** Files of Windows programs often do not use UTF-8. Returns null if the file does not contain text. */
+function decodeText(buffer) {
+	const bytes = new Uint8Array(buffer);
+	let encoding = "utf-8";
+	if(bytes[0] === 0xFF && bytes[1] === 0xFE) { encoding = "utf-16le"; }
+	if(bytes[0] === 0xFE && bytes[1] === 0xFF) { encoding = "utf-16be"; }
+
+	let text;
+	try { text = new TextDecoder(encoding, { fatal: true }).decode(bytes); }
+	catch { text = new TextDecoder("windows-1252").decode(bytes); }
+	return text.includes("\u0000") ? null : text;
+}
+
+function openFile(file) {
+	if(file.size > MAX_FILE_SIZE) {
+		dataStatus.textContent = "The file '"+file.name+"' is too large, the maximum is 20 MB.";
+		return;
+	}
+	const reader = new FileReader();
+	reader.addEventListener("error", () => { dataStatus.textContent = "The file '"+file.name+"' could not be read."; });
+	reader.addEventListener("load", () => {
+		const text = decodeText(reader.result);
+		if(text === null) {
+			dataStatus.textContent = "The file '"+file.name+"' does not contain text. Save it as CSV, JSON or XML first.";
+			return;
+		}
+		setData(text, "Loaded: "+file.name);
+		showNewData(file.name);
 	});
-	document.getElementById("samples").append(button);
+	reader.readAsArrayBuffer(file);
+}
+
+dataInput.value = START.data;
+dataInput.addEventListener("input", () => editor.setOptions({ data: dataInput.value }));
+
+// text that is pasted into the empty field, or replaces everything, is shown immediately
+let isPastingAll = false;
+dataInput.addEventListener("paste", () => { isPastingAll = (dataInput.selectionStart === 0 && dataInput.selectionEnd === dataInput.value.length); });
+dataInput.addEventListener("input", () => {
+	if(!isPastingAll) { return; }
+	isPastingAll = false;
+	dataStatus.textContent = "";
+	showNewData();
+});
+
+document.getElementById("data-show").addEventListener("click", () => {
+	markExample(null);
+	loadQuery(suggestQuery(dataInput.value));
+});
+document.getElementById("data-clear").addEventListener("click", () => {
+	setData("");
+	dataInput.focus();
+});
+document.getElementById("data-open").addEventListener("click", () => dataFile.click());
+dataFile.addEventListener("change", () => {
+	if(dataFile.files.length > 0) { openFile(dataFile.files[0]); }
+	// otherwise the same file could not be opened again
+	dataFile.value = "";
+});
+dataRestore.addEventListener("click", () => {
+	setData(previousData);
+	showNewData();
+	dataInput.focus();
+});
+
+const hasFiles = event => [...(event.dataTransfer?.types ?? [])].includes("Files");
+dataArea.addEventListener("dragover", event => {
+	if(!hasFiles(event)) { return; }
+	event.dataTransfer.dropEffect = "copy";
+	dataArea.classList.add("is-dragging");
+});
+dataArea.addEventListener("dragleave", event => {
+	if(!dataArea.contains(event.relatedTarget)) { dataArea.classList.remove("is-dragging"); }
+});
+dataArea.addEventListener("drop", event => {
+	dataArea.classList.remove("is-dragging");
+	if(hasFiles(event) && event.dataTransfer.files.length > 0) { openFile(event.dataTransfer.files[0]); }
+});
+// a file that is dropped next to the area would replace this page
+for(const type of ["dragover", "drop"]) {
+	window.addEventListener(type, event => { if(hasFiles(event)) { event.preventDefault(); } });
+}
+
+//##########################################################################
+// Tabs with Examples
+//##########################################################################
+/** Highlights the button of the example that is in the editor, or none. */
+function markExample(button) {
+	for(const other of document.querySelectorAll(".samples button")) { other.setAttribute("aria-pressed", String(other === button)); }
+}
+
+function loadExample(button, { query, data }) {
+	markExample(button);
+	if(data !== undefined) {
+		setData(data);
+		lastExampleData = data;
+	}
+	loadQuery(query);
+}
+
+for(const { id, name, text, examples } of EXAMPLE_TABS) {
+	const tab = createElement(document.getElementById("example-tabs"), "button", name);
+	const page = createElement(document.getElementById("example-pages"), "div");
+	tab.type = "button";
+	tab.id = "example-tab-"+id;
+	tab.setAttribute("role", "tab");
+	tab.setAttribute("aria-controls", "examples-"+id);
+	page.id = "examples-"+id;
+	page.setAttribute("role", "tabpanel");
+	page.setAttribute("aria-labelledby", tab.id);
+
+	createElement(page, "p", text);
+	if(id === "your-data") { page.append(dataArea); }
+	const samples = createElement(page, "div", undefined, "samples");
+	for(const example of examples) {
+		const button = createElement(samples, "button", example.name);
+		button.type = "button";
+		button.setAttribute("aria-pressed", String(example === START));
+		button.addEventListener("click", () => loadExample(button, example));
+	}
 }
 
 //##########################################################################
@@ -373,38 +481,50 @@ themeSwitch.addEventListener("click", () => {
 //##########################################################################
 // Tabs
 //##########################################################################
-const tabs = [...document.querySelectorAll("[role=tab]")];
+/**
+ * Makes the elements of a list work as tabs, with the mouse and with the arrow keys.
+ * @return function(tab) that shows the page of a tab
+ */
+function createTabs(list, onShow = () => {}) {
+	const tabs = [...list.querySelectorAll("[role=tab]")];
+
+	const show = tab => {
+		for(const other of tabs) {
+			other.setAttribute("aria-selected", String(other === tab));
+			other.tabIndex = (other === tab) ? 0 : -1;
+			document.getElementById(other.getAttribute("aria-controls")).hidden = (other !== tab);
+		}
+		onShow(tab);
+	};
+
+	for(const [index, tab] of tabs.entries()) {
+		tab.addEventListener("click", () => show(tab));
+		tab.addEventListener("keydown", event => {
+			const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+			if(step === undefined) { return; }
+			const next = tabs[(index + step + tabs.length) % tabs.length];
+			show(next);
+			next.focus();
+		});
+	}
+	show(tabs[0]);
+	return show;
+}
+
 let isManualCreated = false;
 
-function showTab(tab) {
-	for(const other of tabs) {
-		other.setAttribute("aria-selected", String(other === tab));
-		other.tabIndex = (other === tab) ? 0 : -1;
-		document.getElementById(other.getAttribute("aria-controls")).hidden = (other !== tab);
-	}
+createTabs(document.getElementById("example-tabs"));
+const showPage = createTabs(document.querySelector(".tabs"), tab => {
+	if(tab.id !== "tab-manual" || isManualCreated) { return; }
 
-	if(tab.id === "tab-manual" && !isManualCreated) {
-		isManualCreated = true;
-		CFWQuery.renderManual("#manual", { onTry: query => {
-			showTab(document.getElementById("tab-editor"));
-			editor.setQuery(query);
-			editor.execute();
-			window.scrollTo(0, 0);
-		} });
-	}
-}
-
-for(const [index, tab] of tabs.entries()) {
-	tab.addEventListener("click", () => showTab(tab));
-	tab.addEventListener("keydown", event => {
-		const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-		if(step === undefined) { return; }
-		const next = tabs[(index + step + tabs.length) % tabs.length];
-		showTab(next);
-		next.focus();
-	});
-}
-showTab(tabs[0]);
+	isManualCreated = true;
+	CFWQuery.renderManual("#manual", { onTry: query => {
+		showPage(document.getElementById("tab-editor"));
+		markExample(null);
+		loadQuery(query);
+		window.scrollTo(0, 0);
+	} });
+});
 </script>
 </body>
 </html>

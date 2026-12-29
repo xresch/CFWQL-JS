@@ -1,6 +1,7 @@
 /**************************************************************************************************************
- * Opens index.html in an installed Chrome or Edge and uses it like a person: executes all example queries, the
- * examples of the API, writes in the editor and opens the manual. Needs internet access for the libraries.
+ * Opens index.html in an installed Chrome or Edge and uses it like a person: writes in the editor, executes the
+ * examples of the API and opens the manual. Needs internet access for the libraries. The example queries are
+ * checked by test-browser-examples.mjs.
  *
  *   npm run test:browser
  *
@@ -9,119 +10,22 @@
  *
  * @license MIT-License
  **************************************************************************************************************/
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
+import { createChecks, MIN_COLORED, output, root, startBrowser, wait, waitFor } from "./browser.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const output = path.join(root, ".tools/browser");
-const profile = path.join(output, "profile-"+process.pid);
-
-const BROWSERS = [
-	  process.env.CFWQUERY_BROWSER
-	, "C:/Program Files/Google/Chrome/Application/chrome.exe"
-	, "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-	, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-	, "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"
-];
-const executable = BROWSERS.find(file => file && fs.existsSync(file));
-if(executable === undefined) {
-	console.error("No browser was found. Set the environment variable CFWQUERY_BROWSER to the path of Chrome or Edge.");
-	process.exit(1);
-}
-
-fs.mkdirSync(profile, { recursive: true });
-const browser = spawn(executable, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir="+profile, "--no-first-run"
-		, "--no-default-browser-check", "--disable-background-networking", "--disable-sync", "--window-size=1440,1000", "about:blank"], { stdio: "ignore" });
-
-// never runs longer than this, whatever happens
-const limit = setTimeout(() => { console.error("Stopped, not finished after 90 seconds."); browser.kill("SIGKILL"); process.exit(1); }, 90_000);
-
-const wait = millis => new Promise(resolve => setTimeout(resolve, millis));
-async function waitFor(what, condition, seconds = 15) {
-	const end = Date.now() + seconds*1000;
-	while(Date.now() < end) {
-		const value = await condition();
-		if(value) { return value; }
-		await wait(50);
-	}
-	throw new Error("Waited "+seconds+" seconds for: "+what);
-}
-
-//--------------------------------------------------
-// Connect
-const problems = [];
-let checks = 0;
-const check = (name, condition, details = "") => {
-	checks++;
-	console.log((condition ? "ok      " : "FAILED  ")+name+(condition ? "" : "  "+details));
-	if(!condition) { problems.push(name); }
-};
+const checks = createChecks();
+const { check, problems } = checks;
+const { send, run, takePicture, press, addCountColored, openExamplePage, close, errors, loaded } = await startBrowser(90);
+const CONTROL = 2;
 
 try {
-	const portFile = path.join(profile, "DevToolsActivePort");
-	const port = await waitFor("start of the browser", () => fs.existsSync(portFile) && fs.readFileSync(portFile, "utf8").split("\n")[0]);
-	const targets = await (await fetch("http://127.0.0.1:"+port+"/json")).json();
-	const socket = new WebSocket(targets.find(target => target.type === "page").webSocketDebuggerUrl);
-	await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
-
-	let id = 0;
-	const pending = new Map();
-	const errors = [];
-	const loaded = [];
-	socket.onmessage = ({ data }) => {
-		const { id: answerID, result, error, method, params } = JSON.parse(data);
-		if(answerID !== undefined) {
-			const { resolve, reject } = pending.get(answerID);
-			pending.delete(answerID);
-			if(error) { reject(new Error(error.message)); } else { resolve(result); }
-		}
-		else if(method === "Runtime.exceptionThrown") { errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text); }
-		else if(method === "Log.entryAdded" && params.entry.level === "error") { errors.push(params.entry.text+" "+(params.entry.url ?? "")); }
-		else if(method === "Network.responseReceived") { loaded.push(params.response); }
-	};
-	const send = (method, params = {}) => new Promise((resolve, reject) => {
-		pending.set(++id, { resolve, reject });
-		socket.send(JSON.stringify({ id, method, params }));
-	});
-	/** Executes a function in the page. */
-	const run = async (func, ...parameters) => {
-		const { result, exceptionDetails } = await send("Runtime.evaluate", { expression: "("+func+")(..."+JSON.stringify(parameters)+")", returnByValue: true, awaitPromise: true });
-		if(exceptionDetails) { throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text); }
-		return result.value;
-	};
-	const takePicture = async name => {
-		const { data } = await send("Page.captureScreenshot", { format: "png" });
-		fs.writeFileSync(path.join(output, name+".png"), Buffer.from(data, "base64"));
-	};
-	const press = async (key, code, keyCode, modifiers = 0) => {
-		await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code, windowsVirtualKeyCode: keyCode, modifiers });
-		await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: keyCode, modifiers });
-	};
-	const CONTROL = 2;
-
-	// the colored rectangles of a legend are smaller than this, so a chart that only has a legend is a problem
-	const MIN_COLORED = 700;
-	/** Counts pixels with a color, but not the gray and black ones of lines and texts. Is executed in the page. */
-	const countColored = canvas => {
-		if(canvas.width === 0 || canvas.height === 0) { return 0; }
-		const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
-		let count = 0;
-		for(let i = 0; i < data.length; i += 4) {
-			if(data[i+3] > 60 && Math.max(data[i], data[i+1], data[i+2]) - Math.min(data[i], data[i+1], data[i+2]) > 40) { count++; }
-		}
-		return count;
-	};
-
-	for(const domain of ["Page", "Runtime", "Log", "Network"]) { await send(domain+".enable"); }
-
 	//--------------------------------------------------
 	// Load
-	await send("Page.navigate", { url: pathToFileURL(path.join(root, "index.html")).href });
-	await waitFor("first result", () => run(() => document.readyState === "complete" && document.querySelector("#editor .cfwq-result") !== null));
-
-	await send("Runtime.evaluate", { expression: "window.countColored = "+countColored });
+	await openExamplePage();
+	// a tab without the field for the data, there is more space for the editor
+	await run(() => document.getElementById("example-tab-display").click());
 
 	const { product } =await send("Browser.getVersion");
 	console.log(product+"\n");
@@ -131,33 +35,6 @@ try {
 	const readEditorHeight = () => document.querySelector(".cfwq-editor-field .CodeMirror").offsetHeight;
 	const editorHeight = await run(readEditorHeight);
 	check("height of the editor", editorHeight >= 130 && editorHeight <= 500, editorHeight+" pixels");
-
-	//--------------------------------------------------
-	// Queries of the editor
-	const samples = await run(() => [...document.querySelectorAll("#samples button")].map(button => button.textContent));
-	for(const [index, name] of samples.entries()) {
-		const errorsBefore = errors.length;
-		await run(position => document.querySelectorAll("#samples button")[position].click(), index);
-		await waitFor("result of "+name, () => run(() => document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result, #editor .cfwq-message") !== null));
-		await wait(600);
-		const state = await run(() => {
-			const results = document.querySelector("#editor .cfwq-editor-results");
-			const canvas = results.querySelector("canvas");
-			return {
-				  text: results.textContent.trim().length
-				, errorMessages: [...results.querySelectorAll(".cfwq-message-error")].map(element => element.textContent)
-				, height: results.offsetHeight
-				, coloredPixels: (canvas === null) ? null : window.countColored(canvas)
-				// a second scrollbar inside of the page
-				, hidden: Math.max(0, ...[...results.querySelectorAll(".cfwq-result")].map(element => element.scrollHeight - element.clientHeight))
-				, isTooWide: document.documentElement.scrollWidth > window.innerWidth
-			};
-		});
-		const isOk = (name === "Messages" || state.errorMessages.length === 0) && state.height > 50 && (state.text > 0 || state.coloredPixels > 0)
-						&& (state.coloredPixels === null || state.coloredPixels > MIN_COLORED) && !state.isTooWide && state.hidden <= 1 && errors.length === errorsBefore;
-		check("example '"+name+"'", isOk, JSON.stringify(state)+" "+errors.slice(errorsBefore).join("\n"));
-		await takePicture("editor-"+name.toLowerCase().replace(/\W+/g, "-"));
-	}
 
 	//--------------------------------------------------
 	// Charts: the tests in the folder test can't check if something is drawn
@@ -324,6 +201,7 @@ try {
 			, box: [box.left, box.right - width, box.top - window.innerHeight/2, box.bottom - window.innerHeight].map(Math.round)
 			, isOnTop: help.offsetHeight > 0 && isOnTop(window.innerHeight/2 + 10) && isOnTop(window.innerHeight - 10)
 			, hints: document.querySelectorAll(".CodeMirror-hint").length
+			, isQueryVisible: document.querySelector("#editor .CodeMirror-cursor").getBoundingClientRect().bottom <= window.innerHeight/2
 			, isListOnTop: list !== undefined && document.elementFromPoint(list.left + 10, list.bottom - 10)?.closest(".CodeMirror-hints") !== null
 			, editorHeight: Math.round(document.querySelector("#editor").getBoundingClientRect().height)
 			, pageHeight: document.documentElement.scrollHeight
@@ -421,7 +299,15 @@ try {
 
 	const { before, opened } = await openHelp("| sor");
 	check("the description covers the lower half and does not move the page", isHelpOk(opened) && !before.isVisible && opened.editorHeight === before.editorHeight && opened.pageHeight === before.pageHeight, JSON.stringify({ before, opened }));
+	check("the description does not cover the line of the cursor", opened.isQueryVisible, JSON.stringify(opened));
 	await takePicture("description");
+	await run(() => document.getElementById("example-tab-your-data").click());
+	const belowData = (await openHelp("| sor")).opened;
+	check("the description does not cover the query below the own data", isHelpOk(belowData) && belowData.isQueryVisible, JSON.stringify(belowData));
+	await takePicture("description-your-data");
+	await press("Escape", "Escape", 27);
+	await run(() => document.getElementById("example-tab-display").click());
+	await openHelp("| sor");
 	await clickAt(viewport.width - 60, viewport.height - 60);
 	const clicked = await run(readHelp);
 	check("a click on the description closes neither it nor the suggestions", isHelpOk(clicked) && clicked.hints === opened.hints, JSON.stringify(clicked));
@@ -673,7 +559,10 @@ try {
 	const describeTheme = theme => JSON.stringify({ ...theme, chartData: undefined });
 	const waitForResult = () => waitFor("result", () => run(() => document.readyState === "complete" && document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result") !== null));
 
-	await run(() => [...document.querySelectorAll("#samples button")].find(button => button.textContent === "Chart").click());
+	await run(() => {
+		document.getElementById("example-tab-charts").click();
+		[...document.querySelectorAll("#examples-charts .samples button")].find(button => button.textContent === "Area").click();
+	});
 	await waitForResult();
 	await waitFor("chart", () => run(() => document.querySelector("#editor canvas") !== null));
 	const dark = await run(readTheme);
@@ -738,7 +627,7 @@ try {
 	const getScript = name => "<script src=\""+path.relative(output, path.join(root, "dist", name)).replaceAll("\\", "/")+"\"></script>";
 
 	await openPage("bundle", getScript("cfwquery-bundle.js"));
-	await send("Runtime.evaluate", { expression: "window.countColored = "+countColored });
+	await addCountColored();
 	await run(() => {
 		window.editor = CFWQuery.createEditor("#target", { query: "| source random type=series records=120 seriesCount=3 | chart by=ITEM x=TIME y=COUNT height='220px' zoom=true pointlabels=true thresholds=[ [0, 50, 'cfw-green', 'Good'] ]", execute: true });
 		CFWQuery.renderManual("#manual");
@@ -768,7 +657,6 @@ try {
 	check("cfwquery-core.js works alone, the manual is the website", core.records === 7 && core.calls.join() === "https://xresch.github.io/CFWQL-JS/", JSON.stringify(core));
 
 	check("no errors in the console", errors.length === 0, errors.join("\n"));
-	await send("Browser.close").catch(() => {});
 }catch(e) {
 	problems.push(e.message);
 	console.log("FAILED  "+e.stack);
@@ -776,12 +664,7 @@ try {
 
 //--------------------------------------------------
 // End
-clearTimeout(limit);
-if(browser.exitCode === null) {
-	const isClosed = await Promise.race([new Promise(resolve => browser.once("exit", () => resolve(true))), wait(5000)]);
-	if(!isClosed) { browser.kill("SIGKILL"); }
-}
-try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* is ignored by git */ }
+await close();
 
-console.log("\n"+checks+" checks, "+problems.length+" problems. Pictures: .tools/browser");
+console.log("\n"+checks.count+" checks, "+problems.length+" problems. Pictures: .tools/browser");
 process.exit(problems.length > 0 ? 1 : 0);

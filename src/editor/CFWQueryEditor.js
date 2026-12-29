@@ -477,6 +477,9 @@ export class CFWQueryEditor {
 		const position = editor.indexFromPos(cursor);
 		const { items, description } = CFWQueryEditor.getSuggestions(query, position);
 
+		// before the list is created, which uses the position of the cursor
+		if(items.length > 0 || description !== null) { this.scrollAboveHelp(); }
+
 		if(description !== null) { this.showHelp($("<div>").append(HTMLSanitizer.toFragment(description))); }
 		else { this.hideHelp(); }
 
@@ -533,6 +536,16 @@ export class CFWQueryEditor {
 		// on the window, to be called before all other handlers. Adding the same function again has no effect
 		window.addEventListener("click", this.onHelpEvent, true);
 		window.addEventListener("keydown", this.onHelpEvent, true);
+	}
+
+	/******************************************************************************************************
+	 * Scrolls the page as far as needed, so that the line of the cursor is not covered by the help. Fullscreen
+	 * cannot be scrolled, there the editor is always at the top.
+	 ******************************************************************************************************/
+	scrollAboveHelp() {
+		if(this.isFullscreen()) { return; }
+		const hidden = this.codeMirror.cursorCoords(null, "window").bottom + 30 - window.innerHeight / 2;
+		if(hidden > 0) { window.scrollBy({ top: hidden, behavior: "instant" }); }
 	}
 
 	/******************************************************************************************************

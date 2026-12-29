@@ -564,6 +564,31 @@ Tasks:
 3. Run all tests to check the build.
 ````
 
+### Prompt 25: Examples in Tabs, Own Data
+
+````text
+Situation: index.html page already contains some useful examples that can loaded into the query editor with a click.
+Expected A: Tabs should be added to group examples into different categories. Categories are listed below.
+Expected B: When clicking a tab, example buttons similar to existing ones are displayed. Buttons load example queries related to that tab into the editor and executes the example query.
+Expected C: The Tab "Your Data" will be the default tab, with some example data in the textarea field and an example query in the editor.
+List of Tabs:
+* Your Data: Contains a textarea and a file upload feature (button and drag and drop) for the user to add his own JSON/CSV/XML/Text data and manipulate it with a query.
+* Display: Contains examples for the various option of the commands: display, displayfields.
+* Charts: Contains examples for the various option of the commands: chart, chartfields.
+* Format: Contains examples for the various formatting commands: - formatfield - formatboxplot - formatcss - formatlink - formatquery
+* Sort and Filter: Contains examples for commands: - filter - sort - hide - keep - move - remove - rename - unhide
+* Stats: Contains examples for the various stats commands: stats, statsmatrix, aggregate, crates topN
+* Compare: Contains various examples for the command resultcompare.
+* Web: Contains various examples for the source "web". Make sure you use endpoints that allow CORS.
+* Multi Queries & Results: Various examples for working with multiple queries and using commands related to results: resultcompare, resultconcat, resultcopy, resultjoin, resultremove
+* Data Analytics & Finance: Contains examples - bollbands - changepoint - crates - decompose - forwardfill - index - movavg - movdiff - movoutlier - movstdev - outlier - percentiles - psar - resultcompare - rsi - score
+Tasks:
+1. Implement the changes.
+2. Add tests to check the tabs are displayed and can be clicked and switched.
+3. Add tests cases to check if pasting and uploading data under tab "Your Data" is working.
+4. Run all tests to verify build.
+````
+
 
 ## Open Points
 
