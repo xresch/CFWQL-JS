@@ -742,6 +742,26 @@ pre.cm-s-darkarmament {
   padding: 14px;
   overflow: auto;
 }
+.cfwq.cfwq-lower-half {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 50vh;
+  border: 2px solid;
+  background: var(--cfwq-surface);
+  color: var(--cfwq-text);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5);
+}
+.cfwq.cfwq-lower-half > .cfwq-modal-body {
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
 .cfwq.cfwq-editor {
   display: flex;
   flex-direction: column;
@@ -962,6 +982,25 @@ pre.cm-s-darkarmament {
 .cfwq.cfwq-fullscreen > .cfwq-editor-results > .cfwq-results {
   height: auto;
 }
+.cfwq .cfwq-history-time {
+  white-space: nowrap;
+}
+.cfwq .cfwq-history-query {
+  min-width: 240px;
+  max-height: 160px;
+  margin: 0;
+  padding: 4px 8px;
+  overflow: auto;
+  border-radius: 3px;
+  font:
+    13px/1.4 ui-monospace,
+    Consolas,
+    "Courier New",
+    monospace;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .CodeMirror-hints.cfwq {
   z-index: 100030;
   max-width: min(900px, 95vw);
@@ -1133,6 +1172,12 @@ pre.cm-s-darkarmament {
   color: #fff;
 }
 @media (max-width: 700px) {
+  .cfwq .cfwq-history-time {
+    white-space: normal;
+  }
+  .cfwq .cfwq-history-query {
+    min-width: 100px;
+  }
   .cfwq .cfwq-row {
     flex-wrap: wrap;
   }

@@ -256,7 +256,8 @@ Everything that is not listed in this chapter works like the Java original.
 | Browsers | - | At least Chrome 112, Edge 112, Firefox 116 or Safari 17 |
 | Files, Excel, credentials, users, stored queries | Database of the application | Provided by the website with `CFWQuery.setHooks()`. Without the hook, the result contains an error message, never invented data |
 | Permissions | Users of the application | Hook `hasPermission`. Without it, everything is permitted |
-| Query history, statistics (Prometheus) | Saved on the server | Do not exist |
+| Query history | Saved on the server, for every user | Saved in the browser, for every domain. The time frame and the parameters of a query are not saved |
+| Statistics (Prometheus) | Saved on the server | Do not exist |
 | Soft references for records | Used against memory problems | Do not exist in JavaScript |
 | Parameters in placeholders | The name is used as regular expression, `$` and `\` in values have a special meaning | Name and value are used as they are |
 | Parsing of a second value of the same name (`parse(String, HttpResponse)`) | Calls itself without end | Not carried over |

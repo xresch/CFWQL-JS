@@ -601,6 +601,34 @@ Tasks:
 3. Run existing tests to verify build.
 ````
 
+### Prompt 27: Query History
+
+````text
+Problem: Queries vanish when Browser page is refreshed.
+Expected A: A history of the last 500 queries is held indefinitely in browser storage per web domain.
+Expected B: A history button opens the list in a modal panel displayed with the DataViewer as a table. The table contains two columns with buttons: 1) Execute: Executes the query and displays the results. 2) Edit: Copies the query to the editor for editing.
+
+Tasks:
+1. Implement the changes.
+2. Implement tests to verify the new feature.
+3. Run all tests to verify the build.
+````
+
+### Prompt 28: Results of the History as Overlay
+
+````text
+Problem A: Buttons in History Table should be last columns to the right.
+Expected A: Button columns are the last two columns of the history table.
+
+Problem B: Execute Button should not close the History Modal. 
+Expected B: Execute button should execute the query and show the results in a new overlay(Similar to the overlay used for autocomplete description).
+
+Tasks:
+1. Fix the problems.
+2. Adapt the tests to cover the changes.
+3. Run all tests to verify the build.
+````
+
 
 ## Open Points
 

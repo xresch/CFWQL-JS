@@ -1424,7 +1424,7 @@ CFWQuery.render("#target", result);</code></pre>
 	, resultElement: "#anotherElement"
 	, onResult: result =&gt; console.log(result)
 });</code></pre>
-<p>All options can be left away. The returned object has the methods execute(), getQuery(), setQuery(query), setOptions(options), getTimeframe(), toggleFullscreen(), focus() and destroy().</p>
+<p>All options can be left away. The returned object has the methods execute(), getQuery(), setQuery(query), setOptions(options), getTimeframe(), toggleFullscreen(), openHistory(), focus() and destroy().</p>
 <ul>
 	<li><b>Ctrl + Space:&nbsp;</b> Content assist</li>
 	<li><b>Ctrl + Enter:&nbsp;</b> Execute the query</li>
@@ -1437,6 +1437,10 @@ CFWQuery.render("#target", result);</code></pre>
 	<li><b>timeframe:&nbsp;</b> The option for the initial value, the default is the last hour. To change it later, use editor.setOptions({ timeframe: { offset: "7-d" } }).</li>
 	<li><b>timeframePicker: false:&nbsp;</b> Hides the picker. The website defines the time frame with the option timeframe, and the default are the last 30 minutes.</li>
 	<li><b>createQuery:&nbsp;</b> An own function(queryString) that returns the CFWQuery to execute, instead of the options data and params. If it sets a time frame, this one is used until another one is chosen.</li>
+</ul>
+<p>The button "History" shows the last 500 executed queries, with one button to execute and one to edit them. "Execute" shows the results above the lower half of the page, the history stays open and the editor is not changed. The queries are saved in the localStorage of the browser, separately for every domain, and are still there after the page is loaded again.</p>
+<ul>
+	<li><b>history: false:&nbsp;</b> Hides the button and does not save any queries. Use this if your users write passwords into queries, everything is saved as readable text.</li>
 </ul>
 
 

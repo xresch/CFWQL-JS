@@ -106,4 +106,53 @@ export class Overlays {
 
 		return close;
 	}
+
+	/******************************************************************************************************
+	 * Shows something above the lower half of the page, also above a window that is already open. It is closed
+	 * with the button, with Escape or with a click outside of it. The focus stays where it is.
+	 * @return function that closes it, does nothing if it is already closed
+	 ******************************************************************************************************/
+	static showLowerHalf(title, content) {
+
+		const previousFocus = document.activeElement;
+		const overlay = RenderUtils.createRoot().addClass("cfwq-lower-half").attr({ role: "region", "aria-label": title });
+
+		// the overlay itself, and windows that are opened from it: they are added to the page after it
+		const isInside = element => element === overlay[0] || (overlay[0].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+		const close = () => {
+			if(!overlay[0].isConnected) { return; }
+			window.removeEventListener("mousedown", onMouseDown, true);
+			window.removeEventListener("keydown", onKey, true);
+			const hasFocus = overlay[0].contains(document.activeElement);
+			RenderUtils.clear(overlay).remove();
+			Overlays.hidePopover();
+			if(hasFocus) { previousFocus?.focus?.(); }
+		};
+
+		// not "click": zooming a chart or selecting a text can end outside
+		const onMouseDown = event => {
+			if(isInside(event.target)) { return; }
+			close();
+			// a click next to the window below closes only one of them
+			if(event.target.matches?.(".cfwq-modal-overlay")) { event.stopPropagation(); }
+		};
+		const onKey = event => {
+			const lastWindow = $(".cfwq-modal-overlay").last()[0];
+			if(event.key !== "Escape" || (lastWindow !== undefined && isInside(lastWindow))) { return; }
+			event.stopPropagation();
+			event.preventDefault();
+			close();
+		};
+
+		overlay.append(
+			  $("<div>").addClass("cfwq-modal-header").append($("<h3>").text(title), RenderUtils.createButton("\u00d7", close).addClass("cfwq-modal-close").attr("aria-label", "Close"))
+			, $("<div>").addClass("cfwq-modal-body").append(content));
+		$(document.body).append(overlay);
+
+		// on the window, to be called before all other handlers
+		window.addEventListener("mousedown", onMouseDown, true);
+		window.addEventListener("keydown", onKey, true);
+		return close;
+	}
 }

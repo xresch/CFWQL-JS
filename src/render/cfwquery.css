@@ -163,6 +163,9 @@
 .cfwq .cfwq-modal-header h3 { margin: 0; font-size: 1.2em; }
 .cfwq .cfwq-modal-close { background: transparent; color: inherit; font-size: 22px; line-height: 1; }
 .cfwq .cfwq-modal-body { padding: 14px; overflow: auto; }
+/* the same place as the description of the editor. The order in the page defines if it is above or below a window */
+.cfwq.cfwq-lower-half { position: fixed; right: 0; bottom: 0; left: 0; z-index: 100000; display: flex; flex-direction: column; box-sizing: border-box; height: 50vh; border: 2px solid; background: var(--cfwq-surface); color: var(--cfwq-text); box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5); }
+.cfwq.cfwq-lower-half > .cfwq-modal-body { flex: 1; min-height: 0; overscroll-behavior: contain; }
 
 /*---------------------------------------------- Editor ----------------------------------------------*/
 .cfwq.cfwq-editor { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
@@ -208,6 +211,9 @@
 /* same height as without fullscreen, the area has a scrollbar */
 .cfwq.cfwq-fullscreen > .cfwq-editor-results > .cfwq-results { height: auto; }
 
+.cfwq .cfwq-history-time { white-space: nowrap; }
+.cfwq .cfwq-history-query { min-width: 240px; max-height: 160px; margin: 0; padding: 4px 8px; overflow: auto; border-radius: 3px; font: 13px/1.4 ui-monospace, Consolas, "Courier New", monospace; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .CodeMirror-hints.cfwq { z-index: 100030; max-width: min(900px, 95vw); max-height: 320px; border-color: var(--cfwq-line); background: var(--cfwq-surface); font-size: 13px; }
 .CodeMirror-hints.cfwq .CodeMirror-hint { max-width: none; padding: 3px 8px; overflow: hidden; color: var(--cfwq-text); text-overflow: ellipsis; }
 .CodeMirror-hints.cfwq .CodeMirror-hint span { margin-left: 12px; opacity: 0.75; }
@@ -246,6 +252,9 @@
 .cfwq .cfwq-manual-page .bg-danger, .cfwq .cfwq-manual-page .badge-danger { padding: 2px 8px; border-radius: 3px; background: var(--cfwq-red); color: #fff; }
 
 @media (max-width: 700px) {
+	/* the buttons next to the query stay visible */
+	.cfwq .cfwq-history-time { white-space: normal; }
+	.cfwq .cfwq-history-query { min-width: 100px; }
 	.cfwq .cfwq-row { flex-wrap: wrap; }
 	.cfwq .cfwq-row > .cfwq-column { width: 100% !important; }
 	.cfwq .cfwq-cards { grid-template-columns: minmax(0, 1fr); }

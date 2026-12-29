@@ -234,6 +234,8 @@ The time frame picker next to the button "Execute" sets the earliest and the lat
 
 The button "Fullscreen" shows the editor and the results on the whole page. The editor is as high as the query, up to 66% of the height, and the results use the rest.
 
+The button "History" shows the last 500 executed queries, the latest one first. "Execute" shows the results of a query above the lower half of the page: the history stays open, and the editor and its results stay as they are. A click outside or Escape closes the results. "Edit" copies the query to the editor. The history is saved in the browser (`localStorage`), separately for every domain, and stays there until the user deletes the data of the website. If the queries are very long, fewer of them are kept. To turn the history off, use `history: false`.
+
 The button "Manual" above the editor opens the whole manual in a window. If `cfwquery-manual.js` is not loaded, it opens the website [xresch.github.io/CFWQL-JS](https://xresch.github.io/CFWQL-JS/) in a new tab.
 
 ### 5. Add the Manual
@@ -293,7 +295,7 @@ Without the needed hook, the result contains an error message. All hooks and set
 
 - **Browsers:** Chrome 112, Edge 112, Firefox 116, Safari 17 or newer.
 - **Source `web`:** the page waits until the response has arrived. Other servers have to permit the request (CORS). Only basic authentication is possible, `digest` and `ntlm` create an error message. If `index.html` is opened with a double click, only servers that permit requests from everywhere can be used, like the ones of the examples in the tab "Web".
-- **Security:** use `param('name')` for values entered by a user, and not the placeholder `$name$`, which becomes a part of the query. Do not execute queries of people you do not trust, because a query can send requests with the source `web`.
+- **Security:** use `param('name')` for values entered by a user, and not the placeholder `$name$`, which becomes a part of the query. Do not execute queries of people you do not trust, because a query can send requests with the source `web`. The history of the editor saves queries as readable text, also passwords in them: use `history: false` if this is a problem.
 - **Dark pages:** if the text of the page is light, dark colors are used for everything that is created from then on. The function `setTheme()` in `index.html` shows how to switch while the page is open. The text field of the editor and the queries in the manual are always dark: like in the original, they have the colors of the style "Dark Armament" (`src/editor/darkarmament.css`).
 - **Names:** the class `CFWQuery` is the public API. The port of the Java class with the same name is `CFWInternalQuery`.
 

@@ -445,6 +445,99 @@ try {
 	check("the window is closed with Escape", await run(() => document.querySelector(".cfwq-modal") === null));
 
 	//--------------------------------------------------
+	// History: is still there after the page has been loaded again
+	const HISTORY_QUERY = "| source random records=7\n| keep FIRSTNAME, VALUE\n| sort VALUE";
+	await run(async query => { editor.setQuery(query); await editor.execute(); }, HISTORY_QUERY);
+	await openExamplePage();
+	const initialQuery = await run(() => editor.getQuery());
+	/** Is executed in the page. */
+	const readHistory = () => {
+		const modal = document.querySelector(".cfwq-modal");
+		const row = modal.querySelector("tbody tr");
+		const box = modal.getBoundingClientRect();
+		const [execute, edit] = [...row.querySelectorAll("button")].map(button => button.getBoundingClientRect());
+		return {
+			  query: row.cells[1].textContent
+			, rows: modal.querySelectorAll("tbody tr").length
+			, isInside: box.left >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
+			, isOnTop: modal.contains(document.elementFromPoint(box.left + 30, box.top + 80))
+			, areButtonsInRow: Math.abs(execute.top - edit.top) <= 1 && execute.right < edit.left && edit.right <= box.right
+			, areButtonsLast: row.cells[2].contains(row.querySelector("button")) && row.cells.length === 4 && row.cells[1].getBoundingClientRect().right <= execute.left
+			, isTimeOnOneLine: window.innerWidth < 700 || row.cells[0].firstElementChild.offsetHeight < 30
+			, isTooWide: modal.querySelector(".cfwq-modal-body").scrollWidth > modal.querySelector(".cfwq-modal-body").clientWidth + 1
+		};
+	};
+	const isHistoryOk = state => state.query === HISTORY_QUERY && state.rows > 3 && state.isInside && state.isOnTop && state.areButtonsInRow && state.areButtonsLast && state.isTimeOnOneLine && !state.isTooWide;
+	await click("#editor .cfwq-editor-menu .cfwq-btn", "History");
+	const history = await run(readHistory);
+	check("the history contains the queries after the page was loaded again", isHistoryOk(history), JSON.stringify(history));
+	await takePicture("history");
+	await click(".cfwq-modal td button", "Execute");
+	/** Is executed in the page. */
+	const readHistoryResults = () => {
+		const overlay = document.querySelector(".cfwq-lower-half");
+		if(overlay === null) { return { isVisible: false }; }
+		const box = overlay.getBoundingClientRect();
+		const isOnTop = y => overlay.contains(document.elementFromPoint(box.left + box.width/2, y));
+		return {
+			  isVisible: true
+			, box: [box.left, box.right - document.documentElement.clientWidth, box.top - window.innerHeight/2, box.bottom - window.innerHeight].map(Math.round)
+			, isOnTop: isOnTop(box.top + 10) && isOnTop(box.bottom - 10)
+			, rows: overlay.querySelectorAll("tbody tr").length
+			, charts: [...overlay.querySelectorAll("canvas")].map(window.countColored)
+			, windows: document.querySelectorAll(".cfwq-modal").length
+		};
+	};
+	const isResultsOk = state => state.isVisible && state.isOnTop && state.windows === 1 && state.box.every(value => Math.abs(value) <= 1);
+	await waitFor("the query of the history", async () => (await run(readHistoryResults)).rows === 7);
+	const historyResults = await run(readHistoryResults);
+	check("'Execute' shows the results above the lower half, the history stays open", isResultsOk(historyResults) && await run(() => editor.getQuery()) === initialQuery, JSON.stringify(historyResults));
+	await takePicture("history-results");
+	await click(".cfwq-modal h3", "Query History");
+	check("a click outside closes the results, not the history", !(await run(readHistoryResults)).isVisible && isHistoryOk(await run(readHistory)));
+	await click(".cfwq-modal td button", "Execute");
+	await waitFor("the results again", async () => (await run(readHistoryResults)).rows === 7);
+	await press("Escape", "Escape", 27);
+	check("Escape closes the results, not the history", !(await run(readHistoryResults)).isVisible && isHistoryOk(await run(readHistory)));
+	await press("Escape", "Escape", 27);
+	check("Escape closes the history afterwards", await run(() => document.querySelector(".cfwq-modal") === null));
+
+	// a chart, in fullscreen
+	await run(async query => { editor.setQuery(query); await editor.execute(); editor.setQuery(""); }, RANDOM+"type=area");
+	await run(() => editor.toggleFullscreen(true));
+	await click("#editor .cfwq-editor-menu .cfwq-btn", "History");
+	await click(".cfwq-modal td button", "Execute");
+	await waitFor("the chart of the history", async () => (await run(readHistoryResults)).charts?.[0] > MIN_COLORED);
+	const historyChart = await run(readHistoryResults);
+	check("a chart of the history is drawn, also in fullscreen", isResultsOk(historyChart), JSON.stringify(historyChart));
+	await takePicture("history-results-chart");
+	await press("Escape", "Escape", 27);
+	await press("Escape", "Escape", 27);
+	check("Escape does not leave the fullscreen", await run(() => editor.isFullscreen() && document.querySelector(".cfwq-modal") === null));
+	await run(async query => { editor.setQuery(query); await editor.execute(); editor.setQuery(""); editor.toggleFullscreen(false); }, HISTORY_QUERY);
+
+	await run(() => editor.toggleFullscreen(true));
+	await click("#editor .cfwq-editor-menu .cfwq-btn", "History");
+	const historyFullscreen = await run(readHistory);
+	check("the history can be opened in fullscreen", isHistoryOk(historyFullscreen), JSON.stringify(historyFullscreen));
+	await click(".cfwq-modal td button", "Edit");
+	check("'Edit' copies a query of the history to the editor", await run(() => document.querySelector(".cfwq-modal") === null && editor.codeMirror.hasFocus() && editor.isFullscreen()) && await run(() => editor.getQuery()) === HISTORY_QUERY);
+	await run(() => editor.toggleFullscreen(false));
+	await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+	await run(() => editor.openHistory());
+	const historyPhone = await run(readHistory);
+	check("the history on a phone", isHistoryOk(historyPhone), JSON.stringify(historyPhone));
+	await takePicture("history-phone");
+	await click(".cfwq-modal td button", "Execute");
+	await waitFor("the results on the phone", async () => (await run(readHistoryResults)).rows === 7);
+	const phoneResults = await run(readHistoryResults);
+	check("the results of the history on a phone", isResultsOk(phoneResults), JSON.stringify(phoneResults));
+	await takePicture("history-results-phone");
+	await press("Escape", "Escape", 27);
+	await press("Escape", "Escape", 27);
+	await send("Emulation.clearDeviceMetricsOverride");
+
+	//--------------------------------------------------
 	// API
 	await run(() => document.getElementById("tab-api").click());
 	const count = await run(() => {

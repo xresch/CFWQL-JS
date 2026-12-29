@@ -44502,6 +44502,55 @@ var Overlays = class _Overlays {
     closeButton.trigger("focus");
     return close;
   }
+  /******************************************************************************************************
+   * Shows something above the lower half of the page, also above a window that is already open. It is closed
+   * with the button, with Escape or with a click outside of it. The focus stays where it is.
+   * @return function that closes it, does nothing if it is already closed
+   ******************************************************************************************************/
+  static showLowerHalf(title, content) {
+    const previousFocus = document.activeElement;
+    const overlay = RenderUtils.createRoot().addClass("cfwq-lower-half").attr({ role: "region", "aria-label": title });
+    const isInside = /* @__PURE__ */ __name((element) => element === overlay[0] || (overlay[0].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0, "isInside");
+    const close = /* @__PURE__ */ __name(() => {
+      if (!overlay[0].isConnected) {
+        return;
+      }
+      window.removeEventListener("mousedown", onMouseDown, true);
+      window.removeEventListener("keydown", onKey, true);
+      const hasFocus = overlay[0].contains(document.activeElement);
+      RenderUtils.clear(overlay).remove();
+      _Overlays.hidePopover();
+      if (hasFocus) {
+        previousFocus?.focus?.();
+      }
+    }, "close");
+    const onMouseDown = /* @__PURE__ */ __name((event) => {
+      if (isInside(event.target)) {
+        return;
+      }
+      close();
+      if (event.target.matches?.(".cfwq-modal-overlay")) {
+        event.stopPropagation();
+      }
+    }, "onMouseDown");
+    const onKey = /* @__PURE__ */ __name((event) => {
+      const lastWindow = $(".cfwq-modal-overlay").last()[0];
+      if (event.key !== "Escape" || lastWindow !== void 0 && isInside(lastWindow)) {
+        return;
+      }
+      event.stopPropagation();
+      event.preventDefault();
+      close();
+    }, "onKey");
+    overlay.append(
+      $("<div>").addClass("cfwq-modal-header").append($("<h3>").text(title), RenderUtils.createButton("×", close).addClass("cfwq-modal-close").attr("aria-label", "Close")),
+      $("<div>").addClass("cfwq-modal-body").append(content)
+    );
+    $(document.body).append(overlay);
+    window.addEventListener("mousedown", onMouseDown, true);
+    window.addEventListener("keydown", onKey, true);
+    return close;
+  }
 };
 
 // src/render/CFWFormat.js
@@ -47730,6 +47779,86 @@ var CFWQueryMode = class _CFWQueryMode {
   }
 };
 
+// src/editor/QueryHistory.js
+var QueryHistory = class _QueryHistory {
+  static {
+    __name(this, "QueryHistory");
+  }
+  static STORAGE_KEY = "cfwquery-history";
+  static MAX_QUERIES = 500;
+  /** The browser has about 5 million characters for the whole domain, the website needs some of them too. */
+  static MAX_CHARACTERS = 2e6;
+  /******************************************************************************************************
+   * Returns the queries as { time, query }, the latest one first. Returns null if the browser does not permit
+   * to save something. The content could have been changed by others, everything unknown is ignored.
+   ******************************************************************************************************/
+  static load() {
+    let text;
+    try {
+      text = window.localStorage.getItem(_QueryHistory.STORAGE_KEY);
+    } catch {
+      return null;
+    }
+    try {
+      const entries = JSON.parse(text ?? "[]");
+      return Array.isArray(entries) ? entries.filter((entry) => typeof entry?.query === "string" && Number.isFinite(entry.time)) : [];
+    } catch {
+      return [];
+    }
+  }
+  /******************************************************************************************************
+   * Adds a query. The saved queries are always read again, other tabs of the browser could have added some.
+   ******************************************************************************************************/
+  static add(query) {
+    const saved = _QueryHistory.load();
+    if (saved === null) {
+      return;
+    }
+    let entries = [{ time: Date.now(), query }, ...saved.filter((entry) => entry.query !== query)].slice(0, _QueryHistory.MAX_QUERIES);
+    while (entries.length > 0) {
+      const text = JSON.stringify(entries);
+      if (text.length <= _QueryHistory.MAX_CHARACTERS) {
+        try {
+          window.localStorage.setItem(_QueryHistory.STORAGE_KEY, text);
+          return;
+        } catch {
+        }
+      }
+      entries = entries.slice(0, Math.floor(entries.length * 0.9));
+    }
+  }
+  /******************************************************************************************************
+   * Creates the table with all queries.
+   * @param onExecute function(query) for the button "Execute"
+   * @param onEdit function(query) for the button "Edit"
+   ******************************************************************************************************/
+  static createTable(onExecute, onEdit) {
+    const entries = _QueryHistory.load();
+    if (entries === null) {
+      return $("<p>").text("The browser does not permit this page to save the history.");
+    }
+    if (entries.length === 0) {
+      return $("<p>").text("No query has been executed yet.");
+    }
+    const createAction = /* @__PURE__ */ __name((label, onClick) => (record) => RenderUtils.createButton(label, () => onClick(record.Query)), "createAction");
+    return RendererRegistry.get("dataviewer").render(new RenderDefinition({
+      // the time as text, so that the filter finds what is shown
+      data: entries.map(({ time, query }) => ({ Time: CFWFormat.epochToTimestamp(time), Query: query })),
+      visiblefields: ["Time", "Query", "Execute", "Edit"],
+      customizers: {
+        Time: /* @__PURE__ */ __name((record, value) => $("<span>").addClass("cfwq-history-time").text(value), "Time"),
+        Query: /* @__PURE__ */ __name((record, value) => {
+          const code = $("<pre>").addClass("cfwq-history-query");
+          CFWQueryMode.highlight(code[0], value, Libraries.get("CodeMirror"));
+          return code;
+        }, "Query"),
+        Execute: createAction("Execute", onExecute),
+        Edit: createAction("Edit", onEdit)
+      }
+    }));
+  }
+};
+
 // src/editor/TimeframePicker.js
 var TimeframePicker = class _TimeframePicker {
   static {
@@ -48092,6 +48221,8 @@ var CFWQueryEditor = class _CFWQueryEditor {
   isTimeframeDefined = false;
   /** true if another time frame was chosen while a query was running */
   isTimeframeOutdated = false;
+  /** closes the results of the history, or null if there were none yet */
+  closeHistoryResults = null;
   /** marks the place of the option resultElement while it is shown in fullscreen, otherwise null */
   resultPlace = null;
   /******************************************************************************************************
@@ -48104,8 +48235,10 @@ var CFWQueryEditor = class _CFWQueryEditor {
    *		timeframe		the initial time frame, see CFWQuery.timeframe(). The default is the last hour
    *		timeframePicker	set to false to hide the picker for the time frame. The time frame is then only
    *						defined by the website, and the default are the last 30 minutes
+   *		history			set to false to hide the button "History", and to not save the executed queries in the
+   *						browser
    *		resultElement	element for the results, the default is an area below the editor
-   *		onResult		function(result), called after every execution
+   *		onResult		function(result), called after every execution, but not for the results of the history
    *		createQuery		function(queryString) that returns the CFWQuery to execute. Replaces data and
    *						params, and is called for every execution. If it defines a time frame, this one is
    *						used until another one is chosen
@@ -48125,7 +48258,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
     this.createElements();
     this.createCodeMirror(CodeMirror);
     if (options.execute === true) {
-      this.execute();
+      this.executeQuery(false);
     }
   }
   //#####################################################################################################
@@ -48146,8 +48279,8 @@ var CFWQueryEditor = class _CFWQueryEditor {
   }
   /******************************************************************************************************
    * Change options, for example setOptions({ params: { min: 10 } }). See constructor.
-   * The changes are used for the next execution. The options query, execute and timeframePicker only have
-   * an effect when the editor is created.
+   * The changes are used for the next execution. The options query, execute, timeframePicker and
+   * history only have an effect when the editor is created.
    ******************************************************************************************************/
   setOptions(options) {
     Object.assign(this.options, options);
@@ -48173,12 +48306,22 @@ var CFWQueryEditor = class _CFWQueryEditor {
    * @return promise with the result, or with null if nothing was executed
    ******************************************************************************************************/
   async execute() {
+    return this.executeQuery(true);
+  }
+  /******************************************************************************************************
+   * @param isSaved true if the query should be added to the history
+   * @return see execute()
+   ******************************************************************************************************/
+  async executeQuery(isSaved) {
     const queryString = this.getQuery();
     if (this.isExecuting || this.isDestroyed || queryString.trim() === "") {
       return null;
     }
     this.setExecuting(true);
     this.hideHelp();
+    if (isSaved && this.hasHistory) {
+      QueryHistory.add(queryString);
+    }
     try {
       const query = this.options.createQuery(queryString);
       this.applyTimeframe(query);
@@ -48194,6 +48337,34 @@ var CFWQueryEditor = class _CFWQueryEditor {
         this.isTimeframeOutdated = false;
         this.execute();
       }
+    }
+  }
+  /******************************************************************************************************
+   * Shows the queries that have been executed in this browser, with buttons to execute and to edit them.
+   ******************************************************************************************************/
+  openHistory() {
+    this.hideHelp();
+    const table = QueryHistory.createTable((query) => this.showHistoryResults(query), (query) => {
+      closeHistory();
+      this.setQuery(query);
+      this.codeMirror.execCommand("goDocEnd");
+      this.focus();
+    });
+    const closeHistory = Overlays.showModal("Query History", table, () => this.closeHistoryResults?.());
+  }
+  /******************************************************************************************************
+   * Executes a query of the history and shows the results above the lower half of the page. The history stays
+   * open, and the editor and its results stay as they are.
+   ******************************************************************************************************/
+  async showHistoryResults(queryString) {
+    const results = $("<div>").text("Executing...");
+    this.closeHistoryResults?.();
+    this.closeHistoryResults = Overlays.showLowerHalf("Results", results);
+    const query = this.options.createQuery(queryString);
+    this.applyTimeframe(query);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    if (results[0].isConnected) {
+      await query.executeAsync(results);
     }
   }
   /******************************************************************************************************
@@ -48263,6 +48434,8 @@ var CFWQueryEditor = class _CFWQueryEditor {
     this.executeButton = RenderUtils.createButton("Execute", () => this.execute()).addClass("cfwq-execute").attr("title", "Ctrl + Enter");
     this.fullscreenButton = RenderUtils.createButton("Fullscreen", () => this.toggleFullscreen()).attr("aria-pressed", "false");
     const manualButton = RenderUtils.createButton("Manual", () => this.openManual());
+    this.hasHistory = this.options.history !== false;
+    const historyButton = this.hasHistory ? RenderUtils.createButton("History", () => this.openHistory()) : null;
     this.hint = $("<span>").addClass("cfwq-editor-hint").attr("id", hintID).text("Ctrl+Space: content assist. Ctrl+Enter: execute. Ctrl+Alt+Up/Down: duplicate lines. Alt+Up/Down: move lines. Esc, then Tab: leave the editor.");
     this.field = $("<div>").addClass("cfwq-editor-field");
     this.help = $("<div>").addClass("cfwq-editor-help").attr("aria-live", "polite").hide();
@@ -48280,7 +48453,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
       menu.append(this.timeframePicker.element);
     }
     this.root = RenderUtils.createRoot().addClass("cfwq-editor").append(
-      menu.append(this.executeButton, this.fullscreenButton, manualButton),
+      menu.append(this.executeButton, this.fullscreenButton, historyButton, manualButton),
       this.field,
       this.help,
       this.hint,
