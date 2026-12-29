@@ -4046,7 +4046,7 @@ It lets you choose one of the registered sources and that will be used to fetch 
 You can hit Ctrl+Space after typing source to get a list of available sources.
 Here a small example of using the command with the source 'random':</p>
 
-<pre><code>source random</code></pre>
+<pre><code class="language-cfwquery">source random</code></pre>
 
 
 <h2>Source Parameters</h2>
@@ -6740,14 +6740,14 @@ var CFWQueryManual = class _CFWQueryManual {
         }
         const command = CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name);
         const names = [...command.uniqueNameAndAliases()];
-        return "<h1>Command: " + escape(command.getUniqueName()) + "</h1><p>" + command.descriptionShort() + "</p>" + (names.length > 1 ? "<p><b>Aliases:&nbsp;</b>" + names.slice(1).map(escape).join(", ") + "</p>" : "") + '<h2>Syntax</h2><pre><code class="language-cfwquery">' + escape(command.descriptionSyntax()) + "</code></pre>" + (command.descriptionSyntaxDetailsHTML() ?? "") + "<h2>Usage</h2>" + command.descriptionHTML();
+        return "<h1>Command: " + escape(command.getUniqueName()) + "</h1><p>" + command.descriptionShort() + "</p>" + (names.length > 1 ? "<p><b>Aliases:&nbsp;</b>" + names.slice(1).map(escape).join(", ") + "</p>" : "") + '<h2>Syntax</h2><pre><code class="language-cfwquery syntax">' + escape(command.descriptionSyntax()) + "</code></pre>" + (command.descriptionSyntaxDetailsHTML() ?? "") + "<h2>Usage</h2>" + command.descriptionHTML();
       }
       case "FUNCTION": {
         if (!CFWQueryRegistry.functionExists(name)) {
           return null;
         }
         const func = CFWQueryRegistry.createFunctionInstance(new CFWQueryContext(), name);
-        return "<h1>Function: " + escape(func.uniqueName()) + "()</h1><p>" + func.descriptionShort() + '</p><h2>Syntax</h2><pre><code class="language-cfwquery">' + escape(func.descriptionSyntax()) + "</code></pre>" + (func.descriptionSyntaxDetailsHTML() ?? "") + "<h2>Usage</h2>" + func.descriptionHTML();
+        return "<h1>Function: " + escape(func.uniqueName()) + "()</h1><p>" + func.descriptionShort() + '</p><h2>Syntax</h2><pre><code class="language-cfwquery syntax">' + escape(func.descriptionSyntax()) + "</code></pre>" + (func.descriptionSyntaxDetailsHTML() ?? "") + "<h2>Usage</h2>" + func.descriptionHTML();
       }
       default:
         return null;
@@ -6775,11 +6775,20 @@ var CFWQueryManual = class _CFWQueryManual {
       const query = code.textContent.trim();
       CFWQueryMode.highlight(code, query, Libraries.get("CodeMirror"));
       $(code).closest("pre").addClass("cm-s-" + CFWQueryMode.THEME);
-      if (onTry !== null && query.includes("source")) {
+      if (onTry !== null && !code.classList.contains("syntax") && _CFWQueryManual.isQuery(query)) {
         $(code).parent().after(RenderUtils.createButton("Try it", () => onTry(query)).addClass("cfwq-try"));
       }
     });
     return page;
+  }
+  /******************************************************************************************************
+   * Returns true if the text can be executed. Some examples only show data, results or a part of a query.
+   * A query starts with a pipe or with a command after its comments. It does not need the command source,
+   * records can also be created with others like "record" or "stored".
+   ******************************************************************************************************/
+  static isQuery(text) {
+    const query = text.replace(/^(?:\s|#[^\n]*|\/\*[\s\S]*?\*\/)+/, "");
+    return query.startsWith("|") || CFWQueryRegistry.commandExists(/^\w*/.exec(query)[0].toLowerCase());
   }
   /******************************************************************************************************
    * Shows the whole manual in a window, see render(). The window is closed when an example is tried.

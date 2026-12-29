@@ -543,6 +543,17 @@ try {
 		[...document.querySelectorAll("#manual nav button")].find(button => button.textContent === "crates").click();
 	});
 	await takePicture("manual-command");
+	for(const name of ["formatfield", "record"]) {
+		await run(title => {
+			[...document.querySelectorAll("#manual nav button")].find(button => button.textContent === title).click();
+			[...document.querySelectorAll("#manual .cfwq-try")].at(-1).scrollIntoView({ block: "center" });
+		}, name);
+		await takePicture("manual-"+name);
+	}
+	await run(() => {
+		window.scrollTo(0, 0);
+		[...document.querySelectorAll("#manual nav button")].find(button => button.textContent === "crates").click();
+	});
 	await run(() => document.querySelector("#manual .cfwq-try").click());
 	await waitFor("result of the manual", () => run(() => !document.getElementById("editor-page").hidden && document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result") !== null));
 	check("examples of the manual can be opened in the editor", await run(() => editor.getQuery().includes("| crates")));

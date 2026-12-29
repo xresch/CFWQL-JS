@@ -105,3 +105,5 @@ The Core Framework and the library XRUtils have the MIT license, for XRUtils thi
 ### Manual
 
 194 pages have been taken over. 25 of them contained something that is not correct for the JavaScript version (database, file manager, dashboards, menus of the application) or a mistake in the text, and have been corrected: `000_query`, `100_query_cheatsheet`, `300_query_time`, `800_query_specialcases`, `chart`, `display`, `renameusefirst`, `source`, `statsmatrix`, `stored`, `credentials`, `earliest`, `fileCSV`, `fileExcel`, `fileJson`, `fileString`, `latest`, `message`, `now`, `timeformat`, `userdata`, `csv`, `random`, `text` and `web`. The pages `source_direct` and `900_query_api` are new.
+
+The examples of the formatters on the page `formatfield` are marked as queries instead of `bash`, and are separated with `;` if there are multiple ones, so that they can be tried in the editor.

@@ -426,6 +426,18 @@ Tasks:
 2. Do not create additional tests, run all existing tests to validate build.
 ````
 
+### Prompt 17: Try it Buttons for All Examples
+
+````text
+Bug: Manual - some query examples do not have a Try it Button.
+Expected: All CFWQuery code examples have a try button.
+
+Tasks:
+1. Find the problem.
+2. Fix the problem.
+3. Run all existing tests.
+````
+
 
 ## Open Points
 

@@ -169,7 +169,7 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 
 		//------------------------------------
 		// getCustomHeaders
-		if(this.header != null &&  ! this.header.isBlank()) {
+		if(this.header != null && this.header.trim() !== "") {
 			this.customHeadersArray = CFW.CSV.splitCSVQuotesAware(this.separator, this.header);
 		}
 

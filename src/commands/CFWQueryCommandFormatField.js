@@ -139,7 +139,7 @@ export class FormatterDefinition {
 
 		if(this._example != null) {
 			builder.append("<p><b>Example:&nbsp;</b></p>");
-			builder.append("<pre><code class=\"language-bash\">"+CFW.Security.escapeHTMLEntities(this._example)+"</code></pre>");
+			builder.append("<pre><code class=\"language-cfwquery\">"+CFW.Security.escapeHTMLEntities(this._example)+"</code></pre>");
 		}
 
 		return builder.toString();
@@ -263,9 +263,9 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 			).example(
 				 "#Use default colors green and red."
 				+"\r\n| source random | formatfield LIKES_TIRAMISU=boolean"
-				+"\r\n# Use custom CSS colors for background."
+				+"\r\n;\r\n# Use custom CSS colors for background."
 				+"\r\n| source random | formatfield LIKES_TIRAMISU=[\"boolean\", \"steelblue\", \"orange\"]"
-				+"\r\n# Use custom CSS colors for background and text."
+				+"\r\n;\r\n# Use custom CSS colors for background and text."
 				+"\r\n| source random | formatfield LIKES_TIRAMISU=[\"boolean\", \"yellow\", \"purple\", \"black\", \"#fff\"]"
 			)
 		);
@@ -550,7 +550,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 			).example(
 				 "#Adds formatting for null values after default null handling got overridden"
 				+"\r\n| source random | formatfield LIKES_TIRAMISU=boolean LIKES_TIRAMISU=['shownulls']"
-				+"\r\n#Adds formatting for null values after default null handling got overridden"
+				+"\r\n;\r\n#Adds formatting for null values after default null handling got overridden"
 				+"\r\n| source random | formatfield LIKES_TIRAMISU=['shownulls', false]"
 			)
 		);
@@ -584,7 +584,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 			).example(
 				 "#Displays the values of field FLOAT as kilos, megas..."
 				+"\r\n| source random type=numbers | formatfield FLOAT=thousands"
-				+"\r\n#Displays the values of field THOUSANDS as bytes, kilobytes..."
+				+"\r\n;\r\n#Displays the values of field THOUSANDS as bytes, kilobytes..."
 				+"\r\n| source random type=numbers | formatfield THOUSANDS=thousands,true"
 			)
 		);
@@ -607,11 +607,11 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 			).example(
 				 "#Add default threshold(0,20,40,60,80) to the VALUE field."
 				+"\r\n| source random | formatfield VALUE=threshold"
-				+"\r\n#Custom threshold and colorize text instead of adding a background"
+				+"\r\n;\r\n#Custom threshold and colorize text instead of adding a background"
 				+"\r\n| source random | formatfield VALUE=threshold,0,10,20,30,40,text"
-				+"\r\n#Reverse threshold and use border"
+				+"\r\n;\r\n#Reverse threshold and use border"
 				+"\r\n| source random | formatfield VALUE=threshold,80,60,40,20,0,border"
-				+"\r\n#Use null to skip a color"
+				+"\r\n;\r\n#Use null to skip a color"
 				+"\r\n| source random | formatfield VALUE=threshold,80,null,40,null,0"
 			)
 		);

@@ -16974,7 +16974,7 @@ var FormatterDefinition = class {
     builder.append("</ul>");
     if (this._example != null) {
       builder.append("<p><b>Example:&nbsp;</b></p>");
-      builder.append('<pre><code class="language-bash">' + CFW.Security.escapeHTMLEntities(this._example) + "</code></pre>");
+      builder.append('<pre><code class="language-cfwquery">' + CFW.Security.escapeHTMLEntities(this._example) + "</code></pre>");
     }
     return builder.toString();
   }
@@ -17060,7 +17060,7 @@ var CFWQueryCommandFormatField = class _CFWQueryCommandFormatField extends CFWQu
           ["falseTextColor", "white", "The text color used for values that are false."]
         ]
       ).example(
-        '#Use default colors green and red.\r\n| source random | formatfield LIKES_TIRAMISU=boolean\r\n# Use custom CSS colors for background.\r\n| source random | formatfield LIKES_TIRAMISU=["boolean", "steelblue", "orange"]\r\n# Use custom CSS colors for background and text.\r\n| source random | formatfield LIKES_TIRAMISU=["boolean", "yellow", "purple", "black", "#fff"]'
+        '#Use default colors green and red.\r\n| source random | formatfield LIKES_TIRAMISU=boolean\r\n;\r\n# Use custom CSS colors for background.\r\n| source random | formatfield LIKES_TIRAMISU=["boolean", "steelblue", "orange"]\r\n;\r\n# Use custom CSS colors for background and text.\r\n| source random | formatfield LIKES_TIRAMISU=["boolean", "yellow", "purple", "black", "#fff"]'
       )
     );
     _CFWQueryCommandFormatField.formatterDefinitionArray.put(
@@ -17276,7 +17276,7 @@ var CFWQueryCommandFormatField = class _CFWQueryCommandFormatField extends CFWQu
           ["isVisible", true, "If true, shows nulls, if false make them blank."]
         ]
       ).example(
-        "#Adds formatting for null values after default null handling got overridden\r\n| source random | formatfield LIKES_TIRAMISU=boolean LIKES_TIRAMISU=['shownulls']\r\n#Adds formatting for null values after default null handling got overridden\r\n| source random | formatfield LIKES_TIRAMISU=['shownulls', false]"
+        "#Adds formatting for null values after default null handling got overridden\r\n| source random | formatfield LIKES_TIRAMISU=boolean LIKES_TIRAMISU=['shownulls']\r\n;\r\n#Adds formatting for null values after default null handling got overridden\r\n| source random | formatfield LIKES_TIRAMISU=['shownulls', false]"
       )
     );
     _CFWQueryCommandFormatField.formatterDefinitionArray.put(
@@ -17300,7 +17300,7 @@ var CFWQueryCommandFormatField = class _CFWQueryCommandFormatField extends CFWQu
           ["addBlank", true, "If true, adds a blank between number and the K/M/G/T."]
         ]
       ).example(
-        "#Displays the values of field FLOAT as kilos, megas...\r\n| source random type=numbers | formatfield FLOAT=thousands\r\n#Displays the values of field THOUSANDS as bytes, kilobytes...\r\n| source random type=numbers | formatfield THOUSANDS=thousands,true"
+        "#Displays the values of field FLOAT as kilos, megas...\r\n| source random type=numbers | formatfield FLOAT=thousands\r\n;\r\n#Displays the values of field THOUSANDS as bytes, kilobytes...\r\n| source random type=numbers | formatfield THOUSANDS=thousands,true"
       )
     );
     _CFWQueryCommandFormatField.formatterDefinitionArray.put(
@@ -17317,7 +17317,7 @@ var CFWQueryCommandFormatField = class _CFWQueryCommandFormatField extends CFWQu
           ["type", "bg", "Either 'bg' or 'text'."]
         ]
       ).example(
-        "#Add default threshold(0,20,40,60,80) to the VALUE field.\r\n| source random | formatfield VALUE=threshold\r\n#Custom threshold and colorize text instead of adding a background\r\n| source random | formatfield VALUE=threshold,0,10,20,30,40,text\r\n#Reverse threshold and use border\r\n| source random | formatfield VALUE=threshold,80,60,40,20,0,border\r\n#Use null to skip a color\r\n| source random | formatfield VALUE=threshold,80,null,40,null,0"
+        "#Add default threshold(0,20,40,60,80) to the VALUE field.\r\n| source random | formatfield VALUE=threshold\r\n;\r\n#Custom threshold and colorize text instead of adding a background\r\n| source random | formatfield VALUE=threshold,0,10,20,30,40,text\r\n;\r\n#Reverse threshold and use border\r\n| source random | formatfield VALUE=threshold,80,60,40,20,0,border\r\n;\r\n#Use null to skip a color\r\n| source random | formatfield VALUE=threshold,80,null,40,null,0"
       )
     );
     _CFWQueryCommandFormatField.formatterDefinitionArray.put(
@@ -26411,7 +26411,7 @@ var CFWQueryCommandParseCSV = class _CFWQueryCommandParseCSV extends CFWQueryCom
       } else {
       }
     }
-    if (this.header != null && !this.header.isBlank()) {
+    if (this.header != null && this.header.trim() !== "") {
       this.customHeadersArray = CFW.CSV.splitCSVQuotesAware(this.separator, this.header);
     }
   }

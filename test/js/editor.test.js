@@ -690,6 +690,38 @@ describe("manual", () => {
 		assert.match(queries[0], /source random/);
 	});
 
+	it("every example with a query has a button 'Try it'", () => {
+		const page = createPage();
+		const { CFWQueryManual } = page.CFWQuery;
+		const without = [];
+		const tried = [];
+		for(const { type, name } of CFWQueryManual.getPages()) {
+			const element = CFWQueryManual.createPage(type, name, query => tried.push(query))[0];
+			for(const code of element.querySelectorAll("pre code.language-cfwquery")) {
+				const button = code.parentElement.nextElementSibling;
+				if(button?.classList.contains("cfwq-try")) { button.click(); assert.equal(tried.at(-1), code.textContent.trim()); }
+				else if(!code.classList.contains("syntax")) { without.push(name+": "+code.textContent.trim().split(/\r?\n/)[0].substring(0, 30)); }
+			}
+			// examples must be marked as queries to get a button
+			for(const code of element.querySelectorAll("pre code:not(.language-cfwquery)")) { assert.doesNotMatch(code.textContent, /^\s*(#.*\s+)*\|?\s*(source|record)\b/, name); }
+		}
+
+		// data, results and parts of queries
+		assert.deepEqual(without.sort(), [
+			  "100_query_cheatsheet.html: # Strings"
+			, "arraylookup: \"FIRSTNAME\",\"LASTNAME\",\"LOCATI"
+			, "credentials: function credentials(): For se"
+			, "filecsv: \"FIRSTNAME\",\"LASTNAME\",\"LOCATI"
+			, "filejson: {", "filejson: {"
+			, "formatfield: # Just the name, will use the "
+			, "formatfield: #no examples available yet, as"
+			, "objectlookup: {", "objectlookup: {"
+			, "score: # name: is the name of the sco"
+			, "score: foreach(scoreRule) {"
+			, "web: {"
+		]);
+	});
+
 	const findButton = (element, text) => [...element.querySelectorAll("button")].find(button => button.textContent === text);
 	const getTitles = element => [...element.querySelectorAll("nav button")].map(button => button.textContent);
 	const getCurrent = element => element.querySelector("nav button[aria-current]")?.textContent;
@@ -846,7 +878,7 @@ describe("manual", () => {
 	it("all examples can be executed without an error", () => {
 		const page = createPage([]);
 		const { CFWQueryManual } = createPage().CFWQuery;
-		// these need something that only a website can provide
+		// these need something that only a website can provide. The examples of message create errors on purpose
 		const NEEDS_WEBSITE = /source +web|\b(file(CSV|Json|Excel|String)|credentials|userdata|sourceWebResponse)\(|\| *stored\b/i;
 		const problems = [];
 		let count = 0;
@@ -855,14 +887,14 @@ describe("manual", () => {
 				// the description of the syntax is not an example
 				if(code.parentElement.previousElementSibling?.textContent === "Syntax") { continue; }
 				const query = code.textContent.trim();
-				if(!/^(#.*\n|\/\*[^]*?\*\/|\s)*\|? *(source|globals|meta)/.test(query) || NEEDS_WEBSITE.test(query)) { continue; }
+				if(!CFWQueryManual.isQuery(query) || NEEDS_WEBSITE.test(query)) { continue; }
 				count++;
 				const result = new page.CFWQuery(query).execute();
-				const errors = result.messages.filter(({ type: messageType, message }) => messageType === "ERROR" && !query.includes("| message"));
+				const errors = result.messages.filter(({ type: messageType, message }) => messageType === "ERROR" && !/\| message|\bmessage\(/.test(query));
 				if(!result.success || errors.length > 0) { problems.push(type+" "+name+": "+errors.map(({ message }) => message).join(" / ")+"\n"+query); }
 			}
 		}
-		assert.ok(count > 150, count+" examples");
+		assert.ok(count > 300, count+" examples");
 		assert.deepEqual(problems, []);
 	});
 
