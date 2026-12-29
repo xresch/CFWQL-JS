@@ -475,6 +475,41 @@ Tasks:
 3. Run all tests to verify the build.
 ````
 
+### Prompt 21: Default height of the results
+
+````text
+- Bug: Sometimes height of results is very small, for example with:
+	| source random type=series seriesCount=1
+	| set COUNT = random(0, 100, 50) # make series with 50% null values for demonstration
+	| forwardfill "COUNT"
+	| chart
+		by= meta(BY)
+		x=TIME
+		y=["COUNT"]
+
+- Another Example:
+	| source random records=2000
+	| remove _source
+	| formatrecord 
+		[(VALUE >= 80), "cfw-red"] 
+		[(VALUE >= 40), "cfw-yellow"] 
+		[(VALUE >= 0), "cfw-green"] 
+	| sort VALUE reverse=true
+	| formatfield 
+		VALUE=postfix,"%" 
+		VALUE=css,"font-size","24px"
+	| display 
+		as=statusmap 
+		menu=false
+		
+Expected: The default height of the result container is bigger, so that charts and dateviewer content is better visible.
+
+Tasks:
+1. Fix the problem.
+2. Implement one or multiple test to verify it works.
+3. Run all tests to verify the build.
+````
+
 
 ## Open Points
 

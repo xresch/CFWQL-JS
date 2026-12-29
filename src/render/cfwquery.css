@@ -114,7 +114,7 @@
 .cfwq .cfwq-statusbar.cfwq-reverse { flex-direction: row-reverse; }
 .cfwq .cfwq-statusbar > div { flex: 1 1 0; }
 /* the size of the wrapper must never depend on the map inside, see RendererStatus.js */
-.cfwq .cfwq-statusmap-wrapper { position: relative; width: 100%; height: 100%; min-height: 250px; overflow: hidden; }
+.cfwq .cfwq-statusmap-wrapper { position: relative; width: 100%; height: 100%; min-height: clamp(320px, 50vh, 600px); overflow: hidden; }
 .cfwq.cfwq-has-height .cfwq-statusmap-wrapper, .cfwq .cfwq-nested .cfwq-statusmap-wrapper { min-height: 50px; }
 .cfwq .cfwq-statusmap { position: absolute; inset: 0; display: grid; gap: 1px; }
 .cfwq .cfwq-statusmap > div { min-width: 0; min-height: 0; }
@@ -126,6 +126,7 @@
 .cfwq .cfwq-charts > .cfwq-message { width: 100%; }
 .cfwq .cfwq-chart { display: flex; min-width: 0; }
 .cfwq .cfwq-chart-auto { min-height: 320px; }
+.cfwq .cfwq-chart-auto:only-child { min-height: clamp(320px, 50vh, 600px); }
 .cfwq.cfwq-has-height .cfwq-chart-auto { min-height: 100px; }
 .cfwq .cfwq-chart-spark.cfwq-chart-auto { min-height: 60px; }
 .cfwq .cfwq-nested .cfwq-chart-auto { min-height: 0; }

@@ -36,6 +36,28 @@ describe("render: target", () => {
 		}
 	});
 
+	it("only a fixed height of the target limits the results, not a minimal height", () => {
+		// jsdom has no layout, so the height is calculated like a browser does it
+		const render = getHeight => {
+			const page = createPage();
+			Object.defineProperty(page.target, "clientHeight", {
+				get: () => getHeight([...page.target.children].reduce((sum, child) => sum + (parseFloat(child.style.height) || 0), 0))
+			});
+			// the second result replaces the first one
+			for(let i = 0; i < 2; i++) {
+				page.CFWQuery.render(page.target, createResult(RECORDS));
+				assert.deepEqual([...page.target.children].map(element => element.classList.contains("cfwq-results")), [true], "nothing else is left in the target");
+			}
+			return page.target.firstElementChild.classList.contains("cfwq-has-height");
+		};
+		assert.equal(render(() => 500), true, "height: 500px");
+		assert.equal(render(content => content), false, "no height");
+		assert.equal(render(content => Math.max(80, content)), false, "min-height: 80px");
+		assert.equal(render(content => Math.max(500, content)), false, "min-height: 500px");
+		assert.equal(render(content => Math.min(400, Math.max(80, content))), false, "min-height: 80px, max-height: 400px");
+		assert.equal(render(() => 30), false, "too small");
+	});
+
 	it("throws a clear error if the target does not exist, before the query is executed", () => {
 		const page = createPage();
 		assert.throws(() => page.CFWQuery.render("#unknown", createResult([])), /element for the result does not exist: #unknown/);

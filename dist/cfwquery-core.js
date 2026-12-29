@@ -46994,7 +46994,7 @@ var CFWQueryRendering = class _CFWQueryRendering {
     Overlays.hidePopover();
     RenderUtils.clear($(element));
     const root = RenderUtils.createRoot().addClass("cfwq-results");
-    root.toggleClass("cfwq-has-height", element.clientHeight >= 60);
+    root.toggleClass("cfwq-has-height", _CFWQueryRendering.hasFixedHeight(element));
     element.append(root[0]);
     for (const message of toArray2(result?.messages)) {
       root.append(RenderUtils.createMessage(message?.type ?? "INFO", message?.message ?? RenderUtils.toText(message)));
@@ -47014,6 +47014,27 @@ var CFWQueryRendering = class _CFWQueryRendering {
       }
     }
     RenderUtils.addRemoveAll(root);
+  }
+  /******************************************************************************************************
+   * Returns true if the website defines how much space there is for the results. An empty element that gets
+   * higher with its content only has a minimal height, for example the area below the editor. The results
+   * use their default height in this case, otherwise charts would be as small as the empty element.
+   *
+   * @param element has to be empty
+   ******************************************************************************************************/
+  static hasFixedHeight(element) {
+    const height = element.clientHeight;
+    if (height < 60) {
+      return false;
+    }
+    if (element.classList.contains("cfwq-editor-results")) {
+      return false;
+    }
+    const probe = $("<div>").css({ flex: "none", width: "1px", height: height + 1e3 + "px" });
+    element.append(probe[0]);
+    const isFixed = element.clientHeight <= height + 1;
+    probe.remove();
+    return isFixed;
   }
   /******************************************************************************************************
    * The options are available for all renderers and formatters.

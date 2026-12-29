@@ -87,8 +87,7 @@ export class CFWQueryRendering {
 		RenderUtils.clear($(element));
 
 		const root = RenderUtils.createRoot().addClass("cfwq-results");
-		// an element that has a height when it is empty defines how much space there is
-		root.toggleClass("cfwq-has-height", element.clientHeight >= 60);
+		root.toggleClass("cfwq-has-height", CFWQueryRendering.hasFixedHeight(element));
 		element.append(root[0]);
 
 		//---------------------------------
@@ -113,6 +112,27 @@ export class CFWQueryRendering {
 
 		// at the end, because the results can contain messages too
 		RenderUtils.addRemoveAll(root);
+	}
+
+	/******************************************************************************************************
+	 * Returns true if the website defines how much space there is for the results. An empty element that gets
+	 * higher with its content only has a minimal height, for example the area below the editor. The results
+	 * use their default height in this case, otherwise charts would be as small as the empty element.
+	 *
+	 * @param element has to be empty
+	 ******************************************************************************************************/
+	static hasFixedHeight(element) {
+		const height = element.clientHeight;
+		if(height < 60) { return false; }
+
+		// has a fixed height in fullscreen, but it is scrolled and the results are as high as without fullscreen
+		if(element.classList.contains("cfwq-editor-results")) { return false; }
+
+		const probe = $("<div>").css({ flex: "none", width: "1px", height: (height + 1000)+"px" });
+		element.append(probe[0]);
+		const isFixed = (element.clientHeight <= height + 1);
+		probe.remove();
+		return isFixed;
 	}
 
 	/******************************************************************************************************

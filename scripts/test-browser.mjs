@@ -273,6 +273,43 @@ try {
 	await takePicture("large-table");
 
 	//--------------------------------------------------
+	// Default height of the results
+	const SERIES = "| source random type=series seriesCount=1\n| set COUNT = random(0, 100, 50)\n| forwardfill \"COUNT\"\n| chart\n\tby= meta(BY)\n\tx=TIME\n\ty=[\"COUNT\"]";
+	const STATUSMAP = "| source random records=2000\n| remove _source\n| formatrecord\n\t[(VALUE >= 80), \"cfw-red\"]\n\t[(VALUE >= 40), \"cfw-yellow\"]\n\t[(VALUE >= 0), \"cfw-green\"]\n| sort VALUE reverse=true"
+					+"\n| formatfield\n\tVALUE=postfix,\"%\"\n\tVALUE=css,\"font-size\",\"24px\"\n| display\n\tas=statusmap";
+	const HEIGHTS = { chart: [SERIES, "canvas"], statusmap: [STATUSMAP+"\n\tmenu=false", ".cfwq-statusmap"], "statusmap with menu": [STATUSMAP, ".cfwq-statusmap"] };
+	for(const [name, [query, selector]] of Object.entries(HEIGHTS)) {
+		const heights = [];
+		// the second result replaces the first one, the third one is shown in fullscreen
+		for(const isFullscreen of [false, false, true]) {
+			await run(async (text, fullscreen) => { editor.setQuery(text); editor.toggleFullscreen(fullscreen); await editor.execute(); }, query, isFullscreen);
+			await wait(300);
+			heights.push(await run(content => Math.round(document.querySelector("#editor .cfwq-editor-results "+content)?.getBoundingClientRect().height ?? 0), selector));
+			if(!isFullscreen) { await run(() => document.querySelector("#editor .cfwq-editor-results").scrollIntoView({ block: "end" })); }
+			await takePicture("height-"+name.replaceAll(" ", "-")+(isFullscreen ? "-fullscreen" : ""));
+		}
+		await run(() => { editor.toggleFullscreen(false); window.scrollTo(0, 0); });
+		check("default height of the results: "+name, heights.every(height => height >= 310 && height <= 600), heights.join());
+	}
+
+	// an element of the website
+	const targetHeights = await run(async (query, selector) => {
+		const heights = {};
+		for(const style of ["", "min-height: 100px", "height: 500px", "height: 200px"]) {
+			const target = document.createElement("div");
+			target.style.cssText = style;
+			document.body.prepend(target);
+			new CFWQuery(query).execute(target);
+			await new Promise(resolve => setTimeout(resolve, 200));
+			heights[style] = [target.offsetHeight, Math.round(target.querySelector(selector).getBoundingClientRect().height)];
+			target.remove();
+		}
+		return heights;
+	}, ...HEIGHTS.statusmap);
+	check("an element with a height defines the height of the results, a minimal height does not", ["", "min-height: 100px"].every(style => targetHeights[style][1] >= 310)
+			&& [500, 200].every(height => targetHeights["height: "+height+"px"][0] === height && Math.abs(targetHeights["height: "+height+"px"][1] - height) < 20), JSON.stringify(targetHeights));
+
+	//--------------------------------------------------
 	// Description of the content assist: an overlay on the lower half of the page
 	/** Is executed in the page. */
 	const readHelp = () => {

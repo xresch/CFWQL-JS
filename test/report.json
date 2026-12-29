@@ -1,9 +1,9 @@
 {
-	"date": "2026-12-29T15:51:07.759Z",
-	"build": "8dbfd1dc2ebdaefd8207b37f4348dc01b958daa9cd62184701c26b84b0b58b5e",
-	"tests": "92919987703e73841f1d747ecbd07f30897031bbbea5478f39f01d27e4836963",
+	"date": "2026-12-29T16:18:34.876Z",
+	"build": "71787520ec411f597f538c13123c3a1e2712dbb41ee3465b9799319b14e5c318",
+	"tests": "ba691307eb8aacc9121a338563c5099c2e0412bf085ce61fd048fd21b7cc4e74",
 	"counts": {
-		"passed": 511,
+		"passed": 513,
 		"failed": 0,
 		"skipped": 0
 	},
@@ -254,12 +254,12 @@
 			"skipped": 0
 		},
 		"test/js/formats.test.js": {
-			"passed": 16,
+			"passed": 17,
 			"failed": 0,
 			"skipped": 0
 		},
 		"test/js/rendering.test.js": {
-			"passed": 54,
+			"passed": 55,
 			"failed": 0,
 			"skipped": 0
 		},
