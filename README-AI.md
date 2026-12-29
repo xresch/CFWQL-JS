@@ -415,6 +415,17 @@ Tasks:
 3. Check the build by running all tests.
 ````
 
+### Prompt 16: Download Button by Default
+
+````text
+Problem: command display doesn't show download button by default.
+Expected: Show download button by default.
+
+Tasks:
+1. Implement the changes.
+2. Do not create additional tests, run all existing tests to validate build.
+````
+
 
 ## Open Points
 

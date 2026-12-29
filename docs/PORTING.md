@@ -271,6 +271,7 @@ Everything that is not listed in this chapter works like the Java original.
 
 - **Source `web`:** other servers have to permit the request (CORS), and the page waits for the response. `digest`, `ntlm` and `kerberos` create an error message, no request is sent. Headers that a browser does not permit are ignored with a warning.
 - **Command `display`, parameter `store`:** is accepted, but there is no file manager to store something.
+- **Command `display`, parameter `download`:** the button is shown by default, `download=false` hides it. In the Java project it is only shown with `download=true`.
 
 ### Defects of the Original That Are Fixed
 

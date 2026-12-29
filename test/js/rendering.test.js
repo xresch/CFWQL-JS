@@ -179,7 +179,7 @@ describe("render: display", () => {
 		for(const as of RENDERERS) {
 			page.CFWQuery.render(page.target, createResult(RECORDS, { as, bgstylefield: "COLOR", menu: true }));
 			assert.equal(page.target.querySelectorAll(".cfwq-message").length, 0, as);
-			const select = [...page.target.querySelectorAll(".cfwq-dataviewer-menu select")].at(-1);
+			const select = [...page.target.querySelectorAll(".cfwq-dataviewer-menu select:not(.cfwq-btn)")].at(-1);
 			assert.deepEqual([...select.options].map(option => option.value), RENDERERS);
 			assert.equal(select.value, as);
 		}

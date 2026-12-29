@@ -72,9 +72,9 @@ The following example does that: </p>
 
 
 <h2>Download</h2>
-<p>You can display a button in the menu to give the option to download the data in either CSV, JSON or XML format.
+<p>The menu contains a button to download the data in either CSV, JSON or XML format. Use 'download=false' to hide it.
 The parameter 'store' is accepted, but does not do anything in JavaScript: there is no file manager. </p>
 <pre><code class="language-cfwquery">| source random
 | display as=table
-	download = true
+	download = false
 	# menu=button # above buttons do not work when the menu is displayed as a button</code></pre>

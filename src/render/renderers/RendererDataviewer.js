@@ -16,7 +16,7 @@ const DEFAULT_SETTINGS = {
 	// Defines how the menu should be rendered: 'default' | 'button' | 'none' | true | false
 	menu: "default",
 	// Toggle if the menu should include a button to download or print the data
-	download: false,
+	download: true,
 	print: false,
 	// Defines how the pagination should be rendered: 'both' | 'top' | 'bottom' | 'none' | true | false
 	pagination: "both",
