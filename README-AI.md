@@ -1,9 +1,10 @@
 # How This Project Was Created with AI
 
-The code, the tests and the documentation in the folder `queryJS` have been written by an AI, following the prompts in this file. The template was the query language of the Core Framework in Java, including its tests and its manual.
+The code, the tests and the documentation in this project have been written by an AI, following the prompts in this file. The template was the query language of the Core Framework in Java, including its tests and its manual.
 
-Created on 28 and 29 December 2026. The information comes from the journal of Craft Anything and from the session logs of Claude Code. What they do not contain is marked as unknown.
+The idea behind this project was to get the Query Language, which operates on GSON data on server side, into the browser to make it usable for working with Javascript Objects and Arrays.
 
+Initial version was created in December 2026. The information comes from the journal of Craft Anything and from the session logs of Claude Code. What they do not contain is marked as unknown.
 
 ## Tools
 
