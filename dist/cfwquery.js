@@ -6691,9 +6691,9 @@ var RGPClassData = class {
    ****************************************************************/
   toJsonObject() {
     const statsJson = new JsonObject();
-    this._stats.forEach((value, key) => statsJson.addProperty(key, value));
+    this._stats.forEach((key, value) => statsJson.addProperty(key, value));
     const formulasJson = new JsonObject();
-    this._formulas.forEach((value, key) => formulasJson.addProperty(key, value));
+    this._formulas.forEach((key, value) => formulasJson.addProperty(key, value));
     const json = new JsonObject();
     json.addProperty("level", this._level);
     json.addProperty("rarity", this._rarity.name());
@@ -6723,8 +6723,8 @@ var RGPClassData = class {
     json.addProperty("strengths", this._strengths);
     json.addProperty("weaknesses", this._weaknesses);
     json.addProperty("rarityMultiplier", JavaDouble.box(this._rarity.multiplier()));
-    this._stats.forEach((value, key) => json.addProperty(key, value));
-    this._formulas.forEach((value, key) => json.addProperty("MATH_" + key, value));
+    this._stats.forEach((key, value) => json.addProperty(key, value));
+    this._formulas.forEach((key, value) => json.addProperty("MATH_" + key, value));
     return json;
   }
 };

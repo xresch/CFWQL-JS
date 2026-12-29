@@ -50,11 +50,11 @@ export class RGPClassData {
 
             const statsJson = new JsonObject();
 
-            this._stats.forEach( (value, key) => statsJson.addProperty(key, value) );
+            this._stats.forEach( (key, value) => statsJson.addProperty(key, value) );
 
             const formulasJson = new JsonObject();
 
-            this._formulas.forEach( (value, key) => formulasJson.addProperty(key, value) );
+            this._formulas.forEach( (key, value) => formulasJson.addProperty(key, value) );
 
             const json = new JsonObject();
 
@@ -91,8 +91,8 @@ export class RGPClassData {
             json.addProperty("weaknesses", this._weaknesses);
             json.addProperty("rarityMultiplier", JavaDouble.box(this._rarity.multiplier()));
 
-            this._stats.forEach( (value, key) => json.addProperty(key, value) );
-            this._formulas.forEach( (value, key) => json.addProperty("MATH_"+key, value) );
+            this._stats.forEach( (key, value) => json.addProperty(key, value) );
+            this._formulas.forEach( (key, value) => json.addProperty("MATH_"+key, value) );
 
             return json;
         }

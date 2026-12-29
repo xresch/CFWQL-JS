@@ -812,3 +812,51 @@ describe("regular expressions work like in Java", () => {
 		assert.match(result.messages[0].message, /Unclosed character class/);
 	});
 });
+
+//#############################################################################################################
+// Source random RPG Characters
+//#############################################################################################################
+describe("source random", () => {
+
+	const RPG_CHARACTERS = "| source random records=100 type=rpgcharacters";
+	const STATS = getRecords("| source random type=rpgstats").map(record => record.STAT);
+	const FIELDS = ["NAME", "level", "rarity", "class", "rarityMultiplier", ...STATS, ...STATS.map(stat => "MATH_"+stat), "description", "strengths", "weaknesses"];
+
+	it("type=rpgcharacters: the names of the stats are the fields, and not their values", () => {
+		assert.equal(STATS.length, 74);
+
+		const result = new CFWQuery(RPG_CHARACTERS).execute();
+		assert.deepEqual(result.messages, []);
+		const [{ records, detectedFields }] = result.payload;
+		assert.equal(records.length, 100);
+		assert.deepEqual(detectedFields, FIELDS);
+
+		for(const record of records) {
+			assert.deepEqual(Object.keys(record), FIELDS);
+			for(const stat of STATS) {
+				assert.ok(Number.isInteger(record[stat]) && record[stat] > 0, stat+": "+record[stat]);
+				assert.match(record["MATH_"+stat], /^round\(.+ \* rarity\.multiplier\)$/);
+			}
+		}
+	});
+
+	it("type=rpgcharacters: every value is shown below the header it belongs to", () => {
+		const page = createPage();
+		const [{ records }] = new page.CFWQuery(RPG_CHARACTERS).execute(page.target).payload;
+		assert.deepEqual([...page.target.querySelectorAll("thead th")].map(cell => cell.textContent), FIELDS);
+
+		const rows = [...page.target.querySelectorAll("tbody tr")];
+		assert.ok(rows.length > 1);
+		for(const [index, row] of rows.entries()) {
+			assert.deepEqual([...row.children].map(cell => cell.textContent), FIELDS.map(field => String(records[index][field])));
+		}
+	});
+
+	it("no type has values as names of fields", () => {
+		for(const type of ["default", "numbers", "arrays", "series", "stats", "trading", "tickets", "countries", "batchjobs", "rpgnames", "rpgcharacters", "rpgstats", "various"]) {
+			const records = getRecords("| source random records=100 type="+type);
+			assert.ok(records.length > 0, type);
+			for(const field of new Set(records.flatMap(record => Object.keys(record)))) { assert.match(field, /^[A-Za-z][\w ]*$/, type); }
+		}
+	});
+});

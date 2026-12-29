@@ -1,9 +1,9 @@
 {
-	"date": "2026-12-29T08:25:03.990Z",
-	"bundle": "0eb90896afc583bc692c26bdef9a2299baf7b28ecf9acd7bb0f3682ead37ebe2",
-	"tests": "5345a5b967b035cb8c520f16db4cf60f7917b030986b918c38a3beb0d5fb842a",
+	"date": "2026-12-29T08:36:59.403Z",
+	"bundle": "a21e96687b4ab4ccfb50c52146fb72a95de1d5841d6cc02e304076cf2990cea9",
+	"tests": "a8a40304889d47ec83d6e7a258f55210f755debb3b03028454dfff84e3151f7e",
 	"counts": {
-		"passed": 437,
+		"passed": 440,
 		"failed": 0,
 		"skipped": 0
 	},
@@ -234,7 +234,7 @@
 			}
 		},
 		"test/js/api.test.js": {
-			"passed": 87,
+			"passed": 90,
 			"failed": 0,
 			"skipped": 0
 		},

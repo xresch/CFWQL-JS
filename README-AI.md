@@ -288,6 +288,21 @@ new CFWQuery("| source random | display as=table")
      .timeframe(instanceOfTimeframe)
 ````
 
+### Prompt 7: Swapped Names in Tables
+
+````text
+There is a bug that seems to occur for large tables.
+Query: "| source random records=100 type=rpgcharacters"
+
+Problem: Part of the table header names is swapped with the values in the second row.
+
+Tasks:
+1. Find the source of the bug.
+2. Fix the bug.
+3. Add a test case with the above query to validate it works.
+4. Run all test cases.
+````
+
 
 ## Open Points
 
