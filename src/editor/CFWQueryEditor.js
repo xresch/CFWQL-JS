@@ -7,6 +7,7 @@ import { $, Libraries } from "../render/Libraries.js";
 import { RenderUtils } from "../render/RenderUtils.js";
 import { CFWContextRequest } from "../runtime/cfw/CFWContextRequest.js";
 import { toPlainValue } from "../runtime/gson/Gson.js";
+import { CFWTimeframe } from "../runtime/ported/CFWTimeframe.js";
 import { CFWQueryMode } from "./CFWQueryMode.js";
 import { TimeframePicker } from "./TimeframePicker.js";
 
@@ -116,7 +117,7 @@ export class CFWQueryEditor {
 	/******************************************************************************************************
 	 * Returns the chosen time frame, either { offset: "1-h" } or { earliest: ..., latest: ... }.
 	 ******************************************************************************************************/
-	getTimeframe() { return this.timeframePicker?.getValue() ?? { ...this.options.timeframe }; }
+	getTimeframe() { return this.timeframePicker?.getValue() ?? CFWTimeframe.toSettings(this.options.timeframe); }
 
 	/******************************************************************************************************
 	 *

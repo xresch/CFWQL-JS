@@ -24614,6 +24614,8 @@ var CFWTimeframe = class _CFWTimeframe {
   // this is a values representing something from Javascript >> new Date().getTimezoneOffset()
   static MEMBER_CLIENT_TIMEZONE_OFFSET = "clientTimezoneOffset";
   timeframeData = null;
+  /** false as long as the time zone is only the default, which is UTC like in Java. Not part of the Java class. */
+  isClientTimezoneDefined = false;
   /***************************************************************************************
    *
    ***************************************************************************************/
@@ -24641,8 +24643,34 @@ var CFWTimeframe = class _CFWTimeframe {
       }
       if (object.has(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET)) {
         this.timeframeData.add(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, object.get(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET));
+        this.isClientTimezoneDefined = true;
       }
     }
+  }
+  /***************************************************************************************
+   * Returns an object like { offset: "2-h" } or { earliest: 1000, latest: 5000 }, which is
+   * a copy that can be changed. Not part of the Java class.
+   * @param timeframe a CFWTimeframe, an object with settings, or null
+   ***************************************************************************************/
+  static toSettings(timeframe) {
+    if (!(timeframe instanceof _CFWTimeframe)) {
+      return { ...timeframe };
+    }
+    const settings = {};
+    if (timeframe.isOffsetDefined()) {
+      settings.offset = timeframe.getOffsetString();
+    } else {
+      for (const member of [_CFWTimeframe.MEMBER_EARLIEST, _CFWTimeframe.MEMBER_LATEST]) {
+        const time = timeframe.timeframeData.get(member);
+        if (time != null && !time.isJsonNull()) {
+          settings[member] = time.getAsLong();
+        }
+      }
+    }
+    if (timeframe.isClientTimezoneDefined) {
+      settings.clientTimezoneOffset = timeframe.getClientTimezoneOffset();
+    }
+    return settings;
   }
   /***************************************************************************************
    *
@@ -45608,7 +45636,9 @@ The names in curly braces are placeholders.</p>
 		<tr><td><code>.data(data)</code></td><td>The array or object for the source "direct".</td></tr>
 		<tr><td><code>.param(key, value)</code></td><td>Sets a parameter. It is read in the query with param('key'), and also replaces the placeholder &#36;key&#36;. See Security below.</td></tr>
 		<tr><td><code>.params({key: value, ...})</code></td><td>Sets multiple parameters.</td></tr>
-		<tr><td><code>.timeframe(settings)</code></td><td>Sets the time frame, either with { offset: "2-h" } or with { earliest: ..., latest: ... } as Date or as milliseconds since epoch. Units for the offset: s, m, h, d, M (months), y. The default are the last 30 minutes.</td></tr>
+		<tr><td><code>.timeframe(earliest, latest)</code></td><td>Sets the time frame. Both times can be milliseconds since epoch, a Date or an object of Moment.js. Without latest, the time frame ends now. The default are the last 30 minutes.</td></tr>
+		<tr><td><code>.timeframe(settings)</code></td><td>Sets the time frame with an object, either { offset: "2-h" } or { earliest: ..., latest: ... }. Units for the offset: s, m, h, d, M (months), y.</td></tr>
+		<tr><td><code>.timeframe(timeframe)</code></td><td>Sets the time frame with an instance of CFWQuery.CFWTimeframe, for example new CFWQuery.CFWTimeframe().setOffset(2, "h"). It also has the methods setEarliest(time) and setLatest(time), with a Date or milliseconds.</td></tr>
 		<tr><td><code>.execute()</code></td><td>Executes the query and returns the result.</td></tr>
 		<tr><td><code>.execute(targetElement)</code></td><td>Also shows the result in the element. The element can be a DOM element, a jQuery object or a CSS selector.</td></tr>
 		<tr><td><code>.executeAsync(targetElement)</code></td><td>Same as execute(), but returns a Promise with the result. The browser can update the page before the query starts. The execution itself still blocks the page.</td></tr>
@@ -54235,7 +54265,7 @@ var TimeframePicker = class _TimeframePicker {
    * Does not call onChange. The settings are not checked, mistakes are reported when a query is executed.
    ******************************************************************************************************/
   setValue(settings) {
-    this.value = { ...settings };
+    this.value = CFWTimeframe.toSettings(settings);
     if (this.value.offset == null && this.value.earliest == null && this.value.latest == null) {
       this.value.offset = _TimeframePicker.DEFAULT_OFFSET;
     }
@@ -54608,7 +54638,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
    * Returns the chosen time frame, either { offset: "1-h" } or { earliest: ..., latest: ... }.
    ******************************************************************************************************/
   getTimeframe() {
-    return this.timeframePicker?.getValue() ?? { ...this.options.timeframe };
+    return this.timeframePicker?.getValue() ?? CFWTimeframe.toSettings(this.options.timeframe);
   }
   /******************************************************************************************************
    *
@@ -55056,15 +55086,35 @@ var CFWQuery = class _CFWQuery {
    * Set the time frame, used by functions like earliest() and latest(), by sources that filter by time and
    * for the placeholders $earliest$ and $latest$. The default are the last 30 minutes.
    *
-   * @param settings object with one of the following:
+   *   .timeframe(earliestMillis, latestMillis)	milliseconds since epoch
+   *   .timeframe(earliestDate, latestDate)		objects of Date, or of Moment.js
+   *   .timeframe(timeframe)						an instance of CFWQuery.CFWTimeframe. Later changes of the
+   *												instance do not change the query
+   *   .timeframe(settings)						object with one of the following:
    *			{ offset: "2-h" }					the last 2 hours. Units: s, m, h, d, M, y
-   *			{ earliest: ..., latest: ... }		as Date or as milliseconds since epoch. If only one of both is
-   *												defined: latest is now, earliest is 30 minutes before latest
+   *			{ earliest: ..., latest: ... }		same types as above
    *		and optional:
    *			{ clientTimezoneOffset: -60 }		as returned by new Date().getTimezoneOffset(), which is the default
+   *
+   * If only one of both times is defined: latest is now, earliest is 30 minutes before latest.
+   * Values that are not valid are reported in the result of the query.
    ******************************************************************************************************/
-  timeframe(settings) {
-    this.timeframeSettings = settings ?? {};
+  timeframe(timeframe, latest = null) {
+    const isTime = typeof timeframe?.valueOf?.() === "number";
+    if (isTime || latest !== null) {
+      this.timeframeSettings = {};
+      if (timeframe != null) {
+        this.timeframeSettings.earliest = timeframe;
+      }
+      if (latest !== null) {
+        this.timeframeSettings.latest = latest;
+      }
+      return this;
+    }
+    if (timeframe != null && typeof timeframe !== "object") {
+      throw new TypeError("CFWQuery: the time frame has to be defined with two times, an object like { offset: '2-h' } or a CFWTimeframe.");
+    }
+    this.timeframeSettings = CFWTimeframe.toSettings(timeframe);
     return this;
   }
   /******************************************************************************************************
@@ -55212,10 +55262,10 @@ var CFWQuery = class _CFWQuery {
     return new CFWTimeframe(settings.toString());
   }
   /******************************************************************************************************
-   *
+   * Returns the milliseconds of a number, a Date or an object of Moment.js.
    ******************************************************************************************************/
   static toMillis(time) {
-    const millis = time instanceof Date ? time.getTime() : time;
+    const millis = time.valueOf?.();
     if (!Number.isFinite(millis)) {
       throw new Error("The time frame needs a Date or a number with milliseconds, but got '" + time + "'.");
     }
@@ -55480,6 +55530,7 @@ __name(registerManualPages, "registerManualPages");
 // src/index.js
 registerManualPages();
 CFWQuery.internals = internals_exports;
+CFWQuery.CFWTimeframe = CFWTimeframe;
 CFWQuery.CFWQueryEditor = CFWQueryEditor;
 CFWQuery.CFWQueryManual = CFWQueryManual;
 var index_default = CFWQuery;

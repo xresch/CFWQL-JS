@@ -1,5 +1,6 @@
 import { $ } from "../render/Libraries.js";
 import { RenderUtils } from "../render/RenderUtils.js";
+import { CFWTimeframe } from "../runtime/ported/CFWTimeframe.js";
 import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 
 /**************************************************************************************************************
@@ -54,7 +55,7 @@ export class TimeframePicker {
 	 * Does not call onChange. The settings are not checked, mistakes are reported when a query is executed.
 	 ******************************************************************************************************/
 	setValue(settings) {
-		this.value = { ...settings };
+		this.value = CFWTimeframe.toSettings(settings);
 		if(this.value.offset == null && this.value.earliest == null && this.value.latest == null) {
 			this.value.offset = TimeframePicker.DEFAULT_OFFSET;
 		}

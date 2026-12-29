@@ -106,6 +106,41 @@ if(result.success) {
 
 `execute()` returns the result directly. `executeAsync()` returns a Promise with the same result, so that the browser can update the page before the query starts.
 
+#### Set the Time Frame
+
+The method `timeframe()` sets the earliest and the latest time. They are used by sources that filter by time, by functions like `earliest()` and `latest()`, and for the placeholders `$earliest$` and `$latest$`. Without it, the last 30 minutes are used.
+
+```js
+const HOUR = 60 * 60 * 1000;
+let queryString = "| source random type=series | display as=table";
+
+// milliseconds since epoch
+let latestMillis = Date.now();
+let earliestMillis = latestMillis - 2 * HOUR;
+new CFWQuery(queryString).timeframe(earliestMillis, latestMillis).execute();
+
+// dates, or objects of Moment.js
+let earliestDate = new Date(2026, 0, 1);
+let latestDate = new Date(2026, 0, 31, 23, 59);
+new CFWQuery(queryString).timeframe(earliestDate, latestDate).execute();
+
+// only the earliest time: until now
+new CFWQuery(queryString).timeframe(earliestDate).execute();
+
+// an instance of CFWTimeframe, can be used for multiple queries
+let lastTwoHours = new CFWQuery.CFWTimeframe().setOffset(2, "h");
+new CFWQuery(queryString).timeframe(lastTwoHours).execute();
+
+let january = new CFWQuery.CFWTimeframe().setEarliest(earliestDate).setLatest(latestDate);
+new CFWQuery(queryString).timeframe(january).execute();
+
+// an object with an offset from now, or with earliest and latest
+new CFWQuery(queryString).timeframe({ offset: "2-h" }).execute();
+new CFWQuery(queryString).timeframe({ earliest: earliestDate, latest: latestDate }).execute();
+```
+
+The units for an offset are `s`, `m` (minutes), `h`, `d`, `M` (months) and `y`. An offset is calculated from the current time whenever the query is executed.
+
 ### 3. Show the Result
 
 ```js
@@ -132,7 +167,7 @@ const editor = CFWQuery.createEditor("#container", {
 
 This adds an editor with an area for the results. **Ctrl + Enter** executes the query, **Ctrl + Space** shows suggestions.
 
-The time frame picker next to the button "Execute" sets the earliest and the latest time for the query. It starts with the last hour, or with the option `timeframe`, for example `timeframe: { offset: "7-d" }`. To hide it, use `timeframePicker: false`.
+The time frame picker next to the button "Execute" sets the earliest and the latest time for the query. It starts with the last hour, or with the option `timeframe`, for example `timeframe: { offset: "7-d" }` or an instance of `CFWQuery.CFWTimeframe`. To hide it, use `timeframePicker: false`.
 
 `CFWQuery.renderManual("#manual")` adds the manual to a page.
 

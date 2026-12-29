@@ -22,6 +22,9 @@ export class CFWTimeframe {
 
 	timeframeData = null;
 
+	/** false as long as the time zone is only the default, which is UTC like in Java. Not part of the Java class. */
+	isClientTimezoneDefined = false;
+
 	/***************************************************************************************
 	 *
 	 ***************************************************************************************/
@@ -57,9 +60,33 @@ export class CFWTimeframe {
 
 			if(object.has(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET)) {
 				this.timeframeData.add(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, object.get(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET));
+				this.isClientTimezoneDefined = true;
 			}
 
 		}
+	}
+
+	/***************************************************************************************
+	 * Returns an object like { offset: "2-h" } or { earliest: 1000, latest: 5000 }, which is
+	 * a copy that can be changed. Not part of the Java class.
+	 * @param timeframe a CFWTimeframe, an object with settings, or null
+	 ***************************************************************************************/
+	static toSettings(timeframe) {
+
+		if(!(timeframe instanceof CFWTimeframe)) { return { ...timeframe }; }
+
+		const settings = {};
+		if(timeframe.isOffsetDefined()) {
+			settings.offset = timeframe.getOffsetString();
+		}else {
+			for(const member of [CFWTimeframe.MEMBER_EARLIEST, CFWTimeframe.MEMBER_LATEST]) {
+				const time = timeframe.timeframeData.get(member);
+				if(time != null && !time.isJsonNull()) { settings[member] = time.getAsLong(); }
+			}
+		}
+
+		if(timeframe.isClientTimezoneDefined) { settings.clientTimezoneOffset = timeframe.getClientTimezoneOffset(); }
+		return settings;
 	}
 
 	/***************************************************************************************

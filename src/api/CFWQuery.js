@@ -78,15 +78,34 @@ export class CFWQuery {
 	 * Set the time frame, used by functions like earliest() and latest(), by sources that filter by time and
 	 * for the placeholders $earliest$ and $latest$. The default are the last 30 minutes.
 	 *
-	 * @param settings object with one of the following:
+	 *   .timeframe(earliestMillis, latestMillis)	milliseconds since epoch
+	 *   .timeframe(earliestDate, latestDate)		objects of Date, or of Moment.js
+	 *   .timeframe(timeframe)						an instance of CFWQuery.CFWTimeframe. Later changes of the
+	 *												instance do not change the query
+	 *   .timeframe(settings)						object with one of the following:
 	 *			{ offset: "2-h" }					the last 2 hours. Units: s, m, h, d, M, y
-	 *			{ earliest: ..., latest: ... }		as Date or as milliseconds since epoch. If only one of both is
-	 *												defined: latest is now, earliest is 30 minutes before latest
+	 *			{ earliest: ..., latest: ... }		same types as above
 	 *		and optional:
 	 *			{ clientTimezoneOffset: -60 }		as returned by new Date().getTimezoneOffset(), which is the default
+	 *
+	 * If only one of both times is defined: latest is now, earliest is 30 minutes before latest.
+	 * Values that are not valid are reported in the result of the query.
 	 ******************************************************************************************************/
-	timeframe(settings) {
-		this.timeframeSettings = settings ?? {};
+	timeframe(timeframe, latest = null) {
+
+		const isTime = (typeof timeframe?.valueOf?.() === "number");
+
+		if(isTime || latest !== null) {
+			this.timeframeSettings = {};
+			if(timeframe != null) { this.timeframeSettings.earliest = timeframe; }
+			if(latest !== null) { this.timeframeSettings.latest = latest; }
+			return this;
+		}
+
+		if(timeframe != null && typeof timeframe !== "object") {
+			throw new TypeError("CFWQuery: the time frame has to be defined with two times, an object like { offset: '2-h' } or a CFWTimeframe.");
+		}
+		this.timeframeSettings = CFWTimeframe.toSettings(timeframe);
 		return this;
 	}
 
@@ -250,10 +269,10 @@ export class CFWQuery {
 	}
 
 	/******************************************************************************************************
-	 *
+	 * Returns the milliseconds of a number, a Date or an object of Moment.js.
 	 ******************************************************************************************************/
 	static toMillis(time) {
-		const millis = (time instanceof Date) ? time.getTime() : time;
+		const millis = time.valueOf?.();
 		if(!Number.isFinite(millis)) { throw new Error("The time frame needs a Date or a number with milliseconds, but got '"+time+"'."); }
 		return Math.trunc(millis);
 	}

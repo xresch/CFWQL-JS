@@ -50,7 +50,7 @@ Times in UTC. The first build was interrupted multiple times. Every new session 
 | 5 | 28 Dec, 14:26 - 14:34 | Corrections of the tokenizer |
 | 6 | 28 Dec, 15:15 - 15:45 | Manual, additional tests, example page, scripts for the quality gates |
 | 7 | 28 Dec, 16:01 - 16:02 | Stopped after a short time |
-| 8 | 28 Dec, 16:01 - 16:21, and 29 Dec | README, final checks, dark mode, this file, time frame picker |
+| 8 | 28 Dec, 16:01 - 16:21, and 29 Dec | README, final checks, dark mode, this file, time frame picker, data types for the time frame |
 
 
 ## Prompts
@@ -271,6 +271,21 @@ In the original project, the Query Editor has a Timeframe Picker, which sets the
 Tasks:
 1. Check if you have already recreate the Javascript time picker, if not do so.
 2. Add the Javascript time picker to the Editor when it is created by default.
+````
+
+### Prompt 6: Data Types for the Time Frame
+
+````text
+Tasks:
+1. Add methods to the builder chain that allows to set the timeframe with different data types.
+2. Add examples to the existing documentation in README.md 
+3. Add tests and execute them to make sure the new methods work.
+
+Pseudo Code methods:
+new CFWQuery("| source random | display as=table")
+     .timeframe(earliestMillis, latestMillis)
+     .timeframe(earliestDate, latestDate)
+     .timeframe(instanceOfTimeframe)
 ````
 
 

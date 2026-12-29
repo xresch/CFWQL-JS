@@ -303,6 +303,25 @@ describe("time frame picker", () => {
 		assert.equal(editor.getTimeframe().latest - editor.getTimeframe().earliest, HOUR / 2);
 	});
 
+	it("the option can be an instance of CFWTimeframe", async () => {
+		const page = createPage();
+		const { CFWTimeframe } = page.CFWQuery;
+		const times = [];
+		const settings = { query: TIMES, onResult: ({ payload }) => times.push(payload[0].records[0]) };
+		const editor = page.CFWQuery.createEditor(page.target, { ...settings, timeframe: new CFWTimeframe().setOffset(2, "h") });
+		assert.equal(page.target.querySelector(".cfwq-timeframe-toggle").textContent, "Last 2 hours");
+		await editor.execute();
+		assertDuration(times[0], 2 * HOUR);
+
+		editor.setOptions({ timeframe: new CFWTimeframe().setEarliest(1000).setLatest(5000) });
+		assert.deepEqual({ ...editor.getTimeframe() }, { earliest: 1000, latest: 5000 });
+
+		const hidden = page.CFWQuery.createEditor(page.target, { ...settings, timeframePicker: false, timeframe: new CFWTimeframe().setEarliest(1000).setLatest(5000) });
+		assert.deepEqual({ ...hidden.getTimeframe() }, { earliest: 1000, latest: 5000 });
+		await hidden.execute();
+		assert.deepEqual({ ...times[1] }, { E: 1000, L: 5000 });
+	});
+
 	it("an own function createQuery can define the time frame, until the user chooses another one", async () => {
 		const page = createPage();
 		const times = [];

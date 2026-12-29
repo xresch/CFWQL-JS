@@ -1,9 +1,9 @@
 {
-	"date": "2026-12-29T07:55:36.560Z",
-	"bundle": "212303977bbc45b708f45a40a399e3d0cbecf199023a974d93a462338383edcc",
-	"tests": "26d2bd994d6d6d7cb274a3492e896091dbad1a40a394fa443416c9631984f293",
+	"date": "2026-12-29T08:25:03.990Z",
+	"bundle": "0eb90896afc583bc692c26bdef9a2299baf7b28ecf9acd7bb0f3682ead37ebe2",
+	"tests": "5345a5b967b035cb8c520f16db4cf60f7917b030986b918c38a3beb0d5fb842a",
 	"counts": {
-		"passed": 424,
+		"passed": 437,
 		"failed": 0,
 		"skipped": 0
 	},
@@ -234,7 +234,7 @@
 			}
 		},
 		"test/js/api.test.js": {
-			"passed": 75,
+			"passed": 87,
 			"failed": 0,
 			"skipped": 0
 		},
@@ -244,7 +244,7 @@
 			"skipped": 0
 		},
 		"test/js/editor.test.js": {
-			"passed": 37,
+			"passed": 38,
 			"failed": 0,
 			"skipped": 0
 		},

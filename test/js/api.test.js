@@ -5,7 +5,9 @@
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { afterEach, describe, it } from "node:test";
+import vm from "node:vm";
 import { CFWQuery } from "../support/cfwquery.js";
 import { createPage } from "../support/page.js";
 
@@ -269,6 +271,135 @@ describe("time frame", () => {
 			assert.equal(result.success, false);
 			assert.match(result.messages[0].message, /time frame/);
 		}
+	});
+
+	describe("data types", () => {
+
+		const { CFWTimeframe } = CFWQuery;
+		const MINUTE = 60 * 1000;
+		const execute = (...time) => getRecord(new CFWQuery(TIMES).timeframe(...time));
+		const assertUntilNow = ({ E, L }, minutes) => {
+			assert.equal(L - E, minutes * MINUTE);
+			assert.ok(Math.abs(Date.now() - L) < 5000);
+		};
+
+		it("two times in milliseconds", () => {
+			assert.deepEqual(execute(1000, 5000), { E: 1000, L: 5000 });
+			assert.deepEqual(execute(0, 5000), { E: 0, L: 5000 }, "0 is a time too");
+			assert.deepEqual(execute(-5000, 0), { E: -5000, L: 0 });
+			assert.deepEqual(execute(1000.9, 5000.9), { E: 1000, L: 5000 });
+		});
+
+		it("two dates, or a date and milliseconds", () => {
+			const [earliest, latest] = [new Date("2026-01-01T00:00:00Z"), new Date("2026-02-01T12:30:00Z")];
+			const expected = { E: earliest.getTime(), L: latest.getTime() };
+			assert.deepEqual(execute(earliest, latest), expected);
+			assert.deepEqual(execute(earliest, latest.getTime()), expected);
+			assert.deepEqual(execute(earliest.getTime(), latest), expected);
+		});
+
+		it("dates of another window and objects of Moment.js", () => {
+			const { window } = createPage(["moment"]);
+			const other = new window.Date(1000);
+			assert.equal(other instanceof Date, false);
+			assert.deepEqual(execute(other, new window.Date(5000)), { E: 1000, L: 5000 });
+			assert.deepEqual(execute(window.moment(1000), window.moment(5000)), { E: 1000, L: 5000 });
+			assert.deepEqual(execute({ earliest: window.moment(1000), latest: other }), { E: 1000, L: 1000 });
+		});
+
+		it("only one of the times", () => {
+			const start = Date.now() - 90 * MINUTE;
+			for(const args of [[start], [new Date(start)], [start, null], [start, undefined], [{ earliest: start }]]) {
+				const { E, L } = execute(...args);
+				assert.equal(E, start);
+				assert.ok(Math.abs(Date.now() - L) < 5000);
+			}
+			assert.deepEqual(execute(null, 60 * MINUTE), { E: 30 * MINUTE, L: 60 * MINUTE });
+		});
+
+		it("nothing: the last 30 minutes", () => {
+			for(const args of [[], [null], [undefined], [null, null], [{}], [new CFWTimeframe()]]) { assertUntilNow(execute(...args), 30); }
+		});
+
+		it("an instance of CFWTimeframe", () => {
+			assertUntilNow(execute(new CFWTimeframe().setOffset(2, "h")), 120);
+			assertUntilNow(execute(new CFWTimeframe('{"offset": "15-m"}')), 15);
+			assert.deepEqual(execute(new CFWTimeframe().setEarliest(1000).setLatest(new Date(5000))), { E: 1000, L: 5000 });
+			assert.deepEqual(execute(new CFWTimeframe('{"earliest": 1000, "latest": 5000}')), { E: 1000, L: 5000 });
+			assert.deepEqual(execute(new CFWTimeframe().setLatest(60 * MINUTE)), { E: 30 * MINUTE, L: 60 * MINUTE });
+
+			const { E, L } = execute(new CFWTimeframe().setEarliest(1000));
+			assert.equal(E, 1000);
+			assert.ok(Math.abs(Date.now() - L) < 5000);
+		});
+
+		it("an instance can be used multiple times, later changes have no effect on the query", () => {
+			const timeframe = new CFWTimeframe().setEarliest(1000).setLatest(5000);
+			const before = timeframe.toString();
+			const first = new CFWQuery(TIMES).timeframe(timeframe);
+			assert.deepEqual(getRecord(first), { E: 1000, L: 5000 });
+			assert.equal(timeframe.toString(), before);
+
+			timeframe.setLatest(9000);
+			assert.deepEqual(getRecord(first), { E: 1000, L: 5000 });
+			assert.deepEqual(execute(timeframe), { E: 1000, L: 9000 });
+		});
+
+		it("time zone of an instance: the one of the browser if it is not defined", () => {
+			const query = "| source empty | set CLIENT=earliest('HH:mm', true)";
+			const getClient = (...time) => getRecord(new CFWQuery(query).timeframe(...time)).CLIENT;
+			assert.equal(getClient(new CFWTimeframe('{"earliest": 0, "latest": 1, "clientTimezoneOffset": -120}')), "02:00");
+			assert.equal(getClient(new CFWTimeframe('{"earliest": 0, "latest": 1, "clientTimezoneOffset": 0}')), "00:00");
+			assert.equal(getClient(new CFWTimeframe().setEarliest(0).setLatest(1)), getClient(0, 1));
+		});
+
+		it("returns the query, the last call wins and nothing of the previous one is left", () => {
+			const query = new CFWQuery(TIMES);
+			assert.equal(query.timeframe(1, 2), query);
+			assert.deepEqual(getRecord(query.timeframe({ offset: "1-h" }).timeframe(new CFWTimeframe().setOffset(1, "d")).timeframe(new Date(1000), new Date(5000))), { E: 1000, L: 5000 });
+			assertUntilNow(getRecord(query.timeframe({ offset: "1-h" })), 60);
+		});
+
+		it("placeholders and sources use it too", () => {
+			assert.deepEqual(getRecord(new CFWQuery("| source empty | set E='$earliest$' L='$latest$'").timeframe(new Date(1000), new Date(5000))), { E: "1000", L: "5000" });
+			const data = [{ T: 1000 }, { T: 2000 }, { T: 3000 }];
+			assert.deepEqual(getRecords(new CFWQuery("| source direct timefield=T | keep T").data(data).timeframe(1500, 2500)), [{ T: 2000 }]);
+		});
+
+		it("wrong values", () => {
+			for(const args of [["yesterday", "today"], [NaN, 5000], [1000, NaN], [new Date("x"), new Date()], [1000, {}], [{ offset: "1-h" }, 5000]]) {
+				const result = new CFWQuery(TIMES).timeframe(...args).execute();
+				assert.equal(result.success, false);
+				assert.match(result.messages[0].message, /time frame needs a Date or a number/);
+			}
+			for(const value of ["2-h", "", true]) { assert.throws(() => new CFWQuery(TIMES).timeframe(value), /TypeError|time frame has to be defined/); }
+		});
+
+		it("the examples in README.md work", () => {
+			const readme = fs.readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+			const [, code] = /#### Set the Time Frame[\s\S]*?```js\r?\n([\s\S]*?)```/.exec(readme);
+			const queries = [];
+			class RecordingQuery extends CFWQuery {
+				execute() {
+					queries.push(this);
+					return super.execute();
+				}
+			}
+			vm.runInNewContext(code, { CFWQuery: RecordingQuery });
+
+			const [millis, dates, untilNow, offset, january, ...objects] = queries.map(query => {
+				assert.ok(getRecords(query).length > 0);
+				query.queryString = TIMES;
+				return getRecord(query);
+			});
+			const expected = { E: new Date(2026, 0, 1).getTime(), L: new Date(2026, 0, 31, 23, 59).getTime() };
+			assertUntilNow(millis, 120);
+			assertUntilNow(offset, 120);
+			assert.deepEqual([dates, january], [expected, expected]);
+			assert.equal(untilNow.E, expected.E);
+			assertUntilNow(objects[0], 120);
+			assert.deepEqual(objects.slice(1), [expected]);
+		});
 	});
 });
 

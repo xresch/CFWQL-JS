@@ -20,7 +20,9 @@ The names in curly braces are placeholders.</p>
 		<tr><td><code>.data(data)</code></td><td>The array or object for the source "direct".</td></tr>
 		<tr><td><code>.param(key, value)</code></td><td>Sets a parameter. It is read in the query with param('key'), and also replaces the placeholder &#36;key&#36;. See Security below.</td></tr>
 		<tr><td><code>.params({key: value, ...})</code></td><td>Sets multiple parameters.</td></tr>
-		<tr><td><code>.timeframe(settings)</code></td><td>Sets the time frame, either with { offset: "2-h" } or with { earliest: ..., latest: ... } as Date or as milliseconds since epoch. Units for the offset: s, m, h, d, M (months), y. The default are the last 30 minutes.</td></tr>
+		<tr><td><code>.timeframe(earliest, latest)</code></td><td>Sets the time frame. Both times can be milliseconds since epoch, a Date or an object of Moment.js. Without latest, the time frame ends now. The default are the last 30 minutes.</td></tr>
+		<tr><td><code>.timeframe(settings)</code></td><td>Sets the time frame with an object, either { offset: "2-h" } or { earliest: ..., latest: ... }. Units for the offset: s, m, h, d, M (months), y.</td></tr>
+		<tr><td><code>.timeframe(timeframe)</code></td><td>Sets the time frame with an instance of CFWQuery.CFWTimeframe, for example new CFWQuery.CFWTimeframe().setOffset(2, "h"). It also has the methods setEarliest(time) and setLatest(time), with a Date or milliseconds.</td></tr>
 		<tr><td><code>.execute()</code></td><td>Executes the query and returns the result.</td></tr>
 		<tr><td><code>.execute(targetElement)</code></td><td>Also shows the result in the element. The element can be a DOM element, a jQuery object or a CSS selector.</td></tr>
 		<tr><td><code>.executeAsync(targetElement)</code></td><td>Same as execute(), but returns a Promise with the result. The browser can update the page before the query starts. The execution itself still blocks the page.</td></tr>
