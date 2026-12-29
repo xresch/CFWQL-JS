@@ -441,7 +441,8 @@ ${RECORD_COLORS}
 	aggregation = avg
 	height = "400px"` }
 
-		, { name: "Gantt", query: `| source random type=batchjobs seriesCount=8 records=1
+		, { name: "Gantt", query: `# NOTE: the command formatboxplot might be more sufficient for larger data sets.
+| source random type=batchjobs seriesCount=1 records=10
 | chart
 	type = gantt
 	by = [SERVICE, NAME]

@@ -629,6 +629,28 @@ Tasks:
 3. Run all tests to verify the build.
 ````
 
+### Prompt 29: Example for Gantt Charts
+
+````text
+Problem: Tab Chart >> Example Gantt does not show proper gantt chart.
+
+Tasks:
+1. Change example code to following:
+```
+# NOTE: the command formatboxplot might be more sufficient for larger data sets.
+| source random type=batchjobs seriesCount=1 records=10
+| chart
+	type = gantt
+	by = [SERVICE, NAME]
+	x = START # start time in epoch milliseconds
+	y = END
+	height = "400px"
+```
+
+2. Adapt tests if necessary
+3. Run all tests to verify build.
+````
+
 
 ## Open Points
 
