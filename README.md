@@ -57,6 +57,7 @@ Load only the libraries you need:
 | You want to | Libraries |
 |---|---|
 | Execute queries and use the result in your code | None |
+| Show the manual | jQuery |
 | Show results | jQuery, Moment.js |
 | Show charts | In addition Chart.js with the adapter for Moment.js and the plugins annotation, datalabels and zoom |
 | Use the editor | In addition CodeMirror 5 with the addon show-hint |
@@ -169,9 +170,46 @@ This adds an editor with an area for the results. **Ctrl + Enter** executes the 
 
 The time frame picker next to the button "Execute" sets the earliest and the latest time for the query. It starts with the last hour, or with the option `timeframe`, for example `timeframe: { offset: "7-d" }` or an instance of `CFWQuery.CFWTimeframe`. To hide it, use `timeframePicker: false`.
 
-`CFWQuery.renderManual("#manual")` adds the manual to a page.
+The button "Manual" above the editor opens the whole manual in a window.
 
-### 5. Provide Data for Files, Users and Stored Queries
+### 5. Add the Manual
+
+The manual is part of `cfwquery.js`, there are no other files to copy. Add an empty element to your page and call `renderManual()`. The only library it needs is jQuery:
+
+```html
+<div id="manual"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script src="cfwquery.js"></script>
+<script>
+	CFWQuery.renderManual("#manual");
+</script>
+```
+
+This shows the list of all pages, a search field and the selected page. The examples have colors if CodeMirror is loaded as well.
+
+To show the same manual in a window, for example with a button of your page:
+
+```html
+<button type="button" onclick="CFWQuery.openManual()">Manual</button>
+```
+
+Both methods have the same options, and all of them can be left away:
+
+```js
+CFWQuery.renderManual("#manual", {
+	// page to start with. Types: GENERAL, SOURCE, COMMAND, FUNCTION
+	  type: "COMMAND"
+	, name: "sort"
+	// adds a button "Try it" to the examples, here to execute them in the editor of chapter 4
+	, onTry: query => {
+		editor.setQuery(query);
+		editor.execute();
+	}
+});
+```
+
+### 6. Provide Data for Files, Users and Stored Queries
 
 The functions `fileCSV()`, `fileExcel()`, `fileJson()`, `fileString()`, `credentials()` and `userdata()`, and the command `stored`, read data of the server in the Java version. In a browser, your website provides this data:
 
@@ -190,7 +228,7 @@ Without the needed hook, the result contains an error message. All hooks and set
 - **Browsers:** Chrome 112, Edge 112, Firefox 116, Safari 17 or newer.
 - **Source `web`:** the page waits until the response has arrived. Other servers have to permit the request (CORS). Only basic authentication is possible, `digest` and `ntlm` create an error message. If `index.html` is opened with a double click, most servers do not permit requests.
 - **Security:** use `param('name')` for values entered by a user, and not the placeholder `$name$`, which becomes a part of the query. Do not execute queries of people you do not trust, because a query can send requests with the source `web`.
-- **Dark pages:** if the text of the page is light, dark colors are used for everything that is created from then on. The function `setTheme()` in `index.html` shows how to switch while the page is open.
+- **Dark pages:** if the text of the page is light, dark colors are used for everything that is created from then on. The function `setTheme()` in `index.html` shows how to switch while the page is open. The text field of the editor and the queries in the manual are always dark: like in the original, they have the colors of the style "Dark Armament" (`src/editor/darkarmament.css`).
 - **Names:** the class `CFWQuery` is the public API. The port of the Java class with the same name is `CFWInternalQuery`.
 
 

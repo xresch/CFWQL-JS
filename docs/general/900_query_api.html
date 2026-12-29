@@ -90,7 +90,18 @@ CFWQuery.render("#target", result);</code></pre>
 
 
 <h2>Manual</h2>
-<pre><code class="language-javascript">CFWQuery.renderManual("#manual", { onTry: query =&gt; editor.setQuery(query) });</code></pre>
+<p>Shows this manual with the list of all pages and the search, either in an element of the page or in a window. Only needs jQuery, with CodeMirror the examples have colors:</p>
+<pre><code class="language-javascript">CFWQuery.renderManual("#manual");
+CFWQuery.openManual();</code></pre>
+<p>Both have the same options, and all of them can be left away:</p>
+<pre><code class="language-javascript">CFWQuery.renderManual("#manual", {
+	// page to start with. Types: GENERAL, SOURCE, COMMAND, FUNCTION
+	  type: "COMMAND"
+	, name: "sort"
+	// adds a button "Try it" to the examples
+	, onTry: query =&gt; editor.setQuery(query)
+});</code></pre>
+<p>The method openManual() returns a function that closes the window.</p>
 
 
 <h2>Hooks</h2>

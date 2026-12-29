@@ -1,0 +1,35 @@
+/**************************************************************************************************************
+ * Dark Armament, a theme for CodeMirror 5: CodeMirror(element, { theme: "darkarmament" }).
+ *
+ * The colors are the ones of highlightjs_darkarmament.css, the default for the editor of the Java project. That
+ * file is based on the theme "GitHub Dark" of highlight.js. The comments are the names of the classes in it.
+ *
+ * Part of dist/cfwquery.js, a website does not have to load it.
+ *
+ * MIT-License
+ **************************************************************************************************************/
+
+/* hljs. The second selector is for queries that are shown without an editor */
+.cm-s-darkarmament.CodeMirror, pre.cm-s-darkarmament { background: #0d1117; color: #c9d1d9; }
+
+/* hljs-keyword */
+.cm-s-darkarmament .cm-keyword { color: #cc17b1; }
+/* hljs-built_in */
+.cm-s-darkarmament .cm-builtin { color: #ff006f; }
+/* hljs-title */
+.cm-s-darkarmament .cm-def { color: #d17d67; }
+/* hljs-string */
+.cm-s-darkarmament .cm-string { color: #38a7ff; }
+/* hljs-number, hljs-literal, hljs-variable */
+.cm-s-darkarmament .cm-number, .cm-s-darkarmament .cm-atom, .cm-s-darkarmament .cm-variable-2 { color: #a26cee; }
+/* hljs-comment */
+.cm-s-darkarmament .cm-comment { color: #4c7c4a; }
+/* no class in the Java project */
+.cm-s-darkarmament .cm-operator, .cm-s-darkarmament .cm-variable { color: inherit; }
+
+/* parts that only exist in CodeMirror, the color of the cursor is defined in cfw_query.css */
+.cm-s-darkarmament .CodeMirror-gutters { border-right: 1px solid #30363d; background: #0d1117; }
+.cm-s-darkarmament .CodeMirror-linenumber { color: #7d8590; }
+.cm-s-darkarmament .CodeMirror-cursor { border-left-color: #00afff; }
+.cm-s-darkarmament .CodeMirror-selected, .cm-s-darkarmament.CodeMirror-focused .CodeMirror-selected { background: #264f78; }
+.cm-s-darkarmament .CodeMirror-line::selection, .cm-s-darkarmament .CodeMirror-line > span::selection, .cm-s-darkarmament .CodeMirror-line > span > span::selection { background: #264f78; }

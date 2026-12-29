@@ -120,6 +120,7 @@ export class CFWQueryManual {
 		page.find("code.language-cfwquery").each((index, code) => {
 			const query = code.textContent.trim();
 			CFWQueryMode.highlight(code, query, Libraries.get("CodeMirror"));
+			$(code).closest("pre").addClass("cm-s-"+CFWQueryMode.THEME);
 			if(onTry !== null && query.includes("source")) {
 				$(code).parent().after(RenderUtils.createButton("Try it", () => onTry(query)).addClass("cfwq-try"));
 			}
@@ -128,19 +129,27 @@ export class CFWQueryManual {
 	}
 
 	/******************************************************************************************************
-	 * Shows a page in a window.
+	 * Shows the whole manual in a window, see render(). The window is closed when an example is tried.
+	 *
+	 * @param type (optional) type of the page to start with, the default is the first page
+	 * @param name (optional) name of the page to start with
+	 * @return function that closes the window
 	 ******************************************************************************************************/
-	static openPage(type, name, onTry = null) {
-		let close = null;
-		const tryQuery = (onTry === null) ? null : query => { close(); onTry(query); };
-		const openOther = (otherType, otherName) => { close(); CFWQueryManual.openPage(otherType, otherName, onTry); };
-		close = Overlays.showModal("Manual", CFWQueryManual.createPage(type, name, tryQuery, openOther));
+	static openPage(type = null, name = null, onTry = null) {
+		const container = $("<div>").addClass("cfwq-manual-window");
+		const close = Overlays.showModal("Manual", container);
+		CFWQueryManual.render(container[0], (onTry === null) ? null : query => { close(); onTry(query); }, type, name);
+		return close;
 	}
 
 	/******************************************************************************************************
 	 * Shows the whole manual with a list of all pages and a search field.
+	 *
+	 * @param onTry (optional) function(query): shows a button "Try it" for every example
+	 * @param startType (optional) "GENERAL", "SOURCE", "COMMAND" or "FUNCTION", the default is the first page
+	 * @param startName (optional) name of the page to start with, like "sort"
 	 ******************************************************************************************************/
-	static render(element, onTry = null) {
+	static render(element, onTry = null, startType = null, startName = null) {
 
 		RenderUtils.clear($(element));
 
@@ -154,14 +163,24 @@ export class CFWQueryManual {
 		const allPages = CFWQueryManual.getPages();
 		const groups = [];
 
+		const findPage = (type, name) => {
+			const mainType = String(type).toUpperCase();
+			const mainName = CFWQueryManual.resolveAlias(mainType, name);
+			// general pages have the name of their file
+			return allPages.find(other => other.type === mainType && [mainName, mainName+".html"].includes(other.name.toLowerCase()));
+		};
 		const showByName = (type, name) => {
-			const mainName = CFWQueryManual.resolveAlias(type, name);
-			const page = allPages.find(other => other.type === type && other.name.toLowerCase() === mainName);
+			const page = findPage(type, name);
 			if(page !== undefined) { show(page); }
 		};
 		const show = page => {
 			content.empty().append(CFWQueryManual.createPage(page.type, page.name, onTry, showByName)).scrollTop(0);
 			for(const other of allPages) { other.button.attr("aria-current", (other === page) ? "page" : null); }
+
+			// scroll the list to the page. Not with scrollIntoView(), this would also scroll the website
+			const box = list[0].getBoundingClientRect();
+			const { top, bottom } = page.button[0].getBoundingClientRect();
+			if(top < box.top || bottom > box.bottom) { list.scrollTop(list.scrollTop() + top - box.top - box.height/2); }
 		};
 
 		for(const [type, label] of Object.entries(labels)) {
@@ -197,6 +216,11 @@ export class CFWQueryManual {
 
 		const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, list), content);
 		$(element).append(manual);
-		if(allPages.length > 0) { show(allPages[0]); }
+
+		//---------------------------------
+		// First Page
+		const startPage = (startName === null) ? allPages[0] : findPage(startType, startName);
+		if(startPage !== undefined) { show(startPage); }
+		else { content.append(CFWQueryManual.createPage(startType, startName)); }
 	}
 }

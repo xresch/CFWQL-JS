@@ -2,12 +2,14 @@
  * The syntax highlighting for CodeMirror 5, see hightlight_cfwquery.js in the Java project.
  *
  *   comment      # comment, block comments and everything in the commands comment and off
- *   keyword      commands
- *   builtin      sources
+ *   keyword      commands with the pipe in front of them, and the words AND, OR and NOT
+ *   builtin      the command source with its pipe, and the name of the source
  *   def          functions
  *   string       "text", 'text' and `text`
  *   variable-2   parameters like $name$, also inside of strings
  *   number, atom (true, false, null), operator
+ *
+ * The parts of a query are colored like in the Java project, the colors are defined in darkarmament.css.
  *
  * @author Reto Scheiwiller, (c) Copyright 2022
  * @license MIT-License
@@ -15,6 +17,9 @@
 export class CFWQueryMode {
 
 	static NAME = "cfwquery";
+
+	/** the theme for CodeMirror, see darkarmament.css */
+	static THEME = "darkarmament";
 
 	/** a placeholder like $name$ */
 	static PARAMETER = /^\$[^$\s'"`|]+\$/;
@@ -90,7 +95,11 @@ export class CFWQueryMode {
 		if(char === "|" || char === ";") {
 			stream.next();
 			state.expected = "command";
-			return "operator";
+			if(char === ";") { return "operator"; }
+
+			// the pipe has the same color as the command
+			if(stream.match(/^\s*(source|src)(?![\w.-])/i, false)) { return "builtin"; }
+			return stream.match(/^\s*(comment|off)(?![\w.-])/i, false) ? "comment" : "keyword";
 		}
 
 		//------------------------------
@@ -108,12 +117,12 @@ export class CFWQueryMode {
 
 			if(expected === "command") {
 				if(word === "comment" || word === "off") { state.comment = "command"; return "comment"; }
-				if(word === "source" || word === "src") { state.expected = "source"; }
+				if(word === "source" || word === "src") { state.expected = "source"; return "builtin"; }
 				return "keyword";
 			}
 			if(expected === "source") { return "builtin"; }
 			if(stream.peek() === "(") { return "def"; }
-			if(["and", "or", "not"].includes(word)) { return "operator"; }
+			if(["and", "or", "not"].includes(word)) { return "keyword"; }
 			if(["true", "false", "null"].includes(word)) { return "atom"; }
 			return "variable";
 		}
@@ -143,13 +152,14 @@ export class CFWQueryMode {
 
 	/******************************************************************************************************
 	 * Shows a query with colors, without an editor. Used for the examples in the manual.
-	 * The query is always added as text.
+	 * The query is always added as text. The element gets the class of the theme.
 	 ******************************************************************************************************/
 	static highlight(element, query, CodeMirror) {
 
 		element.textContent = "";
 		if(CodeMirror?.StringStream === undefined) { element.textContent = query; return; }
 
+		element.classList.add("cm-s-"+CFWQueryMode.THEME);
 		const mode = CFWQueryMode.createMode();
 		const state = mode.startState();
 		query.split("\n").forEach((line, index) => {

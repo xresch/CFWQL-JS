@@ -10,16 +10,12 @@
 	--cfwq-teal: #20c997;		--cfwq-cyan: #0894be;		--cfwq-white: #fff;		--cfwq-lightgray: #dedede;
 	--cfwq-gray: #939393;		--cfwq-darkgray: #545455;	--cfwq-black: #000;
 	--cfwq-surface: #fff;		--cfwq-text: #212529;		--cfwq-line: rgba(128, 128, 128, 0.35);	--cfwq-shade: rgba(128, 128, 128, 0.1);
-	--cfwq-token-command: #0b5cad;	--cfwq-token-source: #8a3ab9;	--cfwq-token-function: #9a5b00;	--cfwq-token-string: #1a7f37;
-	--cfwq-token-number: #b3261e;	--cfwq-token-param: #a8326e;	--cfwq-token-comment: #6a737d;
 	box-sizing: border-box;
 	line-height: 1.4;
 }
 .cfwq.cfwq-dark {
 	--cfwq-green: #28a438;		--cfwq-limegreen: #89bb35;	--cfwq-yellow: #efbf00;	--cfwq-orange: #eb8905;	--cfwq-red: #c70707;
 	--cfwq-surface: #23272b;	--cfwq-text: #e4e6e8;
-	--cfwq-token-command: #6cb6ff;	--cfwq-token-source: #d2a8ff;	--cfwq-token-function: #ffc66d;	--cfwq-token-string: #7ee787;
-	--cfwq-token-number: #ff9b8e;	--cfwq-token-param: #ff9ac9;	--cfwq-token-comment: #9aa4ae;
 }
 .cfwq *, .cfwq *::before, .cfwq *::after { box-sizing: border-box; }
 
@@ -188,25 +184,13 @@
 .cfwq .cfwquery-manual-button { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 3px; background: var(--cfwq-blue); color: #fff; cursor: pointer; }
 .cfwq-editor-results { min-height: 80px; }
 .cfwq-editor-results.cfwq-loading { opacity: 0.5; }
-.cfwq .CodeMirror.cm-s-cfwq { height: auto; background: var(--cfwq-surface); color: var(--cfwq-text); font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.35; }
-.cfwq .cm-s-cfwq .CodeMirror-scroll { min-height: 130px; max-height: 500px; }
-.cfwq .cm-s-cfwq .CodeMirror-gutters { border-right: 1px solid var(--cfwq-line); background: var(--cfwq-surface); }
-.cfwq .cm-s-cfwq .CodeMirror-linenumber { color: var(--cfwq-gray); }
-.cfwq .cm-s-cfwq .CodeMirror-cursor { border-left-color: var(--cfwq-text); }
-.cfwq .cm-s-cfwq .CodeMirror-selected { background: rgba(8, 148, 190, 0.3); }
+/* the colors are defined by the theme, see darkarmament.css */
+.cfwq .cfwq-editor-field .CodeMirror { height: auto; border-radius: 3px; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.35; }
+.cfwq .cfwq-editor-field .CodeMirror-scroll { min-height: 130px; max-height: 500px; }
 .cfwq.cfwq-fullscreen { position: fixed; inset: 0; z-index: 99990; margin: 0; padding: 14px; background: var(--cfwq-surface); color: var(--cfwq-text); }
 .cfwq.cfwq-fullscreen .cfwq-editor-field { flex: 1; min-height: 0; overflow: hidden; }
-.cfwq.cfwq-fullscreen .CodeMirror.cm-s-cfwq { height: 100%; }
-.cfwq.cfwq-fullscreen .cm-s-cfwq .CodeMirror-scroll { max-height: none; }
-
-.cfwq .cm-keyword { color: var(--cfwq-token-command); font-weight: bold; }
-.cfwq .cm-builtin { color: var(--cfwq-token-source); font-weight: bold; }
-.cfwq .cm-def { color: var(--cfwq-token-function); }
-.cfwq .cm-string { color: var(--cfwq-token-string); }
-.cfwq .cm-number, .cfwq .cm-atom { color: var(--cfwq-token-number); }
-.cfwq .cm-variable-2 { color: var(--cfwq-token-param); font-weight: bold; }
-.cfwq .cm-comment { color: var(--cfwq-token-comment); font-style: italic; }
-.cfwq .cm-operator, .cfwq .cm-variable { color: inherit; }
+.cfwq.cfwq-fullscreen .cfwq-editor-field .CodeMirror { height: 100%; }
+.cfwq.cfwq-fullscreen .cfwq-editor-field .CodeMirror-scroll { max-height: none; }
 
 .CodeMirror-hints.cfwq { z-index: 100030; max-width: min(900px, 95vw); max-height: 320px; border-color: var(--cfwq-line); background: var(--cfwq-surface); font-size: 13px; }
 .CodeMirror-hints.cfwq .CodeMirror-hint { max-width: none; padding: 3px 8px; overflow: hidden; color: var(--cfwq-text); text-overflow: ellipsis; }
@@ -222,11 +206,16 @@
 .cfwq .cfwq-manual-list button:hover { background: var(--cfwq-shade); }
 .cfwq .cfwq-manual-list button[aria-current] { background: var(--cfwq-blue); color: #fff; }
 .cfwq .cfwq-manual-content { flex: 1; min-width: 0; max-height: 90vh; overflow: auto; }
+/* the height of a window without its header: the list and the page have their own scrollbar, and the size stays the same while searching */
+.cfwq .cfwq-manual-window { height: calc(94vh - 80px); }
+.cfwq .cfwq-manual-window .cfwq-manual-list, .cfwq .cfwq-manual-window .cfwq-manual-content { min-height: 0; max-height: 100%; }
 .cfwq .cfwq-manual-page h1 { margin: 0 0 12px; font-size: 1.7em; }
 .cfwq .cfwq-manual-page h2 { margin: 22px 0 8px; font-size: 1.25em; }
 .cfwq .cfwq-manual-page h3 { margin: 16px 0 6px; font-size: 1.1em; }
 .cfwq .cfwq-manual-page p { margin: 8px 0; }
-.cfwq .cfwq-manual-page pre { margin: 8px 0; padding: 10px; overflow: auto; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-shade); color: inherit; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 13px; tab-size: 4; }
+.cfwq .cfwq-manual-page pre { margin: 8px 0; padding: 10px; overflow: auto; border: 1px solid var(--cfwq-line); border-radius: 4px; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 13px; tab-size: 4; }
+/* queries have the colors of the editor */
+.cfwq .cfwq-manual-page pre:not(.cm-s-darkarmament) { background: var(--cfwq-shade); color: inherit; }
 .cfwq .cfwq-manual-page code { color: inherit; font-family: inherit; }
 .cfwq .cfwq-manual-page p code, .cfwq .cfwq-manual-page li code, .cfwq .cfwq-manual-page td code { padding: 1px 4px; border-radius: 3px; background: var(--cfwq-shade); font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 0.92em; }
 .cfwq .cfwq-manual-page table { border-collapse: collapse; }
@@ -245,7 +234,7 @@
 	.cfwq .cfwq-row > .cfwq-column { width: 100% !important; }
 	.cfwq .cfwq-cards { grid-template-columns: minmax(0, 1fr); }
 	.cfwq.cfwq-manual { flex-direction: column; }
-	.cfwq .cfwq-manual-list { flex-basis: auto; max-height: 35vh; }
+	.cfwq .cfwq-manual-list, .cfwq .cfwq-manual-window .cfwq-manual-list { flex-basis: auto; max-height: 35vh; }
 }
 
 /*---------------------------------------------- Colors ----------------------------------------------*/

@@ -204,10 +204,12 @@ try {
 	const area = await run(() => {
 		const canvas = [...document.querySelectorAll("[data-chart]")].find(element => element.dataset.chart.startsWith("zoom")).querySelector("canvas");
 		canvas.scrollIntoView({ block: "center" });
-		const { left, top, width, height } = canvas.getBoundingClientRect();
-		return { left, top, width, height };
+		const { left, top, width } = canvas.getBoundingClientRect();
+		// the space for the legend and the labels depends on the random names, only the part with the lines has a tooltip
+		const { top: linesTop, bottom: linesBottom } = globalThis.Chart.getChart(canvas).chartArea;
+		return { left, width, middle: top+(linesTop+linesBottom)/2 };
 	});
-	const mouse = (type, x, others = {}) => send("Input.dispatchMouseEvent", { type, x: area.left+area.width*x, y: area.top+area.height*0.4, button: "left", clickCount: 1, ...others });
+	const mouse = (type, x, others = {}) => send("Input.dispatchMouseEvent", { type, x: area.left+area.width*x, y: area.middle, button: "left", clickCount: 1, ...others });
 	await mouse("mouseMoved", 0.4, { button: "none" });
 	await wait(200);
 	const hasTooltip = await run(() => [...document.querySelectorAll("[class*=cfwq-chart-tooltip], [class*=tooltip]")].some(element => element.textContent.length > 5 && element.offsetHeight > 0));
@@ -307,6 +309,43 @@ try {
 	await run(() => editor.setOptions({ timeframe: { offset: "1-h" } }));
 
 	//--------------------------------------------------
+	// Manual of the editor
+	/** Is executed in the page: sizes of the window with the manual. */
+	const readManualWindow = () => {
+		const modal = document.querySelector(".cfwq-modal");
+		const body = modal.querySelector(".cfwq-modal-body");
+		const list = modal.querySelector("nav");
+		const current = list.querySelector("[aria-current]").getBoundingClientRect();
+		const box = list.getBoundingClientRect();
+		const page = modal.querySelector(".cfwq-manual-content");
+		return {
+			  title: modal.querySelector("h1").textContent
+			, pages: list.querySelectorAll("button").length
+			, isInside: modal.getBoundingClientRect().bottom <= window.innerHeight && modal.getBoundingClientRect().right <= window.innerWidth
+			// only the list and the page have a scrollbar
+			, hasOneScrollbar: body.scrollHeight <= body.clientHeight + 1 && list.scrollHeight > list.clientHeight
+			, isCurrentVisible: current.top >= box.top - 1 && current.bottom <= box.bottom + 1
+			, pageHeight: page.clientHeight
+			, isTooWide: body.scrollWidth > body.clientWidth + 1
+		};
+	};
+	const isManualWindowOk = ({ pages, isInside, hasOneScrollbar, isCurrentVisible, pageHeight, isTooWide }) => pages > 190 && isInside && hasOneScrollbar && isCurrentVisible && pageHeight > 200 && !isTooWide;
+
+	await click("#editor .cfwq-editor-menu .cfwq-btn", "Manual");
+	const manualWindow = await run(readManualWindow);
+	check("the button 'Manual' opens the whole manual in a window", isManualWindowOk(manualWindow), JSON.stringify(manualWindow));
+	await takePicture("manual-window");
+	await click(".cfwq-modal nav button", "crates");
+	const manualPage = await run(readManualWindow);
+	check("another page can be chosen in the window", manualPage.title === "Command: crates" && isManualWindowOk(manualPage), JSON.stringify(manualPage));
+	await press("Escape", "Escape", 27);
+	await run(() => editor.openManual("FUNCTION", "round"));
+	const manualFunction = await run(readManualWindow);
+	check("the list is scrolled to the page", manualFunction.title === "Function: round()" && isManualWindowOk(manualFunction), JSON.stringify(manualFunction));
+	await press("Escape", "Escape", 27);
+	check("the window is closed with Escape", await run(() => document.querySelector(".cfwq-modal") === null));
+
+	//--------------------------------------------------
 	// API
 	await run(() => document.getElementById("tab-api").click());
 	const count = await run(() => {
@@ -344,8 +383,9 @@ try {
 		const chart = (canvas === null) ? null : globalThis.Chart.getChart(canvas);
 		const isDark = (document.documentElement.dataset.theme === "dark");
 		return {
-			  backgrounds: [getBrightness("body", "backgroundColor"), getBrightness("#editor-page .panel", "backgroundColor"), getBrightness("#editor .CodeMirror", "backgroundColor")]
-			, texts: [getBrightness("body", "color"), getBrightness("#editor .CodeMirror", "color"), getBrightness("#editor .cfwq-results", "color")]
+			  backgrounds: [getBrightness("body", "backgroundColor"), getBrightness("#editor-page .panel", "backgroundColor")]
+			, texts: [getBrightness("body", "color"), getBrightness("#editor .cfwq-results", "color")]
+			, editorColors: [["", "backgroundColor"], ["", "color"], [" .cm-keyword", "color"]].map(([selector, property]) => getComputedStyle(document.querySelector("#editor .CodeMirror"+selector))[property]).join(" ")
 			, wrongElements: [...document.querySelectorAll(".cfwq")].filter(element => element.classList.contains("cfwq-dark") !== isDark).length
 			, isChecked: document.getElementById("theme-switch").getAttribute("aria-checked")
 			, chartText: chart?.options.scales.x.ticks.color ?? null
@@ -368,6 +408,7 @@ try {
 	const light = await run(readTheme);
 	check("the switch changes everything to light", isLightPage(light), describeTheme(light));
 	check("a chart is drawn again with the same data and other colors", light.chartData !== "null" && light.chartData === dark.chartData && light.chartText !== dark.chartText, dark.chartText+" >> "+light.chartText);
+	check("the editor has the colors of 'Dark Armament', on a dark and on a light page", [dark, light].every(theme => theme.editorColors === "rgb(13, 17, 23) rgb(201, 209, 217) rgb(204, 23, 177)"), dark.editorColors+" >> "+light.editorColors);
 	await takePicture("light-chart");
 	for(const tab of ["api", "manual"]) {
 		await run(name => document.getElementById("tab-"+name).click(), tab);
@@ -402,6 +443,10 @@ try {
 	});
 	check("the time frame picker fits on a phone", picker.left >= 0 && picker.right <= 390 && picker.width <= 390, JSON.stringify(picker));
 	await takePicture("phone-timeframe");
+	await run(() => editor.openManual());
+	const phoneManual = await run(readManualWindow);
+	check("the window with the manual fits on a phone", isManualWindowOk(phoneManual), JSON.stringify(phoneManual));
+	await takePicture("phone-manual-window");
 
 	check("no errors in the console", errors.length === 0, errors.join("\n"));
 	await send("Browser.close").catch(() => {});

@@ -194,7 +194,7 @@ export class CFWQueryEditor {
 
 		this.executeButton = RenderUtils.createButton("Execute", () => this.execute()).addClass("cfwq-execute").attr("title", "Ctrl + Enter");
 		this.fullscreenButton = RenderUtils.createButton("Fullscreen", () => this.toggleFullscreen()).attr("aria-pressed", "false");
-		const manualButton = RenderUtils.createButton("Manual", () => this.openManual("GENERAL", "000_query.html"));
+		const manualButton = RenderUtils.createButton("Manual", () => this.openManual());
 
 		this.hint = $("<span>").addClass("cfwq-editor-hint").attr("id", hintID)
 				.text("Ctrl+Space: content assist. Ctrl+Enter: execute. Ctrl+Alt+Up/Down: duplicate lines. Alt+Up/Down: move lines. Esc, then Tab: leave the editor.");
@@ -234,7 +234,8 @@ export class CFWQueryEditor {
 		this.codeMirror = CodeMirror(this.field[0], {
 			  value: String(this.options.query ?? "")
 			, mode: CFWQueryMode.NAME
-			, theme: RenderUtils.isDark() ? "cfwq cfwq-dark" : "cfwq"
+			// "cfwq" is for the list of suggestions, which has the colors of the page. The editor itself is always dark
+			, theme: (RenderUtils.isDark() ? "cfwq cfwq-dark " : "cfwq ")+CFWQueryMode.THEME
 			, lineNumbers: true
 			, indentUnit: 4
 			, tabSize: 4
@@ -501,9 +502,11 @@ export class CFWQueryEditor {
 	hideHelp() { this.help.empty().hide(); }
 
 	/******************************************************************************************************
-	 *
+	 * Shows the manual in a window, the examples can be tried in this editor.
+	 * @param type (optional) type of the page to start with, like "COMMAND"
+	 * @param name (optional) name of the page to start with, like "sort"
 	 ******************************************************************************************************/
-	openManual(type, name) {
+	openManual(type = null, name = null) {
 		CFWQueryManual.openPage(type, name, query => { this.setQuery(query); this.execute(); });
 	}
 }

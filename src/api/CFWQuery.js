@@ -182,12 +182,39 @@ export class CFWQuery {
 	}
 
 	/******************************************************************************************************
-	 * Shows the manual of the query language in an element.
+	 * Shows the manual of the query language in an element: a list of all pages, a search field and the
+	 * selected page. The only library it needs is jQuery, with CodeMirror the examples have colors.
 	 *
-	 * @param options optional: { onTry: function(query) }, adds a button to every example
+	 *   CFWQuery.renderManual("#manual");
+	 *
+	 * @param container a DOM element, a jQuery object or a CSS selector. Its content is replaced.
+	 * @param options all of them are optional:
+	 *		onTry		function(query), adds a button "Try it" to every example
+	 *		type, name	the page to start with, for example { type: "COMMAND", name: "sort" }. The types are
+	 *					"GENERAL", "SOURCE", "COMMAND" and "FUNCTION"
 	 ******************************************************************************************************/
 	static renderManual(container, options = {}) {
-		CFWQueryManual.render(CFWQueryRendering.getElement(container), options.onTry ?? null);
+		const element = CFWQueryRendering.getElement(container);
+		try {
+			Libraries.require("jQuery", "The manual");
+		}catch(e) {
+			// show the message where the manual should be
+			element.textContent = e.message;
+			throw e;
+		}
+		CFWQueryManual.render(element, options.onTry ?? null, options.type ?? null, options.name ?? null);
+	}
+
+	/******************************************************************************************************
+	 * Shows the same manual in a window above the page, for example for a button. The window is also closed
+	 * when the user tries an example.
+	 *
+	 * @param options see renderManual()
+	 * @return function that closes the window
+	 ******************************************************************************************************/
+	static openManual(options = {}) {
+		Libraries.require("jQuery", "The manual");
+		return CFWQueryManual.openPage(options.type ?? null, options.name ?? null, options.onTry ?? null);
 	}
 
 	/******************************************************************************************************

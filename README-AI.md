@@ -316,6 +316,36 @@ Tasks:
 3. If this attribute is required, suggest alternatives without implemementing them yet.
 ````
 
+### Prompt 9: Manual
+
+````text
+Problem A: Developer does not know how to add the Manual content to the HTML page.
+Expected A: Simple way to add the manual content and documentation how to add it.
+
+Problem B: Manual Button Only shows a single page in a modal panel.
+Expected B: When clicking the Manual Button above the editor, open a modal panel and show the same menu, search and page content as in the Tab "Manual".
+
+Tasks:
+1. If not already implemented, provide a simple way for a developer to display the manual.
+2. Add an example to the existing documentation in the README.md how to add the Manual to the HTML.
+3. Change the Manual button to display a modal panel with the Manuals menu, search and page content.
+4. Add test cases for both.
+5. Run all the test cases.
+````
+
+### Prompt 10: Colors of the Syntax Highlighting
+
+````text
+Problem: Colors of Syntax Highlighting missmatch.
+Expected: Colors of the original Editor are used, which are defined in the highlight js style highlightjs_darkarmament.css
+
+Tasks:
+1. Inspect the styles and colors of the original editor.
+2. Recreate the syntax highlighting theme using the dark armament colors with the recommended approach for CodeMirror.
+3. Add a test to check that the style is loaded, do not test every single color.
+4. Run all tests and check if all are successful.
+````
+
 
 ## Open Points
 

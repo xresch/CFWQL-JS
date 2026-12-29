@@ -353,7 +353,8 @@ function setTheme(isDark) {
 
 	// CFWQuery chooses the colors when something is created, so change everything that is already on the page
 	for(const element of document.querySelectorAll(".cfwq")) { element.classList.toggle("cfwq-dark", isDark); }
-	for(const element of document.querySelectorAll(".CodeMirror")) { element.CodeMirror?.setOption("theme", isDark ? "cfwq cfwq-dark" : "cfwq"); }
+	// the editor is always dark, this is for its list of suggestions
+	for(const element of document.querySelectorAll(".CodeMirror")) { element.CodeMirror?.setOption("theme", isDark ? "cfwq cfwq-dark darkarmament" : "cfwq darkarmament"); }
 
 	// charts are pictures and have to be drawn again, with the same result
 	const results = document.querySelector("#editor .cfwq-editor-results");

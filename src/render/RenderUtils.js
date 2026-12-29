@@ -1,5 +1,6 @@
 import { $, Libraries } from "./Libraries.js";
 import css from "./cfwquery.css";
+import editorTheme from "../editor/darkarmament.css";
 
 /**************************************************************************************************************
  * Helpers for the renderers.
@@ -22,7 +23,7 @@ export class RenderUtils {
 		if(document.getElementById(RenderUtils.STYLE_ID) !== null) { return; }
 		const style = document.createElement("style");
 		style.id = RenderUtils.STYLE_ID;
-		style.textContent = css;
+		style.textContent = editorTheme+"\n"+css;
 		// first element, so that the css of the website can override it
 		document.head.prepend(style);
 	}

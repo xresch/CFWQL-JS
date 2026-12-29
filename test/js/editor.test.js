@@ -489,17 +489,37 @@ describe("highlighting", () => {
 
 	it("commands, sources, functions, strings, numbers and parameters", () => {
 		assert.deepEqual(highlight("| source random records=10 # text | x\n| filter abs(A) >= -1.5 AND B == null"), [
-			  "operator:|", "keyword:source", "builtin:random", "variable:records", "operator:=", "number:10", "comment:# text | x"
-			, "operator:|", "keyword:filter", "def:abs", "variable:A", "operator:>", "operator:=", "number:-1.5", "operator:AND", "variable:B", "operator:=", "operator:=", "atom:null"]);
+			  "builtin:|", "builtin:source", "builtin:random", "variable:records", "operator:=", "number:10", "comment:# text | x"
+			, "keyword:|", "keyword:filter", "def:abs", "variable:A", "operator:>", "operator:=", "number:-1.5", "keyword:AND","variable:B", "operator:=", "operator:=", "atom:null"]);
 		assert.deepEqual(highlight("source x | set A=\"it's $p$ \\\" `\" B='x' C=`y` D=$p$"), [
-			  "keyword:source", "builtin:x", "operator:|", "keyword:set", "variable:A", "operator:=", "string:\"it's ", "variable-2:$p$", "string: \\\" `\"", "variable:B", "operator:=", "string:'x'"
+			  "builtin:source", "builtin:x", "keyword:|", "keyword:set", "variable:A", "operator:=", "string:\"it's ", "variable-2:$p$", "string: \\\" `\"", "variable:B", "operator:=", "string:'x'"
 			, "variable:C", "operator:=", "string:`y`", "variable:D", "operator:=", "variable-2:$p$"]);
 	});
 
 	it("comments and strings with multiple lines", () => {
-		assert.deepEqual(highlight("| off sort A\nB | top 5"), ["operator:|", "comment:off", "comment: sort A", "comment:B ", "operator:|", "keyword:top", "number:5"]);
-		assert.deepEqual(highlight("/* a\nb */ source x"), ["comment:/*", "comment: a", "comment:b */", "keyword:source", "builtin:x"]);
-		assert.deepEqual(highlight("| set A='1\n2'; source y").slice(-5), ["string:'1", "string:2'", "operator:;", "keyword:source", "builtin:y"]);
+		assert.deepEqual(highlight("| off sort A\nB | top 5"), ["comment:|", "comment:off", "comment: sort A", "comment:B ", "keyword:|", "keyword:top", "number:5"]);
+		assert.deepEqual(highlight("/* a\nb */ source x"), ["comment:/*", "comment: a", "comment:b */", "builtin:source", "builtin:x"]);
+		assert.deepEqual(highlight("| set A='1\n2'; source y").slice(-5), ["string:'1", "string:2'", "operator:;", "builtin:source", "builtin:y"]);
+	});
+
+	it("the style 'Dark Armament' is loaded, for the editor and for the queries in the manual", () => {
+		const { page, codeMirror } = create({ query: "| source empty | top 5" });
+		const getColor = (element, property = "color") => page.window.getComputedStyle(element)[property];
+		assert.match(page.document.getElementById("cfwquery-style").textContent, /\.cm-s-darkarmament /);
+
+		const editor = codeMirror.getWrapperElement();
+		assert.ok(editor.classList.contains("cm-s-darkarmament"));
+		assert.ok(editor.classList.contains("cm-s-cfwq"), "is needed for the list of suggestions");
+		assert.equal(getColor(editor, "backgroundColor"), "rgb(13, 17, 23)");
+
+		// one color is enough to know that the rules are used
+		page.target.append(page.CFWQuery.CFWQueryManual.createPage("COMMAND", "top")[0]);
+		const example = page.target.querySelector(".cfwq-manual-page pre.cm-s-darkarmament");
+		assert.equal(getColor(example, "backgroundColor"), "rgb(13, 17, 23)");
+		for(const element of [editor, example]) {
+			assert.equal(getColor(element.querySelector(".cm-keyword")), "rgb(204, 23, 177)");
+		}
+		assert.deepEqual(page.errors, []);
 	});
 });
 
@@ -535,6 +555,118 @@ describe("manual", () => {
 		[...page.target.querySelectorAll("nav button")].find(button => button.textContent === "sort").click();
 		page.target.querySelector(".cfwq-try").click();
 		assert.match(queries[0], /source random/);
+	});
+
+	const findButton = (element, text) => [...element.querySelectorAll("button")].find(button => button.textContent === text);
+	const getTitles = element => [...element.querySelectorAll("nav button")].map(button => button.textContent);
+	const getCurrent = element => element.querySelector("nav button[aria-current]")?.textContent;
+
+	it("renderManual() only needs jQuery and accepts a selector, an element and a jQuery object", () => {
+		const page = createPage(["jQuery"]);
+		for(const container of ["#target", page.target, page.$("#target")]) {
+			page.target.textContent = "old content";
+			page.CFWQuery.renderManual(container);
+			assert.equal(page.target.querySelectorAll(".cfwq-manual").length, 1);
+			assert.doesNotMatch(page.target.textContent, /old content/);
+			assert.ok(getTitles(page.target).length > 190);
+			assert.ok(page.target.querySelector("input[type=search]") !== null);
+			assert.ok(page.target.querySelector(".cfwq-manual-content h1").textContent.length > 0);
+			assert.equal(findButton(page.target, "Try it"), undefined);
+		}
+		assert.throws(() => page.CFWQuery.renderManual("#unknown"), /does not exist/);
+		assert.deepEqual(page.errors, []);
+
+		const empty = createPage([]);
+		assert.throws(() => empty.CFWQuery.renderManual("#target"), /The manual needs the library jQuery 3/);
+		assert.match(empty.target.textContent, /The manual needs the library jQuery 3/);
+		assert.throws(() => empty.CFWQuery.openManual(), /The manual needs the library jQuery 3/);
+	});
+
+	it("page to start with", () => {
+		const page = createPage(["jQuery"]);
+		for(const [type, name, title, current] of [["COMMAND", "sort", /^Command: sort$/, "sort"], ["function", "ABS", /^Function: abs\(\)$/, "abs()"], ["SOURCE", "web", /^Source: web$/, "web"]
+								, ["GENERAL", "900_query_api", /^JavaScript API$/, "JavaScript API"], ["GENERAL", "900_query_api.html", /^JavaScript API$/, "JavaScript API"]]) {
+			page.CFWQuery.renderManual("#target", { type, name });
+			assert.match(page.target.querySelector(".cfwq-manual-content h1").textContent, title);
+			assert.equal(getCurrent(page.target), current);
+		}
+		page.CFWQuery.renderManual("#target", { type: "COMMAND", name: EVIL });
+		assert.match(page.target.querySelector(".cfwq-manual-content").textContent, /no manual page for '<img/);
+		assert.equal(page.document.querySelectorAll("img").length, 0);
+		assert.ok(getTitles(page.target).length > 190, "the list is still there");
+	});
+
+	it("the examples in README.md work", () => {
+		const readme = fs.readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+		const chapter = /### 5\. Add the Manual[\s\S]*?(?=\n### 6)/.exec(readme)[0];
+		const [html, button, script] = [...chapter.matchAll(/```(?:html|js)\r?\n([\s\S]*?)```/g)].map(match => match[1]);
+		const libraries = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
+		assert.deepEqual(libraries, ["https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js", "cfwquery.js"]);
+
+		const page = createPage(["jQuery"]);
+		page.document.body.innerHTML = html.replace(/<script[\s\S]*<\/script>/, "")+button;
+		page.window.eval(/<script>([\s\S]*?)<\/script>/.exec(html)[1]);
+		const manual = page.document.getElementById("manual");
+		assert.ok(getTitles(manual).length > 190);
+
+		page.window.eval(page.document.querySelector("body > button").getAttribute("onclick"));
+		assert.deepEqual(getTitles(page.document.querySelector(".cfwq-modal")), getTitles(manual));
+
+		const calls = [];
+		page.window.editor = { setQuery: query => calls.push(query), execute: () => calls.push("execute") };
+		page.window.eval(script);
+		assert.equal(manual.querySelector("h1").textContent, "Command: sort");
+		findButton(manual, "Try it").click();
+		assert.match(calls[0], /source/);
+		assert.equal(calls[1], "execute");
+	});
+
+	it("the button of the editor opens the whole manual: list, search and pages", async () => {
+		const { page, editor } = create({ query: "| source empty" });
+		findButton(page.target, "Manual").click();
+		assert.equal(page.document.querySelectorAll(".cfwq-modal").length, 1);
+		const modal = page.document.querySelector(".cfwq-modal");
+
+		//--------------------------------
+		// Same content as in the page
+		const other = page.document.body.appendChild(page.document.createElement("div"));
+		page.CFWQuery.renderManual(other, { onTry: () => {} });
+		assert.equal(modal.querySelector(".cfwq-manual").innerHTML, other.querySelector(".cfwq-manual").innerHTML);
+
+		//--------------------------------
+		// Search and Pages
+		page.$(modal).find("input[type=search]").val("movavg").trigger("input");
+		const visible = [...modal.querySelectorAll("nav button")].filter(button => button.style.display !== "none").map(button => button.textContent);
+		assert.ok(visible.includes("movavg") && visible.length < 15);
+		findButton(modal, "sort").click();
+		assert.equal(modal.querySelector("h1").textContent, "Command: sort");
+		assert.equal(getCurrent(modal), "sort");
+
+		//--------------------------------
+		// Try an Example
+		findButton(modal, "Try it").click();
+		assert.equal(page.document.querySelector(".cfwq-modal"), null);
+		assert.match(editor.getQuery(), /\| sort/);
+		await wait();
+		assert.ok(page.target.querySelector(".cfwq-editor-results").textContent.length > 0);
+		assert.deepEqual(page.errors, []);
+	});
+
+	it("the window stays open when a link to another page is used, and can be closed", () => {
+		const page = createPage(["jQuery"]);
+		const close = page.CFWQuery.openManual({ type: "GENERAL", name: "300_query_time" });
+		const modal = page.document.querySelector(".cfwq-modal");
+		modal.querySelector(".cfwq-manual-content a[data-manual-type=FUNCTION]").click();
+		assert.equal(page.document.querySelectorAll(".cfwq-modal").length, 1);
+		assert.ok(modal.isConnected);
+		assert.match(modal.querySelector("h1").textContent, /^Function: /);
+		assert.match(getCurrent(modal), /\(\)$/);
+		close();
+		assert.equal(page.document.querySelector(".cfwq-modal"), null);
+
+		page.CFWQuery.openManual();
+		page.document.dispatchEvent(new page.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+		assert.equal(page.document.querySelector(".cfwq-modal"), null);
 	});
 
 	it("links between the pages open a page that exists", () => {
