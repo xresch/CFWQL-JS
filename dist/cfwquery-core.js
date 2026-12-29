@@ -3229,6 +3229,22 @@ var CFWQueryFieldnameManager = class {
     this.modifications.add(new FieldModification(ModificationType.CLEAR, null, null));
     return this;
   }
+  /***********************************************************************************************
+   * Adds modifications that have been made earlier or by another manager
+   ***********************************************************************************************/
+  addModifications(modifications) {
+    this.modifications.addAll(modifications);
+    return this;
+  }
+  /***********************************************************************************************
+   * Undo the given modifications
+   ***********************************************************************************************/
+  removeModifications(modifications) {
+    if (modifications.length > 0) {
+      this.modifications = new ArrayList([...this.modifications].filter((current) => !modifications.includes(current)));
+    }
+    return this;
+  }
 };
 
 // src/core/CFWQueryResultList.js
@@ -14304,6 +14320,9 @@ var Pipeline = class _Pipeline {
       action.runInitialize();
     }
     for (const action of this.actionArray) {
+      action.prepareExecution();
+    }
+    for (const action of this.actionArray) {
       if (this._isCancelled) {
         break;
       }
@@ -14596,6 +14615,12 @@ var PipelineAction = class _PipelineAction {
   initializeAction() {
   }
   /****************************************************************************
+   * Is called after all actions are initialized, and before the first action
+   * gets executed.
+   ****************************************************************************/
+  prepareExecution() {
+  }
+  /****************************************************************************
    *
    ****************************************************************************/
   terminateAction() {
@@ -14846,9 +14871,42 @@ var CFWQueryCommand = class _CFWQueryCommand extends PipelineAction {
   isPreviousSourceInitialized = false;
   queryParts = null;
   parent = null;
+  // changes of fieldnames made by initializeAction(), and the manager that got them
+  initialModifications = [];
+  initialFieldmanager = null;
+  isExecuting = false;
   constructor(parent) {
     super();
     this.parent = parent;
+  }
+  /***********************************************************************************************
+   * The fieldnames have to be changed in the order of the commands. Some commands change them in
+   * initializeAction(), others while they are executed. Without the following methods, the changes
+   * of "keep" would be done before the ones of the commands "set" or "mimic" in front of it, and
+   * the result would have columns that do not exist in the records.
+   *
+   * The changes of initializeAction() are only temporary, and are done again when it is the turn
+   * of this command.
+   ***********************************************************************************************/
+  runInitialize() {
+    this.initialFieldmanager = this.getSourceFieldmanager();
+    const count = this.initialFieldmanager.modifications.size();
+    super.runInitialize();
+    this.initialModifications = [...this.initialFieldmanager.modifications].slice(count);
+  }
+  /***********************************************************************************************
+   *
+   ***********************************************************************************************/
+  prepareExecution() {
+    this.initialFieldmanager?.removeModifications(this.initialModifications);
+  }
+  /***********************************************************************************************
+   *
+   ***********************************************************************************************/
+  run() {
+    this.isExecuting = true;
+    this.getSourceFieldmanager().addModifications(this.initialModifications);
+    super.run();
   }
   /***********************************************************************************************
    * Return the unique name and aliases of the command.
@@ -15067,6 +15125,9 @@ var CFWQueryCommand = class _CFWQueryCommand extends PipelineAction {
    * Internal use to manage changes to fieldnames.
    ***********************************************************************************************/
   getSourceFieldmanager() {
+    if (this.isExecuting) {
+      return this.parent.getContext().contextFieldnameManager;
+    }
     const localPreviousSource = this.getPreviousSourceCommand();
     if (localPreviousSource == null) {
       return this.parent.getContext().contextFieldnameManager;
@@ -22651,9 +22712,6 @@ var CFWQueryCommandForwardFill = class _CFWQueryCommandForwardFill extends CFWQu
           this.fieldnames.add(value.getAsString());
         }
       }
-    }
-    for (const fieldname of this.fieldnames) {
-      this.fieldnameRemove(fieldname);
     }
   }
   /***********************************************************************************************

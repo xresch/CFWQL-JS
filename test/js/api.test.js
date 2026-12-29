@@ -663,6 +663,80 @@ describe("cases where the Java original fails", () => {
 		assert.deepEqual(result.payload.map(payload => payload.records.length), [2, 5]);
 	});
 
+	it("mimic with another keep: only the kept columns are displayed", () => {
+		const page = createPage();
+		const result = new page.CFWQuery(`| globals multidisplay=3 # display 3 results in one row
+| metadata
+	name="test" # set name of this query
+	custom=["A","B","C"] # a custom parameter
+| source random records = 15
+| set CUSTOM = randomFrom(meta(custom)) # use custom parameter
+| keep TIME, LOCATION, CUSTOM
+; # Begin of Second Query
+| metadata
+	custom=["X","Y","Z"] # set metadata for this query
+| mimic name="test" remove=[metadata, keep]  # select query "test" and remove commands "metadata" and "keep"
+| keep CUSTOM, VALUE # define keep for this query`).execute(page.target);
+
+		assert.equal(result.messages.length, 0);
+		const [first, second] = JSON.parse(JSON.stringify(result.payload));
+		assert.deepEqual(first.detectedFields, ["TIME", "LOCATION", "CUSTOM"]);
+		assert.deepEqual(second.detectedFields, ["CUSTOM", "VALUE"]);
+		assert.equal(second.records.length, 15);
+		for(const record of first.records) { assert.match(record.CUSTOM, /^[ABC]$/); }
+		for(const record of second.records) {
+			assert.deepEqual(Object.keys(record), ["CUSTOM", "VALUE"]);
+			assert.match(record.CUSTOM, /^[XYZ]$/);
+		}
+
+		const tables = [...page.target.querySelectorAll("table")].map(table => [...table.querySelectorAll("thead th")].map(cell => cell.textContent));
+		assert.deepEqual(tables, [["TIME", "LOCATION", "CUSTOM"], ["CUSTOM", "VALUE"]]);
+		assert.doesNotMatch(page.target.textContent, /undefined/);
+	});
+
+	describe("the columns are the fields of the records, whatever the order of the commands is", () => {
+		const RECORD = "| record [N, V, T] ['a', 1, 'x'] ['b', 2, 'y'] ";
+		const FIRST = "| metadata name='q' "+RECORD+"| set C=1 | keep N, C ; ";
+		const MIMIC = "| mimic name='q' remove=[metadata, keep] ";
+		const QUERIES = {
+			  [RECORD+"| set X=1 | keep N"]: "N"
+			, [RECORD+"| keep N | set X=1"]: "N,X"
+			, [RECORD+"| set X=1 | remove X, V"]: "N,T"
+			, [RECORD+"| set X=1 | rename X=Y | keep Y, N"]: "Y,N"
+			, [RECORD+"| index name=I | keep I, N | set X=1"]: "I,N,X"
+			, [RECORD+"| set X=1 | stats by=X COUNT=count()"]: "X,COUNT"
+			, ["| source random records=2 | set X=1 | keep VALUE"]: "VALUE"
+			, ["| source random records=2 | keep VALUE | source random records=2 | set X=1 | keep X, VALUE"]: "X,VALUE"
+			, [RECORD+"| set X=1 | forwardfill X"]: "N,V,T,X"
+			, [RECORD+"| forwardfill V by=N"]: "N,V,T"
+			, [FIRST+"| mimic name='q'"]: "N,C"
+			, [FIRST+MIMIC]: "N,V,T,C"
+			, [FIRST+MIMIC+"| remove V"]: "N,T,C"
+			, [FIRST+MIMIC+"| rename V=W | keep W"]: "W"
+			, [FIRST+MIMIC+"| set Z=1 | keep Z, C"]: "Z,C"
+			, [FIRST+MIMIC+"| stats by=T COUNT=count()"]: "T,COUNT"
+			, [FIRST+MIMIC+"| keep C "+MIMIC+"| keep C, V"]: "C,V"
+			, [FIRST+MIMIC+"| keep C | source random records=1 | keep C, VALUE"]: "C,VALUE"
+			, [FIRST+"| source random records=1 | keep VALUE | mimic name='q' | keep C"]: "C"
+			, ["| metadata name='s' | source random records=2 ; | source random records=1 | keep VALUE | mimic name='s' | keep VALUE, FIRSTNAME"]: "VALUE,FIRSTNAME"
+			, ["| stored query=1 remove=['keep'] | keep V"]: "V"
+		};
+		for(const [query, expected] of Object.entries(QUERIES)) {
+			it(query, () => {
+				CFWQuery.setHooks({ storedQuery: () => RECORD+"| keep N" });
+				try {
+					const { messages, payload } = new CFWQuery(query).execute();
+					assert.deepEqual(messages, []);
+					const { detectedFields, records } = payload.at(-1);
+					assert.equal(detectedFields.join(), expected);
+					assert.deepEqual([...new Set(records.flatMap(record => Object.keys(record)))].sort(), expected.split(",").sort());
+				}finally {
+					CFWQuery.setHooks({ storedQuery: null });
+				}
+			});
+		}
+	});
+
 	it("loops that would never end", () => {
 		assert.deepEqual(getRecord("| source empty | set X=arraySplit([1,2,3], 0)").X, [[1, 2, 3]]);
 		assert.deepEqual(getRecord("| source empty | set X=arraySplit([1,2,3], -5)").X, [[1, 2, 3]]);

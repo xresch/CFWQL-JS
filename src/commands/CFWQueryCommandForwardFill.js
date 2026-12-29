@@ -149,9 +149,8 @@ export class CFWQueryCommandForwardFill extends CFWQueryCommand {
 			}
 		}
 
-		for(const fieldname of this.fieldnames) {
-			this.fieldnameRemove(fieldname);
-		}
+		// The Java original removes the fieldnames here, probably copied from the command "remove".
+		// The fields still exist, so the columns have to stay.
 	}
 
 	/***********************************************************************************************

@@ -45,6 +45,8 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `stored`, unknown ID | NullPointerException | Error message |
 | `Pipeline.remove()` | IndexOutOfBoundsException if the only command is removed, for example `\| mimic ; \| mimic` or `stored remove=['source']` for a query that only has a source. If the last command is removed, the previous one still points to it | Works, the records are passed on |
 | `mimic` without an earlier result or with an unknown name | NullPointerException | Error message |
+| Columns of the result (`detectedFields`) | Commands like `keep` and `stats` change them while the query is initialized, before the commands in front of them are executed. After `mimic`, `stored`, `set` or `record`, removed fields can be shown with undefined values | Changed in the order of the commands |
+| `forwardfill` | Removes the filled fields from the columns, they are only shown if a command like `set` adds them again | The columns stay |
 | `resultremove` without names | ConcurrentModificationException, or a result is left | Removes all earlier results |
 | `crates type=alpha` with a step below 1 | Never ends | Error message (0 uses the default of 10, as in Java) |
 | `arraySplit()` with a size of 0 or less | Never ends | One chunk with all elements |

@@ -67,6 +67,8 @@ export class Pipeline {
 			action.runInitialize();
 		}
 
+		for(const action of this.actionArray) { action.prepareExecution(); }
+
 		//-----------------------------------
 		// Execute Actions
 		for(const action of this.actionArray) {

@@ -510,6 +510,31 @@ Tasks:
 3. Run all tests to verify the build.
 ````
 
+### Prompt 22: Columns after the command mimic
+
+````text
+Bug: Second query, the output is expected to have columns "CUSTOM" and "VALUE", but displays the other columns with undefined values.
+	| globals multidisplay=3 # display 3 results in one row
+	| metadata 
+		name="test" # set name of this query
+		custom=["A","B","C"] # a custom parameter
+	| source random records = 15
+	| set CUSTOM = randomFrom(meta(custom)) # use custom parameter
+	| keep TIME, LOCATION, CUSTOM
+	; # Begin of Second Query
+	| metadata 
+		custom=["X","Y","Z"] # set metadata for this query
+	| mimic name="test" remove=[metadata, keep]  # select query "test" and remove commands "metadata" and "keep"
+	| keep CUSTOM, VALUE # define keep for this query
+	
+Expected: result of second query only shows the filtered columns.
+
+Tasks:
+1. Fix the bug.
+2. Write a test to check if it works.
+3. Run all tests to verify the build.
+````
+
 
 ## Open Points
 
