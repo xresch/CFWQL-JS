@@ -181,7 +181,8 @@
 .cfwq .cfwq-execute { min-width: 100px; font-weight: bold; }
 .cfwq .cfwq-editor-field { min-width: 0; border: 1px solid var(--cfwq-line); border-radius: 4px; }
 .cfwq .cfwq-editor-hint { font-size: 12px; opacity: 0.8; }
-.cfwq .cfwq-editor-help { max-height: 260px; padding: 10px; overflow: auto; border: 1px solid var(--cfwq-line); border-radius: 4px; background: var(--cfwq-shade); font-size: 13px; }
+/* covers the lower half of the page like in the Java project, below windows and the list of suggestions. Always dark */
+.cfwq .cfwq-editor-help { position: fixed; right: 0; bottom: 0; left: 0; z-index: 99980; height: 50vh; padding: 10px; overflow: auto; overscroll-behavior: contain; border: 2px solid; background: rgba(0, 0, 0, 0.75); color: #eee; color-scheme: dark; backdrop-filter: blur(3px); font-size: 13px; }
 .cfwq .cfwq-editor-help p { margin: 3px 0; }
 .cfwq .cfwquery-manual-button { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 3px; background: var(--cfwq-blue); color: #fff; cursor: pointer; }
 .cfwq-editor-results { min-width: 0; min-height: 80px; margin-top: 4px; }
@@ -195,7 +196,6 @@
 .cfwq.cfwq-fullscreen > .cfwq-editor-field { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 60px; max-height: 66vh; overflow: hidden; }
 .cfwq.cfwq-fullscreen > .cfwq-editor-field > .CodeMirror { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .cfwq.cfwq-fullscreen > .cfwq-editor-field > .CodeMirror > .CodeMirror-scroll { flex: 1 1 auto; min-height: 0; max-height: none; }
-.cfwq.cfwq-fullscreen > .cfwq-editor-help { max-height: 25vh; }
 .cfwq.cfwq-fullscreen > .cfwq-editor-results { flex: 1 1 0; min-height: 80px; overflow: auto; overscroll-behavior: contain; }
 /* same height as without fullscreen, the area has a scrollbar */
 .cfwq.cfwq-fullscreen > .cfwq-editor-results > .cfwq-results { height: auto; }

@@ -389,6 +389,20 @@ Tasks:
 2. Execute all tests.
 ````
 
+### Prompt 14: Autocomplete Description as Overlay
+
+````text
+Problem: Autocomplete description area below editor does not vanish and takes up additional space. This is not the same behavior as in the original Project.
+Expected A: Autocomplete description is shown as in the orginial Project: As 50% overlay sticking to bottom of the screen, closing on any click outside or when query is executed to not block the results.
+Expected B: The overlay will also work in fullscreen.
+Expected C: The overlay will vanish when the manual page is opened.
+
+Tasks:
+1. Fix the position and display of the autocomplete description. Do not change other functionality triggered by CodeMirror "show hint".
+2. Add tests to check if the overlay works properly.
+3. Execute all tests
+````
+
 
 ## Open Points
 

@@ -830,12 +830,21 @@ pre.cm-s-darkarmament {
   opacity: 0.8;
 }
 .cfwq .cfwq-editor-help {
-  max-height: 260px;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 99980;
+  height: 50vh;
   padding: 10px;
   overflow: auto;
-  border: 1px solid var(--cfwq-line);
-  border-radius: 4px;
-  background: var(--cfwq-shade);
+  overscroll-behavior: contain;
+  border: 2px solid;
+  background: rgba(0, 0, 0, 0.75);
+  color: #eee;
+  color-scheme: dark;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
   font-size: 13px;
 }
 .cfwq .cfwq-editor-help p {
@@ -903,9 +912,6 @@ pre.cm-s-darkarmament {
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
-}
-.cfwq.cfwq-fullscreen > .cfwq-editor-help {
-  max-height: 25vh;
 }
 .cfwq.cfwq-fullscreen > .cfwq-editor-results {
   flex: 1 1 0;

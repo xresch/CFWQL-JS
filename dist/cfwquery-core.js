@@ -47940,6 +47940,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
   destroy() {
     this.isDestroyed = true;
     this.codeMirror.closeHint?.();
+    this.hideHelp();
     this.timeframePicker?.close();
     this.moveResultElement(false);
     RenderUtils.clear($(this.element));
@@ -48225,6 +48226,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
     });
     const result = { list, from: cursor, to: cursor };
     Libraries.get("CodeMirror").on(result, "select", (completion) => this.showItemHelp(completion.item, query.substring(0, position), description));
+    Libraries.get("CodeMirror").on(result, "pick", () => this.hideHelp());
     return result;
   }
   /******************************************************************************************************
@@ -48253,25 +48255,49 @@ var CFWQueryEditor = class _CFWQueryEditor {
     this.showHelp(content);
   }
   /******************************************************************************************************
-   *
+   * Shows the help above the lower half of the page. It is closed by a click outside of it, by Escape, and
+   * when something else is shown: the result of a query or the manual.
    ******************************************************************************************************/
   showHelp(content) {
     this.help.empty().append(content).show();
     this.help.find(".cfwquery-manual-button").attr({ role: "button", tabindex: "0" });
     this.help.off("mousedown").on("mousedown", (event) => event.preventDefault());
-    if (this.isFullscreen()) {
-      this.codeMirror.refresh();
-    }
+    window.addEventListener("click", this.onHelpEvent, true);
+    window.addEventListener("keydown", this.onHelpEvent, true);
   }
   /******************************************************************************************************
    *
    ******************************************************************************************************/
   hideHelp() {
+    window.removeEventListener("click", this.onHelpEvent, true);
+    window.removeEventListener("keydown", this.onHelpEvent, true);
+    const hasFocus = this.help[0].contains(document.activeElement);
     this.help.empty().hide();
-    if (this.isFullscreen()) {
-      this.codeMirror.refresh();
+    if (hasFocus && !this.isDestroyed) {
+      this.codeMirror.focus();
     }
   }
+  /******************************************************************************************************
+   * Handles all clicks and keys of the page while the help is visible.
+   ******************************************************************************************************/
+  onHelpEvent = /* @__PURE__ */ __name((event) => {
+    const suggestions = document.querySelector(".CodeMirror-hints");
+    if (event.type === "click") {
+      if (!this.help[0].contains(event.target) && !suggestions?.contains(event.target)) {
+        this.hideHelp();
+      }
+      return;
+    }
+    if (event.key !== "Escape") {
+      return;
+    }
+    this.hideHelp();
+    if (suggestions === null) {
+      event.stopPropagation();
+      event.preventDefault();
+      this.isTabLeaving = true;
+    }
+  }, "onHelpEvent");
   /******************************************************************************************************
    * Shows the manual in a window, the examples can be tried in this editor. If the manual is not loaded, the
    * website of the project is opened in a new tab.
@@ -48279,6 +48305,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
    * @param name (optional) name of the page to start with, like "sort"
    ******************************************************************************************************/
   openManual(type = null, name = null) {
+    this.hideHelp();
     ManualAccess.open(type, name, (query) => {
       this.setQuery(query);
       this.execute();

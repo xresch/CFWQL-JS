@@ -451,6 +451,115 @@ describe("content assist", () => {
 		assert.match(page.document.querySelector(".cfwq-modal h1").textContent, /Source: random/);
 	});
 
+	describe("description, an overlay on the lower half of the page", () => {
+
+		const isVisible = ({ page, help }) => page.window.getComputedStyle(help).display !== "none" && help.textContent !== "";
+		const click = (page, element) => element.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+		const pressEscape = ({ page, codeMirror }) => {
+			const event = new page.window.KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true, cancelable: true });
+			codeMirror.getInputField().dispatchEvent(event);
+		};
+		/** Opens the description, in fullscreen if it is defined. */
+		const openHelp = (isFullscreen = false) => {
+			const opened = open("| source rand");
+			opened.page.window.focus = () => {};	// does not exist in jsdom
+			opened.editor.toggleFullscreen(isFullscreen);
+			assert.equal(isVisible(opened), true);
+			return opened;
+		};
+
+		it("is fixed at the bottom and does not need space in the editor", () => {
+			for(const isFullscreen of [false, true]) {
+				const { page, help } = openHelp(isFullscreen);
+				const { position, bottom, left, right, height } = page.window.getComputedStyle(help);
+				assert.deepEqual({ position, bottom, left, right, height }, { position: "fixed", bottom: "0px", left: "0px", right: "0px", height: "50vh" });
+			}
+		});
+
+		it("is closed by a click outside, also in fullscreen, but not by a click on it", () => {
+			for(const isFullscreen of [false, true]) {
+				for(const getOutside of [page => page.document.body, page => page.target.querySelector(".cfwq-editor-results"), page => page.target.querySelector(".CodeMirror")]) {
+					const opened = openHelp(isFullscreen);
+					const { page, editor, help } = opened;
+					click(page, help);
+					click(page, help.querySelector("hr"));
+					assert.equal(isVisible(opened), true);
+					// other handlers of the page cannot prevent it
+					page.document.body.addEventListener("click", event => event.stopPropagation(), true);
+					click(page, getOutside(page));
+					assert.equal(isVisible(opened), false);
+					assert.equal(editor.isFullscreen(), isFullscreen);
+				}
+			}
+		});
+
+		it("is closed when the query is executed", async () => {
+			const byKey = openHelp();
+			byKey.codeMirror.getOption("extraKeys")["Ctrl-Enter"]();
+			assert.equal(isVisible(byKey), false);
+
+			const byButton = openHelp(true);
+			byButton.page.target.querySelector(".cfwq-execute").click();
+			assert.equal(isVisible(byButton), false);
+			await wait();
+		});
+
+		it("is closed when the manual is opened", () => {
+			for(const isFullscreen of [false, true]) {
+				for(const name of ["Manual", "Manual: random"]) {
+					const opened = openHelp(isFullscreen);
+					[...opened.page.target.querySelectorAll("button")].find(button => button.textContent === name).click();
+					assert.ok(opened.page.document.querySelector(".cfwq-modal .cfwq-manual") !== null);
+					assert.equal(isVisible(opened), false);
+				}
+			}
+			const opened = openHelp();
+			opened.editor.openManual("COMMAND", "sort");
+			assert.equal(isVisible(opened), false);
+		});
+
+		it("is closed when a suggestion is chosen, stays while another one is selected", () => {
+			const opened = open("| sor");
+			assert.equal(isVisible(opened), true);
+			const hint = getHints(opened.page)[0];
+			hint.dispatchEvent(new opened.page.window.MouseEvent("mousedown", { bubbles: true }));
+			assert.equal(isVisible(opened), true);
+			click(opened.page, hint);
+			assert.notEqual(opened.codeMirror.getValue(), "| sor");
+			assert.equal(isVisible(opened), false);
+		});
+
+		it("Escape closes it together with the suggestions, and leaves the fullscreen the next time", () => {
+			const opened = openHelp(true);
+			pressEscape(opened);
+			assert.equal(isVisible(opened), false);
+			assert.equal(getHints(opened.page).length, 0);
+			assert.equal(opened.editor.isFullscreen(), true);
+
+			// without suggestions
+			opened.editor.showSuggestions();
+			opened.codeMirror.closeHint();
+			assert.equal(isVisible(opened), true);
+			pressEscape(opened);
+			assert.equal(isVisible(opened), false);
+			assert.equal(opened.editor.isFullscreen(), true);
+			pressEscape(opened);
+			assert.equal(opened.editor.isFullscreen(), false);
+		});
+
+		it("can be opened again, and leaves nothing behind", () => {
+			const opened = openHelp();
+			click(opened.page, opened.page.document.body);
+			opened.editor.showSuggestions();
+			assert.equal(isVisible(opened), true);
+			opened.editor.destroy();
+			assert.equal(opened.page.document.querySelector(".cfwq-editor-help"), null);
+			click(opened.page, opened.page.document.body);
+			pressEscape(opened);
+			assert.deepEqual(opened.page.errors, []);
+		});
+	});
+
 	it("the query is never used as HTML", () => {
 		const { page, help } = open('| "'+EVIL.replaceAll('"', "'")+'"');
 		assert.match(help.textContent, /Command has to start with a literal string:<img/);

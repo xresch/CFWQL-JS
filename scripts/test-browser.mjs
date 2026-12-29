@@ -273,6 +273,28 @@ try {
 	await takePicture("large-table");
 
 	//--------------------------------------------------
+	// Description of the content assist: an overlay on the lower half of the page
+	/** Is executed in the page. */
+	const readHelp = () => {
+		const help = document.querySelector("#editor .cfwq-editor-help");
+		const box = help.getBoundingClientRect();
+		const width = document.documentElement.clientWidth;
+		// next to the list of suggestions, which can cover the left part
+		const isOnTop = y => help.contains(document.elementFromPoint(width - 30, y));
+		const list = document.querySelector(".CodeMirror-hints")?.getBoundingClientRect();
+		return {
+			  isVisible: help.offsetHeight > 0
+			, box: [box.left, box.right - width, box.top - window.innerHeight/2, box.bottom - window.innerHeight].map(Math.round)
+			, isOnTop: help.offsetHeight > 0 && isOnTop(window.innerHeight/2 + 10) && isOnTop(window.innerHeight - 10)
+			, hints: document.querySelectorAll(".CodeMirror-hint").length
+			, isListOnTop: list !== undefined && document.elementFromPoint(list.left + 10, list.bottom - 10)?.closest(".CodeMirror-hints") !== null
+			, editorHeight: Math.round(document.querySelector("#editor").getBoundingClientRect().height)
+			, pageHeight: document.documentElement.scrollHeight
+		};
+	};
+	const isHelpOk = ({ isVisible, isOnTop, isListOnTop, box }) => isVisible && isOnTop && isListOnTop && box.every(value => Math.abs(value) <= 1);
+
+	//--------------------------------------------------
 	// Fullscreen: the editor uses up to 66% of the height, the results use the rest
 	/** Is executed in the page. */
 	const readFullscreen = () => {
@@ -311,12 +333,17 @@ try {
 	const long = await run(readFullscreen);
 	check("fullscreen: the editor uses at most 66%", isFullscreenOk(long) && Math.abs(long.percent - 66) < 0.5, JSON.stringify(long));
 	await takePicture("fullscreen-long");
-	await run(() => { editor.codeMirror.replaceSelection("\n| sort"); editor.codeMirror.getOption("extraKeys")["Ctrl-Space"](); });
+	// not the whole name, there are no suggestions for a complete command
+	await run(() => editor.codeMirror.replaceSelection("\n| sor"));
+	await wait(200);
+	await press(" ", "Space", 32, CONTROL);
 	await wait(400);
-	const withHelp = await run(readFullscreen);
-	check("fullscreen with the help", isFullscreenOk(withHelp), JSON.stringify(withHelp));
+	const withHelp = { ...await run(readFullscreen), ...await run(readHelp) };
+	check("fullscreen: the description covers the lower half, the sizes stay the same", isHelpOk(withHelp) && withHelp.percent === long.percent && withHelp.resultHeight === long.resultHeight, JSON.stringify(withHelp));
 	await takePicture("fullscreen-help");
 	await press("Escape", "Escape", 27);
+	const escaped = { ...await run(readFullscreen), ...await run(readHelp) };
+	check("fullscreen: Escape closes the description, not the fullscreen", !escaped.isVisible && escaped.hints === 0 && isFullscreenOk(escaped) && await run(() => editor.isFullscreen()), JSON.stringify(escaped));
 	await send("Emulation.setDeviceMetricsOverride", { width: 740, height: 360, deviceScaleFactor: 1, mobile: true });
 	await run(() => editor.toggleFullscreen(true));
 	await setLines(100);
@@ -328,9 +355,8 @@ try {
 	await run(() => { editor.toggleFullscreen(false); editor.setQuery("| source empty"); });
 	check("the editor has its normal height after fullscreen", await run(readEditorHeight) === 130, await run(readEditorHeight)+" pixels");
 
-	//--------------------------------------------------
-	// Time frame picker, used with the mouse
-	const click = async (selector, text = "") => {
+	/** Clicks with the mouse on the center of an element. */
+	const click =async (selector, text = "") => {
 		const { x, y, isOnTop } = await run((elements, content) => {
 			const element = [...document.querySelectorAll(elements)].find(candidate => candidate.textContent.includes(content) && candidate.offsetHeight > 0);
 			const box = element.getBoundingClientRect();
@@ -340,6 +366,69 @@ try {
 		check("'"+(text || selector)+"' can be clicked", isOnTop);
 		for(const type of ["mousePressed", "mouseReleased"]) { await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); }
 	};
+
+	//--------------------------------------------------
+	// Description of the content assist, used with the mouse
+	const openHelp = async query => {
+		await run(text => { window.scrollTo(0, 0); editor.setQuery(text); editor.codeMirror.execCommand("goDocEnd"); editor.focus(); }, query);
+		const before = await run(readHelp);
+		await press(" ", "Space", 32, CONTROL);
+		await waitFor("the description", () => run(() => document.querySelector("#editor .cfwq-editor-help").offsetHeight > 0));
+		return { before, opened: await run(readHelp) };
+	};
+	const clickAt = async (x, y) => {
+		for(const type of ["mousePressed", "mouseReleased"]) { await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); }
+		await wait(200);
+	};
+	const viewport = await run(() => ({ width: document.documentElement.clientWidth, height: window.innerHeight }));
+
+	const { before, opened } = await openHelp("| sor");
+	check("the description covers the lower half and does not move the page", isHelpOk(opened) && !before.isVisible && opened.editorHeight === before.editorHeight && opened.pageHeight === before.pageHeight, JSON.stringify({ before, opened }));
+	await takePicture("description");
+	await clickAt(viewport.width - 60, viewport.height - 60);
+	const clicked = await run(readHelp);
+	check("a click on the description closes neither it nor the suggestions", isHelpOk(clicked) && clicked.hints === opened.hints, JSON.stringify(clicked));
+	await clickAt(viewport.width - 5, 5);
+	const closed = await run(readHelp);
+	check("a click outside closes the description", !closed.isVisible && closed.hints === 0, JSON.stringify(closed));
+
+	await openHelp("| source random records=5 | sor");
+	await clickAt(...await run(() => {
+		const box = document.querySelector("#editor .CodeMirror-line").getBoundingClientRect();
+		return [box.left + 40, box.top + 8];
+	}));
+	check("a click into the query closes the description", !(await run(readHelp)).isVisible);
+
+	await openHelp("| source random records=5 ");
+	await press("Enter", "Enter", 13, CONTROL);
+	await waitFor("the result", () => run(() => document.querySelector("#editor .cfwq-loading") === null && document.querySelectorAll("#editor tbody tr").length === 5));
+	check("the description does not cover the results of an executed query", !(await run(readHelp)).isVisible);
+
+	for(const isFullscreen of [false, true]) {
+		await run(value => editor.toggleFullscreen(value), isFullscreen);
+		await openHelp("| sor");
+		await click("#editor .cfwq-editor-help button", "Manual: sort");
+		await wait(300);
+		const manual = await run(() => {
+			const [help, content] = [document.querySelector("#editor .cfwq-editor-help"), document.querySelector(".cfwq-modal .cfwq-manual-page")];
+			const box = content.getBoundingClientRect();
+			return { help: help.offsetHeight, hints: document.querySelectorAll(".CodeMirror-hint").length, title: content.querySelector("h1").textContent, isOnTop: content.contains(document.elementFromPoint(box.left + 50, window.innerHeight * 0.75)) };
+		});
+		check("the manual replaces the description"+(isFullscreen ? " in fullscreen" : ""), manual.help === 0 && manual.hints === 0 && manual.isOnTop && manual.title.includes("sort"), JSON.stringify(manual));
+		await takePicture("description-manual"+(isFullscreen ? "-fullscreen" : ""));
+		await press("Escape", "Escape", 27);
+	}
+	await run(() => editor.toggleFullscreen(false));
+
+	await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+	const phone = (await openHelp("| source json ")).opened;
+	check("the description on a phone", phone.isVisible && phone.box.every(value => Math.abs(value) <= 1), JSON.stringify(phone));
+	await takePicture("description-phone");
+	await press("Escape", "Escape", 27);
+	await send("Emulation.clearDeviceMetricsOverride");
+
+	//--------------------------------------------------
+	// Time frame picker, used with the mouse
 	/** Is executed in the page: true if the results contain a duration in minutes. */
 	const hasDuration = minutes => document.querySelector("#editor .cfwq-loading") === null
 			&& [...document.querySelectorAll("#editor .cfwq-editor-results tbody td")].some(cell => Number(cell.textContent) === minutes);
