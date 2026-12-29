@@ -570,11 +570,13 @@ export class FieldFormatters {
 	static formatSpecialSubquery(span, object, cell) {
 		const button = RenderUtils.createButton("", () => cell.options.openQuery(object.title, object.query));
 
-		if(object.icon !== "") { button.append(RenderUtils.createIcon(object.icon ?? "fa-external-link-square-alt")); }
+		const hasIcon = (object.icon !== "");
+		if(hasIcon) { button.append(RenderUtils.createIcon(object.icon ?? "fa-external-link-square-alt")); }
 
-		const label = String(object.label ?? "");
-		button.append(document.createTextNode((label === "") ? "" : "\u00a0"+label));
-		if(label === "") { button.attr("aria-label", String(object.title ?? "Execute Query")); }
+		// icons are only visible with Font Awesome, so the button would be empty without a label
+		const label = String(object.label ?? "+");
+		button.append(document.createTextNode((hasIcon && label !== "") ? "\u00a0"+label : label));
+		if(label === "" || label === "+") { button.attr("aria-label", String(object.title ?? "Execute Query")); }
 
 		span.empty().append(button);
 	}

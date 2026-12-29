@@ -598,6 +598,16 @@ try {
 		await run(() => document.querySelector("#editor .cfwq-nested").scrollIntoView({ block: "start" }));
 		await takePicture("manual-"+name+(hasHeight ? "" : "-without-height"));
 	}
+
+	// the buttons are not empty without Font Awesome
+	const queryButtons = await run(async () => {
+		editor.setQuery("| source random records=3 | keep FIRSTNAME | formatquery query='| source empty' | formatquery field='Filter' icon='fa-filter' query='| source empty'");
+		await editor.execute();
+		return [...document.querySelectorAll("#editor td button")].map(button => ({ text: button.textContent.trim(), width: button.offsetWidth, height: button.offsetHeight }));
+	});
+	check("the default label of formatquery is '+'", queryButtons.length === 6 && queryButtons.every(({ text, width, height }) => text === "+" && width >= 16 && height >= 16), JSON.stringify(queryButtons));
+	await run(() => document.querySelector("#editor td button").scrollIntoView({ block: "center" }));
+	await takePicture("formatquery");
 	await run(() => window.scrollTo(0, 0));
 
 	//--------------------------------------------------

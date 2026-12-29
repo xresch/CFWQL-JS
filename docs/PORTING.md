@@ -8,7 +8,7 @@ Source: `com.xresch.cfw.features.query`, and the source `web` of `com.xresch.cfw
 | Sources | 6 ported, and `direct` is new |
 | Commands | 68, with 14 aliases |
 | Functions | 117 |
-| Status | 171 ported, 20 adapted |
+| Status | 170 ported, 21 adapted |
 | Test methods | 176 in 7 classes |
 | Assertions | 1698 |
 | Query strings in the tests | 159 |
@@ -58,7 +58,7 @@ The other sources of the Java project are not part of this version: CFWQuerySour
 | `formatcss` | - | CFWQueryCommandFormatCSS.js | [command_formatcss.html](commands/command_formatcss.html) | Ported |
 | `formatfield` | `fieldformat` | CFWQueryCommandFormatField.js | [command_formatfield.html](commands/command_formatfield.html) | Ported |
 | `formatlink` | - | CFWQueryCommandFormatLink.js | [command_formatlink.html](commands/command_formatlink.html) | Ported |
-| `formatquery` | - | CFWQueryCommandFormatQuery.js | [command_formatquery.html](commands/command_formatquery.html) | Ported |
+| `formatquery` | - | CFWQueryCommandFormatQuery.js | [command_formatquery.html](commands/command_formatquery.html) | Adapted: The default label is `+`, because the default icon is only visible with Font Awesome. Without `label` and `icon`, there is no icon |
 | `formatrecord` | `recordformat` | CFWQueryCommandFormatRecord.js | [command_formatrecord.html](commands/command_formatrecord.html) | Ported |
 | `forwardfill` | - | CFWQueryCommandForwardFill.js | [command_forwardfill.html](commands/command_forwardfill.html) | Ported |
 | `globals` | `global` | CFWQueryCommandGlobals.js | [command_globals.html](commands/command_globals.html) | Ported |

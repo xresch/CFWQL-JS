@@ -75,8 +75,8 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 		return `<ul>
 	<li><b>query:&nbsp;</b>The query that should be executed on button click.</li>
 	<li><b>field:&nbsp;</b>(Optional) The name of the new field that will contain the button to execute the query.(Default: 'More')</li>
-	<li><b>icon:&nbsp;</b>(Optional) The fontawesome icon for the button. ( Default: 'fa-plus-circle')</li>
-	<li><b>label:&nbsp;</b>(Optional) The label for the button. (Default: '')</li>
+	<li><b>icon:&nbsp;</b>(Optional) The fontawesome icon for the button. (Default: 'fa-plus-circle' if there is a label, otherwise no icon)</li>
+	<li><b>label:&nbsp;</b>(Optional) The label for the button. (Default: '+')</li>
 	<li><b>title:&nbsp;</b>(Optional) The title of the modal panel.(Default: 'Details')</li>
 </ul>
 `
@@ -156,8 +156,10 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 		//------------------------------------------
 
 		if(this.field == null) {		this.field = QueryPartValue.newString("More"); }
-		if(this.icon == null) {		this.icon = QueryPartValue.newString("fa-plus-circle"); }
-		if(this.label == null) {		this.label = QueryPartValue.newNull(); }
+		// Icons are only visible if the website uses Font Awesome, the label "+" is always visible.
+		// No default icon together with the default label, would be two plus symbols.
+		if(this.icon == null) {		this.icon = QueryPartValue.newString((this.label == null) ? "" : "fa-plus-circle"); }
+		if(this.label == null) {		this.label = QueryPartValue.newString("+"); }
 		if(this.query == null) {		this.query = QueryPartValue.newString(""); }
 		//if(earliest == null){	earliest = QueryPartValue.newNumber( this.getQueryContext().getEarliestMillis() ); }
 		//if(latest == null) {	latest = QueryPartValue.newNumber( this.getQueryContext().getLatestMillis() ); }

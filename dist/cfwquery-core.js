@@ -22217,8 +22217,8 @@ var CFWQueryCommandFormatQuery = class _CFWQueryCommandFormatQuery extends CFWQu
     return `<ul>
 	<li><b>query:&nbsp;</b>The query that should be executed on button click.</li>
 	<li><b>field:&nbsp;</b>(Optional) The name of the new field that will contain the button to execute the query.(Default: 'More')</li>
-	<li><b>icon:&nbsp;</b>(Optional) The fontawesome icon for the button. ( Default: 'fa-plus-circle')</li>
-	<li><b>label:&nbsp;</b>(Optional) The label for the button. (Default: '')</li>
+	<li><b>icon:&nbsp;</b>(Optional) The fontawesome icon for the button. (Default: 'fa-plus-circle' if there is a label, otherwise no icon)</li>
+	<li><b>label:&nbsp;</b>(Optional) The label for the button. (Default: '+')</li>
 	<li><b>title:&nbsp;</b>(Optional) The title of the modal panel.(Default: 'Details')</li>
 </ul>
 `;
@@ -22280,10 +22280,10 @@ var CFWQueryCommandFormatQuery = class _CFWQueryCommandFormatQuery extends CFWQu
       this.field = QueryPartValue.newString("More");
     }
     if (this.icon == null) {
-      this.icon = QueryPartValue.newString("fa-plus-circle");
+      this.icon = QueryPartValue.newString(this.label == null ? "" : "fa-plus-circle");
     }
     if (this.label == null) {
-      this.label = QueryPartValue.newNull();
+      this.label = QueryPartValue.newString("+");
     }
     if (this.query == null) {
       this.query = QueryPartValue.newString("");
@@ -45116,12 +45116,13 @@ var FieldFormatters = class _FieldFormatters {
    ******************************************************************************************************/
   static formatSpecialSubquery(span, object, cell) {
     const button = RenderUtils.createButton("", () => cell.options.openQuery(object.title, object.query));
-    if (object.icon !== "") {
+    const hasIcon = object.icon !== "";
+    if (hasIcon) {
       button.append(RenderUtils.createIcon(object.icon ?? "fa-external-link-square-alt"));
     }
-    const label = String(object.label ?? "");
-    button.append(document.createTextNode(label === "" ? "" : " " + label));
-    if (label === "") {
+    const label = String(object.label ?? "+");
+    button.append(document.createTextNode(hasIcon && label !== "" ? " " + label : label));
+    if (label === "" || label === "+") {
       button.attr("aria-label", String(object.title ?? "Execute Query"));
     }
     span.empty().append(button);

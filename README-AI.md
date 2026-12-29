@@ -463,6 +463,18 @@ Tasks:
 3. Run all tests to verify the build.
 ````
 
+### Prompt 20: Default label of formatquery
+
+````text
+Bug: formatquery button is empty
+Expected: the button contains a "+" symbol as a default label.
+
+Tasks:
+1. Fix the bug.
+2. Implement or update a test case to test that default button contains "+".
+3. Run all tests to verify the build.
+````
+
 
 ## Open Points
 
