@@ -85,6 +85,7 @@
 		.panel { margin-bottom: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 		.panel h2 { margin: 0 0 6px; font-size: 18px; }
 		.panel p { margin: 0 0 12px; }
+		#github-page a { color: var(--accent); overflow-wrap: anywhere; }
 
 		.example-tabs { display: flex; flex-wrap: wrap; gap: 0 2px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
 		.example-tabs button { margin-bottom: -1px; padding: 8px 12px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
@@ -128,6 +129,7 @@
 			<button type="button" role="tab" id="tab-editor" aria-controls="editor-page">Editor</button>
 			<button type="button" role="tab" id="tab-api" aria-controls="api-page">Use in Your Code</button>
 			<button type="button" role="tab" id="tab-manual" aria-controls="manual-page">Manual</button>
+			<button type="button" role="tab" id="tab-github" aria-controls="github-page">Get From Github</button>
 		</div>
 		<button type="button" role="switch" class="theme-switch" id="theme-switch" aria-checked="true">Dark Mode <span></span></button>
 	</div>
@@ -171,6 +173,27 @@
 	<!-- ================================================================ -->
 	<section id="manual-page" role="tabpanel" aria-labelledby="tab-manual" hidden>
 		<div class="panel" id="manual"></div>
+	</section>
+
+	<!-- ================================================================ -->
+	<!-- GITHUB -->
+	<!-- ================================================================ -->
+	<section id="github-page" role="tabpanel" aria-labelledby="tab-github" hidden>
+		<div class="panel">
+			<h2>CFWQL-JS</h2>
+			<p>The query language of this page, executed in the browser.</p>
+			<a href="https://github.com/xresch/CFWQL-JS" target="_blank" rel="noopener">https://github.com/xresch/CFWQL-JS</a>
+		</div>
+		<div class="panel">
+			<h2>CoreFramework</h2>
+			<p>The original project, which runs the query language on the server.</p>
+			<a href="https://github.com/xresch/CoreFramework" target="_blank" rel="noopener">https://github.com/xresch/CoreFramework</a>
+		</div>
+		<div class="panel">
+			<h2>EngineeredMonitoringPlatform</h2>
+			<p>The recommended solution for a server, with more sources and dashboards.</p>
+			<a href="https://github.com/xresch/EngineeredMonitoringPlatform" target="_blank" rel="noopener">https://github.com/xresch/EngineeredMonitoringPlatform</a>
+		</div>
 	</section>
 </main>
 

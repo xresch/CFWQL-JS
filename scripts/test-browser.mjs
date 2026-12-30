@@ -668,7 +668,7 @@ try {
 	check("a chart is drawn again with the same data and other colors", light.chartData !== "null" && light.chartData === dark.chartData && light.chartText !== dark.chartText, dark.chartText+" >> "+light.chartText);
 	check("the editor has the colors of 'Dark Armament', on a dark and on a light page", [dark, light].every(theme => theme.editorColors === "rgb(13, 17, 23) rgb(201, 209, 217) rgb(204, 23, 177)"), dark.editorColors+" >> "+light.editorColors);
 	await takePicture("light-chart");
-	for(const tab of ["api", "manual"]) {
+	for(const tab of ["api", "manual", "github"]) {
 		await run(name => document.getElementById("tab-"+name).click(), tab);
 		await takePicture("light-"+tab);
 	}
@@ -687,7 +687,7 @@ try {
 	//--------------------------------------------------
 	// Phone
 	await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-	for(const tab of ["editor", "api", "manual"]) {
+	for(const tab of ["editor", "api", "manual", "github"]) {
 		await run(name => document.getElementById("tab-"+name).click(), tab);
 		await wait(200);
 		const width = await run(() => document.documentElement.scrollWidth);

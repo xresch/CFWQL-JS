@@ -176,6 +176,20 @@ describe("example page: tabs", () => {
 		assert.match(editor.getQuery(), /\| keep INDEX, TIME, FIRSTNAME/);
 		assert.equal(document.querySelectorAll(".samples [aria-pressed=true]").length, 0);
 	});
+
+	it("the tab 'Get From Github' lists the repositories", async () => {
+		const { getElement, document } = await open();
+		const tab = [...document.querySelectorAll(".navigation [role=tab]")].find(({ textContent }) => textContent === "Get From Github");
+		tab.click();
+		const page = getElement(tab.getAttribute("aria-controls"));
+		assert.equal(page.hidden, false);
+		assert.equal(getElement("editor-page").hidden, true);
+		assert.deepEqual([...page.querySelectorAll("a")].map(link => link.href), [
+			  "https://github.com/xresch/CFWQL-JS"
+			, "https://github.com/xresch/CoreFramework"
+			, "https://github.com/xresch/EngineeredMonitoringPlatform"
+		]);
+	});
 });
 
 //#############################################################################################################

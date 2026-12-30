@@ -707,6 +707,20 @@ Tasks:
 4. Run all tests to verify the build.
 ````
 
+### Prompt 33: Tab with the GitHub Repositories
+
+````text
+New Feature: Add New Tab in Nav Bar "Get From Github" and list github repositories:
+	- Repo of the query language: https://github.com/xresch/CFWQL-JS
+	- Original Project which runs the query language serverside: https://github.com/xresch/CoreFramework
+	- Recommended Server Solution with more sources and Dashboarding: https://github.com/xresch/EngineeredMonitoringPlatform
+	
+Tasks:
+1. Impement the changes.
+3. Add a small test to check if the new tab exists.
+4. Run all tests to verify the build.
+````
+
 
 ## Open Points
 
