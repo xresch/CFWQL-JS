@@ -333,9 +333,10 @@ export class CFWQueryRendering {
 			, yfield: isNullOrEmpty(settings.y) ? fieldnames.at(-1) : settings.y
 		};
 
-		// parameters that are null use the default of the renderer
+		// parameters that are null use the default of the renderer. Except ymin: null means that the axis adapts to
+		// the values, while the default is 0
 		for(const [name, value] of Object.entries({ ...settings, ...CFWQueryRendering.toObject(settings.settings) })) {
-			if(value !== null && value !== undefined) { chart[name] = value; }
+			if((value !== null && value !== undefined) || (name === "ymin" && value === null)) { chart[name] = value; }
 		}
 
 		// a percentage comes from a previous command display

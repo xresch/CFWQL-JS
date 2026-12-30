@@ -47461,7 +47461,7 @@ var CFWQueryRendering = class _CFWQueryRendering {
       yfield: isNullOrEmpty(settings.y) ? fieldnames.at(-1) : settings.y
     };
     for (const [name, value] of Object.entries({ ...settings, ..._CFWQueryRendering.toObject(settings.settings) })) {
-      if (value !== null && value !== void 0) {
+      if (value !== null && value !== void 0 || name === "ymin" && value === null) {
         chart[name] = value;
       }
     }

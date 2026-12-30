@@ -682,6 +682,31 @@ Tasks:
 4. Run all tests to verify build.
 ````
 
+### Prompt 32: Y-Axis Adapts to the Values
+
+````text
+Bug: ymin = null should make the yaxis adapt to the values, but it doesn't.
+
+Example Query with Bug:
+# Bollinger Bands: moving average with an upper and a lower limit
+| source random type=trading seriesCount=1 records=200
+| sort TIME
+| bollbands by=NAME field=CLOSE period=20 precision=5
+| chart
+	by = NAME
+	x = TIME
+	y = [CLOSE, 'boll-upper', 'boll-movavg', 'boll-lower']
+	ymin = null
+	pointradius = 0
+	height = "400px"
+	
+Tasks:
+1. Check how it was done in the original Project.
+2. Fix the bug.
+3. If possible write a test to verify the change.
+4. Run all tests to verify the build.
+````
+
 
 ## Open Points
 
