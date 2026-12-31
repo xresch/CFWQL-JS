@@ -231,6 +231,7 @@
 /* same height as without fullscreen, the area has a scrollbar */
 .cfwq.cfwq-fullscreen > .cfwq-editor-results > .cfwq-results { height: auto; }
 
+.cfwq .cfwq-history-warning { margin-bottom: 14px; padding-right: 12px; }
 .cfwq .cfwq-history-time { white-space: nowrap; }
 .cfwq .cfwq-history-query { min-width: 240px; max-height: 160px; margin: 0; padding: 4px 8px; overflow: auto; border-radius: 3px; font: 13px/1.4 ui-monospace, Consolas, "Courier New", monospace; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; }
 

@@ -47934,6 +47934,7 @@ var QueryHistory = class _QueryHistory {
   static MAX_QUERIES = 500;
   /** The browser has about 5 million characters for the whole domain, the website needs some of them too. */
   static MAX_CHARACTERS = 2e6;
+  static WARNING = "The history is only stored in the cache of this browser. It will be lost when the browser cache is cleared. Keep important queries saved in another place.";
   /******************************************************************************************************
    * Returns the queries as { time, query }, the latest one first. Returns null if the browser does not permit
    * to save something. The content could have been changed by others, everything unknown is ignored.
@@ -47974,7 +47975,7 @@ var QueryHistory = class _QueryHistory {
     }
   }
   /******************************************************************************************************
-   * Creates the table with all queries.
+   * Creates the table with all queries, and a warning above it that they are not stored permanently.
    * @param onExecute function(query) for the button "Execute"
    * @param onEdit function(query) for the button "Edit"
    ******************************************************************************************************/
@@ -47987,7 +47988,8 @@ var QueryHistory = class _QueryHistory {
       return $("<p>").text("No query has been executed yet.");
     }
     const createAction = /* @__PURE__ */ __name((label, onClick) => (record) => RenderUtils.createButton(label, () => onClick(record.Query)), "createAction");
-    return RendererRegistry.get("dataviewer").render(new RenderDefinition({
+    const warning = $("<div>").addClass("cfwq-message cfwq-message-warning cfwq-history-warning").attr("role", "note").text(_QueryHistory.WARNING);
+    const table = RendererRegistry.get("dataviewer").render(new RenderDefinition({
       // the time as text, so that the filter finds what is shown
       data: entries.map(({ time, query }) => ({ Time: CFWFormat.epochToTimestamp(time), Query: query })),
       visiblefields: ["Time", "Query", "Execute", "Edit"],
@@ -48002,6 +48004,7 @@ var QueryHistory = class _QueryHistory {
         Edit: createAction("Edit", onEdit)
       }
     }));
+    return [warning, table];
   }
 };
 

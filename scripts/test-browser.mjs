@@ -1027,6 +1027,8 @@ const readHistory = () => {
 	const modal = document.querySelector(".cfwq-modal");
 	const body = modal.querySelector(".cfwq-modal-body");
 	const box = modal.getBoundingClientRect();
+	const warning = modal.querySelector(".cfwq-message-warning").getBoundingClientRect();
+	const table = modal.querySelector(".cfwq-dataviewer").getBoundingClientRect();
 
 	const row = modal.querySelector("tbody tr");
 	const [time, query, buttons] = row.cells;
@@ -1036,6 +1038,7 @@ const readHistory = () => {
 		, rows: modal.querySelectorAll("tbody tr").length
 		, isInside: box.left >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight
 		, isOnTop: modal.contains(document.elementFromPoint(box.left + 30, box.top + 80))
+		, isWarningAbove: warning.height > 0 && warning.right <= box.right && warning.bottom <= table.top
 		, areButtonsInRow: Math.abs(execute.top - edit.top) <= 1 && execute.right < edit.left && edit.right <= box.right
 		, areButtonsLast: buttons.contains(row.querySelector("button")) && row.cells.length === 4 && query.getBoundingClientRect().right <= execute.left
 		, isTimeOnOneLine: window.innerWidth < 700 || time.firstElementChild.offsetHeight < 30
@@ -1047,6 +1050,7 @@ const isHistoryOk = state => state.query === HISTORY_QUERY
 		&& state.rows > 3
 		&& state.isInside
 		&& state.isOnTop
+		&& state.isWarningAbove
 		&& state.areButtonsInRow
 		&& state.areButtonsLast
 		&& state.isTimeOnOneLine

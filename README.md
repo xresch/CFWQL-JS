@@ -233,7 +233,7 @@ The time frame picker next to the button "Execute" sets the earliest and the lat
 
 The button "Fullscreen" shows the editor and the results on the whole page. The editor is as high as the query, up to 66% of the height, and the results use the rest.
 
-The button "History" shows the last 500 executed queries, the latest one first. "Execute" shows the results of a query above the lower half of the page: the history stays open, and the editor and its results stay as they are. A click outside or Escape closes the results. "Edit" copies the query to the editor. The history is saved in the browser (`localStorage`), separately for every domain, and stays there until the user deletes the data of the website. If the queries are very long, fewer of them are kept. To turn the history off, use `history: false`.
+The button "History" shows the last 500 executed queries, the latest one first. "Execute" shows the results of a query above the lower half of the page: the history stays open, and the editor and its results stay as they are. A click outside or Escape closes the results. "Edit" copies the query to the editor. The history is saved in the browser (`localStorage`), separately for every domain, and stays there until the user deletes the data of the website. A warning above the table tells the user to keep important queries saved in another place. If the queries are very long, fewer of them are kept. To turn the history off, use `history: false`.
 
 The button "Manual" above the editor opens the whole manual in a window. If `cfwquery-manual.js` is not loaded, it opens the website [xresch.github.io/CFWQL-JS](https://xresch.github.io/CFWQL-JS/) in a new tab.
 

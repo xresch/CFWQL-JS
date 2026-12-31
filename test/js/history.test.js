@@ -235,6 +235,25 @@ describe("history: window", () => {
 	});
 
 	//================================================================
+	// The user has to know that the history is lost when the browser cache is
+	// cleared. The warning cannot be removed, and is above the table.
+	//================================================================
+	it("shows a warning above the table that the queries are only stored in the browser", () => {
+		//-------------------------------------------
+		// Check the text
+		const { openHistory, getModal } = open({}, SAVED);
+		openHistory();
+		const warning = getModal().querySelector(".cfwq-message-warning");
+		assert.match(warning.textContent, /only stored in the cache of this browser/);
+		assert.match(warning.textContent, /Keep important queries saved in another place/);
+
+		//-------------------------------------------
+		// Check the position
+		assert.ok(warning.nextElementSibling.querySelector("table") !== null, "directly above the table");
+		assert.equal(warning.querySelector("button"), null);
+	});
+
+	//================================================================
 	// The full history has 500 queries, which are shown on 10 pages. The filter
 	// finds a single one.
 	//================================================================

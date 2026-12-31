@@ -1047,6 +1047,10 @@ pre.cm-s-darkarmament {
 .cfwq.cfwq-fullscreen > .cfwq-editor-results > .cfwq-results {
   height: auto;
 }
+.cfwq .cfwq-history-warning {
+  margin-bottom: 14px;
+  padding-right: 12px;
+}
 .cfwq .cfwq-history-time {
   white-space: nowrap;
 }

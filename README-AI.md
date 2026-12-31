@@ -978,6 +978,17 @@ Make use of the comment style as already used for test files:
 `package-lock.json`
 ````
 
+### Prompt 49: Warning in the Query History
+
+````text
+Problem: User not informed that query history will vanish on clearing browser cache.
+Expected: User is informed.
+
+Tasks:
+1. Add Warning text above table in history modal panel, that it is only stored in browser cache. User should keep important queries saved in another place.
+2. Run all tests to verify build.
+````
+
 
 ## Open Points
 
