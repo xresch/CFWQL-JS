@@ -874,6 +874,22 @@ Problable Cause: Switch from Java to Javascript based formatters.
 MonthName=now("MMM / MMMM")    # placeholders for month names >> "Nov / November"
 ````
 
+### Prompt 41: Debug Information as a Table
+
+````text
+Problem: Debug Information on parser error should be rendered as a query result table like regular results.
+Expected: Debug information is shown like in original Project.
+
+Query with Problem:
+| source random records=100 ;!;
+
+Tasks:
+* Check how it is done in the orignal Project.
+* Implement the changes.
+* Add a test to check that the debug info created properly.
+* Run all tests to verify the build.
+````
+
 
 ## Open Points
 

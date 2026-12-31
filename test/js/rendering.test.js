@@ -135,6 +135,47 @@ describe("render: target", () => {
 		assert.ok(page.target.querySelector(".cfwq-message") !== null);
 	});
 
+	//================================================================
+	// If a query cannot be parsed, the result contains debug information about the
+	// position of the mistake. It is shown as a table, like every other result.
+	//================================================================
+	it("shows the debug information of a parser error as a table", () => {
+		//-------------------------------------------
+		// Debug information in the result
+		const QUERY = "| source random records=100 ;!;";
+		const page = createPage();
+		const result = new page.CFWQuery(QUERY).execute(page.target);
+		assert.equal(result.success, false);
+		assert.equal(result.payload.length, 1);
+		const records = JSON.parse(JSON.stringify(result.payload[0].records));
+		assert.deepEqual(records, [
+			  { KEY: "Description", VALUE: "This result contains debug information to analyze the error which occured during the parsing of the query." }
+			, { KEY: "Query Before Issue", VALUE: "| source random records=" }
+			, { KEY: "Query After Issue", VALUE: ";!;" }
+			, { KEY: "Last Token", VALUE: { type: "LITERAL_NUMBER", value: "100", position: 24 } }
+			, { KEY: "Next Token", VALUE: { type: "OPERATOR_NOT", value: "!", position: 29 } }
+			, { KEY: "Current Token", VALUE: { type: "SIGN_SEMICOLON", value: ";", position: 28 } }
+			, { KEY: "Current Token Index", VALUE: 6 }
+			, { KEY: "Query Part Count", VALUE: 2 }
+			, { KEY: "Full Query", VALUE: QUERY }
+		]);
+
+		//-------------------------------------------
+		// Message and table in the page
+		const getTexts = selector => [...page.target.querySelectorAll(selector)].map(element => element.textContent);
+		assert.match(getTexts(".cfwq-message-error").join(), /^Expected command name/);
+		assert.deepEqual(getTexts("tbody tr td:first-child"), records.map(record => record.KEY));
+		assert.equal(getTexts("tbody tr:last-child td:last-child")[0], QUERY);
+		assert.match(getTexts("tbody tr:nth-child(5) td:last-child")[0], /OPERATOR_NOT/);
+		assert.equal(page.target.querySelector("details"), null);
+
+		//-------------------------------------------
+		// Dangerous texts in the query stay text
+		new page.CFWQuery("| source empty ;!; "+EVIL).execute(page.target);
+		assert.ok(getTexts("tbody tr:last-child td:last-child")[0].includes(EVIL));
+		assertHarmless(page);
+	});
+
 	/*****************************************************************************************************
 	 * Every message has a button to remove it, and there is a link to remove all of them. The result
 	 * itself always stays.

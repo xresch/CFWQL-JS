@@ -47375,7 +47375,8 @@ var CFWQueryRendering = class _CFWQueryRendering {
       root.append(RenderUtils.createMessage(message?.type ?? "INFO", message?.message ?? RenderUtils.toText(message)));
     }
     const payload = toArray2(result?.payload);
-    if (result?.success === true) {
+    const hasResults = payload.length > 0 && payload.every((entry) => Array.isArray(entry?.records));
+    if (result?.success === true || hasResults) {
       _CFWQueryRendering.renderAllQueryResults(root, payload, _CFWQueryRendering.createOptions(createQuery));
     } else {
       if (toArray2(result?.messages).length === 0) {

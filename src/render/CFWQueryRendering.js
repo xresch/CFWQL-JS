@@ -97,9 +97,10 @@ export class CFWQueryRendering {
 		}
 
 		//---------------------------------
-		// Results, or information about what went wrong
+		// Results. If the query could not be parsed, the result is a table with debug information
 		const payload = toArray(result?.payload);
-		if(result?.success === true) {
+		const hasResults = payload.length > 0 && payload.every(entry => Array.isArray(entry?.records));
+		if(result?.success === true || hasResults) {
 			CFWQueryRendering.renderAllQueryResults(root, payload, CFWQueryRendering.createOptions(createQuery));
 		}else {
 			if(toArray(result?.messages).length === 0) { root.append(RenderUtils.createMessage("ERROR", "The query could not be executed.")); }

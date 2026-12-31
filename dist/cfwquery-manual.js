@@ -1412,7 +1412,7 @@ The names in curly braces are placeholders.</p>
 		}
 	]
 }</code></pre>
-<p>Mistakes in a query never throw an exception, they are added to the messages. If the query could not be parsed, "success" is false and the payload contains a table with details about the position of the mistake.
+<p>Mistakes in a query never throw an exception, they are added to the messages. If the query could not be parsed, "success" is false and the payload contains a table with details about the position of the mistake. It is displayed like every other result.
 Exceptions are only thrown for a wrong usage of the API, for example if the target element does not exist.</p>
 
 
@@ -2216,7 +2216,7 @@ One important thing is to wrap them with the tojson()-function to make it work: 
 <p>Use the details parameters to display the chart details with another renderer. </p>
 <pre><code class="language-cfwquery">| source random records=300 type=series
 | remove TOTAL
-| formatfield TIME=['timestamp', "yyyy-MM-DD HH:mm:ss"]
+| formatfield TIME=['timestamp', "yyyy-MM-dd HH:mm:ss"]
 | formatrecord # formats will be applied to details
 	[(COUNT >= 90), "cfw-red"]  
 	[(COUNT >= 80), "cfw-orange"] 
@@ -5458,7 +5458,7 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 	MonthName=earliest("MMM / MMMM")     # placeholders for month names >> "Nov / November"
 	Timezones=earliest("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
-	LastYearEpoch=['date', "yyyy-MM-DDTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
+	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
 
 
 <p>This command is useful to insert time for filtering in web requests:</p>
@@ -5998,7 +5998,7 @@ Provide a second parameter to change the global property to that value.</p>
 	MonthName=latest("MMM / MMMM")     # placeholders for month names >> "Nov / November"
 	Timezones=latest("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
-	LastYearEpoch=['date', "yyyy-MM-DDTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
+	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
 
 
 <p>This command is useful to insert time for filtering in web requests:</p>
