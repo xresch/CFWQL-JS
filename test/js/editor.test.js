@@ -18,8 +18,16 @@ function create(options = {}, libraries = ALL_LIBRARIES) {
 	return { page, editor, press, codeMirror: editor.codeMirror };
 }
 
+/*****************************************************************************************************
+ * The editor that is created with CFWQuery.createEditor(): executing queries, the loader, keyboard
+ * shortcuts, fullscreen and missing libraries.
+ *****************************************************************************************************/
 describe("editor", () => {
 
+	//================================================================
+	// Creates an editor with data and parameters. The result is returned, handed
+	// over to the function onResult and shown below the editor.
+	//================================================================
 	it("executes the query with data and parameters and shows the result", async () => {
 		const results = [];
 		const { page, editor } = create({ query: "| source direct | filter V > param('min')", data: [{ V: 1 }, { V: 5 }], params: { min: 3 }, onResult: result => results.push(result) });
@@ -30,6 +38,10 @@ describe("editor", () => {
 		assert.deepEqual(page.errors, []);
 	});
 
+	//================================================================
+	// The container can be a selector or a jQuery object. A second editor replaces
+	// the first one, and a wrong selector throws an exception.
+	//================================================================
 	it("accepts a selector and a jQuery object, throws an error if the container does not exist", () => {
 		const page = createPage();
 		assert.ok(page.CFWQuery.createEditor("#target").getQuery() === "");
@@ -38,26 +50,45 @@ describe("editor", () => {
 		assert.throws(() => page.CFWQuery.createEditor("#unknown"), /does not exist/);
 	});
 
+	//================================================================
+	// The button 'Execute' is highlighted if the query was changed since the last
+	// execution. It cannot be used while a query is running.
+	//================================================================
 	it("button: disabled while a query is running, highlighted after changes", async () => {
+		//-------------------------------------------
+		// Change the query
 		const { page, editor } = create({ query: "| source empty" });
 		const button = page.target.querySelector(".cfwq-execute");
 		assert.equal(button.classList.contains("cfwq-highlight"), false);
 		editor.setQuery("| source empty records=2");
 		assert.equal(button.classList.contains("cfwq-highlight"), true);
 
+		//-------------------------------------------
+		// Execute the query twice
 		const running = editor.execute();
 		assert.equal(button.disabled, true);
 		assert.equal(await editor.execute(), null, "a second execution is ignored");
+
+		//-------------------------------------------
+		// Check the button after the execution
 		await running;
 		assert.equal(button.disabled, false);
 		assert.equal(button.classList.contains("cfwq-highlight"), false);
 	});
 
+	//================================================================
+	// While a query is running, the user has to see that something happens. Existing
+	// results stay visible behind the loader.
+	//================================================================
 	it("shows a spinning cog and 'Loading ...' while a query is running", async () => {
+		//-------------------------------------------
+		// Prepare Editor
 		const { page, editor } = create({ query: "| source empty | set A='first'" });
 		const results = page.target.querySelector(".cfwq-editor-results");
 		const readLoaders = element => [...element.querySelectorAll(".cfwq-loader")].map(loader => loader.textContent);
 
+		//-------------------------------------------
+		// First execution: only the loader
 		const first = editor.execute();
 		assert.deepEqual(readLoaders(results), ["Loading ..."]);
 		assert.equal(results.getAttribute("aria-busy"), "true");
@@ -67,12 +98,17 @@ describe("editor", () => {
 		assert.deepEqual(readLoaders(results), []);
 		assert.equal(results.getAttribute("aria-busy"), "false");
 
+		//-------------------------------------------
+		// Second execution: the loader covers the results
 		editor.setQuery("| source empty | set A='second'");
 		const second = editor.execute();
 		assert.equal(results.querySelectorAll(".cfwq-loader-overlay").length, 1);
 		assert.match(results.textContent, /first/, "the previous results are visible in the background");
 		// the query can be changed in the meantime
 		editor.setQuery("| source empty | set A='third'");
+
+		//-------------------------------------------
+		// Check the results of the second execution
 		await second;
 		assert.deepEqual(readLoaders(results), []);
 		assert.match(results.textContent, /second/);
@@ -80,11 +116,19 @@ describe("editor", () => {
 		assert.deepEqual(page.errors, []);
 	});
 
+	//================================================================
+	// The loader must never stay forever: not if the code of the website throws an
+	// error, and not if the results are shown in another element.
+	//================================================================
 	it("the loader is removed after a problem, and is shown in the option resultElement", async () => {
+		//-------------------------------------------
+		// Error in the code of the website
 		const broken = create({ query: "| source empty", onResult: () => { throw new Error("problem of the website"); } });
 		await assert.rejects(() => broken.editor.execute(), /problem of the website/);
 		assert.equal(broken.page.target.querySelector(".cfwq-loader"), null);
 
+		//-------------------------------------------
+		// Results in another element
 		const page = createPage();
 		const other = page.document.body.appendChild(page.document.createElement("section"));
 		const editor = page.CFWQuery.createEditor(page.target, { query: "| source empty | set A='here'", resultElement: other });
@@ -93,7 +137,8 @@ describe("editor", () => {
 		await running;
 		assert.equal(other.querySelector(".cfwq-loader"), null);
 
-		// removed while a query is running: the element of the website is not changed anymore
+		//-------------------------------------------
+		// Editor is removed while the query is running
 		const text = other.textContent;
 		editor.setQuery("| source empty | set A='too late'");
 		const late = editor.execute();
@@ -102,6 +147,10 @@ describe("editor", () => {
 		assert.equal(other.textContent, text);
 	});
 
+	//================================================================
+	// The keyboard shortcut executes the query. The option resultElement defines
+	// another element of the page for the results.
+	//================================================================
 	it("Ctrl+Enter executes, results can be shown in another element", async () => {
 		const page = createPage();
 		const other = page.document.body.appendChild(page.document.createElement("section"));
@@ -111,6 +160,10 @@ describe("editor", () => {
 		assert.match(other.textContent, /here/);
 	});
 
+	//================================================================
+	// Every execution replaces the chart of the previous one. After the editor was
+	// destroyed, no chart is left and nothing can be executed.
+	//================================================================
 	it("executing multiple times does not leave charts behind", async () => {
 		const { page, editor } = create({ query: "| source random records=5 | chart x=TIME y=VALUE" });
 		for(let i = 0; i < 3; i++) { await editor.execute(); }
@@ -120,27 +173,48 @@ describe("editor", () => {
 		assert.equal(await editor.execute(), null);
 	});
 
+	//================================================================
+	// Keyboard shortcuts for the lines of the query, for a single line and for a
+	// selection of multiple lines.
+	//================================================================
 	it("duplicates and moves lines", () => {
+		//-------------------------------------------
+		// Duplicate a line
 		const { codeMirror, press } = create({ query: "a\nb\nc" });
 		codeMirror.setCursor(1, 1);
 		press("Ctrl-Alt-Down");
 		assert.equal(codeMirror.getValue(), "a\nb\nb\nc");
 		assert.equal(codeMirror.getCursor().line, 2);
+
+		//-------------------------------------------
+		// Move a line down
 		press("Alt-Down");
 		assert.equal(codeMirror.getValue(), "a\nb\nc\nb");
 		press("Alt-Down");
 		assert.equal(codeMirror.getValue(), "a\nb\nc\nb", "last line");
+
+		//-------------------------------------------
+		// Move the selected lines up
 		codeMirror.setSelection({ line: 2, ch: 0 }, { line: 3, ch: 1 });
 		press("Alt-Up");
 		press("Alt-Up");
 		press("Alt-Up");
 		assert.equal(codeMirror.getValue(), "c\nb\na\nb");
+
+		//-------------------------------------------
+		// Duplicate the selected lines
 		press("Ctrl-Alt-Up");
 		assert.equal(codeMirror.getValue(), "c\nb\nc\nb\na\nb");
 		assert.equal(codeMirror.getCursor("from").line, 0);
 	});
 
+	//================================================================
+	// The Tab key is used to indent. Users without a mouse can press Esc before, so
+	// that Tab moves to the next element of the page.
+	//================================================================
 	it("Tab indents, after Esc it leaves the editor", () => {
+		//-------------------------------------------
+		// Indent a line and a selection
 		const { codeMirror, press, page } = create({ query: "a\nb" });
 		codeMirror.setCursor(0, 0);
 		press("Tab");
@@ -151,14 +225,22 @@ describe("editor", () => {
 		press("Shift-Tab");
 		assert.equal(codeMirror.getValue(), "\ta\nb");
 
+		//-------------------------------------------
+		// Leave the editor with Esc and Tab
 		press("Esc");
 		assert.equal(press("Tab"), page.window.CodeMirror.Pass);
 		assert.equal(press("Shift-Tab"), page.window.CodeMirror.Pass);
+
+		//-------------------------------------------
+		// Tab indents again after typing
 		page.window.CodeMirror.signal(codeMirror, "keydown", codeMirror, { key: "x" });
 		assert.equal(press("Tab"), undefined);
 		assert.match(page.target.querySelector(".cfwq-editor-hint").textContent, /Esc, then Tab: leave the editor/);
 	});
 
+	//================================================================
+	// A new line starts with the same tabs as the line before.
+	//================================================================
 	it("new lines keep the indentation", () => {
 		const { codeMirror } = create({ query: "\t\ta" });
 		codeMirror.setCursor(0, 3);
@@ -166,6 +248,9 @@ describe("editor", () => {
 		assert.equal(codeMirror.getValue(), "\t\ta\n\t\t");
 	});
 
+	//================================================================
+	// Turns on the fullscreen, and leaves it with Esc.
+	//================================================================
 	it("fullscreen", () => {
 		const { page, editor, press } = create();
 		editor.toggleFullscreen();
@@ -174,7 +259,14 @@ describe("editor", () => {
 		assert.equal(page.target.querySelector(".cfwq-fullscreen"), null);
 	});
 
+	//================================================================
+	// In fullscreen, the results have to be visible too. If they are in another
+	// element of the page, this element is moved, and has to be back at its place
+	// afterwards.
+	//================================================================
 	it("fullscreen contains the results, also the ones in another element", async () => {
+		//-------------------------------------------
+		// Results of the editor
 		const query = "| source json data='[{\"A\": \"here\"}]'";
 		const { page, editor } = create({ query });
 		page.window.focus = () => {};	// does not exist in jsdom
@@ -182,10 +274,15 @@ describe("editor", () => {
 		await editor.execute();
 		assert.match(page.target.querySelector(".cfwq-fullscreen .cfwq-editor-results").textContent, /here/);
 
+		//-------------------------------------------
+		// Results in another element of the page
 		const section = page.document.body.appendChild(page.document.createElement("section"));
 		section.innerHTML = "<p></p><div id='other'></div><p></p>";
 		const other = section.querySelector("#other");
 		const otherEditor = page.CFWQuery.createEditor(page.target, { query, resultElement: "#other" });
+
+		//-------------------------------------------
+		// Leave the fullscreen, or remove the editor
 		for(const leave of [() => otherEditor.toggleFullscreen(), () => otherEditor.destroy()]) {
 			otherEditor.toggleFullscreen();
 			await otherEditor.execute();
@@ -198,18 +295,31 @@ describe("editor", () => {
 		assert.deepEqual(page.errors, []);
 	});
 
+	//================================================================
+	// If a needed library is not loaded, the container shows a message that says
+	// which one. Without the addon for the suggestions, only these do not work.
+	//================================================================
 	it("missing libraries: message in the container and an error", () => {
+		//-------------------------------------------
+		// Libraries the editor cannot work without
 		for(const [libraries, title] of [[["jQuery"], "CodeMirror 5"], [[], "jQuery 3"]]) {
 			const page = createPage(libraries);
 			assert.throws(() => page.CFWQuery.createEditor(page.target), error => error.message.includes("The editor needs the library "+title));
 			assert.match(page.target.textContent, /is not loaded/);
 		}
+
+		//-------------------------------------------
+		// Addon for the suggestions
 		const { page, press } = create({}, ALL_LIBRARIES.filter(name => name !== "ShowHint"));
 		press("Ctrl-Space");
 		assert.match(page.target.querySelector(".cfwq-editor-help").textContent, /needs the addon show-hint/);
 	});
 });
 
+/*****************************************************************************************************
+ * The button in the menu of the editor to select a time frame: presets, relative time, custom time
+ * and arrows to shift the time.
+ *****************************************************************************************************/
 describe("time frame picker", () => {
 
 	const TIMES = "| source empty | set E=earliest() L=latest()";
@@ -230,6 +340,10 @@ describe("time frame picker", () => {
 	};
 	const press = (page, element, key) => element.dispatchEvent(new page.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
 
+	//================================================================
+	// The picker is the first element of the menu. The default is the last hour, and
+	// the query really uses it.
+	//================================================================
 	it("is part of the editor and starts with the last hour, like in the Java project", async () => {
 		const { page, editor, times, toggle, isOpen } = open();
 		assert.equal(page.target.querySelector(".cfwq-editor-menu").firstElementChild.className, "cfwq-timeframe");
@@ -240,6 +354,10 @@ describe("time frame picker", () => {
 		assertDuration(times[0], HOUR);
 	});
 
+	//================================================================
+	// Without the picker, the query uses the default of 30 minutes, or the time
+	// frame that is set by the website.
+	//================================================================
 	it("can be hidden, then the website defines the time frame", async () => {
 		const { page, editor, times } = open({ timeframePicker: false });
 		assert.equal(page.target.querySelector(".cfwq-timeframe"), null);
@@ -251,21 +369,36 @@ describe("time frame picker", () => {
 		assert.deepEqual({ ...times[1] }, { E: 1000, L: 5000 });
 	});
 
+	//================================================================
+	// Opens the picker and selects a preset. This closes the picker, changes its
+	// text and executes the query.
+	//================================================================
 	it("a preset executes the query with the new time", async () => {
+		//-------------------------------------------
+		// Open the picker
 		const { page, times, toggle, isOpen, findButton } = open();
 		toggle.click();
 		assert.equal(isOpen(), true);
 		assert.equal(toggle.getAttribute("aria-expanded"), "true");
 		assert.deepEqual([...page.target.querySelectorAll(".cfwq-timeframe-preset[aria-pressed=true]")].map(button => button.textContent), ["Last 1 hour"]);
 
+		//-------------------------------------------
+		// Select a preset
 		findButton("Last 7 days").click();
 		assert.equal(isOpen(), false);
 		assert.equal(toggle.textContent, "Last 7 days");
+
+		//-------------------------------------------
+		// Check the time of the query
 		await wait();
 		assert.equal(times.length, 1);
 		assertDuration(times[0], 7 * 24 * HOUR);
 	});
 
+	//================================================================
+	// Compares the presets with the source code of the Java project, if it is
+	// available.
+	//================================================================
 	it("has all presets of the Java project", () => {
 		const { page } = open();
 		const file = new URL("../../../src/main/java/com/xresch/cfw/features/core/resources/js/core/cfw_fields.js", import.meta.url);
@@ -275,13 +408,21 @@ describe("time frame picker", () => {
 		if(fs.existsSync(file)) { assert.deepEqual(presets, [...fs.readFileSync(file, "utf8").matchAll(/id="time-preset-([^"]+)"/g)].map(match => match[1])); }
 	});
 
+	//================================================================
+	// The user can enter a number and a unit. Wrong numbers show a message and do
+	// not execute the query.
+	//================================================================
 	it("relative time", async () => {
+		//-------------------------------------------
+		// Open the section 'Relative Time'
 		const { page, times, toggle, find, findButton, getMessage } = open();
 		toggle.click();
 		findButton("\u203aRelative Time").click();
 		const [count, unit] = [find("input[type=number]"), find("select")];
 		const confirm = () => count.closest(".cfwq-timeframe-content").querySelector(".cfwq-btn").click();
 
+		//-------------------------------------------
+		// Wrong numbers
 		unit.value = "d";
 		for(const [value, message] of [["", /whole number/], ["0", /at least 1/], ["-3", /at least 1/], ["1.5", /whole number/], ["99999999", /too high/], ["99999999999999", /too high/]]) {
 			count.value = value;
@@ -290,6 +431,8 @@ describe("time frame picker", () => {
 		}
 		assert.equal(times.length, 0);
 
+		//-------------------------------------------
+		// Valid number, confirmed with Enter
 		count.value = "3";
 		press(page, count, "Enter");
 		assert.equal(getMessage(), undefined);
@@ -298,7 +441,13 @@ describe("time frame picker", () => {
 		assertDuration(times[0], 3 * 24 * HOUR);
 	});
 
+	//================================================================
+	// The user can enter the earliest and the latest time. Wrong input shows a
+	// message and does not execute the query.
+	//================================================================
 	it("custom time, in the time zone of the browser", async () => {
+		//-------------------------------------------
+		// Open the section 'Custom Time'
 		const { times, editor, toggle, find, findButton, getMessage, page } = open();
 		toggle.click();
 		findButton("\u203aCustom Time").click();
@@ -307,6 +456,8 @@ describe("time frame picker", () => {
 		assert.match(earliestDate.value+" "+earliestTime.value, /^\d{4}-\d\d-\d\d \d\d:\d\d$/, "contains the current time");
 		const confirm = () => earliestDate.closest(".cfwq-timeframe-content").querySelector(".cfwq-btn").click();
 
+		//-------------------------------------------
+		// Wrong input
 		[earliestDate.value, earliestTime.value, latestDate.value, latestTime.value] = ["2024-03-05", "08:30", "2024-03-05", "08:30"];
 		confirm();
 		assert.equal(getMessage(), "Earliest time has to be before latest time.");
@@ -314,6 +465,8 @@ describe("time frame picker", () => {
 		confirm();
 		assert.match(getMessage(), /Enter a date and a time/);
 
+		//-------------------------------------------
+		// Valid input
 		latestTime.value = "10:00";
 		confirm();
 		await wait();
@@ -322,12 +475,19 @@ describe("time frame picker", () => {
 		assert.deepEqual({ ...editor.getTimeframe() }, expected);
 		assert.equal(toggle.textContent, "5 Mar 2024 08:30 to 5 Mar 2024 10:00");
 
-		// opens with the section of the current value
+		//-------------------------------------------
+		// Opens with the section of the current value
 		toggle.click();
 		assert.equal(find("[aria-expanded=true].cfwq-timeframe-title").textContent, "\u203aCustom Time");
 	});
 
+	//================================================================
+	// The arrows beside the picker move the time frame to the past or to the future,
+	// as far as it is long.
+	//================================================================
 	it("the arrows shift the time by its duration", async () => {
+		//-------------------------------------------
+		// Fixed times
 		const { times, editor, find } = open({ timeframe: { earliest: new Date(10 * HOUR), latest: 12 * HOUR } });
 		find("[aria-label=Earlier]").click();
 		await wait();
@@ -337,12 +497,18 @@ describe("time frame picker", () => {
 		await wait();
 		assert.deepEqual(times.map(({ E, L }) => [E / HOUR, L / HOUR]), [[8, 10], [10, 12], [12, 14]]);
 
+		//-------------------------------------------
+		// Time frame with an offset
 		editor.setOptions({ timeframe: { offset: "2-h" } });
 		find("[aria-label=Earlier]").click();
 		await wait();
 		assertDuration(times[3], 2 * HOUR, Date.now() - 2 * HOUR);
 	});
 
+	//================================================================
+	// The user clicks three times on an arrow while a query is running. Only the
+	// last selected time is executed afterwards.
+	//================================================================
 	it("another time while a query is running: the last one is shown", async () => {
 		const { times, editor, find } = open({ timeframe: { earliest: 10 * HOUR, latest: 11 * HOUR } });
 		editor.execute();
@@ -351,22 +517,34 @@ describe("time frame picker", () => {
 		assert.deepEqual(times.map(({ E }) => E / HOUR), [10, 7]);
 	});
 
+	//================================================================
+	// The time frame can be set by the website, when the editor is created and
+	// later. Mistakes must not break the picker.
+	//================================================================
 	it("options: initial value, later changes, time zone, and mistakes", async () => {
+		//-------------------------------------------
+		// Initial value, the time zone is kept
 		const { times, editor, toggle, find, findButton } = open({ timeframe: { offset: "1-y", clientTimezoneOffset: -120 } });
 		assert.equal(toggle.textContent, "Last 1 year");
 		findButton("Last 5 minutes").click();
 		assert.deepEqual({ ...editor.getTimeframe() }, { offset: "5-m", clientTimezoneOffset: -120 });
 		await wait();
 
+		//-------------------------------------------
+		// Change the option later
 		editor.setOptions({ timeframe: { latest: 5 * HOUR } });
 		assert.equal(times.length, 1, "setOptions does not execute the query");
 		await editor.execute();
 		assert.deepEqual({ ...times[1] }, { E: 4.5 * HOUR, L: 5 * HOUR });
 
+		//-------------------------------------------
+		// Back to the default
 		editor.setOptions({ timeframe: null });
 		assert.equal(toggle.textContent, "Last 1 hour");
 		editor.setOptions({ params: {} });
 
+		//-------------------------------------------
+		// Values that are not a time frame
 		editor.setOptions({ timeframe: { offset: EVIL } });
 		assert.equal(toggle.textContent, EVIL);
 		assert.equal(toggle.children.length, 0);
@@ -376,7 +554,13 @@ describe("time frame picker", () => {
 		assert.equal(editor.getTimeframe().latest - editor.getTimeframe().earliest, HOUR / 2);
 	});
 
+	//================================================================
+	// The option accepts an instance of the class CFWTimeframe, with and without the
+	// picker.
+	//================================================================
 	it("the option can be an instance of CFWTimeframe", async () => {
+		//-------------------------------------------
+		// With an offset
 		const page = createPage();
 		const { CFWTimeframe } = page.CFWQuery;
 		const times = [];
@@ -386,16 +570,26 @@ describe("time frame picker", () => {
 		await editor.execute();
 		assertDuration(times[0], 2 * HOUR);
 
+		//-------------------------------------------
+		// With fixed times
 		editor.setOptions({ timeframe: new CFWTimeframe().setEarliest(1000).setLatest(5000) });
 		assert.deepEqual({ ...editor.getTimeframe() }, { earliest: 1000, latest: 5000 });
 
+		//-------------------------------------------
+		// Without the picker
 		const hidden = page.CFWQuery.createEditor(page.target, { ...settings, timeframePicker: false, timeframe: new CFWTimeframe().setEarliest(1000).setLatest(5000) });
 		assert.deepEqual({ ...hidden.getTimeframe() }, { earliest: 1000, latest: 5000 });
 		await hidden.execute();
 		assert.deepEqual({ ...times[1] }, { E: 1000, L: 5000 });
 	});
 
+	//================================================================
+	// If the website creates the queries itself, their time frame is shown in the
+	// picker. It is replaced as soon as the user selects another one.
+	//================================================================
 	it("an own function createQuery can define the time frame, until the user chooses another one", async () => {
+		//-------------------------------------------
+		// Create the editor
 		const page = createPage();
 		const times = [];
 		const editor = page.CFWQuery.createEditor(page.target, {
@@ -403,34 +597,56 @@ describe("time frame picker", () => {
 			, createQuery: query => new page.CFWQuery(query).timeframe({ offset: "12-h" })
 			, onResult: ({ payload }) => times.push(payload[0].records[0])
 		});
+
+		//-------------------------------------------
+		// Time frame of the website
 		await editor.execute();
 		assertDuration(times[0], 12 * HOUR);
 		assert.equal(page.target.querySelector(".cfwq-timeframe-toggle").textContent, "Last 12 hours");
+
+		//-------------------------------------------
+		// Time frame of the user
 		page.target.querySelector("[data-offset='2-d']").click();
 		await wait();
 		assertDuration(times[1], 48 * HOUR);
 	});
 
+	//================================================================
+	// Escape and a click next to the picker close it, a click inside does not.
+	// Nothing may be left after the editor was removed.
+	//================================================================
 	it("is closed with Escape and with a click next to it", () => {
+		//-------------------------------------------
+		// Close with Escape
 		const { page, editor, toggle, find, isOpen } = open();
 		toggle.click();
 		press(page, find("input"), "Escape");
 		assert.equal(isOpen(), false);
 		assert.equal(page.document.activeElement, toggle);
 
+		//-------------------------------------------
+		// Close with a click
 		toggle.click();
 		find(".cfwq-timeframe-title").dispatchEvent(new page.window.MouseEvent("mousedown", { bubbles: true }));
 		assert.equal(isOpen(), true);
 		page.document.body.dispatchEvent(new page.window.MouseEvent("mousedown", { bubbles: true }));
 		assert.equal(isOpen(), false);
 
+		//-------------------------------------------
+		// Remove the editor while the picker is open
 		toggle.click();
 		editor.destroy();
 		page.document.body.dispatchEvent(new page.window.MouseEvent("mousedown", { bubbles: true }));
 		assert.deepEqual(page.errors, []);
 	});
 
+	//================================================================
+	// A button of 'formatquery' opens a window with an own editor. It has to start
+	// with the time frame of the query that has created the button.
+	//================================================================
 	it("queries of buttons start with the time frame of the first query, Escape closes the picker before the window", async () => {
+		//-------------------------------------------
+		// Prepare a query with a button
 		const page = createPage();
 		const data = [{ SUB: { format: "subquery", label: "Open", query: TIMES } }];
 		const openButton = async timeframe => {
@@ -440,12 +656,19 @@ describe("time frame picker", () => {
 			return page.document.querySelector(".cfwq-modal .cfwq-timeframe-toggle");
 		};
 
+		//-------------------------------------------
+		// Default time frame
 		assert.equal((await openButton()).textContent, "Last 30 minutes");
 		page.document.querySelector(".cfwq-modal-close").click();
 
+		//-------------------------------------------
+		// Fixed time frame
 		const toggle = await openButton({ earliest: new Date(2020, 0, 1).getTime(), latest: new Date(2021, 0, 1).getTime() });
 		assert.equal(toggle.textContent, "1 Jan 2020 to 1 Jan 2021");
 		assert.match(page.document.querySelector(".cfwq-modal .cfwq-editor-results").textContent, new RegExp(new Date(2020, 0, 1).getTime()+"|2020-01-01"));
+
+		//-------------------------------------------
+		// Close the picker, then the window
 		toggle.click();
 		press(page, toggle, "Escape");
 		assert.ok(page.document.querySelector(".cfwq-modal") !== null);
@@ -453,11 +676,20 @@ describe("time frame picker", () => {
 		assert.equal(page.document.querySelector(".cfwq-modal"), null);
 	});
 
+	//================================================================
+	// If a chart informs about a zoom, the visible time is used as the new time
+	// frame. Events without valid times are ignored.
+	//================================================================
 	it("zooming a chart with zoomrefresh=true selects the visible time", async () => {
+		//-------------------------------------------
+		// Prepare Editor
 		const { page, editor, times } = open();
 		await editor.execute();
 		const zoom = detail => page.target.querySelector(".cfwq-editor-results").firstElementChild
 				.dispatchEvent(new page.window.CustomEvent("cfwquery:zoom", { bubbles: true, detail }));
+
+		//-------------------------------------------
+		// Zoom with valid and with missing times
 		zoom({ earliest: 1000.7, latest: 5000.2 });
 		await wait();
 		zoom({ earliest: undefined, latest: 5000 });
@@ -466,6 +698,10 @@ describe("time frame picker", () => {
 	});
 });
 
+/*****************************************************************************************************
+ * The suggestions which are opened with Ctrl+Space, and the area with the description of the
+ * selected suggestion.
+ *****************************************************************************************************/
 describe("content assist", () => {
 
 	const getHints = page => [...page.document.querySelectorAll(".CodeMirror-hint")];
@@ -476,6 +712,10 @@ describe("content assist", () => {
 		return { page, editor, codeMirror, hints: getHints(page).map(element => element.querySelector("b").textContent), help: page.target.querySelector(".cfwq-editor-help") };
 	};
 
+	//================================================================
+	// The suggestions depend on the position of the cursor: commands after a pipe,
+	// sources after the command source, parameters and functions.
+	//================================================================
 	it("suggests commands, sources, parameters and functions", () => {
 		assert.deepEqual(open("").hints, ["source"]);
 		assert.ok(open("| sor").hints.includes("sort"));
@@ -486,6 +726,10 @@ describe("content assist", () => {
 		assert.match(open("| source random | sort ").help.textContent, /reversenulls/);
 	});
 
+	//================================================================
+	// A click on a suggestion replaces the word at the cursor, the text behind it is
+	// not changed.
+	//================================================================
 	it("inserts the selected entry at the cursor", () => {
 		const { page, codeMirror } = open("| source random | filter f:arrayl > 1", "| source random | filter f:arrayl".length);
 		page.document.querySelector(".CodeMirror-hint").dispatchEvent(new page.window.MouseEvent("click", { bubbles: true }));
@@ -493,6 +737,9 @@ describe("content assist", () => {
 		assert.equal(codeMirror.getCursor().ch, "| source random | filter arraylookup(".length);
 	});
 
+	//================================================================
+	// The description contains a button that opens the page of the manual.
+	//================================================================
 	it("shows the manual page of the selected entry", () => {
 		const { page, help } = open("| source rand");
 		assert.match(help.textContent, /Manual: random/);
@@ -500,6 +747,9 @@ describe("content assist", () => {
 		assert.match(page.document.querySelector(".cfwq-modal h1").textContent, /Source: random/);
 	});
 
+	/*****************************************************************************************************
+	 * The description covers the lower half of the page. Checks where it is, and when it is closed.
+	 *****************************************************************************************************/
 	describe("description, an overlay on the lower half of the page", () => {
 
 		const isVisible = ({ page, help }) => page.window.getComputedStyle(help).display !== "none" && help.textContent !== "";
@@ -517,6 +767,10 @@ describe("content assist", () => {
 			return opened;
 		};
 
+		//================================================================
+		// The overlay has the full width and half of the height of the window, both on
+		// the page and in fullscreen.
+		//================================================================
 		it("is fixed at the bottom and does not need space in the editor", () => {
 			for(const isFullscreen of [false, true]) {
 				const { page, help } = openHelp(isFullscreen);
@@ -525,10 +779,19 @@ describe("content assist", () => {
 			}
 		});
 
+		//================================================================
+		// If the line of the cursor would be behind the overlay, the page is scrolled.
+		// Otherwise, and in fullscreen, it stays where it is.
+		//================================================================
 		it("does not cover the line of the cursor: the page is scrolled as far as needed", () => {
+			//-------------------------------------------
+			// Remember how far the page is scrolled
 			const { page, editor, codeMirror } = openHelp();
 			const scrolled = [];
 			page.window.scrollBy = options => scrolled.push(options);
+
+			//-------------------------------------------
+			// Show the suggestions for a cursor at a given position
 			const show = (bottom, isFullscreen) => {
 				scrolled.length = 0;
 				editor.toggleFullscreen(isFullscreen);
@@ -538,21 +801,32 @@ describe("content assist", () => {
 				codeMirror.cursorCoords = getCoordinates;
 				return scrolled.map(({ top }) => top);
 			};
+
+			//-------------------------------------------
+			// Check different positions
 			const half = page.window.innerHeight / 2;
 			assert.deepEqual(show(half + 200, false), [230]);
 			assert.deepEqual(show(half - 30, false), []);
 			assert.deepEqual(show(half + 200, true), []);
 		});
 
+		//================================================================
+		// Clicks into the page, the results or the editor close the overlay. A click on
+		// the overlay itself does not, so that text can be selected.
+		//================================================================
 		it("is closed by a click outside, also in fullscreen, but not by a click on it", () => {
 			for(const isFullscreen of [false, true]) {
 				for(const getOutside of [page => page.document.body, page => page.target.querySelector(".cfwq-editor-results"), page => page.target.querySelector(".CodeMirror")]) {
+					//-------------------------------------------
+					// Click on the overlay
 					const opened = openHelp(isFullscreen);
 					const { page, editor, help } = opened;
 					click(page, help);
 					click(page, help.querySelector("hr"));
 					assert.equal(isVisible(opened), true);
-					// other handlers of the page cannot prevent it
+
+					//-------------------------------------------
+					// Click outside, even if the page stops the event
 					page.document.body.addEventListener("click", event => event.stopPropagation(), true);
 					click(page, getOutside(page));
 					assert.equal(isVisible(opened), false);
@@ -561,18 +835,32 @@ describe("content assist", () => {
 			}
 		});
 
+		//================================================================
+		// The results would be behind the overlay, so it is closed by Ctrl+Enter and by
+		// the button 'Execute'.
+		//================================================================
 		it("is closed when the query is executed", async () => {
+			//-------------------------------------------
+			// With the keyboard
 			const byKey = openHelp();
 			byKey.codeMirror.getOption("extraKeys")["Ctrl-Enter"]();
 			assert.equal(isVisible(byKey), false);
 
+			//-------------------------------------------
+			// With the button
 			const byButton = openHelp(true);
 			byButton.page.target.querySelector(".cfwq-execute").click();
 			assert.equal(isVisible(byButton), false);
 			await wait();
 		});
 
+		//================================================================
+		// Opens the manual with the buttons and with the method of the editor. The
+		// overlay has to disappear.
+		//================================================================
 		it("is closed when the manual is opened", () => {
+			//-------------------------------------------
+			// With the buttons
 			for(const isFullscreen of [false, true]) {
 				for(const name of ["Manual", "Manual: random"]) {
 					const opened = openHelp(isFullscreen);
@@ -581,45 +869,79 @@ describe("content assist", () => {
 					assert.equal(isVisible(opened), false);
 				}
 			}
+
+			//-------------------------------------------
+			// With the method openManual()
 			const opened = openHelp();
 			opened.editor.openManual("COMMAND", "sort");
 			assert.equal(isVisible(opened), false);
 		});
 
+		//================================================================
+		// As long as the user is selecting a suggestion, the overlay stays open. It
+		// disappears after a suggestion was inserted.
+		//================================================================
 		it("is closed when a suggestion is chosen, stays while another one is selected", () => {
+			//-------------------------------------------
+			// Open the suggestions
 			const opened = open("| sor");
 			assert.equal(isVisible(opened), true);
+
+			//-------------------------------------------
+			// Press the mouse button on a suggestion
 			const hint = getHints(opened.page)[0];
 			hint.dispatchEvent(new opened.page.window.MouseEvent("mousedown", { bubbles: true }));
 			assert.equal(isVisible(opened), true);
+
+			//-------------------------------------------
+			// Release it: the suggestion is chosen
 			click(opened.page, hint);
 			assert.notEqual(opened.codeMirror.getValue(), "| sor");
 			assert.equal(isVisible(opened), false);
 		});
 
+		//================================================================
+		// Every press of Escape only does one step: the first one closes the suggestions
+		// and the overlay, the next one leaves the fullscreen.
+		//================================================================
 		it("Escape closes it together with the suggestions, and leaves the fullscreen the next time", () => {
+			//-------------------------------------------
+			// Close suggestions and overlay
 			const opened = openHelp(true);
 			pressEscape(opened);
 			assert.equal(isVisible(opened), false);
 			assert.equal(getHints(opened.page).length, 0);
 			assert.equal(opened.editor.isFullscreen(), true);
 
-			// without suggestions
+			//-------------------------------------------
+			// Close only the overlay, without suggestions
 			opened.editor.showSuggestions();
 			opened.codeMirror.closeHint();
 			assert.equal(isVisible(opened), true);
 			pressEscape(opened);
 			assert.equal(isVisible(opened), false);
 			assert.equal(opened.editor.isFullscreen(), true);
+
+			//-------------------------------------------
+			// Leave the fullscreen
 			pressEscape(opened);
 			assert.equal(opened.editor.isFullscreen(), false);
 		});
 
+		//================================================================
+		// The overlay can be used again after it was closed. If the editor is removed,
+		// the overlay is removed too.
+		//================================================================
 		it("can be opened again, and leaves nothing behind", () => {
+			//-------------------------------------------
+			// Close and open again
 			const opened = openHelp();
 			click(opened.page, opened.page.document.body);
 			opened.editor.showSuggestions();
 			assert.equal(isVisible(opened), true);
+
+			//-------------------------------------------
+			// Remove the editor
 			opened.editor.destroy();
 			assert.equal(opened.page.document.querySelector(".cfwq-editor-help"), null);
 			click(opened.page, opened.page.document.body);
@@ -628,16 +950,28 @@ describe("content assist", () => {
 		});
 	});
 
+	//================================================================
+	// Parts of the query are shown in messages of the suggestions. They have to be
+	// text, even if they look like HTML.
+	//================================================================
 	it("the query is never used as HTML", () => {
+		//-------------------------------------------
+		// Suggestions of the editor
 		const { page, help } = open('| "'+EVIL.replaceAll('"', "'")+'"');
 		assert.match(help.textContent, /Command has to start with a literal string:<img/);
 		assert.equal(page.document.querySelectorAll("img, body script").length, 0);
 
+		//-------------------------------------------
+		// Description created by the handler
 		const { CFWQueryAutocompleteHandler } = page.CFWQuery.internals;
 		const query = '| "<img src=x onerror=alert(1)>"';
 		assert.doesNotMatch(new CFWQueryAutocompleteHandler().getAutocompleteData(null, query, query.length).getHTMLDescription(), /<img/);
 	});
 
+	//================================================================
+	// The names of files come from the website and are shown as suggestions. They
+	// have to be text too.
+	//================================================================
 	it("names from hooks are text", () => {
 		const page = createPage();
 		page.CFWQuery.setHooks({ listFiles: () => [{ id: 1, name: EVIL }] });
@@ -649,7 +983,13 @@ describe("content assist", () => {
 		assert.equal(page.document.querySelectorAll("img, body script").length, 0);
 	});
 
+	//================================================================
+	// Asks for suggestions at every possible position of many queries, also of
+	// unfinished ones and of queries with mistakes.
+	//================================================================
 	it("never throws an error, for every position of the cursor", () => {
+		//-------------------------------------------
+		// Collect the queries of the Java tests
 		const page = createPage([]);
 		const { CFWQueryAutocompleteHandler } = page.CFWQuery.internals;
 		const { CFWQueryEditor } = page.CFWQuery;
@@ -658,8 +998,13 @@ describe("content assist", () => {
 		const long = [...sources.matchAll(/`([^`]{80,})`|"""([\s\S]{80,}?)"""/g)].map(match => match[1] ?? match[2]).filter(text => text.includes("source")).slice(0, 12);
 		assert.ok(long.length >= 5, "queries of the tests have been found in "+directory);
 
+		//-------------------------------------------
+		// Add unfinished queries and queries with mistakes
 		const queries = [...long, "", " ", "|", ";", "||", ";;|", "| ;", "'", '"', "`", "| source json data='[{", "| source json data=\"unfinished", "| filter f:", "| filter f:abs", "| filter abs("
 						, "file:", "| source csv data=file:", "| source csv data=file:abc", "creds:", "| source web creds:", "| source web creds:abc", "| source unknown ", "| unknowncommand x", "| 'x'", "| 42", "| (", "| [", "# comment", "/* open"];
+
+		//-------------------------------------------
+		// Get the suggestions for every position
 		let count = 0;
 		for(const query of queries) {
 			for(let position = 0; position <= query.length; position++) {
@@ -678,6 +1023,10 @@ describe("content assist", () => {
 	});
 });
 
+/*****************************************************************************************************
+ * The colors of the query in the editor and in the manual. The helper returns the type and the text
+ * of every colored part.
+ *****************************************************************************************************/
 describe("highlighting", () => {
 
 	const highlight = query => {
@@ -688,6 +1037,10 @@ describe("highlighting", () => {
 		return [...element.querySelectorAll("span")].map(span => span.className.substring(3)+":"+span.textContent);
 	};
 
+	//================================================================
+	// Every part of a query gets its own type, also placeholders like $p$ inside of
+	// a text.
+	//================================================================
 	it("commands, sources, functions, strings, numbers and parameters", () => {
 		assert.deepEqual(highlight("| source random records=10 # text | x\n| filter abs(A) >= -1.5 AND B == null"), [
 			  "builtin:|", "builtin:source", "builtin:random", "variable:records", "operator:=", "number:10", "comment:# text | x"
@@ -697,26 +1050,42 @@ describe("highlighting", () => {
 			, "variable:C", "operator:=", "string:`y`", "variable:D", "operator:=", "variable-2:$p$"]);
 	});
 
+	//================================================================
+	// The highlighting works line by line. It has to remember if a comment or a text
+	// was not finished in the line before.
+	//================================================================
 	it("comments and strings with multiple lines", () => {
 		assert.deepEqual(highlight("| off sort A\nB | top 5"), ["comment:|", "comment:off", "comment: sort A", "comment:B ", "keyword:|", "keyword:top", "number:5"]);
 		assert.deepEqual(highlight("/* a\nb */ source x"), ["comment:/*", "comment: a", "comment:b */", "builtin:source", "builtin:x"]);
 		assert.deepEqual(highlight("| set A='1\n2'; source y").slice(-5), ["string:'1", "string:2'", "operator:;", "builtin:source", "builtin:y"]);
 	});
 
+	//================================================================
+	// The editor and the queries in the manual have the same style, without loading
+	// any other file.
+	//================================================================
 	it("the style 'Dark Armament' is loaded, for the editor and for the queries in the manual", () => {
+		//-------------------------------------------
+		// Create Editor
 		const { page, codeMirror } = create({ query: "| source empty | top 5" });
 		const getColor = (element, property = "color") => page.window.getComputedStyle(element)[property];
 		assert.match(page.document.querySelector("head style").textContent, /\.cm-s-darkarmament /);
 
+		//-------------------------------------------
+		// Check the editor
 		const editor = codeMirror.getWrapperElement();
 		assert.ok(editor.classList.contains("cm-s-darkarmament"));
 		assert.ok(editor.classList.contains("cm-s-cfwq"), "is needed for the list of suggestions");
 		assert.equal(getColor(editor, "backgroundColor"), "rgb(13, 17, 23)");
 
-		// one color is enough to know that the rules are used
+		//-------------------------------------------
+		// Check the query in the manual
 		page.target.append(page.CFWQuery.CFWQueryManual.createPage("COMMAND", "top")[0]);
 		const example = page.target.querySelector(".cfwq-manual-page pre.cm-s-darkarmament");
 		assert.equal(getColor(example, "backgroundColor"), "rgb(13, 17, 23)");
+
+		//-------------------------------------------
+		// Check the color of a command
 		for(const element of [editor, example]) {
 			assert.equal(getColor(element.querySelector(".cm-keyword")), "rgb(204, 23, 177)");
 		}
@@ -724,9 +1093,19 @@ describe("highlighting", () => {
 	});
 });
 
+/*****************************************************************************************************
+ * The manual with its list, search, pages, links and buttons to try an example. It can be shown in
+ * the page or in a window.
+ *****************************************************************************************************/
 describe("manual", () => {
 
+	//================================================================
+	// Checks the number of the pages, and looks into each one: it needs content, and
+	// must not contain scripts or values that were not replaced.
+	//================================================================
 	it("has a page for every source, command and function, without anything that could be executed", () => {
+		//-------------------------------------------
+		// Check the number of pages
 		const page = createPage();
 		const { CFWQueryRegistry } = page.CFWQuery.internals;
 		const { CFWQueryManual } = page.CFWQuery;
@@ -735,6 +1114,8 @@ describe("manual", () => {
 		assert.equal(pages.filter(entry => entry.type === "COMMAND").length, 68);
 		assert.equal(pages.filter(entry => entry.type === "FUNCTION").length, CFWQueryRegistry.getFunctionList().size());
 
+		//-------------------------------------------
+		// Check the content of every page
 		for(const { type, name } of pages) {
 			const element = CFWQueryManual.createPage(type, name)[0];
 			assert.equal(element.querySelectorAll("script, img, iframe, [onclick], [style]").length, 0, name);
@@ -745,7 +1126,13 @@ describe("manual", () => {
 		}
 	});
 
+	//================================================================
+	// The search filters the list. A click on 'Try it' hands over the query of the
+	// example to the website.
+	//================================================================
 	it("list, search and examples", () => {
+		//-------------------------------------------
+		// Search
 		const page = createPage();
 		const queries = [];
 		page.CFWQuery.renderManual(page.target, { onTry: query => queries.push(query) });
@@ -753,12 +1140,21 @@ describe("manual", () => {
 		const visible = [...page.target.querySelectorAll("nav button")].filter(button => button.style.display !== "none").map(button => button.textContent);
 		assert.ok(visible.includes("movavg"));
 		assert.ok(visible.length < 15);
+
+		//-------------------------------------------
+		// Open a page and try an example
 		[...page.target.querySelectorAll("nav button")].find(button => button.textContent === "sort").click();
 		page.target.querySelector(".cfwq-try").click();
 		assert.match(queries[0], /source random/);
 	});
 
+	//================================================================
+	// Looks for examples without the button 'Try it'. Only the listed ones may be
+	// without it, because they are not a complete query.
+	//================================================================
 	it("every example with a query has a button 'Try it'", () => {
+		//-------------------------------------------
+		// Collect the examples of all pages
 		const page = createPage();
 		const { CFWQueryManual } = page.CFWQuery;
 		const without = [];
@@ -766,15 +1162,20 @@ describe("manual", () => {
 		for(const { type, name } of CFWQueryManual.getPages()) {
 			const element = CFWQueryManual.createPage(type, name, query => tried.push(query))[0];
 			for(const code of element.querySelectorAll("pre code.language-cfwquery")) {
+				//-------------------------------------------
+				// Click on the button if there is one
 				const button = code.parentElement.nextElementSibling;
 				if(button?.classList.contains("cfwq-try")) { button.click(); assert.equal(tried.at(-1), code.textContent.trim()); }
 				else if(!code.classList.contains("syntax")) { without.push(name+": "+code.textContent.trim().split(/\r?\n/)[0].substring(0, 30)); }
 			}
-			// examples must be marked as queries to get a button
+
+			//-------------------------------------------
+			// Examples have to be marked as queries to get a button
 			for(const code of element.querySelectorAll("pre code:not(.language-cfwquery)")) { assert.doesNotMatch(code.textContent, /^\s*(#.*\s+)*\|?\s*(source|record)\b/, name); }
 		}
 
-		// data, results and parts of queries
+		//-------------------------------------------
+		// Only data, results and parts of queries have no button
 		assert.deepEqual(without.sort(), [
 			  "100_query_cheatsheet.html: # Strings"
 			, "arraylookup: \"FIRSTNAME\",\"LASTNAME\",\"LOCATI"
@@ -794,7 +1195,13 @@ describe("manual", () => {
 	const getTitles = element => [...element.querySelectorAll("nav button")].map(button => button.textContent);
 	const getCurrent = element => element.querySelector("nav button[aria-current]")?.textContent;
 
+	//================================================================
+	// The manual can be used without an editor. The container can be a selector, an
+	// element or a jQuery object.
+	//================================================================
 	it("renderManual() only needs jQuery and accepts a selector, an element and a jQuery object", () => {
+		//-------------------------------------------
+		// Only with jQuery
 		const page = createPage(["jQuery"]);
 		for(const container of ["#target", page.target, page.$("#target")]) {
 			page.target.textContent = "old content";
@@ -809,13 +1216,21 @@ describe("manual", () => {
 		assert.throws(() => page.CFWQuery.renderManual("#unknown"), /does not exist/);
 		assert.deepEqual(page.errors, []);
 
+		//-------------------------------------------
+		// Without any library: message
 		const empty = createPage([]);
 		assert.throws(() => empty.CFWQuery.renderManual("#target"), /The manual needs the library jQuery 3/);
 		assert.match(empty.target.textContent, /The manual needs the library jQuery 3/);
 		assert.throws(() => empty.CFWQuery.openManual(), /The manual needs the library jQuery 3/);
 	});
 
+	//================================================================
+	// The options type and name define the first page, upper and lower case do not
+	// matter. For unknown pages, there is a message instead.
+	//================================================================
 	it("page to start with", () => {
+		//-------------------------------------------
+		// Pages that exist
 		const page = createPage(["jQuery"]);
 		for(const [type, name, title, current] of [["COMMAND", "sort", /^Command: sort$/, "sort"], ["function", "ABS", /^Function: abs\(\)$/, "abs()"], ["SOURCE", "web", /^Source: web$/, "web"]
 								, ["GENERAL", "900_query_api", /^JavaScript API$/, "JavaScript API"], ["GENERAL", "900_query_api.html", /^JavaScript API$/, "JavaScript API"]]) {
@@ -823,28 +1238,43 @@ describe("manual", () => {
 			assert.match(page.target.querySelector(".cfwq-manual-content h1").textContent, title);
 			assert.equal(getCurrent(page.target), current);
 		}
+
+		//-------------------------------------------
+		// Page that does not exist
 		page.CFWQuery.renderManual("#target", { type: "COMMAND", name: EVIL });
 		assert.match(page.target.querySelector(".cfwq-manual-content").textContent, /no manual page for '<img/);
 		assert.equal(page.document.querySelectorAll("img").length, 0);
 		assert.ok(getTitles(page.target).length > 190, "the list is still there");
 	});
 
+	//================================================================
+	// Executes the code of the chapter "Add the Manual" in the README, like a
+	// website would do it.
+	//================================================================
 	it("the examples in README.md work", () => {
+		//-------------------------------------------
+		// Read the code from the README
 		const readme = fs.readFileSync(new URL("../../README.md", import.meta.url), "utf8");
 		const chapter = /### 5\. Add the Manual[\s\S]*?(?=\n### 6)/.exec(readme)[0];
 		const [html, button, script] = [...chapter.matchAll(/```(?:html|js)\r?\n([\s\S]*?)```/g)].map(match => match[1]);
 		const libraries = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
 		assert.deepEqual(libraries, ["https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js", "cfwquery-core.js", "cfwquery-manual.js"]);
 
+		//-------------------------------------------
+		// Show the manual in the page
 		const page = createPage(["jQuery"]);
 		page.document.body.innerHTML = html.replace(/<script[\s\S]*<\/script>/, "")+button;
 		page.window.eval(/<script>([\s\S]*?)<\/script>/.exec(html)[1]);
 		const manual = page.document.getElementById("manual");
 		assert.ok(getTitles(manual).length > 190);
 
+		//-------------------------------------------
+		// Open the manual in a window
 		page.window.eval(page.document.querySelector("body > button").getAttribute("onclick"));
 		assert.deepEqual(getTitles(page.document.querySelector(".cfwq-modal")), getTitles(manual));
 
+		//-------------------------------------------
+		// Manual that is connected with an editor
 		const calls = [];
 		page.window.editor = { setQuery: query => calls.push(query), execute: () => calls.push("execute") };
 		page.window.eval(script);
@@ -854,19 +1284,25 @@ describe("manual", () => {
 		assert.equal(calls[1], "execute");
 	});
 
+	//================================================================
+	// The window has to contain the same manual as the page, with everything that
+	// works there.
+	//================================================================
 	it("the button of the editor opens the whole manual: list, search and pages", async () => {
+		//-------------------------------------------
+		// Open the manual
 		const { page, editor } = create({ query: "| source empty" });
 		findButton(page.target, "Manual").click();
 		assert.equal(page.document.querySelectorAll(".cfwq-modal").length, 1);
 		const modal = page.document.querySelector(".cfwq-modal");
 
-		//--------------------------------
+		//-------------------------------------------
 		// Same content as in the page
 		const other = page.document.body.appendChild(page.document.createElement("div"));
 		page.CFWQuery.renderManual(other, { onTry: () => {} });
 		assert.equal(modal.querySelector(".cfwq-manual").innerHTML, other.querySelector(".cfwq-manual").innerHTML);
 
-		//--------------------------------
+		//-------------------------------------------
 		// Search and Pages
 		page.$(modal).find("input[type=search]").val("movavg").trigger("input");
 		const visible = [...modal.querySelectorAll("nav button")].filter(button => button.style.display !== "none").map(button => button.textContent);
@@ -875,7 +1311,7 @@ describe("manual", () => {
 		assert.equal(modal.querySelector("h1").textContent, "Command: sort");
 		assert.equal(getCurrent(modal), "sort");
 
-		//--------------------------------
+		//-------------------------------------------
 		// Try an Example
 		findButton(modal, "Try it").click();
 		assert.equal(page.document.querySelector(".cfwq-modal"), null);
@@ -885,31 +1321,54 @@ describe("manual", () => {
 		assert.deepEqual(page.errors, []);
 	});
 
+	//================================================================
+	// A link inside of a page must not open a second window. The window is closed by
+	// the returned function or with Escape.
+	//================================================================
 	it("the window stays open when a link to another page is used, and can be closed", () => {
+		//-------------------------------------------
+		// Open the window
 		const page = createPage(["jQuery"]);
 		const close = page.CFWQuery.openManual({ type: "GENERAL", name: "300_query_time" });
 		const modal = page.document.querySelector(".cfwq-modal");
+
+		//-------------------------------------------
+		// Click on a link
 		modal.querySelector(".cfwq-manual-content a[data-manual-type=FUNCTION]").click();
 		assert.equal(page.document.querySelectorAll(".cfwq-modal").length, 1);
 		assert.ok(modal.isConnected);
 		assert.match(modal.querySelector("h1").textContent, /^Function: /);
 		assert.match(getCurrent(modal), /\(\)$/);
+
+		//-------------------------------------------
+		// Close with the returned function
 		close();
 		assert.equal(page.document.querySelector(".cfwq-modal"), null);
 
+		//-------------------------------------------
+		// Close with Escape
 		page.CFWQuery.openManual();
 		page.document.dispatchEvent(new page.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 		assert.equal(page.document.querySelector(".cfwq-modal"), null);
 	});
 
+	//================================================================
+	// Collects the links of all pages, clicks on each of them and checks the page
+	// that is opened.
+	//================================================================
 	it("links between the pages open a page that exists", () => {
 		const page = createPage();
 		const { CFWQueryManual } = page.CFWQuery;
 		let count = 0;
 		for(const { type, name } of [...CFWQueryManual.getPages()]) {
 			for(const link of CFWQueryManual.createPage(type, name)[0].querySelectorAll("a[data-manual-type]")) {
+				//-------------------------------------------
+				// Check that the page of the link exists
 				count++;
 				assert.ok(CFWQueryManual.getPageHTML(link.dataset.manualType, link.dataset.manualName) !== null, link.outerHTML);
+
+				//-------------------------------------------
+				// Click on the link
 				page.target.textContent = "";
 				page.CFWQuery.renderManual(page.target);
 				const content = page.target.querySelector(".cfwq-manual-content");
@@ -917,6 +1376,9 @@ describe("manual", () => {
 				Object.assign(other.dataset, { ...link.dataset });
 				content.querySelector(".cfwq-manual-page").append(other);
 				other.click();
+
+				//-------------------------------------------
+				// Check the opened page
 				assert.equal(page.target.querySelectorAll("nav button[aria-current]").length, 1);
 				assert.equal(content.querySelector("h1").textContent, CFWQueryManual.createPage(link.dataset.manualType, link.dataset.manualName).find("h1").first().text());
 			}
@@ -924,15 +1386,26 @@ describe("manual", () => {
 		assert.ok(count >= 9, count+" links");
 	});
 
+	//================================================================
+	// Some commands have a second name. A link with this name has to open the page
+	// of the command.
+	//================================================================
 	it("links to an alias open the page of the command", () => {
+		//-------------------------------------------
+		// Show the manual
 		const page = createPage();
 		page.CFWQuery.renderManual(page.target);
 		const { CFWQueryRegistry, CFWInternalQuery } = page.CFWQuery.internals;
 		let count = 0;
 		for(const alias of [...CFWQueryRegistry.getCommandList().keySet()]) {
+			//-------------------------------------------
+			// Find the commands with a second name
 			const mainName = CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), alias).getUniqueName();
 			if(mainName.toLowerCase() === alias) { continue; }
 			count++;
+
+			//-------------------------------------------
+			// Click on a link with the second name
 			const link = page.window.document.createElement("a");
 			Object.assign(link.dataset, { manualType: "COMMAND", manualName: alias });
 			page.target.querySelector(".cfwq-manual-page").append(link);
@@ -943,7 +1416,13 @@ describe("manual", () => {
 		assert.ok(count > 0);
 	});
 
+	//================================================================
+	// Executes every example of the manual, because a user will do the same with the
+	// button 'Try it'.
+	//================================================================
 	it("all examples can be executed without an error", () => {
+		//-------------------------------------------
+		// Prepare Pages
 		const page = createPage([]);
 		const { CFWQueryManual } = createPage().CFWQuery;
 		// these need something that only a website can provide. The examples of message create errors on purpose
@@ -954,6 +1433,9 @@ describe("manual", () => {
 			for(const code of CFWQueryManual.createPage(type, name)[0].querySelectorAll("code.language-cfwquery")) {
 				// the description of the syntax is not an example
 				if(code.parentElement.previousElementSibling?.textContent === "Syntax") { continue; }
+
+				//-------------------------------------------
+				// Execute the example
 				const query = code.textContent.trim();
 				if(!CFWQueryManual.isQuery(query) || NEEDS_WEBSITE.test(query)) { continue; }
 				count++;
@@ -962,31 +1444,51 @@ describe("manual", () => {
 				if(!result.success || errors.length > 0) { problems.push(type+" "+name+": "+errors.map(({ message }) => message).join(" / ")+"\n"+query); }
 			}
 		}
+
+		//-------------------------------------------
+		// Check that there was no problem
 		assert.ok(count > 300, count+" examples");
 		assert.deepEqual(problems, []);
 	});
 
+	//================================================================
+	// A page that does not exist shows a message with the name as text.
+	//================================================================
 	it("unknown pages", () => {
 		const page = createPage();
 		assert.match(page.CFWQuery.CFWQueryManual.createPage("COMMAND", EVIL)[0].textContent, /no manual page for '<img/);
 	});
 });
 
+/*****************************************************************************************************
+ * The files in the folder dist: what is in each of them, and what happens if one of them is used
+ * without the others.
+ *****************************************************************************************************/
 describe("files", () => {
 
 	const findButton = (element, text) => [...element.querySelectorAll("button")].find(button => button.textContent === text);
 
+	//================================================================
+	// Without the file of the manual, the editor still has its descriptions. Its
+	// buttons open the manual on the website of the project.
+	//================================================================
 	it("without cfwquery-manual.js: suggestions have descriptions, the buttons open the website in a new tab", async () => {
+		//-------------------------------------------
+		// Page without the file, that remembers opened websites
 		const page = createPage(ALL_LIBRARIES, { files: ["cfwquery-core.js"] });
 		const opened = [];
 		page.window.open = (...parameters) => { opened.push(parameters); return null; };
 		const website = ["https://xresch.github.io/CFWQL-JS/", "_blank", "noopener"];
 
+		//-------------------------------------------
+		// Button in the menu
 		const editor = page.CFWQuery.createEditor(page.target, { query: "| sor" });
 		findButton(page.target, "Manual").click();
 		assert.deepEqual(opened, [website]);
 		assert.equal(page.document.querySelector(".cfwq-modal"), null);
 
+		//-------------------------------------------
+		// Button in the description
 		editor.codeMirror.setCursor(0, 5);
 		editor.codeMirror.getOption("extraKeys")["Ctrl-Space"]();
 		await wait();
@@ -995,6 +1497,8 @@ describe("files", () => {
 		findButton(help, "Manual: sort").click();
 		assert.deepEqual(opened, [website, website]);
 
+		//-------------------------------------------
+		// Methods of CFWQuery
 		page.CFWQuery.openManual()();
 		assert.equal(opened.length, 3);
 		assert.throws(() => page.CFWQuery.renderManual("#target"), /needs the file cfwquery-manual\.js/);
@@ -1002,6 +1506,10 @@ describe("files", () => {
 		assert.deepEqual(page.errors, []);
 	});
 
+	//================================================================
+	// The pages of the manual make a file much bigger. They may only be in the file
+	// for the manual and in the bundle.
+	//================================================================
 	it("cfwquery-core.js does not contain the pages of the manual", () => {
 		const read = name => fs.readFileSync(new URL("../../dist/"+name, import.meta.url), "utf8");
 		const [, title] = /<h1>([^<]+)<\/h1>/.exec(fs.readFileSync(new URL("../../docs/general/900_query_api.html", import.meta.url), "utf8"));
@@ -1009,11 +1517,21 @@ describe("files", () => {
 		for(const name of ["cfwquery-manual.js", "cfwquery-bundle.js"]) { assert.ok(read(name).includes("<h1>"+title), name); }
 	});
 
+	//================================================================
+	// Loading the file of the manual alone throws an exception that explains the
+	// right order.
+	//================================================================
 	it("cfwquery-manual.js needs cfwquery-core.js", () => {
 		assert.throws(() => createPage(["jQuery"], { files: ["cfwquery-manual.js"] }), /Load the file cfwquery-core\.js before cfwquery-manual\.js/);
 	});
 
+	//================================================================
+	// The bundle contains all libraries. It must not replace or add global
+	// variables, because the website may use other versions.
+	//================================================================
 	it("cfwquery-bundle.js needs no other file, and does not change the libraries of the website", async () => {
+		//-------------------------------------------
+		// Load the bundle in a website with its own jQuery
 		const page = createPage([], { files: ["cfwquery-bundle.js"], beforeLoad: window => {
 			window.jQuery = "of the website";
 			window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -1021,15 +1539,20 @@ describe("files", () => {
 		for(const name of ["$", "moment", "Chart", "CodeMirror"]) { assert.equal(page.window[name], undefined, name); }
 		assert.equal(page.window.jQuery, "of the website");
 
+		//-------------------------------------------
+		// Create a chart
 		const editor = page.CFWQuery.createEditor(page.target, { query: "| source random type=series records=20 | chart by=ITEM x=TIME y=COUNT" });
 		await editor.execute();
 		assert.equal(page.target.querySelectorAll(".cfwq-editor-results canvas").length, 1);
 		assert.equal(page.target.querySelectorAll(".cfwq-message").length, 0);
 
-		// the styles of CFWQuery and of CodeMirror
+		//-------------------------------------------
+		// Check the styles of CFWQuery and CodeMirror
 		assert.equal(page.window.getComputedStyle(editor.codeMirror.getWrapperElement()).backgroundColor, "rgb(13, 17, 23)");
 		assert.equal(page.window.getComputedStyle(editor.codeMirror.getWrapperElement()).position, "relative");
 
+		//-------------------------------------------
+		// Open the manual
 		findButton(page.target, "Manual").click();
 		assert.ok(page.document.querySelectorAll(".cfwq-modal nav button").length > 190);
 		assert.deepEqual(page.errors, []);

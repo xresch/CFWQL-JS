@@ -127,11 +127,18 @@ function runWithSeed(seed, func) {
  **************************************************************************************************************/
 export function registerTests(testClass, { beforeAll = [], afterAll = [], tests }) {
 
+	/*****************************************************************************************************
+	 * All tests of the test class, with its methods for the preparation and the cleanup.
+	 *****************************************************************************************************/
 	describe(testClass.name, () => {
 		before(() => { for(const name of beforeAll) { testClass[name](); } });
 		after(() => { for(const name of afterAll) { testClass[name](); } });
 
 		for(const name of tests) {
+			//================================================================
+			// Executes one method of the test class. If it fails, the messages of the query are
+			// added to the error. A method without any assertion fails too.
+			//================================================================
 			it(testClass.name+"."+name, () => {
 				CFWContextRequest.runWith(new CFWContextRequest(), () => {
 					const countBefore = Assertions.counter;

@@ -93,11 +93,16 @@ async function open() {
 	return { ...page, editor, input, getElement, getTabs, getTab, getPage, getButtons, getExample, waitFor, getResult, getRecords, paste, pasteAll, upload, drag };
 }
 
-//#############################################################################################################
-// Tabs
-//#############################################################################################################
+/*****************************************************************************************************
+ * The tabs with the examples and the navigation of the page: what is visible after loading, and what
+ * a click changes.
+ *****************************************************************************************************/
 describe("example page: tabs", () => {
 
+	//================================================================
+	// Checks the names and the order of the tabs. Only the content of the first one
+	// is visible.
+	//================================================================
 	it("all tabs are displayed, 'Your Data' is the first and selected one", async () => {
 		const { getTabs, getPage, getElement, errors } = await open();
 		assert.deepEqual(getTabs().map(tab => tab.textContent), NAMES);
@@ -107,18 +112,30 @@ describe("example page: tabs", () => {
 		assert.deepEqual(errors, []);
 	});
 
+	//================================================================
+	// A new visitor should see something useful: data in the field, a query that
+	// uses it, and the result.
+	//================================================================
 	it("starts with example data in the field, an example query in the editor and its result", async () => {
+		//-------------------------------------------
+		// Check the data and the query
 		const { input, editor, evaluate, document, getExample } = await open();
 		assert.match(input.value, /^PRODUCT,CATEGORY,PRICE,SOLD,DATE\nTiramisu,/);
 		assert.match(editor.getQuery(), /\| source direct\n/);
 		assert.equal(getExample("Your Data", "CSV").getAttribute("aria-pressed"), "true");
 
+		//-------------------------------------------
+		// Check the result
 		const result = plain(evaluate("lastResult"));
 		assert.deepEqual(result.messages, []);
 		assert.deepEqual(result.payload[0].records.map(({ PRODUCT, REVENUE }) => [PRODUCT, REVENUE])[0], ["Pizza, Margherita", 1775]);
 		assert.equal(document.querySelectorAll("#editor .cfwq-editor-results tbody tr").length, 8);
 	});
 
+	//================================================================
+	// Clicks on all tabs, forth and back. Only the buttons of the clicked tab are
+	// visible, and the query in the editor is not changed.
+	//================================================================
 	it("a click on a tab shows its buttons and hides all others, back and forth", async () => {
 		const { getTabs, getPage, getButtons, editor } = await open();
 		const query = editor.getQuery();
@@ -133,6 +150,10 @@ describe("example page: tabs", () => {
 		assert.equal(editor.getQuery(), query, "the query only changes with a click on an example");
 	});
 
+	//================================================================
+	// Tabs have to work without a mouse. After the last tab, the arrow keys continue
+	// with the first one.
+	//================================================================
 	it("the tabs can be switched with the arrow keys", async () => {
 		const { getTabs, getPage, window, document } = await open();
 		const press = key => document.activeElement.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true }));
@@ -144,29 +165,51 @@ describe("example page: tabs", () => {
 		}
 	});
 
+	//================================================================
+	// The page has two groups of tabs. Selecting one in the first group must not
+	// change the selection of the other one.
+	//================================================================
 	it("the tabs of the page and the tabs of the examples do not influence each other", async () => {
+		//-------------------------------------------
+		// Select a tab of the examples and a tab of the page
 		const { getElement, getTab, getPage } = await open();
 		getTab("Charts").click();
 		getElement("tab-api").click();
 		assert.equal(getElement("editor-page").hidden, true);
 		assert.equal(getElement("api-page").hidden, false);
+
+		//-------------------------------------------
+		// Go back to the editor
 		getElement("tab-editor").click();
 		assert.equal(getElement("editor-page").hidden, false);
 		assert.equal(getPage(getTab("Charts")).hidden, false);
 		assert.equal(getPage(getTab("Your Data")).hidden, true);
 	});
 
+	//================================================================
+	// Clicks on an example and checks the query, the result and that only this
+	// button is marked.
+	//================================================================
 	it("a click on an example loads the query into the editor, executes it and marks the button", async () => {
+		//-------------------------------------------
+		// Click on an example
 		const { document, editor, getTab, getExample, getResult } = await open();
 		getTab("Stats").click();
 		const button = getExample("Stats", "stats: All Records");
 		const result = await getResult(() => button.click());
+
+		//-------------------------------------------
+		// Check the query, the result and the button
 		assert.match(editor.getQuery(), /\| stats\n\tRECORDS = count\(\)/);
 		assert.equal(result.payload[0].records[0].RECORDS, 1000);
 		assert.match(document.querySelector("#editor .cfwq-editor-results").textContent, /1000/);
 		assert.deepEqual([...document.querySelectorAll(".samples [aria-pressed=true]")], [button]);
 	});
 
+	//================================================================
+	// The example of the manual is executed in the editor. No button of the examples
+	// may be marked, because the query is not one of them.
+	//================================================================
 	it("'Try it' of the manual opens the editor", async () => {
 		const { getElement, document, editor, getResult } = await open();
 		getElement("tab-manual").click();
@@ -177,10 +220,18 @@ describe("example page: tabs", () => {
 		assert.equal(document.querySelectorAll(".samples [aria-pressed=true]").length, 0);
 	});
 
+	//================================================================
+	// Opens the tab and checks the addresses of the three repositories.
+	//================================================================
 	it("the tab 'Get From Github' lists the repositories", async () => {
+		//-------------------------------------------
+		// Open the tab
 		const { getElement, document } = await open();
 		const tab = [...document.querySelectorAll(".navigation [role=tab]")].find(({ textContent }) => textContent === "Get From Github");
 		tab.click();
+
+		//-------------------------------------------
+		// Check the links
 		const page = getElement(tab.getAttribute("aria-controls"));
 		assert.equal(page.hidden, false);
 		assert.equal(getElement("editor-page").hidden, true);
@@ -192,11 +243,16 @@ describe("example page: tabs", () => {
 	});
 });
 
-//#############################################################################################################
-// Examples
-//#############################################################################################################
+/*****************************************************************************************************
+ * All example queries of the page. They have to work, because they are the first thing a visitor
+ * tries.
+ *****************************************************************************************************/
 describe("example page: queries", () => {
 
+	//================================================================
+	// Every command that is listed for a tab needs at least one example. The names
+	// must be unique, because they are the text of the buttons.
+	//================================================================
 	it("there are examples for all commands of a tab, with unique names", () => {
 		const tabs = openExamplePage().evaluate("EXAMPLE_TABS");
 		assert.deepEqual(plain(tabs.map(({ name }) => name)), NAMES);
@@ -209,6 +265,10 @@ describe("example page: queries", () => {
 	});
 
 	for(const name of NAMES.filter(tab => tab !== "Web")) {
+		//================================================================
+		// Clicks on every example of the tab. Each one needs records, and must not show
+		// a message.
+		//================================================================
 		it("all examples return records without any message: "+name, async () => {
 			const { document, errors, getTab, getButtons, getResult } = await open();
 			getTab(name).click();
@@ -224,6 +284,10 @@ describe("example page: queries", () => {
 		});
 	}
 
+	//================================================================
+	// These examples send requests to other servers. They must be secure, and must
+	// not send the data that was entered by the user.
+	//================================================================
 	it("the examples of 'Web' only use https, and never the data of the user", () => {
 		const { examples } = openExamplePage().evaluate("EXAMPLE_TABS").find(({ name }) => name === "Web");
 		for(const { name, query } of examples) {
@@ -234,12 +298,19 @@ describe("example page: queries", () => {
 	});
 });
 
-//#############################################################################################################
-// Your Data
-//#############################################################################################################
+/*****************************************************************************************************
+ * The tab 'Your Data': pasting, typing, uploading and dropping data, and restoring data that was
+ * replaced.
+ *****************************************************************************************************/
 describe("example page: Your Data", () => {
 
+	//================================================================
+	// Pasting data replaces the query with a simple one, and shows the result
+	// without any other click.
+	//================================================================
 	it("pasted CSV, JSON, XML and text is shown immediately", async () => {
+		//-------------------------------------------
+		// Formats that are detected
 		const { editor, getRecords, getResult, pasteAll } = await open();
 
 		assert.deepEqual(await getRecords(() => pasteAll("A,B\n1,x\n2,y")), [{ A: "1", B: "x" }, { A: "2", B: "y" }]);
@@ -247,11 +318,17 @@ describe("example page: Your Data", () => {
 		assert.deepEqual(await getRecords(() => pasteAll('[{"A": 1}, {"A": 2}]')), [{ A: 1 }, { A: 2 }]);
 		assert.deepEqual((await getRecords(() => pasteAll("<a><b>text</b></a>"))).map(({ key, text }) => [key, text]), [["a", ""], ["a.b", "text"]]);
 
+		//-------------------------------------------
+		// Text without a known format
 		const text = await getResult(() => pasteAll("just a text"));
 		assert.deepEqual(text.payload[0].records, [{ result: "just a text" }]);
 		assert.deepEqual(text.messages.map(({ type }) => type), ["WARNING", "INFO"]);
 	});
 
+	//================================================================
+	// Spreadsheets copy their cells with tabs. The separator is detected and added
+	// to the query.
+	//================================================================
 	it("pasted CSV with other separators, for example from a spreadsheet", async () => {
 		const { editor, getRecords, pasteAll } = await open();
 		for(const separator of [";", "\t", "|"]) {
@@ -260,7 +337,13 @@ describe("example page: Your Data", () => {
 		}
 	});
 
+	//================================================================
+	// If the user only changes a part of the data, the query stays as it is. The
+	// next execution uses the changed data.
+	//================================================================
 	it("text that is pasted between other text or typed is used by the next execution", async () => {
+		//-------------------------------------------
+		// Paste text at the end of the data
 		const { window, input, editor, getRecords, paste, evaluate } = await open();
 		const query = editor.getQuery();
 		const before = evaluate("lastResult");
@@ -269,23 +352,39 @@ describe("example page: Your Data", () => {
 		await new Promise(resolve => setTimeout(resolve, 100));
 		assert.equal(evaluate("lastResult"), before, "it is not executed yet");
 		assert.equal(editor.getQuery(), query);
+
+		//-------------------------------------------
+		// Execute the query
 		assert.equal((await getRecords(() => { editor.execute(); }))[0].PRODUCT, "Gelato");
 
+		//-------------------------------------------
+		// Type new data
 		input.value = "PRODUCT,PRICE,SOLD\nBread,2,3";
 		input.dispatchEvent(new window.InputEvent("input", { bubbles: true, inputType: "insertText" }));
 		assert.deepEqual(await getRecords(() => { editor.execute(); }), [{ PRODUCT: "Bread", PRICE: "2", SOLD: "3", REVENUE: 6 }]);
 	});
 
+	//================================================================
+	// A query that was written by the user must not be lost. It is only replaced if
+	// it does not use the data at all.
+	//================================================================
 	it("new data keeps a query that was written by the user, if it uses the data", async () => {
+		//-------------------------------------------
+		// Own query that uses the data
 		const { editor, getRecords, pasteAll } = await open();
 		editor.setQuery("| source direct | set OWN=true");
 		assert.deepEqual(await getRecords(() => pasteAll("A,B\n1,2")), [{ A: "1", B: "2", OWN: true }]);
 		assert.equal(editor.getQuery(), "| source direct | set OWN=true");
 
+		//-------------------------------------------
+		// Query that does not use the data
 		editor.setQuery("| source random");
 		assert.deepEqual(await getRecords(() => pasteAll("A,B\n3,4")), [{ A: "3", B: "4" }]);
 	});
 
+	//================================================================
+	// The button has to open the window of the browser to choose a file.
+	//================================================================
 	it("the button 'Open File' opens the selection of a file", async () => {
 		const { getElement } = await open();
 		let count = 0;
@@ -294,7 +393,13 @@ describe("example page: Your Data", () => {
 		assert.equal(count, 1);
 	});
 
+	//================================================================
+	// Uploads files of every supported format. The field contains the text of the
+	// file, and the result its records.
+	//================================================================
 	it("uploaded files are shown in the field and in the result", async () => {
+		//-------------------------------------------
+		// Files with their content and records
 		const { input, getElement, getRecords, upload } = await open();
 		const files = {
 			  "data.csv": ["A,B\n1,2", [{ A: "1", B: "2" }]]
@@ -304,6 +409,9 @@ describe("example page: Your Data", () => {
 			, "data.xml": ["<a>text</a>", [{ tag: "a", key: "a", text: "text", attributes: {} }]]
 			, "notes.txt": ["one, two\nthree, four", [{ line: "one, two" }, { line: "three, four" }]]
 		};
+
+		//-------------------------------------------
+		// Upload Files
 		for(const [name, [content, records]] of Object.entries(files)) {
 			assert.deepEqual(await getRecords(() => upload(content, name)), records, name);
 			assert.equal(input.value, content);
@@ -311,7 +419,13 @@ describe("example page: Your Data", () => {
 		}
 	});
 
+	//================================================================
+	// Not every program saves files as UTF-8. Letters like ü have to be right for
+	// all common encodings.
+	//================================================================
 	it("uploaded files with other encodings", async () => {
+		//-------------------------------------------
+		// Files with the same text
 		const { getRecords, upload } = await open();
 		const text = "NAME,CITY\nJürg,Zürich";
 		const files = {
@@ -320,17 +434,28 @@ describe("example page: Your Data", () => {
 			, "UTF-16": Buffer.from("\uFEFF"+text, "utf16le")
 			, "Windows-1252": Buffer.from(text, "latin1")
 		};
+
+		//-------------------------------------------
+		// Upload Files
 		for(const [name, bytes] of Object.entries(files)) {
 			assert.deepEqual(await getRecords(() => upload(bytes, "data.csv")), [{ NAME: "Jürg", CITY: "Zürich" }], name);
 		}
 	});
 
+	//================================================================
+	// A file that cannot be used shows a message. The data in the field must not be
+	// lost.
+	//================================================================
 	it("files that are not text or too large: message, the data stays", async () => {
+		//-------------------------------------------
+		// File that is not text
 		const { input, window, getElement, upload, waitFor } = await open();
 		const before = input.value;
 		upload([0x50, 0x4B, 3, 4, 0, 0, 0, 8], "table.xlsx");
 		await waitFor("message", () => /'table\.xlsx' does not contain text/.test(getElement("data-status").textContent));
 
+		//-------------------------------------------
+		// File that is too large
 		const large = new window.File(["x"], "large.csv");
 		Object.defineProperty(large, "size", { value: 21 * 1024 * 1024 });
 		Object.defineProperty(getElement("data-file"), "files", { value: [large], configurable: true });
@@ -339,7 +464,13 @@ describe("example page: Your Data", () => {
 		assert.equal(input.value, before);
 	});
 
+	//================================================================
+	// Files can be dragged into the area with the data, which is highlighted as long
+	// as the mouse is above it.
+	//================================================================
 	it("files can be dropped, the area is highlighted meanwhile", async () => {
+		//-------------------------------------------
+		// Drag a file over the area, and leave it
 		const { document, window, input, getElement, getRecords, drag } = await open();
 		const area = getElement("data");
 
@@ -350,20 +481,31 @@ describe("example page: Your Data", () => {
 		area.dispatchEvent(new window.MouseEvent("dragleave", { bubbles: true, relatedTarget: document.body }));
 		assert.ok(!area.classList.contains("is-dragging"));
 
+		//-------------------------------------------
+		// Drop a file
 		drag("dragover", input, "A");
 		assert.deepEqual(await getRecords(() => assert.equal(drag("drop", input, "A,B\n5,6", "dropped.csv").defaultPrevented, true)), [{ A: "5", B: "6" }]);
 		assert.ok(!area.classList.contains("is-dragging"));
 		assert.equal(getElement("data-status").textContent, "Loaded: dropped.csv");
 
-		// next to the area: the browser must not open the file instead of the page
+		//-------------------------------------------
+		// Next to the area: the browser must not open the file instead of the page
 		assert.equal(drag("drop", document.querySelector("header"), "X").defaultPrevented, true);
-		// text can be dragged into the field as usual
+
+		//-------------------------------------------
+		// Text can be dragged into the field as usual
 		assert.equal(drag("dragover", input).defaultPrevented, false);
 		assert.equal(drag("drop", input).defaultPrevented, false);
 		assert.equal(input.value, "A,B\n5,6");
 	});
 
+	//================================================================
+	// An example can replace the data in the field. If this data was from the user,
+	// a button to restore it appears.
+	//================================================================
 	it("data of the user that is replaced by an example can be restored", async () => {
+		//-------------------------------------------
+		// Replace the data of an example
 		const { input, getElement, getExample, getRecords, pasteAll } = await open();
 		const restore = getElement("data-restore");
 
@@ -371,15 +513,24 @@ describe("example page: Your Data", () => {
 		assert.match(input.value, /"server": "alpha"/);
 		assert.equal(restore.hidden, true, "the data of an example does not have to be restored");
 
+		//-------------------------------------------
+		// Replace the data of the user
 		await getRecords(() => pasteAll("A,B\n1,2"));
 		await getRecords(() => getExample("Your Data", "CSV").click());
 		assert.match(input.value, /^PRODUCT/);
 		assert.equal(restore.hidden, false);
+
+		//-------------------------------------------
+		// Restore the data
 		assert.deepEqual(await getRecords(() => restore.click()), [{ A: "1", B: "2" }]);
 		assert.equal(input.value, "A,B\n1,2");
 		assert.equal(restore.hidden, true);
 	});
 
+	//================================================================
+	// Only the examples of 'Your Data' have their own data. All others must leave
+	// the data of the user as it is.
+	//================================================================
 	it("examples of other tabs do not change the data", async () => {
 		const { input, getElement, getExample, getRecords, pasteAll } = await open();
 		await getRecords(() => pasteAll("A,B\n1,2"));
@@ -388,17 +539,30 @@ describe("example page: Your Data", () => {
 		assert.deepEqual(await getRecords(() => getElement("data-show").click()), [{ A: "1", B: "2" }]);
 	});
 
+	//================================================================
+	// Clears the data and executes the query without any. The data can be restored,
+	// or new data can be pasted.
+	//================================================================
 	it("'Clear' empties the field, it can be restored", async () => {
+		//-------------------------------------------
+		// Clear the field
 		const { document, input, getElement, getResult, getRecords, pasteAll, paste } = await open();
 		await getRecords(() => pasteAll("A,B\n1,2"));
 		getElement("data-clear").click();
 		assert.equal(input.value, "");
 		assert.equal(document.activeElement, input);
 		assert.equal(getElement("data-restore").hidden, false);
+
+		//-------------------------------------------
+		// Show the empty data, then paste new data
 		assert.match((await getResult(() => getElement("data-show").click())).messages[0].message, /There is no data/);
 		assert.deepEqual(await getRecords(() => paste("C,D\n3,4")), [{ C: "3", D: "4" }]);
 	});
 
+	//================================================================
+	// Data and even the name of a file can contain HTML. It must be shown as text
+	// and must never be executed.
+	//================================================================
 	it("data is always shown as text", async () => {
 		const { window, document, getRecords, upload } = await open();
 		const evil = '<img src=x onerror="window.isHacked=true">';

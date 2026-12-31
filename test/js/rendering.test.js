@@ -23,8 +23,16 @@ function assertHarmless(page, element = page.document.body) {
 	for(const link of element.querySelectorAll("a[href]")) { assert.match(link.getAttribute("href"), /^(https?|mailto|tel|ftp):|^[^:]*$/); }
 }
 
+/*****************************************************************************************************
+ * Showing a result in an element of the page: the target, messages, missing libraries and multiple
+ * results for the same target.
+ *****************************************************************************************************/
 describe("render: target", () => {
 
+	//================================================================
+	// All types of targets show the same result. The previous content of the target
+	// is removed.
+	//================================================================
 	it("accepts a DOM element, a jQuery object and a selector", () => {
 		const page = createPage();
 		const result = createResult(RECORDS);
@@ -36,8 +44,13 @@ describe("render: target", () => {
 		}
 	});
 
+	//================================================================
+	// If the website gives the target a height, long results get a scrollbar. If the
+	// target grows with its content, the results must not be limited.
+	//================================================================
 	it("only a fixed height of the target limits the results, not a minimal height", () => {
-		// jsdom has no layout, so the height is calculated like a browser does it
+		//-------------------------------------------
+		// Calculate the height like a browser, jsdom has no layout
 		const render = getHeight => {
 			const page = createPage();
 			Object.defineProperty(page.target, "clientHeight", {
@@ -50,6 +63,9 @@ describe("render: target", () => {
 			}
 			return page.target.firstElementChild.classList.contains("cfwq-has-height");
 		};
+
+		//-------------------------------------------
+		// Check different styles of the target
 		assert.equal(render(() => 500), true, "height: 500px");
 		assert.equal(render(content => content), false, "no height");
 		assert.equal(render(content => Math.max(80, content)), false, "min-height: 80px");
@@ -58,6 +74,10 @@ describe("render: target", () => {
 		assert.equal(render(() => 30), false, "too small");
 	});
 
+	//================================================================
+	// Mistakes in the target are reported with an exception, for render() as well as
+	// for execute().
+	//================================================================
 	it("throws a clear error if the target does not exist, before the query is executed", () => {
 		const page = createPage();
 		assert.throws(() => page.CFWQuery.render("#unknown", createResult([])), /element for the result does not exist: #unknown/);
@@ -66,16 +86,29 @@ describe("render: target", () => {
 		assert.throws(() => new page.CFWQuery("| source random").execute("#unknown"), /does not exist/);
 	});
 
+	//================================================================
+	// Compares the result with and without a target, and checks that it is on the
+	// page.
+	//================================================================
 	it("execute(target) returns the same as execute() and shows it", () => {
+		//-------------------------------------------
+		// Execute with and without a target
 		const page = createPage();
 		const query = '| metadata name="A" title=true | source direct | keep NAME, VALUE';
 		const plain = new page.CFWQuery(query).data(RECORDS).execute();
 		const shown = new page.CFWQuery(query).data(RECORDS).execute(page.target);
+
+		//-------------------------------------------
+		// Check the result and the page
 		assert.deepEqual(shown.payload[0].records.map(record => record.NAME), plain.payload[0].records.map(record => record.NAME));
 		assert.equal(page.target.querySelector(".cfwq-title").textContent, "A");
 		assert.match(page.target.textContent, /Aurora/);
 	});
 
+	//================================================================
+	// Results cannot be shown without jQuery. A message says so, and the website
+	// still gets the result.
+	//================================================================
 	it("shows a message if jQuery is missing, the result is still returned", () => {
 		const page = createPage([]);
 		const result = new page.CFWQuery("| source empty records=2").execute(page.target);
@@ -83,18 +116,29 @@ describe("render: target", () => {
 		assert.match(page.target.textContent, /needs the library jQuery 3, but it is not loaded/);
 	});
 
+	//================================================================
+	// If a query fails, the user sees the message and details to find the mistake.
+	//================================================================
 	it("shows messages and the payload if success is false", () => {
+		//-------------------------------------------
+		// Own result with dangerous texts
 		const page = createPage();
 		page.CFWQuery.render(page.target, { success: false, messages: [{ type: "ERROR", message: "Broken "+EVIL }], payload: [{ debug: EVIL }] });
 		assert.match(page.target.querySelector(".cfwq-message-error").textContent, /^Broken <img/);
 		assert.match(page.target.querySelector("details pre").textContent, /"debug": "<img/);
 		assertHarmless(page);
 
+		//-------------------------------------------
+		// Query with a mistake
 		const result = new page.CFWQuery("| source unknownsource").execute(page.target);
 		assert.equal(result.success, false);
 		assert.ok(page.target.querySelector(".cfwq-message") !== null);
 	});
 
+	/*****************************************************************************************************
+	 * Every message has a button to remove it, and there is a link to remove all of them. The result
+	 * itself always stays.
+	 *****************************************************************************************************/
 	describe("messages can be removed", () => {
 
 		const MESSAGES = [{ type: "INFO", message: "one" }, { type: "WARNING", message: "two" }, { type: "ERROR", message: "three" }];
@@ -110,12 +154,20 @@ describe("render: target", () => {
 		};
 		const assertResultIsShown = page => assert.equal(page.target.querySelectorAll("tbody tr").length, RECORDS.length);
 
+		//================================================================
+		// Removes one message after the other. The link 'Remove All' disappears together
+		// with the last message.
+		//================================================================
 		it("with the 'x' of each message, the last one also removes the link", () => {
+			//-------------------------------------------
+			// Check the messages and buttons
 			const { page, getTexts, getButtons, getLinks } = show();
 			assert.deepEqual(getTexts(), ["one", "two", "three"]);
 			assert.equal(getButtons().length, 3);
 			assert.ok(getButtons().every(button => button.getAttribute("aria-label") === "Remove message"));
 
+			//-------------------------------------------
+			// Remove the messages one by one
 			getButtons()[1].click();
 			assert.deepEqual(getTexts(), ["one", "three"]);
 			getButtons()[0].click();
@@ -124,10 +176,16 @@ describe("render: target", () => {
 			getButtons()[0].click();
 			assert.deepEqual(getTexts(), []);
 			assert.equal(getLinks().length, 0);
+
+			//-------------------------------------------
+			// Check that the result is still there
 			assertResultIsShown(page);
 			assert.deepEqual(page.errors, []);
 		});
 
+		//================================================================
+		// A single click removes all messages and the link itself.
+		//================================================================
 		it("with 'Remove All', which also removes the link", () => {
 			const { page, getTexts, getLinks } = show();
 			assert.equal(getLinks().length, 1);
@@ -138,6 +196,10 @@ describe("render: target", () => {
 			assert.deepEqual(page.errors, []);
 		});
 
+		//================================================================
+		// Users of a keyboard must not lose their position when a message is removed:
+		// the focus moves to the next button.
+		//================================================================
 		it("the focus moves to another message", () => {
 			const { page, getButtons } = show();
 			for(const [index, expected] of [[1, 1], [1, 0]]) {
@@ -147,6 +209,10 @@ describe("render: target", () => {
 			}
 		});
 
+		//================================================================
+		// Messages can also be inside of a result, for example of a chart with an
+		// unknown type. The link has to remove these as well.
+		//================================================================
 		it("also the messages inside of the results", () => {
 			const chart = createResult([{ T: 1, V: 1 }], { as: "chart", type: "unknowntype" });
 			for(const messages of [[], MESSAGES]) {
@@ -160,6 +226,10 @@ describe("render: target", () => {
 			}
 		});
 
+		//================================================================
+		// Removing messages only counts for the current result. The next one shows its
+		// messages again.
+		//================================================================
 		it("no link without messages, the next result shows its own messages", () => {
 			const { page, getLinks } = show([]);
 			assert.equal(getLinks().length, 0);
@@ -170,6 +240,10 @@ describe("render: target", () => {
 		});
 	});
 
+	//================================================================
+	// An empty result, and even a missing one, has to show a text. Otherwise the
+	// user would wait for something.
+	//================================================================
 	it("shows results without messages and payload", () => {
 		const page = createPage();
 		page.CFWQuery.render(page.target, { success: true, messages: [], payload: [] });
@@ -178,7 +252,13 @@ describe("render: target", () => {
 		assert.match(page.target.textContent, /could not be executed/);
 	});
 
+	//================================================================
+	// A slow query must not replace the result of a newer one. Every call still gets
+	// its own result.
+	//================================================================
 	it("executeAsync: the last call wins, every call returns its result", async () => {
+		//-------------------------------------------
+		// Newer query with execute()
 		const page = createPage();
 		const slow = new page.CFWQuery("| source json data='[{\"A\": \"slow\"}]'").executeAsync(page.target);
 		new page.CFWQuery("| source json data='[{\"A\": \"newer\"}]'").execute(page.target);
@@ -186,6 +266,8 @@ describe("render: target", () => {
 		assert.match(page.target.textContent, /newer/);
 		assert.doesNotMatch(page.target.textContent, /slow/);
 
+		//-------------------------------------------
+		// Newer query with executeAsync()
 		const first = new page.CFWQuery("| source json data='[{\"A\": \"first\"}]'").executeAsync(page.target);
 		const second = new page.CFWQuery("| source json data='[{\"A\": \"second\"}]'").executeAsync(page.target);
 		await Promise.all([first, second]);
@@ -194,8 +276,16 @@ describe("render: target", () => {
 	});
 });
 
+/*****************************************************************************************************
+ * The displays of the command display, for example tables, tiles and panels, together with their
+ * settings.
+ *****************************************************************************************************/
 describe("render: display", () => {
 
+	//================================================================
+	// Shows the records with every display. All of them have to be in the built file
+	// and in the list of the menu.
+	//================================================================
 	it("all renderers are part of the built file", () => {
 		const page = createPage();
 		for(const as of RENDERERS) {
@@ -209,6 +299,10 @@ describe("render: display", () => {
 	});
 
 	for(const as of RENDERERS) {
+		//================================================================
+		// Uses HTML with a script everywhere: in names, values, titles, options and
+		// metadata. No display may create an element out of it.
+		//================================================================
 		it(as+": data is never used as HTML", () => {
 			const page = createPage();
 			const records = [{ [EVIL]: EVIL, NAME: EVIL, LINK: "javascript:window.isHacked=true", OBJECT: { [EVIL]: [EVIL] }, COLOR: EVIL }];
@@ -219,6 +313,10 @@ describe("render: display", () => {
 		});
 	}
 
+	//================================================================
+	// Executes a query with every display, instead of using a prepared result like
+	// the tests above.
+	//================================================================
 	it("works with real queries for all renderers", () => {
 		const page = createPage();
 		for(const as of RENDERERS) {
@@ -229,6 +327,10 @@ describe("render: display", () => {
 		}
 	});
 
+	//================================================================
+	// The first result has an unknown chart type, the second one an unknown display.
+	// The first shows a message, the second is shown as a table.
+	//================================================================
 	it("a problem with one result does not affect the others, unknown renderers use the table", () => {
 		const page = createPage();
 		const result = createResult(RECORDS, { as: "chart", type: "unknowntype" });
@@ -238,6 +340,10 @@ describe("render: display", () => {
 		assert.equal(page.target.querySelectorAll("tbody tr").length, 2);
 	});
 
+	//================================================================
+	// The command metadata can define a title with the duration of the query, and a
+	// description. Both are shown above the result.
+	//================================================================
 	it("metadata: title, duration and the description as text", () => {
 		const page = createPage();
 		page.CFWQuery.render(page.target, createResult(RECORDS, {}, { metadata: { name: "My Title", title: true, titleduration: true, description: "<b>bold</b>" }, execTimeMillis: 1234 }));
@@ -245,7 +351,12 @@ describe("render: display", () => {
 		assert.match(page.target.textContent, /<b>bold<\/b>/);
 	});
 
+	//================================================================
+	// Defines how many results are shown in one row, and how wide they are.
+	//================================================================
 	it("globals multidisplay: number, ratios and meta", () => {
+		//-------------------------------------------
+		// Function that returns the width of the results in each row
 		const page = createPage();
 		const render = (multidisplay, percents) => {
 			const result = createResult(RECORDS, {}, { globals: { multidisplay } });
@@ -253,18 +364,30 @@ describe("render: display", () => {
 			page.CFWQuery.render(page.target, result);
 			return [...page.target.querySelectorAll(".cfwq-row")].map(row => [...row.children].map(column => column.style.width));
 		};
+
+		//-------------------------------------------
+		// Check number, ratios and meta
 		assert.deepEqual(render(2, [null, null, null]), [["50%", "50%"], ["50%"]]);
 		assert.deepEqual(render([1, 3], [null, null]), [["25%", "75%"]]);
 		assert.deepEqual(render("meta", [30, 70, 50, 100]), [["30%", "70%"], ["50%"], ["100%"]]);
 		assert.match(render(99, [null])[0][0], /^16\.666/);
 	});
 
+	//================================================================
+	// The setting zoom is a percentage for displays. For charts it has another
+	// meaning, so it must not change their size.
+	//================================================================
 	it("display zoom is css zoom, only for numbers and percentages", () => {
+		//-------------------------------------------
+		// Function that returns the style of the result
 		const page = createPage();
 		const getZoom = displaySettings => {
 			page.CFWQuery.render(page.target, createResult([{ X: 1, Y: 2 }], displaySettings));
 			return page.target.querySelector(".cfwq-result").getAttribute("style") ?? "";
 		};
+
+		//-------------------------------------------
+		// Check numbers, percentages and other values
 		assert.match(getZoom({ zoom: 80 }), /zoom: 80%/);
 		assert.match(getZoom({ zoom: "75%" }), /zoom: 75%/);
 		assert.doesNotMatch(getZoom({ zoom: true }), /zoom/);
@@ -272,12 +395,19 @@ describe("render: display", () => {
 		assert.doesNotMatch(getZoom({ as: "chart", xtype: "linear", zoom: 80 }), /zoom/);
 	});
 
+	//================================================================
+	// A value may contain signs like {1} or $&, which have a meaning when text is
+	// replaced. They must stay as they are.
+	//================================================================
 	it("titleformat: values with patterns stay as they are", () => {
 		const page = createPage();
 		page.CFWQuery.render(page.target, createResult([{ A: "$& {1} $1", B: "b" }], { as: "title", titlefields: ["A", "B"], titleformat: "{0}: {1} {7}!" }));
 		assert.equal(page.target.querySelector(".cfwq-title-text").textContent, "$& {1} $1: b !");
 	});
 
+	//================================================================
+	// The tile gets the color of the worst record. Without any color it is gray.
+	//================================================================
 	it("tileandbar without colors", () => {
 		const page = createPage();
 		page.CFWQuery.render(page.target, createResult([{ A: 1 }], { as: "tileandbar" }));
@@ -286,12 +416,20 @@ describe("render: display", () => {
 		assert.ok(page.target.querySelector(".cfwq-summary").classList.contains("bg-cfw-red"));
 	});
 
+	//================================================================
+	// The display can also be changed with the parameter settings, here the header
+	// is not narrow anymore.
+	//================================================================
 	it("properties accepts its settings with both names", () => {
 		const page = createPage();
 		page.CFWQuery.render(page.target, createResult(RECORDS, { as: "properties", settings: { narrow: false } }));
 		assert.equal(page.target.querySelector(".cfwq-card-header").classList.contains("cfwq-narrow"), false);
 	});
 
+	//================================================================
+	// The parameter settings can be an object or a text with JSON. Text that is not
+	// valid shows a message.
+	//================================================================
 	it("settings can be an object or a string with JSON", () => {
 		const page = createPage();
 		for(const settings of [{ delimiter: ";" }, '{"delimiter": ";"}']) {
@@ -302,7 +440,13 @@ describe("render: display", () => {
 		assert.match(page.target.querySelector(".cfwq-message-error").textContent, /'settings' is not valid JSON/);
 	});
 
+	//================================================================
+	// The number of columns depends on the size of the map. If the rows could change
+	// the size of the map, it would be calculated again and again.
+	//================================================================
 	it("statusmap: the size of the map does not depend on its rows, the observer stops when it is removed", () => {
+		//-------------------------------------------
+		// Page that remembers who observes a size
 		const observers = [];
 		const page = createPage(undefined, { beforeLoad: window => {
 			window.ResizeObserver = class {
@@ -312,14 +456,21 @@ describe("render: display", () => {
 				trigger(width, height) { this.callback([{ contentRect: { width, height } }]); }
 			};
 		} });
+
+		//-------------------------------------------
+		// Show the map
 		const records = Array.from({ length: 100 }, (unused, index) => ({ INDEX: index }));
 		page.CFWQuery.render(page.target, createResult(records, { as: "statusmap", menu: false }));
 
+		//-------------------------------------------
+		// Check which element is observed
 		const observer = observers.find(entry => entry.element.classList.contains("cfwq-statusmap-wrapper"));
 		const map = page.target.querySelector(".cfwq-statusmap");
 		assert.equal(observer.element, map.parentElement, "the wrapper is observed, not the map");
 		assert.match(fs.readFileSync(new URL("../../src/render/cfwquery.css", import.meta.url), "utf8"), /\.cfwq-statusmap \{ position: absolute; inset: 0;/);
 
+		//-------------------------------------------
+		// Change the size
 		observer.trigger(400, 100);
 		assert.match(map.style.gridTemplateColumns, /repeat\(20/);
 		observer.trigger(405, 102);
@@ -327,22 +478,37 @@ describe("render: display", () => {
 		observer.trigger(100, 100);
 		assert.match(map.style.gridTemplateColumns, /repeat\(10/);
 
+		//-------------------------------------------
+		// Replace the map
 		page.CFWQuery.render(page.target, createResult(records));
 		observer.trigger(0, 0);
 		assert.equal(observer.isDisconnected, true);
 	});
 
+	//================================================================
+	// Tiles only show some of the fields. The window with the details shows all of
+	// them, as text.
+	//================================================================
 	it("a click on a tile shows the details, Escape closes them", () => {
+		//-------------------------------------------
+		// Click on a tile
 		const page = createPage();
 		page.CFWQuery.render(page.target, createResult([{ NAME: EVIL, VALUE: 1, HIDDEN: "all fields" }], { as: "tiles", visiblefields: ["NAME"] }));
 		page.$(".cfwq-tile").trigger("click");
 		assert.match(page.document.querySelector(".cfwq-modal").textContent, /all fields/);
 		assertHarmless(page);
+
+		//-------------------------------------------
+		// Close the window with Escape
 		page.document.dispatchEvent(new page.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 		assert.equal(page.document.querySelector(".cfwq-modal"), null);
 	});
 });
 
+/*****************************************************************************************************
+ * The displays which show the records as text: CSV, JSON, XML and a table made of letters. The
+ * record contains quotes, line breaks, null and HTML.
+ *****************************************************************************************************/
 describe("render: text formats", () => {
 
 	const RECORD = { "A \"1\"": "x & <b>\"q\"</b>", "B": "line1\nline2", "C": null, "D": { k: "<&>" } };
@@ -353,22 +519,41 @@ describe("render: text formats", () => {
 		return page.target.querySelector("code").textContent;
 	};
 
+	//================================================================
+	// Quotes are doubled, line breaks are written as \n, and null is empty. The
+	// delimiter can be changed.
+	//================================================================
 	it("csv", () => {
 		assert.equal(getText("csv"), '"A ""1""","B","C","D"\r\n"x & <b>""q""</b>","line1\\nline2","","{""k"":""<&>""}"\r\n');
 		assert.equal(getText("csv", { A: 1, B: 2 }, { delimiter: " | " }), '"A" | "B"\r\n"1" | "2"\r\n');
 	});
 
+	//================================================================
+	// The text can be parsed again, and is the same record as before.
+	//================================================================
 	it("json", () => { assert.deepEqual(JSON.parse(getText("json")), [RECORD]); });
 
+	//================================================================
+	// Reads the text with the parser of the browser. Names that are not allowed in
+	// XML are changed.
+	//================================================================
 	it("xml is valid", () => {
+		//-------------------------------------------
+		// Parse XML
 		const xml = getText("xml", { ...RECORD, "1 st <Field>": 1, "Größe": 2 });
 		const page = createPage([]);
 		const parsed = new page.window.DOMParser().parseFromString(xml, "text/xml");
 		assert.equal(parsed.querySelector("parsererror"), null);
+
+		//-------------------------------------------
+		// Check names and values
 		const values = Object.fromEntries([...parsed.querySelector("record").children].map(element => [element.tagName, element.textContent]));
 		assert.deepEqual(values, { "A__1_": 'x & <b>"q"</b>', B: "line1\nline2", C: "", D: '{"k":"<&>"}', "_1_st__Field_": "1", "Größe": "2" });
 	});
 
+	//================================================================
+	// All columns are aligned, so every line has the same width.
+	//================================================================
 	it("texttable", () => {
 		const lines = getText("texttable").split("\r\n");
 		assert.equal(lines[1], '| A "1"          | B            | C | D           |');
@@ -376,17 +561,27 @@ describe("render: text formats", () => {
 		assert.equal(new Set(lines.filter(line => line !== "").map(line => line.length)).size, 1, "all lines have the same width");
 	});
 
+	//================================================================
+	// The download contains the records of all pages and not only the visible ones,
+	// and the values without any formats.
+	//================================================================
 	it("downloads contain the plain values of all records", async () => {
+		//-------------------------------------------
+		// Page that keeps the downloaded file
 		const page = createPage();
 		const blobs = [];
 		page.window.URL.createObjectURL = blob => { blobs.push(blob); return "blob:x"; };
 		page.window.URL.revokeObjectURL = () => {};
 		page.window.HTMLAnchorElement.prototype.click = () => {};
 
+		//-------------------------------------------
+		// Download as CSV
 		const records = Array.from({ length: 60 }, (unused, index) => ({ A: "<"+index+">" }));
 		page.CFWQuery.render(page.target, createResult(records, { download: true }));
 		page.$(page.target).find("select.cfwq-btn").val("csv").trigger("change");
 
+		//-------------------------------------------
+		// Check the content of the file
 		const text = await new Promise(resolve => {
 			const reader = new page.window.FileReader();
 			reader.onload = () => resolve(reader.result);
@@ -397,6 +592,9 @@ describe("render: text formats", () => {
 	});
 });
 
+/*****************************************************************************************************
+ * The menu and the pages around a display: page size, filter, sorting, download and print.
+ *****************************************************************************************************/
 describe("render: dataviewer", () => {
 
 	const records = Array.from({ length: 95 }, (unused, index) => ({ INDEX: index, NAME: (index % 2 === 0) ? "even" : "odd", GROUP: index % 3 }));
@@ -409,12 +607,20 @@ describe("render: dataviewer", () => {
 		return { page, getRows, getSelect, getButton };
 	};
 
+	//================================================================
+	// The buttons for the pages can be used with the keyboard, and are disabled if
+	// there is nowhere to go.
+	//================================================================
 	it("pages have real buttons", () => {
+		//-------------------------------------------
+		// Check the first page
 		const { page, getRows, getButton } = create({ defaultsize: 10 });
 		assert.equal(getRows(0).length, 10);
 		assert.equal(getButton("First page").disabled, true);
 		for(const button of page.target.querySelectorAll(".cfwq-pages > *")) { assert.equal(button.tagName, "BUTTON"); }
 
+		//-------------------------------------------
+		// Change the page
 		getButton("Last page").click();
 		assert.deepEqual(getRows(0), ["90", "91", "92", "93", "94"]);
 		assert.equal(page.target.querySelector("[aria-current=page]").textContent, "10");
@@ -423,36 +629,64 @@ describe("render: dataviewer", () => {
 		assert.match(page.target.querySelector("nav").textContent, /95 Items on 10 Pages/);
 	});
 
+	//================================================================
+	// The filter searches in all values and ignores upper and lower case. Only the
+	// sign * has a meaning, all others are text.
+	//================================================================
 	it("filter: special characters are text, * matches everything", () => {
+		//-------------------------------------------
+		// Text with special characters, starting on the last page
 		const { getRows, getSelect, getButton, page } = create({ defaultsize: 10 }, [...records, { INDEX: 1000, NAME: "(* [special", GROUP: 0 }]);
 		getButton("Last page").click();
 		getSelect("Filter").val("(*").trigger("change");
 		assert.deepEqual(getRows(0), ["1000"], "the page is corrected and the filter is not a regular expression");
 		getSelect("Filter").val("[SPEC").trigger("change");
 		assert.deepEqual(getRows(0), ["1000"]);
+
+		//-------------------------------------------
+		// With the sign *
 		getSelect("Filter").val('index":7*odd').trigger("change");
 		assert.deepEqual(getRows(0), ["7", "71", "73", "75", "77", "79"]);
+
+		//-------------------------------------------
+		// Without any match
 		getSelect("Filter").val("nothing has this").trigger("change");
 		assert.deepEqual(getRows(0), []);
 		assert.match(page.target.querySelector("nav").textContent, /0 Items on 1 Page/);
 	});
 
+	//================================================================
+	// Every option of the menu can have multiple fields with their own direction. It
+	// is also available in reversed order.
+	//================================================================
 	it("sorts by multiple fields with their directions", () => {
+		//-------------------------------------------
+		// Check the options
 		const { getRows, getSelect } = create({ defaultsize: 200, sortoptions: { "By Name": [["NAME", "GROUP", "INDEX"], ["asc", "desc", "desc"]], "By Index": [["INDEX"], ["desc"]] } });
 		assert.deepEqual([...getSelect("Sort")[0].options].map(option => option.textContent), ["↑ By Name", "↑ By Index", "↓ By Name", "↓ By Index"]);
+
+		//-------------------------------------------
+		// Check the order of the records
 		const expected = [...records].sort((a, b) => a.NAME.localeCompare(b.NAME) || b.GROUP - a.GROUP || b.INDEX - a.INDEX);
 		assert.deepEqual(getRows(0), expected.map(record => String(record.INDEX)));
 		getSelect("Sort").val("3").trigger("change");
 		assert.equal(getRows(0)[0], "0");
 	});
 
+	//================================================================
+	// The menu and the pages can be hidden, or only shown at one place.
+	//================================================================
 	it("menu and pagination can be changed", () => {
+		//-------------------------------------------
+		// Hide the menu or the pages
 		assert.equal(create({ menu: false }).page.target.querySelector(".cfwq-dataviewer"), null);
 		assert.equal(create({ menu: "none" }).getRows(0).length, 95);
 		assert.equal(create({ pagination: false }).getRows(0).length, 95);
 		assert.equal(create({ pagination: "top" }).page.target.querySelectorAll("nav").length, 1);
 		assert.equal(create({}).page.target.querySelectorAll("nav").length, 2);
 
+		//-------------------------------------------
+		// Menu that is opened with a button
 		const { page } = create({ menu: "button" });
 		const menu = page.target.querySelector(".cfwq-dataviewer-menu");
 		assert.equal(menu.style.display, "none");
@@ -460,19 +694,37 @@ describe("render: dataviewer", () => {
 		assert.notEqual(menu.style.display, "none");
 	});
 
+	//================================================================
+	// The user selects the columns, then the print view is opened in a new window.
+	// The columns that are not selected are missing.
+	//================================================================
 	it("print: the selected columns are shown in a new window", () => {
+		//-------------------------------------------
+		// Prepare the new window
 		const { page } = create({ print: true }, [{ A: EVIL, B: "hidden" }]);
 		const view = createPage([]);
 		page.window.open = () => ({ document: view.document, focus: () => {} });
+
+		//-------------------------------------------
+		// Hide a column and create the print view
 		page.$(page.target).find(".cfwq-btn").filter((index, element) => element.textContent === "Print").trigger("click");
 		page.$(".cfwq-column-list input").eq(1).prop("checked", false);
 		page.$(".cfwq-modal-body .cfwq-btn").filter((index, element) => element.textContent === "Create Print View").trigger("click");
+
+		//-------------------------------------------
+		// Check the print view
 		assert.match(view.document.body.textContent, /<img src=x/);
 		assert.doesNotMatch(view.document.body.querySelector(".cfwq").textContent, /hidden/);
 		assert.equal(view.document.querySelectorAll("img").length, 0);
 	});
 
+	//================================================================
+	// Nobody can scroll on paper. Long words get positions where they can be
+	// wrapped, but copying the text must return the original.
+	//================================================================
 	it("print: tables have no scrollbars, long words can be wrapped", () => {
+		//-------------------------------------------
+		// Create the print view
 		const long = "https://example.test/"+"x".repeat(100);
 		const { page } = create({ print: true, sticky: true }, [{ A: long, B: "short" }]);
 		const view = createPage([]);
@@ -481,9 +733,14 @@ describe("render: dataviewer", () => {
 		click(page.target, "Print");
 		click(".cfwq-modal-body", "Create Print View");
 
+		//-------------------------------------------
+		// Check that nothing is cut off
 		const wrapper = view.document.querySelector(".cfwq-table-wrapper");
 		const { overflow, maxHeight } = view.window.getComputedStyle(wrapper);
 		assert.deepEqual({ overflow, maxHeight }, { overflow: "visible", maxHeight: "none" });
+
+		//-------------------------------------------
+		// Check the long word
 		const [first, second] = wrapper.querySelectorAll("td");
 		assert.equal(first.textContent, long, "the text is unchanged");
 		assert.equal(first.querySelector("a").href, long);
@@ -492,6 +749,10 @@ describe("render: dataviewer", () => {
 	});
 });
 
+/*****************************************************************************************************
+ * The file cfwquery.css: it needs all used classes and colors, and must not change the styles of the
+ * website.
+ *****************************************************************************************************/
 describe("css", () => {
 
 	const root = new URL("../../src/", import.meta.url);
@@ -499,16 +760,26 @@ describe("css", () => {
 	const code = fs.readdirSync(root, { recursive: true }).filter(name => /^(render|editor|manual).*\.js$/.test(name))
 					.map(name => fs.readFileSync(new URL(name.replaceAll("\\", "/"), root), "utf8")).join("\n").replaceAll('"+"', "");
 
+	//================================================================
+	// Collects the names of all classes in the code, and checks that they are
+	// defined in the file.
+	//================================================================
 	it("every class used in the code is defined", () => {
-		// classes without own styles: ids, prefixes and names only used to find elements
+		//-------------------------------------------
+		// Classes without own styles: ids, prefixes and names only used to find elements
 		const NOT_STYLED = ["cfwq-editor-hint-", "cfwq-message-", "cfwq-style", "cfwq-boxplot-offset", "cfwq-modal-body", "cfwq-title-text", "cfwq-table-hover", "cfwq-table-striped"
 							, "cfwq-property", "cfwq-dark", "cfwq-columns"];
-		// without variables like --cfwq-line
+
+		//-------------------------------------------
+		// Compare the code with the file, without variables like --cfwq-line
 		const used = new Set(code.match(/(?<!--)cfwq-[a-z][a-z0-9-]*/g));
 		const missing = [...used].filter(name => !css.includes("."+name) && !NOT_STYLED.includes(name));
 		assert.deepEqual(missing, []);
 	});
 
+	//================================================================
+	// Every color of CFW is needed for backgrounds, texts, borders and tables.
+	//================================================================
 	it("has all colors", () => {
 		const colors = [...code.matchAll(/"cfw-([a-z]+)": \[/g)].map(match => match[1]);
 		assert.ok(colors.length >= 17);
@@ -520,12 +791,22 @@ describe("css", () => {
 	const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes cfwq-[^{]+\{[^{}]*\{[^{}]*\}\s*\}/g, "").replace(/@media[^{]+\{/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
 						.flatMap(([, selectors, body], index) => selectors.split(",").map(selector => ({ selector: selector.trim(), body, index })));
 
+	//================================================================
+	// All rules have to start with a class of CFWQuery.
+	//================================================================
 	it("does not affect the rest of the website", () => {
 		for(const { selector } of rules) { assert.match(selector, /^(:where\()?\.(cfwq|CodeMirror-hints\.cfwq)/); }
 	});
 
+	//================================================================
+	// If a query defines a color for an element, no other rule of the file may
+	// replace it. For every type of element, the rules are compared like a browser
+	// does it.
+	//================================================================
 	it("colors of a query win against the default colors", () => {
 
+		//-------------------------------------------
+		// Calculate which rule is stronger
 		// :where() has no specificity. All selectors of the file only consist of classes, attributes, pseudo
 		// classes and elements
 		const getSpecificity = selector => {
@@ -535,13 +816,16 @@ describe("css", () => {
 			return classes * 100 + elements;
 		};
 
+		//-------------------------------------------
+		// Prepare a page
 		const PROPERTIES = { bg: /background(-color)?:/, text: /(^|[;\s])color:/, border: /border(-color|-left|-top|-right|-bottom)?:/, table: /background(-color)?:/ };
 		const page = createPage([]);
 		const root = page.document.createElement("div");
 		root.className = "cfwq";
 		page.document.body.append(root);
 
-		// the elements as they are created by the renderers, "X" gets the color
+		//-------------------------------------------
+		// Elements as they are created by the renderers, "X" gets the color
 		const ELEMENTS = {
 			  bg: ['<div class="cfwq-tiles cfwq-tiles-labels"><div class="cfwq-tile cfwq-clickable X"></div></div>', '<div class="cfwq-tiles"><div class="cfwq-tile cfwq-clickable X"></div></div>'
 				, '<div class="cfwq-card"><div class="cfwq-card-header cfwq-panel-header cfwq-narrow X" aria-expanded="true"></div></div>', '<div class="cfwq-card"><div class="cfwq-colorbar X"></div></div>'
@@ -555,6 +839,8 @@ describe("css", () => {
 			, table: ['<div class="cfwq-table-wrapper cfwq-sticky"><table class="cfwq-table cfwq-table-striped cfwq-table-hover cfwq-table-narrow"><tbody><tr class="X"><td></td></tr></tbody></table></div>']
 		};
 
+		//-------------------------------------------
+		// Compare the rules for all colors and elements
 		const colors = [...code.matchAll(/"(cfw-[a-z]+)": \[/g)].map(match => match[1]);
 		for(const [prefix, htmlList] of Object.entries(ELEMENTS)) {
 			for(const color of colors) {

@@ -9,11 +9,15 @@ import { CFWQuery } from "../support/cfwquery.js";
 import { ALL_LIBRARIES, CHART_LIBRARIES, createPage, EVIL } from "../support/page.js";
 import { getRecords, PEOPLE } from "../support/queries.js";
 
-//#############################################################################################################
-// Commands bollbands, crates and execute
-//#############################################################################################################
+/*****************************************************************************************************
+ * Command bollbands: adds a moving average with a lower and an upper band.
+ *****************************************************************************************************/
 describe("bollbands", () => {
 
+	//================================================================
+	// Without the parameter period, the result has to be the same as with the
+	// default value in the manual.
+	//================================================================
 	it("bollbands has the documented defaults", () => {
 		const records = getRecords("| source empty records=25 | set V=count() T=count() | bollbands field=V");
 		assert.match(CFWQuery.CFWQueryManual.getPageHTML("COMMAND", "bollbands"), /Default: 20/);
@@ -22,21 +26,38 @@ describe("bollbands", () => {
 	});
 });
 
+/*****************************************************************************************************
+ * Command crates: puts the values into ranges.
+ *****************************************************************************************************/
 describe("crates", () => {
 
+	//================================================================
+	// A step below one would never reach the end of the alphabet. There has to be a
+	// message instead of an endless loop.
+	//================================================================
 	it("a step that would never end: message", () => {
 		const crates = new CFWQuery("| source random records=2 | crates by=FIRSTNAME type=alpha step=0.5").execute();
 		assert.ok(crates.messages.some(({ message }) => /has to be 1 or greater/.test(message)));
 	});
 
+	//================================================================
+	// A step of zero is replaced by the default value.
+	//================================================================
 	it("crates: type alpha with step 0 uses the default of 10", () => {
 		const query = step => new CFWQuery("| source direct | crates by=FIRSTNAME type=alpha step="+step).data(PEOPLE);
 		assert.deepEqual(getRecords(query(0)), getRecords(query(10)));
 	});
 });
 
+/*****************************************************************************************************
+ * Command execute: evaluates functions without changing the records.
+ *****************************************************************************************************/
 describe("execute (command)", () => {
 
+	//================================================================
+	// Counts how many times the functions are executed. It has to be once, no matter
+	// if there are zero, one or many records.
+	//================================================================
 	it("command execute: the functions are executed once, the command ends by itself", () => {
 		for(const count of [0, 1, 500]) {
 			const result = new CFWQuery("| globals n=0 | source empty records="+count+" | execute globals('n', globals('n')+1) | set A=1 ; | source empty | set N=globals('n')").execute();
@@ -47,17 +68,26 @@ describe("execute (command)", () => {
 	});
 });
 
-//#############################################################################################################
-// Command chart
-//#############################################################################################################
+/*****************************************************************************************************
+ * Command chart: checks that the parameters of a query arrive in Chart.js. More tests are in the
+ * file charts.test.js.
+ *****************************************************************************************************/
 describe("chart", () => {
 
 	const TIME = 1700000000000;
 
+	//================================================================
+	// Executes a query with several parameters and checks the options of the chart.
+	//================================================================
 	it("works with a real query", () => {
+		//-------------------------------------------
+		// Execute Query
 		const page = createPage(CHART_LIBRARIES);
 		const result = new page.CFWQuery("| source random records=50 | chart by=[LOCATION] type=bar x=TIME y=VALUE stacked=true ymax=200 legendpos=top").execute(page.target);
 		assert.equal(result.success, true);
+
+		//-------------------------------------------
+		// Check Options
 		const chart = page.window.Chart.getChart(page.target.querySelector("canvas"));
 		assert.equal(chart.options.scales.y.stacked, true);
 		assert.equal(chart.options.scales.y.suggestedMax, 200);
@@ -65,7 +95,13 @@ describe("chart", () => {
 		assert.equal(page.target.querySelectorAll(".cfwq-message").length, 0);
 	});
 
+	//================================================================
+	// Values around 1000 look like a flat line if the axis starts at 0. With
+	// ymin=null the axis starts near the lowest value.
+	//================================================================
 	it("ymin=null: the y-axis adapts to the values, by default it starts at 0", () => {
+		//-------------------------------------------
+		// Function that returns the start of the y-axis
 		const page = createPage(CHART_LIBRARIES);
 		const data = [980, 1010, 995].map((VALUE, index) => ({ TIME: TIME + index*1000, VALUE }));
 		const getMin = parameters => {
@@ -75,9 +111,15 @@ describe("chart", () => {
 			chart.update();
 			return chart.scales.y.min;
 		};
+
+		//-------------------------------------------
+		// Fixed start
 		assert.equal(getMin(""), 0);
 		assert.equal(getMin("ymin=0"), 0);
 		assert.ok(getMin("ymin=-500") <= -500);
+
+		//-------------------------------------------
+		// Start depends on the values
 		for(const parameters of ["ymin=null", "ymin=null type=area", "settings={ymin: null}"]) {
 			const min = getMin(parameters);
 			assert.ok(min > 0 && min <= 980, parameters+": "+min);
@@ -85,10 +127,10 @@ describe("chart", () => {
 	});
 });
 
-//#############################################################################################################
-// Commands chartfields and displayfields: show the content of fields as charts, tiles, tables and so on. The tests
-// check what is returned, and also what is really on the page.
-//#############################################################################################################
+/*****************************************************************************************************
+ * Commands chartfields and displayfields: show the content of fields as charts, tiles, tables and so on. The tests
+ * check what is returned, and also what is really on the page.
+ *****************************************************************************************************/
 
 const RECORDS = [
 	  { NAME: "a", LIST: [{ T: 1000, V: 2, S: "x" }, { T: 2000, V: 5, S: "y" }], NUMBER: 7 }
@@ -126,6 +168,10 @@ for(const { command, parameters, width } of [
 	  { command: "chartfields", parameters: "type=line x=T y=V", width: "150px" }
 	, { command: "displayfields", parameters: "as=table", width: "100%" }
 ]) {
+	/*****************************************************************************************************
+	 * Commands chartfields and displayfields: different ways to define the fields. Every test is
+	 * executed for both commands.
+	 *****************************************************************************************************/
 	describe(command+": which fields are formatted", () => {
 
 		const FIELDS = {
@@ -134,12 +180,20 @@ for(const { command, parameters, width } of [
 			, "fields() with metadata": "fields(meta(BY))"
 		};
 		for(const [name, fields] of Object.entries(FIELDS)) {
+			//================================================================
+			// Selects the same two fields in different ways. The cells show a chart or
+			// display, and records without the field are not changed.
+			//================================================================
 			it(name, () => {
+				//-------------------------------------------
+				// Execute Query
 				const { result, records, formats, rows } = executeOnPage("| meta BY=[NAME] | "+command+" fields="+fields+" "+parameters);
 				assert.deepEqual(result.messages, []);
 				assert.deepEqual(formats, { LIST: [["special"]], NUMBER: [["special"]] });
 				assert.deepEqual(rows.map(cells => cells.map(hasDisplay)), [[false, true, true], [false, true, true], [false, false, false]]);
 
+				//-------------------------------------------
+				// Check the content of the cells
 				assert.equal(records[0].NAME, "a");
 				assert.deepEqual(records[0].LIST.queryResults.records, RECORDS[0].LIST);
 				assert.deepEqual(records[1].LIST.queryResults.records, [RECORDS[1].LIST], "an object is a single record");
@@ -149,6 +203,9 @@ for(const { command, parameters, width } of [
 			});
 		}
 
+		//================================================================
+		// A single field without an array works too, all other fields keep their value.
+		//================================================================
 		it("a single name, other fields are not changed", () => {
 			const { records, formats, rows } = executeOnPage("| "+command+" fields=LIST "+parameters);
 			assert.deepEqual(formats, { LIST: [["special"]] });
@@ -156,29 +213,47 @@ for(const { command, parameters, width } of [
 			assert.equal(rows[0][2].textContent, "7");
 		});
 
+		//================================================================
+		// The function fields() has to return the new name of the field.
+		//================================================================
 		it("a renamed field", () => {
 			const { formats, rows } = executeOnPage("| rename LIST=OTHER | "+command+" fields=fields([NAME, NUMBER]) "+parameters);
 			assert.deepEqual(formats, { OTHER: [["special"]] });
 			assert.equal(rows.flat().filter(hasDisplay).length, 2);
 		});
 
-		// statsmatrix formats the columns as lists, this must not replace the content
 		for(const fields of ["[k, m]", "fields(NAME)"]) {
+			//================================================================
+			// The command statsmatrix formats its columns as lists. This format must not
+			// replace the chart or the display in the cell.
+			//================================================================
 			it("after statsmatrix with fields="+fields, () => {
+				//-------------------------------------------
+				// Execute Query
 				const { formats, records, rows, page } = executeOnPage(STATSMATRIX+"| "+command+" fields="+fields+" "+parameters, MATRIX);
 				assert.deepEqual(formats, { NAME: [LIST_FORMAT], k: [LIST_FORMAT, ["special"]], m: [LIST_FORMAT, ["special"]] });
 				assert.deepEqual(records[0].k.queryResults.records, MATRIX.slice(0, 2));
+
+				//-------------------------------------------
+				// Check the page
 				assert.deepEqual(rows[0].map(hasDisplay), [false, true, true]);
 				assert.equal(page.target.querySelectorAll("td ul").length, 0, "no list with the content of the object");
 				assert.doesNotMatch(page.target.textContent, /query ?results/i);
 			});
 		}
 
+		//================================================================
+		// A format that is added afterwards is applied together with the display, and
+		// does not replace it.
+		//================================================================
 		it("formats added by later commands are kept", () => {
 			const { formats } = executeOnPage("| "+command+" fields=[LIST] "+parameters+" | formatfield LIST=['align', 'right']");
 			assert.deepEqual(formats, { LIST: [["special"], ["align", "right"]] });
 		});
 
+		//================================================================
+		// Without any record there is nothing to format, and there must be no message.
+		//================================================================
 		it("no records", () => {
 			const { result, records } = executeOnPage("| filter NAME == 'z' | "+command+" fields=[LIST] "+parameters);
 			assert.deepEqual(result.messages, []);
@@ -186,16 +261,31 @@ for(const { command, parameters, width } of [
 		});
 	});
 
+	/*****************************************************************************************************
+	 * Commands chartfields and displayfields: the size of the cells, and the settings for the content.
+	 *****************************************************************************************************/
 	describe(command+": size and settings", () => {
 
+		//================================================================
+		// Without any parameter, the content uses the default width of the command and
+		// the height of the cell.
+		//================================================================
 		it("default size", () => {
+			//-------------------------------------------
+			// Check the result
 			const { records, rows } = executeOnPage("| "+command+" fields=[LIST] "+parameters);
 			assert.deepEqual([records[0].LIST.format, records[0].LIST.height, records[0].LIST.width], ["display", "100%", width]);
+
+			//-------------------------------------------
+			// Check the page
 			const { style } = rows[0][1].querySelector(".cfwq-nested");
 			assert.deepEqual([style.height, style.width], ["100%", width]);
 			assert.ok(rows[0][1].querySelector(".cfwq-nested-auto") !== null, "has a minimal height");
 		});
 
+		//================================================================
+		// The parameters height and width define a fixed size.
+		//================================================================
 		it("height and width", () => {
 			const { rows } = executeOnPage("| "+command+" fields=[LIST] height='70px' width='220px' "+parameters);
 			const { style } = rows[0][1].querySelector(".cfwq-nested");
@@ -203,6 +293,10 @@ for(const { command, parameters, width } of [
 			assert.equal(rows[0][1].querySelector(".cfwq-nested-auto"), null);
 		});
 
+		//================================================================
+		// The settings of the cells and the settings of the whole result must not be
+		// mixed.
+		//================================================================
 		it("the settings are only used for the cells", () => {
 			const { payload, records } = executeOnPage("| "+command+" fields=[LIST] "+parameters+" | display as=panels");
 			const { displaySettings } = records[0].LIST.queryResults;
@@ -211,11 +305,19 @@ for(const { command, parameters, width } of [
 			assert.deepEqual([payload.displaySettings.as, payload.displaySettings.x], ["panels", undefined]);
 		});
 
+		//================================================================
+		// A value without the name of a parameter is a mistake, and creates an error
+		// message.
+		//================================================================
 		it("only parameters are allowed", () => {
 			const { result } = executeOnPage("| "+command+" LIST");
 			assert.ok(result.messages.some(({ type, message }) => type === "ERROR" && message.includes(command+": Only parameters(key=value) are allowed.")), JSON.stringify(result.messages));
 		});
 
+		//================================================================
+		// The names and values of the inner records can contain HTML, which has to be
+		// shown as text.
+		//================================================================
 		it("content is shown as text", () => {
 			const records = [{ NAME: "a", LIST: [{ T: 1000, V: 1, [EVIL]: EVIL, S: EVIL }] }];
 			const { page } = executeOnPage("| "+command+" fields=[LIST] by=S "+parameters, records);
@@ -225,8 +327,14 @@ for(const { command, parameters, width } of [
 	});
 }
 
+/*****************************************************************************************************
+ * Command chartfields: shows the records in a field as a small chart.
+ *****************************************************************************************************/
 describe("chartfields: charts", () => {
 
+	//================================================================
+	// The records of a cell are only used for the chart in this cell.
+	//================================================================
 	it("every cell has a chart with it's own data", () => {
 		const { charts } = executeOnPage("| chartfields fields=[LIST] type=bar by=[S] x=T y=V");
 		assert.deepEqual(charts.map(chart => chart.config.type), ["bar", "bar"]);
@@ -237,16 +345,26 @@ describe("chartfields: charts", () => {
 		]);
 	});
 
+	//================================================================
+	// A chart in a cell cannot use a percentage as width. The default is used and a
+	// warning is shown.
+	//================================================================
 	it("percentage as width gives a warning", () => {
 		const { result, records } = executeOnPage("| chartfields fields=[LIST] x=T y=V width='50%'");
 		assert.deepEqual(result.messages, [{ type: "WARNING", message: "chartfields: percentage values for parameter 'width' are not supported. Using 150px as default." }]);
 		assert.equal(records[0].LIST.width, "150px");
 	});
 
+	//================================================================
+	// The command can also be used with the name formatchart.
+	//================================================================
 	it("the second name formatchart", () => {
 		assert.equal(executeOnPage("| formatchart fields=[LIST] x=T y=V").charts.length, 2);
 	});
 
+	//================================================================
+	// The charts are also shown in panels, tiles and cards.
+	//================================================================
 	it("in other displays than tables", () => {
 		for(const as of ["panels", "tiles", "cards"]) {
 			assert.equal(executeOnPage("| chartfields fields=[LIST] x=T y=V | display as="+as).charts.length, 2, as);
@@ -254,29 +372,49 @@ describe("chartfields: charts", () => {
 	});
 });
 
+/*****************************************************************************************************
+ * Command displayfields: shows the records in a field with one of the displays, for example as table
+ * or as tiles.
+ *****************************************************************************************************/
 describe("displayfields: displays", () => {
 
+	//================================================================
+	// Every cell contains a table with the names of the fields as header.
+	//================================================================
 	it("a table shows the fields of the records in the cell", () => {
 		const { rows } = executeOnPage("| displayfields fields=[LIST]");
 		assert.deepEqual(readTable(rows[0][1].querySelector("table")), [["T", "V", "S"], ["1000", "2", "x"], ["2000", "5", "y"]]);
 		assert.deepEqual(readTable(rows[1][1].querySelector("table")), [["T", "V", "S"], ["3000", "4", "x"]]);
 	});
 
+	//================================================================
+	// If only some of the inner records have a field, it still needs its own column.
+	//================================================================
 	it("fields that are not in every record", () => {
 		const { rows } = executeOnPage("| displayfields fields=[LIST]", [{ LIST: [{ A: 1 }, { A: 2, B: 3 }] }]);
 		assert.deepEqual(readTable(rows[0][0].querySelector("table"))[0], ["A", "B"]);
 	});
 
+	//================================================================
+	// Defines the columns of the inner table and their order.
+	//================================================================
 	it("visiblefields", () => {
 		const { rows } = executeOnPage("| displayfields fields=[LIST] visiblefields=[S, V]");
 		assert.deepEqual(readTable(rows[0][1].querySelector("table")), [["S", "V"], ["x", "2"], ["y", "5"]]);
 	});
 
+	//================================================================
+	// Shows the inner records as JSON.
+	//================================================================
 	it("as=json", () => {
 		const { rows } = executeOnPage("| displayfields fields=[LIST] as=json");
 		assert.deepEqual(JSON.parse(rows[0][1].querySelector("pre").textContent), RECORDS[0].LIST);
 	});
 
+	//================================================================
+	// Shows a tile for every inner record. The menu of the display would need too
+	// much space in a cell.
+	//================================================================
 	it("as=tiles, without a menu", () => {
 		const { rows } = executeOnPage("| displayfields fields=[LIST] as=tiles");
 		assert.equal(rows[0][1].querySelectorAll(".cfwq-tile").length, 2);
@@ -284,6 +422,10 @@ describe("displayfields: displays", () => {
 	});
 });
 
+/*****************************************************************************************************
+ * Executes the first example on the manual page of the commands, like a user would do it with the
+ * button 'Try it'.
+ *****************************************************************************************************/
 describe("chartfields and displayfields: examples of the manual", () => {
 
 	/** Clicks on "Try it" and executes the query. */
@@ -305,6 +447,10 @@ describe("chartfields and displayfields: examples of the manual", () => {
 		return { page, cells };
 	}
 
+	//================================================================
+	// Every cell needs a chart with one series per warehouse and class, in the size
+	// that is defined in the example.
+	//================================================================
 	it("chartfields", () => {
 		const { page, cells } = executeExample("chartfields");
 		const canvases = [...page.target.querySelectorAll("canvas")];
@@ -320,6 +466,10 @@ describe("chartfields and displayfields: examples of the manual", () => {
 		}
 	});
 
+	//================================================================
+	// Every cell needs a tile with a bar, which has one colored part for each of the
+	// inner records.
+	//================================================================
 	it("displayfields", () => {
 		const { page, cells } = executeExample("displayfields");
 		const displays = [...page.target.querySelectorAll(".cfwq-nested .cfwq-tileandbar")];
@@ -332,12 +482,18 @@ describe("chartfields and displayfields: examples of the manual", () => {
 	});
 });
 
-//#############################################################################################################
-// Command formatquery
-//#############################################################################################################
+/*****************************************************************************************************
+ * Command formatquery: adds a button to every record, which executes another query.
+ *****************************************************************************************************/
 describe("formatquery", () => {
 
+	//================================================================
+	// The label is '+' if none is defined, and it must never be empty. Screen
+	// readers get the text 'Details' instead.
+	//================================================================
 	it("the default label of a button of formatquery is '+'", async () => {
+		//-------------------------------------------
+		// Function that executes the query and returns the buttons
 		const getButtons = parameters => {
 			const page = createPage();
 			const query = "| source empty records=2 | set NAME='x' | formatquery "+parameters+" query=`| source empty records=1 | set ANSWER=42`";
@@ -349,7 +505,8 @@ describe("formatquery", () => {
 			return { page, buttons, record: result.payload[0].records[0] };
 		};
 
-		// default
+		//-------------------------------------------
+		// Default label
 		const { page, buttons, record } = getButtons("");
 		assert.equal(record.More.label, "+");
 		for(const button of buttons) {
@@ -360,26 +517,36 @@ describe("formatquery", () => {
 		await new Promise(resolve => setTimeout(resolve, 150));
 		assert.match(page.document.querySelector(".cfwq-modal .cfwq-editor-results").textContent, /42/);
 
-		// never an empty button
+		//-------------------------------------------
+		// Never an empty button
 		assert.equal(getButtons("label=''").buttons[0].textContent, "+");
 
-		// own labels replace the default
+		//-------------------------------------------
+		// Own labels replace the default
 		const [withLabel] = getButtons("label='Show '+NAME").buttons;
 		assert.equal(withLabel.textContent, "Show x");
 		assert.equal(withLabel.getAttribute("aria-label"), null);
 	});
 });
 
-//#############################################################################################################
-// Commands mimic and stored
-//#############################################################################################################
+/*****************************************************************************************************
+ * Command mimic: executes the commands of a previous query again, and can remove some of them.
+ *****************************************************************************************************/
 describe("mimic", () => {
 
+	//================================================================
+	// If there is no previous query, or none with the given name, a message explains
+	// the mistake.
+	//================================================================
 	it("mimic without an earlier result", () => {
 		assert.match(new CFWQuery("| mimic").execute().messages[0].message, /no earlier result/);
 		assert.match(new CFWQuery("| source empty; | mimic name='unknown'").execute().messages[0].message, /'unknown'/);
 	});
 
+	//================================================================
+	// Without parameters the previous query is repeated, so both results are the
+	// same.
+	//================================================================
 	it("mimic executes the previous query again", () => {
 		const result = new CFWQuery("| source direct | top 2 ; | mimic").data(PEOPLE).execute();
 		assert.deepEqual(result.messages, []);
@@ -387,6 +554,10 @@ describe("mimic", () => {
 		assert.deepEqual(result.payload[1].records, PEOPLE.slice(0, 2));
 	});
 
+	//================================================================
+	// The command mimic itself is never repeated. The third query therefore has
+	// nothing to execute and returns no records.
+	//================================================================
 	it("mimic of a query that only has the command mimic: there is nothing left to execute", () => {
 		const result = new CFWQuery("| source direct | top 2 ; | mimic ; | mimic").data(PEOPLE).execute();
 		assert.equal(result.success, true);
@@ -394,13 +565,23 @@ describe("mimic", () => {
 		assert.deepEqual(result.payload.map(payload => payload.records.length), [2, 2, 0]);
 	});
 
+	//================================================================
+	// Removing the last command of the copied query must work, here the result is
+	// not limited anymore.
+	//================================================================
 	it("mimic removes the last command", () => {
 		const result = new CFWQuery("| source direct | top 2 ; | mimic remove=['top']").data(PEOPLE).execute();
 		assert.deepEqual(result.messages, []);
 		assert.deepEqual(result.payload.map(payload => payload.records.length), [2, 5]);
 	});
 
+	//================================================================
+	// The copied query keeps other columns than the original one. The columns of the
+	// first query must not appear in the second result.
+	//================================================================
 	it("mimic with another keep: only the kept columns are displayed", () => {
+		//-------------------------------------------
+		// Execute Queries
 		const page = createPage();
 		const result = new page.CFWQuery(`| globals multidisplay=3 # display 3 results in one row
 | metadata
@@ -415,6 +596,8 @@ describe("mimic", () => {
 | mimic name="test" remove=[metadata, keep]  # select query "test" and remove commands "metadata" and "keep"
 | keep CUSTOM, VALUE # define keep for this query`).execute(page.target);
 
+		//-------------------------------------------
+		// Check Result
 		assert.equal(result.messages.length, 0);
 		const [first, second] = JSON.parse(JSON.stringify(result.payload));
 		assert.deepEqual(first.detectedFields, ["TIME", "LOCATION", "CUSTOM"]);
@@ -426,22 +609,36 @@ describe("mimic", () => {
 			assert.match(record.CUSTOM, /^[XYZ]$/);
 		}
 
+		//-------------------------------------------
+		// Check Page
 		const tables = [...page.target.querySelectorAll("table")].map(table => [...table.querySelectorAll("thead th")].map(cell => cell.textContent));
 		assert.deepEqual(tables, [["TIME", "LOCATION", "CUSTOM"], ["CUSTOM", "VALUE"]]);
 		assert.doesNotMatch(page.target.textContent, /undefined/);
 	});
 });
 
+/*****************************************************************************************************
+ * Command stored: executes a query that is saved by the website and is loaded with the hook
+ * 'storedQuery'.
+ *****************************************************************************************************/
 describe("stored", () => {
 
 	afterEach(() => CFWQuery.setHooks({ storedQuery: null }));
 
+	//================================================================
+	// The query is found by its ID. The parameters replace the default values of the
+	// stored query.
+	//================================================================
 	it("stored queries, with parameters", () => {
 		CFWQuery.setHooks({ storedQuery: id => (id === 7) ? "| paramdefaults n=1 | source random records=param(n)" : null });
 		assert.equal(getRecords("| stored query={id: 7, name: 'x'}").length, 1);
 		assert.equal(getRecords("| stored query=7 params={n: 4}").length, 4);
 	});
 
+	//================================================================
+	// The parameters of a stored query must not change the parameters of the query
+	// that uses it, neither before nor after.
+	//================================================================
 	it("stored queries: the parameters are only for the stored query", () => {
 		CFWQuery.setHooks({ storedQuery: () => "| paramdefaults other='default' | set INNER=param(n) OTHER=param(other) OUTER=param(x)" });
 		const query = new CFWQuery("| source empty | set BEFORE=param(n) | stored query=1 params={n: 'inner'} | set AFTER=param(n) LEAKED=param(other)")
@@ -449,12 +646,19 @@ describe("stored", () => {
 		assert.deepEqual(getRecords(query), [{ BEFORE: "outer", INNER: "inner", OTHER: "default", OUTER: "visible", AFTER: "outer", LEAKED: null }]);
 	});
 
+	//================================================================
+	// An unknown ID creates an error message with this ID.
+	//================================================================
 	it("stored queries: an ID that does not exist", () => {
 		CFWQuery.setHooks({ storedQuery: () => null });
 		const result = new CFWQuery("| source empty | stored query=99").execute();
 		assert.ok(result.messages.some(({ type, message }) => type === "ERROR" && /ID '99' could not be found/.test(message)), JSON.stringify(result.messages));
 	});
 
+	//================================================================
+	// The parameter remove leaves out commands of the stored query, even if none is
+	// left.
+	//================================================================
 	it("stored queries: remove the only or the last command", () => {
 		CFWQuery.setHooks({ storedQuery: id => (id === 1) ? "| source random records=5" : "| source random records=5 | top 2" });
 		assert.deepEqual(getRecords("| source empty | set A=1 | stored query=1 remove=['source']"), [{ A: 1 }]);
@@ -464,18 +668,26 @@ describe("stored", () => {
 	});
 });
 
-//#############################################################################################################
-// Command parsecsv
-//#############################################################################################################
+/*****************************************************************************************************
+ * Command parsecsv: replaces text with CSV in a field by objects with the values.
+ *****************************************************************************************************/
 describe("parsecsv", () => {
 
 	const parse = (rows, parameters = "X") => getRecords(new CFWQuery("| source direct | parsecsv "+parameters).data(rows.map(row => (typeof row === "string") ? { X: row } : row)));
 
+	//================================================================
+	// Executes all examples of the manual page and compares the records with the
+	// results that are described there.
+	//================================================================
 	it("the examples of the manual have the expected results", () => {
+		//-------------------------------------------
+		// Get the queries of the examples
 		const queries = [];
 		const element = createPage().CFWQuery.CFWQueryManual.createPage("COMMAND", "parsecsv", query => queries.push(query))[0];
 		for(const button of element.querySelectorAll(".cfwq-try")) { button.click(); }
 
+		//-------------------------------------------
+		// Expected Records
 		const ARGENTA = { Firstname: "Argenta", Lastname: "Aurumia", Value: "8008" };
 		const AURORA = { Firstname: "Aurora", Lastname: "Bergusson", Value: "42" };
 		const HERA = { Firstname: "Hera", Lastname: "Lindstroem", Value: "88" };
@@ -487,15 +699,26 @@ describe("parsecsv", () => {
 			, [AURORA, ARGENTA, HERA, { Firstname: "Fernanda", Lastname: "Ramirez", Value: "22" }]
 			, [AURORA, HERA]
 		];
+
+		//-------------------------------------------
+		// Execute Queries
 		assert.equal(queries.length, expected.length);
 		queries.forEach((query, index) => assert.deepEqual(getRecords(query), expected[index], query));
 	});
 
+	//================================================================
+	// The first record contains the names and is removed from the result. Other
+	// fields are not changed.
+	//================================================================
 	it("the first record is the header, other fields stay the same", () => {
 		assert.deepEqual(parse([{ X: "A,B", ID: 0 }, { X: "1,2", ID: 1 }, { X: "3,4", ID: 2 }]), [{ X: { A: "1", B: "2" }, ID: 1 }, { X: { A: "3", B: "4" }, ID: 2 }]);
 		assert.deepEqual(parse(["A,B"]), []);
 	});
 
+	//================================================================
+	// The names can be defined by a parameter, so that every record contains values.
+	// The separator can have multiple characters.
+	//================================================================
 	it("parameters header and separator, in any order", () => {
 		const expected = [{ X: { A: "1", B: "2,5" } }, { X: { A: "3", B: "4" } }];
 		assert.deepEqual(parse(["1;2,5", "3;4"], "X separator=';' header='A;B'"), expected);
@@ -505,6 +728,10 @@ describe("parsecsv", () => {
 		assert.deepEqual(parse(["A,B", "3,4"], "X header=' '"), [{ X: { A: "3", B: "4" } }]);
 	});
 
+	//================================================================
+	// Values in quotes can contain the separator. Missing values are null,
+	// additional ones are ignored, and JSON is parsed.
+	//================================================================
 	it("quotes, missing values and JSON", () => {
 		assert.deepEqual(parse(["A,B,C", "\"x, y\",\"say \"\"hi\"\"\", z ", "1,,3", ",2,", "1", "1,2,3,4"]), [
 			  { X: { A: "x, y", B: "say \"hi\"", C: "z" } }
@@ -516,43 +743,64 @@ describe("parsecsv", () => {
 		assert.deepEqual(parse(["A|B", "{\"n\": 1}|[1, 2]"], "X separator='|'"), [{ X: { A: { n: 1 }, B: [1, 2] } }]);
 	});
 
+	//================================================================
+	// A text with several lines becomes an array of objects. Without the parameter
+	// header, the first line contains the names.
+	//================================================================
 	it("multiple lines are an array, with their own header or with the parameter", () => {
 		assert.deepEqual(parse(["A,B\n1,2\n3,4", "C\n5"]), [{ X: [{ A: "1", B: "2" }, { A: "3", B: "4" }] }, { X: { C: "5" } }]);
 		assert.deepEqual(parse(["1,2\r\n3,4", "5,6"], "X header='A,B'"), [{ X: [{ A: "1", B: "2" }, { A: "3", B: "4" }] }, { X: { A: "5", B: "6" } }]);
 	});
 
+	//================================================================
+	// Other values than text stay as they are, and records without the field are not
+	// changed.
+	//================================================================
 	it("values that are not text, empty or missing", () => {
 		assert.deepEqual(parse(["A", { X: 42 }, { X: null }, { X: "" }, { Y: 1 }]), [{ X: 42 }, { X: null }, { X: {} }, { Y: 1 }]);
 	});
 
+	//================================================================
+	// Several fields can be parsed at once. The first record is the header for all
+	// of them, and is only removed once.
+	//================================================================
 	it("multiple fields: every field has its own header, only one record is removed for them", () => {
 		const rows = [{ X: "A", Y: "B,C" }, { X: "1", Y: "2,3" }, { X: "4", Y: "5,6" }];
 		assert.deepEqual(parse(rows, "X Y"), [{ X: { A: "1" }, Y: { B: "2", C: "3" } }, { X: { A: "4" }, Y: { B: "5", C: "6" } }]);
 		assert.deepEqual(parse(rows, "[X, Y]"), parse(rows, "X, Y"));
 	});
 
+	//================================================================
+	// Unknown parameters and a missing header have to be explained by a message.
+	//================================================================
 	it("mistakes create a clear message", () => {
 		const getMessages = (query, data) => new CFWQuery(query).data(data).execute().messages.map(({ message }) => message).join();
 		assert.match(getMessages("| source direct | parsecsv X unknown=1", [{ X: "A" }]), /parsecsv: unknown parameter 'unknown'/);
 		assert.match(getMessages("| source direct | parsecsv X", [{ Y: "no header" }, { X: "1,2" }]), /parsecsv: there is no header for the field 'X'/);
 	});
 
+	//================================================================
+	// A source without any record must not create an error.
+	//================================================================
 	it("parsecsv and other commands without any records", () => {
 		assert.deepEqual(getRecords("| source empty records=0 | parsecsv X"), []);
 	});
 
+	//================================================================
+	// Text cannot be split without a separator. There has to be a message instead of
+	// an endless loop.
+	//================================================================
 	it("an empty separator for CSV is a mistake", () => {
 		const result = new CFWQuery("| source empty | set X='A,B' | parsecsv X separator=''").execute();
 		assert.ok(result.messages.some(({ message }) => /separator for CSV data must not be empty/.test(message)), JSON.stringify(result.messages));
 	});
 });
 
-//#############################################################################################################
-// Commands that work with the results of previous queries
-//#############################################################################################################
-
-// resultremove without names has to remove all previous results. The Java original iterates over the list it removes
-// from, see docs/PORTING.md.
+/*****************************************************************************************************
+ * Commands that work with the results of previous queries. The command resultremove without names
+ * has to remove all of them. The Java original iterates over the list it removes from, see
+ * docs/PORTING.md.
+ *****************************************************************************************************/
 describe("results of previous queries", () => {
 
 	/** Creates queries with the names r1, r2, r3 ..., each of them has one record with the field R. */
@@ -575,6 +823,10 @@ describe("results of previous queries", () => {
 	const LAST = "| metadata name='last' | source json data='[{\"R\": \"last\"}]'";
 
 	for(const count of [1, 2, 3, 4]) {
+		//================================================================
+		// Tested with a different number of previous results, only the last one may be
+		// left.
+		//================================================================
 		it("resultremove without names removes all of "+count+" previous result(s)", () => {
 			const payload = execute(createResults(count)+LAST+" | resultremove");
 			assert.deepEqual(names(payload), ["last"]);
@@ -582,26 +834,43 @@ describe("results of previous queries", () => {
 		});
 	}
 
+	//================================================================
+	// Only removes the result with this name, all others stay in the same order.
+	//================================================================
 	it("resultremove with one name", () => {
 		assert.deepEqual(names(execute(createResults(3)+LAST+" | resultremove 'r2'")), ["r1", "r3", "last"]);
 	});
 
+	//================================================================
+	// Removes results that are next to each other. The names can be listed or be in
+	// an array.
+	//================================================================
 	it("resultremove with multiple names, neighbours included", () => {
 		assert.deepEqual(names(execute(createResults(4)+LAST+" | resultremove 'r1' 'r2' 'r4'")), ["r3", "last"]);
 		assert.deepEqual(names(execute(createResults(3)+LAST+" | resultremove ['r1', 'r2', 'r3']")), ["last"]);
 	});
 
+	//================================================================
+	// A name that does not exist is not a mistake, nothing is removed.
+	//================================================================
 	it("resultremove ignores names that do not exist", () => {
 		assert.deepEqual(names(execute(createResults(2)+LAST+" | resultremove 'unknown'")), ["r1", "r2", "last"]);
 	});
 
 	for(const count of [1, 2, 3]) {
+		//================================================================
+		// Adds the records of all previous results to the current one, and removes the
+		// previous results.
+		//================================================================
 		it("resultconcat merges and removes all of "+count+" previous result(s)", () => {
 			const payload = execute(createResults(count)+LAST+" | resultconcat");
 			assert.deepEqual(names(payload), ["last"]);
 			assert.equal(payload[0].records.length, count + 1);
 		});
 
+		//================================================================
+		// Copies the records of all previous results, but does not remove them.
+		//================================================================
 		it("resultcopy keeps all of "+count+" previous result(s)", () => {
 			const payload = execute(createResults(count)+LAST+" | resultcopy");
 			assert.equal(payload.length, count + 1);
@@ -609,6 +878,10 @@ describe("results of previous queries", () => {
 		});
 	}
 
+	//================================================================
+	// Both commands work with the last two results. Results before them must not be
+	// removed.
+	//================================================================
 	it("resultjoin and resultcompare only remove the two results they use", () => {
 		const joined = execute(createResults(4)+"| metadata name='last' | resultjoin on=(R==R)");
 		assert.deepEqual(names(joined), ["r1", "r2", "last"]);
@@ -618,9 +891,10 @@ describe("results of previous queries", () => {
 	});
 });
 
-//#############################################################################################################
-// Multiple Commands
-//#############################################################################################################
+/*****************************************************************************************************
+ * Combinations of multiple commands: the columns that are displayed always have to be the fields
+ * that are in the records.
+ *****************************************************************************************************/
 describe("the columns are the fields of the records, whatever the order of the commands is", () => {
 	const RECORD = "| record [N, V, T] ['a', 1, 'x'] ['b', 2, 'y'] ";
 	const FIRST = "| metadata name='q' "+RECORD+"| set C=1 | keep N, C ; ";
@@ -649,6 +923,10 @@ describe("the columns are the fields of the records, whatever the order of the c
 		, ["| stored query=1 remove=['keep'] | keep V"]: "V"
 	};
 	for(const [query, expected] of Object.entries(QUERIES)) {
+		//================================================================
+		// Executes one of the queries from the list above. It compares the detected
+		// fields with the expected ones, and with those in the records.
+		//================================================================
 		it(query, () => {
 			CFWQuery.setHooks({ storedQuery: () => RECORD+"| keep N" });
 			try {
@@ -664,29 +942,45 @@ describe("the columns are the fields of the records, whatever the order of the c
 	}
 });
 
-//#############################################################################################################
-// Defects of the original that are kept, because a change would change the results of existing queries. These
-// tests do not say that the behaviour is good: they make sure that docs/PORTING.md is correct.
-//#############################################################################################################
+/*****************************************************************************************************
+ * Defects of the original that are kept, because a change would change the results of existing
+ * queries. These tests do not say that the behaviour is good: they make sure that docs/PORTING.md is
+ * correct.
+ *****************************************************************************************************/
 describe("defects of the Java original that are kept: commands", () => {
 
 	const getCrates = (values, settings) => getRecords(new CFWQuery("| source direct | crates by=V "+settings).data(values.map(V => ({ V })))).map(record => record.CRATE);
 
+	//================================================================
+	// The value 10.5 is higher than the first range and lower than the second one,
+	// so it ends in the last crate.
+	//================================================================
 	it("crates type=number: values between two ranges end in the last crate", () => {
 		assert.deepEqual(getCrates([10, 10.5, 11], "type=number step=10"), ["0 - 10", ">= 9991", "11 - 20"]);
 	});
 
+	//================================================================
+	// Values that do not start with a letter should be in the crate 'Other'. This
+	// only works if the alphabet can be divided by the step.
+	//================================================================
 	it("crates type=alpha: other values get the last range if the step does not divide 26", () => {
 		assert.deepEqual(getCrates(["Anna", "Zoe", "9x"], "type=alpha step=10"), ["A - J", "U - Z", "U - Z"]);
 		assert.deepEqual(getCrates(["Anna", "Zoe", "9x"], "type=alpha step=13"), ["A - M", "N - Z", "Other"]);
 	});
 
+	//================================================================
+	// The record 'Others' should have the sum of all other records, but the last one
+	// is missing.
+	//================================================================
 	it("topn: the last record is not part of the sum of 'Others'", () => {
 		const data = [{ N: "a", V: 100 }, { N: "b", V: 50 }, { N: "c", V: 7 }, { N: "d", V: 1 }];
 		const records = getRecords(new CFWQuery("| source direct | topn n=1 value=V label=N others=true").data(data));
 		assert.deepEqual(records.map(record => [record.N, record.V]), [["a", 100], ["Others", 57]]);
 	});
 
+	//================================================================
+	// If a group has no values at all, its records are in the result twice.
+	//================================================================
 	it("changepoint and decompose: records of a group that only has null values are returned twice", () => {
 		const data = [{ N: 1, V: null }, { N: 2, V: null }];
 		for(const command of ["changepoint", "decompose"]) {
@@ -694,6 +988,9 @@ describe("defects of the Java original that are kept: commands", () => {
 		}
 	});
 
+	//================================================================
+	// The result is the same, whatever the parameter population is.
+	//================================================================
 	it("movstdev: population has no effect", () => {
 		const run = population => getRecords(new CFWQuery("| source direct | movstdev field=V period=2 population="+population).data([{ V: 1 }, { V: 5 }, { V: 7 }]));
 		assert.deepEqual(run(true), run(false));

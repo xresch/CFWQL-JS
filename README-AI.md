@@ -801,6 +801,33 @@ Create File: to \queryJS\test\js\querysources.test.js
 Restructure: Move tests from other files that are testing query sources, commands and functions to the respective files.
 ````
 
+### Prompt 37: Comments in the Test Files
+
+````text
+Problem: Human readability and structure of test files is not sufficient.
+Expected: Better comments for test files, similar to original Project comments.
+
+1. Before every "describe()" make sure a javadoc style block comment is added with description:
+```
+/*****************************************************************************************************
+ * {description}
+ *****************************************************************************************************/
+```
+
+2. Before every "it()" Add a comment about what it test in the following style:
+```
+//================================================================
+// {description}
+//================================================================
+```
+
+3. Inside of longer "it()" blocks, group code in sections using comments as follows:
+```
+//-------------------------------------------
+// {few words}
+```
+````
+
 
 ## Open Points
 

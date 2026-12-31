@@ -8,9 +8,10 @@ import { describe, it } from "node:test";
 import { CFWQuery } from "../support/cfwquery.js";
 import { getRecord, getRecords } from "../support/queries.js";
 
-//#############################################################################################################
-// Functions fieldsMatching() and fields(): they have to know the fields of all commands in front of them
-//#############################################################################################################
+/*****************************************************************************************************
+ * Functions fieldsMatching() and fields(): they return the names of fields, so they have to know the
+ * fields of all commands in front of them.
+ *****************************************************************************************************/
 describe("fieldsMatching(): with other commands", () => {
 
 	const RECORDS = [
@@ -43,6 +44,10 @@ describe("fieldsMatching(): with other commands", () => {
 		, "remove fields(NAME)": [["NAME"], ["NAME"]]
 	};
 	for(const [command, [columns, fields]] of Object.entries(COMMANDS)) {
+		//================================================================
+		// Executes one of the commands from the list above, and checks the visible
+		// columns and the fields that are left in the records.
+		//================================================================
 		it(command, () => {
 			const { detectedFields, records } = execute("| source direct | "+command);
 			assert.deepEqual(detectedFields, columns);
@@ -51,29 +56,56 @@ describe("fieldsMatching(): with other commands", () => {
 		});
 	}
 
+	//================================================================
+	// Commands that do not change the columns can use the function as well. The
+	// result shows if the right fields were used.
+	//================================================================
 	it("sort, distinct and nullto", () => {
 		assert.deepEqual(execute("| source direct | sort fieldsMatching('^NA')").records.map(({ NAME }) => NAME), ["a", "b"]);
 		assert.equal(execute("| source direct | set SAME=1 | distinct fieldsMatching('^SAME')").records.length, 1);
 		assert.deepEqual(execute("| source direct | nullto value='x' fields=fieldsMatching('^OLD')", [{ OLD_A: null, B: null }]).records, [{ OLD_A: "x", B: null }]);
 	});
 
+	//================================================================
+	// Fields that are created, renamed or removed by a previous command have to be
+	// considered, although they are not in the source.
+	//================================================================
 	it("knows the fields that are added, renamed and removed by previous commands", () => {
+		//-------------------------------------------
+		// Commands set, rename and remove
 		const { detectedFields } = execute("| source direct | set NEW_1=1 NEW_2=2 | rename NEW_1=OTHER | remove OLD_A | keep fieldsMatching('^NEW', '^OLD', 'OTHER')");
 		assert.deepEqual(detectedFields, ["NEW_2", "OLD_B", "OTHER"]);
+
+		//-------------------------------------------
+		// Fields that depend on the data
 		assert.deepEqual(execute("| source direct | unbox O replace=true | remove fieldsMatching('^X')", [{ O: { X1: 1, X2: 2, Y: 3 } }]).records, [{ Y: 3 }]);
 	});
 
+	//================================================================
+	// Fields that were hidden are visible again if their name matches. They are
+	// added at the end of the columns.
+	//================================================================
 	it("unhide shows the fields that match again", () => {
 		const { detectedFields } = execute("| source direct | hide SUM | set SUM_2=1 | unhide SUM fieldsMatching('^SUM')");
 		assert.deepEqual(detectedFields, ["NAME", "OLD_A", "OLD_B", "SUM_2", "SUM"]);
 	});
 
+	//================================================================
+	// The commands inside of if and else only get a part of the records. The
+	// function has to work in every block.
+	//================================================================
 	it("in the blocks of if and else", () => {
 		const { records } = execute("| source direct | set T1=1 | if NAME == 'a' | remove fieldsMatching('^OLD') | else | remove fieldsMatching('^T1') | end | sort NAME");
 		assert.deepEqual(records.map(record => Object.keys(record)), [["NAME", "SUM", "T1"], ["NAME", "OLD_A", "OLD_B", "SUM"]]);
 	});
 
+	//================================================================
+	// Compares two results, then removes, moves and formats columns by their names.
+	// Many commands have to know the right fields for this query.
+	//================================================================
 	it("the example of the manual: compare two results", async () => {
+		//-------------------------------------------
+		// Query
 		const query = `
 | source random records=10000	# create random records
 | keep FIRSTNAME, VALUE			# keep only specified fields
@@ -95,6 +127,8 @@ describe("fieldsMatching(): with other commands", () => {
 | fieldformat
 	fieldsMatching("_A") = ['css', "background-color", "purple"]`;
 
+		//-------------------------------------------
+		// Check columns and formats, for both ways to execute
 		const COLUMNS = ["FIRSTNAME", "COUNT_A", "COUNT_B", "AVG_A", "AVG_B", "SUM_A", "SUM_B", "COUNT_%", "AVG_%", "SUM_%"];
 		for(const { payload: [{ detectedFields, records, displaySettings }] } of [new CFWQuery(query).execute(), await new CFWQuery(query).executeAsync()]) {
 			assert.deepEqual(detectedFields, COLUMNS);
@@ -106,16 +140,24 @@ describe("fieldsMatching(): with other commands", () => {
 	});
 });
 
-//#############################################################################################################
-// Other Functions
-//#############################################################################################################
+/*****************************************************************************************************
+ * Parameters of functions that are unusual, and could end in an endless loop or in a wrong value.
+ *****************************************************************************************************/
 describe("functions: special cases", () => {
 
+	//================================================================
+	// A size of zero or less cannot split an array. The array has to be returned as
+	// a single part.
+	//================================================================
 	it("arraySplit: a size that would never end", () => {
 		assert.deepEqual(getRecord("| source empty | set X=arraySplit([1,2,3], 0)").X, [[1, 2, 3]]);
 		assert.deepEqual(getRecord("| source empty | set X=arraySplit([1,2,3], -5)").X, [[1, 2, 3]]);
 	});
 
+	//================================================================
+	// The expression value(K).n reads a member of what the function returns. It must
+	// be evaluated again for every record.
+	//================================================================
 	it("member access of a function result is evaluated for every record", () => {
 		const data = [{ K: "a", a: { n: 1 }, b: { n: 2 } }, { K: "b", a: { n: 3 }, b: { n: 4 } }];
 		const records = getRecords(new CFWQuery("| source direct | set X=value(K).n | keep X").data(data));
@@ -123,19 +165,27 @@ describe("functions: special cases", () => {
 	});
 });
 
-//#############################################################################################################
-// Regular Expressions
-//#############################################################################################################
+/*****************************************************************************************************
+ * The queries were written for Java, which has other regular expressions than JavaScript. The
+ * results have to be the same.
+ *****************************************************************************************************/
 describe("regular expressions work like in Java", () => {
 
 	const evaluate = expression => getRecord("| source empty | set X="+expression).X;
 
+	//================================================================
+	// The operator ~= searches the expression anywhere in the value.
+	//================================================================
 	it("~= is true if a part of the value matches", () => {
 		assert.equal(evaluate("('Hello World' ~= 'World')"), true);
 		assert.equal(evaluate("('Hello World' ~= '^World')"), false);
 		assert.equal(evaluate("('Hello' ~= '(?i)hello')"), true);
 	});
 
+	//================================================================
+	// In contrast to the operator ~=, the function matches() has to match from the
+	// beginning to the end of the value.
+	//================================================================
 	it("matches() is only true if the whole value matches", () => {
 		assert.equal(evaluate("matches('Hello World', 'World')"), false);
 		assert.equal(evaluate("matches('Hello World', '.*World')"), true);
@@ -143,21 +193,36 @@ describe("regular expressions work like in Java", () => {
 		assert.equal(evaluate("matches('Hello', null)"), false);
 	});
 
+	//================================================================
+	// Parts of the expression in brackets can be used in the replacement with $1 and
+	// $2, and are returned by the function extract().
+	//================================================================
 	it("groups in replacements", () => {
 		assert.equal(evaluate("replaceRegex('john smith', '(\\w+) (\\w+)', '$2 $1')"), "smith john");
 		assert.equal(evaluate("extract('id=42;', 'id=([0-9]+);')"), "42");
 	});
 
+	//================================================================
+	// Notations which only exist in Java are translated.
+	//================================================================
 	it("syntax that JavaScript does not have", () => {
 		assert.equal(evaluate("replaceRegex('aaab', 'a++b', 'x')"), "x", "possessive quantifier");
 		assert.equal(evaluate("replaceRegex('a1 b2', '\\p{Alpha}', '_')"), "_1 _2", "character class of Java");
 		assert.equal(evaluate("replaceRegex('A.B', '\\Q.\\E', '-')"), "A-B", "quoted text");
 	});
 
+	//================================================================
+	// Java only ignores the case of the letters A to Z. This port also does it for
+	// other letters, the difference is documented.
+	//================================================================
 	it("difference: (?i) also ignores the case of letters like Ä", () => {
 		assert.equal(evaluate("('ÄPFEL' ~= '(?i)äpfel')"), true);
 	});
 
+	//================================================================
+	// An expression that is not valid creates an error message which explains the
+	// mistake.
+	//================================================================
 	it("mistakes: message of the error", () => {
 		const result = new CFWQuery("| source empty | filter 'a' ~= '(['").execute();
 		assert.equal(result.messages[0].type, "ERROR");
@@ -165,24 +230,37 @@ describe("regular expressions work like in Java", () => {
 	});
 });
 
-//#############################################################################################################
-// Defects of the original that are kept, because a change would change the results of existing queries. These
-// tests do not say that the behaviour is good: they make sure that docs/PORTING.md is correct.
-//#############################################################################################################
+/*****************************************************************************************************
+ * Defects of the original that are kept, because a change would change the results of existing
+ * queries. These tests do not say that the behaviour is good: they make sure that docs/PORTING.md is
+ * correct.
+ *****************************************************************************************************/
 describe("defects of the Java original that are kept: functions", () => {
 
+	//================================================================
+	// The function round() creates an error if the precision is null, instead of
+	// using a default.
+	//================================================================
 	it("round: a precision that is not a number is an error", () => {
 		const result = new CFWQuery("| source empty | set X=round(1.256, null)").execute();
 		assert.equal(result.messages[0].type, "ERROR");
 		assert.equal(getRecord("| source empty | set X=round(1.256, 2)").X, 1.26);
 	});
 
+	//================================================================
+	// Truncating to the month or year returns the last day of the previous one,
+	// instead of the first day of the current one.
+	//================================================================
 	it("timetruncate: the units M and y return the day before", () => {
 		const time = Date.UTC(2026, 11, 28, 17);
 		const truncate = unit => new Date(getRecord("| source empty | set X=timetruncate("+time+", '"+unit+"')").X).toISOString();
 		assert.deepEqual([truncate("d"), truncate("M"), truncate("y")], ["2026-12-28T00:00:00.000Z", "2026-11-30T00:00:00.000Z", "2025-12-31T00:00:00.000Z"]);
 	});
 
+	//================================================================
+	// The text '5' and the number 5 are not the same for the function nullif(), so
+	// the text is returned.
+	//================================================================
 	it("nullif: values with different types are never the same", () => {
 		assert.deepEqual(getRecord("| source empty | set A=nullif('5', 5) B=nullif(5, 5) C=nullif('5', '5')"), { A: "5", B: null, C: null });
 	});
