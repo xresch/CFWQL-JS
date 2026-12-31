@@ -719,9 +719,13 @@ describe("content assist", () => {
 	it("suggests commands, sources, parameters and functions", () => {
 		assert.deepEqual(open("").hints, ["source"]);
 		assert.ok(open("| sor").hints.includes("sort"));
-		assert.deepEqual(open("| source ").hints, ["csv", "direct", "empty", "json", "random", "text", "web"]);
+		const { page, hints } = open("| source ");
+		assert.ok(hints.includes("random"));
+		assert.deepEqual(hints, [...page.CFWQuery.internals.CFWQueryRegistry.getSourceList().keySet()]);
 		assert.ok(open("| source random | filter f:").hints.includes("abs()"));
-		assert.deepEqual(open("| source random | filter f:arrayl").hints, ["arraylookup()"]);
+		const filtered = open("| source random | filter f:arrayl").hints;
+		assert.ok(filtered.includes("arraylookup()"));
+		assert.ok(!filtered.includes("abs()"));
 		assert.match(open("| source json ").help.textContent, /timeformat/);
 		assert.match(open("| source random | sort ").help.textContent, /reversenulls/);
 	});
@@ -1100,20 +1104,21 @@ describe("highlighting", () => {
 describe("manual", () => {
 
 	//================================================================
-	// Checks the number of the pages, and looks into each one: it needs content, and
-	// must not contain scripts or values that were not replaced.
+	// Compares the pages with the registered components, and looks into each one: it
+	// needs content, and must not contain scripts or values that were not replaced.
 	//================================================================
 	it("has a page for every source, command and function, without anything that could be executed", () => {
 		//-------------------------------------------
-		// Check the number of pages
+		// Every component has exactly one page, aliases have their own
 		const page = createPage();
 		const { CFWQueryRegistry } = page.CFWQuery.internals;
 		const { CFWQueryManual } = page.CFWQuery;
 		const pages = [...CFWQueryManual.getPages()];
-		assert.equal(pages.filter(entry => entry.type === "SOURCE").length, 7);
-		// 68 commands and 14 aliases
-		assert.equal(pages.filter(entry => entry.type === "COMMAND").length, 82);
-		assert.equal(pages.filter(entry => entry.type === "FUNCTION").length, CFWQueryRegistry.getFunctionList().size());
+		const components = { SOURCE: CFWQueryRegistry.getSourceList(), COMMAND: CFWQueryRegistry.getCommandList(), FUNCTION: CFWQueryRegistry.getFunctionList() };
+		for(const [type, list] of Object.entries(components)) {
+			assert.ok(list.size() > 0, type);
+			assert.deepEqual(pages.filter(entry => entry.type === type).map(({ name }) => name), [...list.keySet()], type);
+		}
 
 		//-------------------------------------------
 		// Check the content of every page
@@ -1328,6 +1333,8 @@ describe("manual", () => {
 
 	const findButton = (element, text) => [...element.querySelectorAll("button")].find(button => button.textContent === text);
 	const getTitles = element => [...element.querySelectorAll("nav button")].map(button => button.textContent);
+	/** The list has to contain every page of the manual, no matter how many there are. */
+	const assertHasAllPages = (page, element) => assert.deepEqual(getTitles(element), [...page.CFWQuery.CFWQueryManual.getPages()].map(({ title }) => title));
 	const getCurrent = element => element.querySelector("nav button[aria-current]")?.textContent;
 
 	//================================================================
@@ -1343,7 +1350,7 @@ describe("manual", () => {
 			page.CFWQuery.renderManual(container);
 			assert.equal(page.target.querySelectorAll(".cfwq-manual").length, 1);
 			assert.doesNotMatch(page.target.textContent, /old content/);
-			assert.ok(getTitles(page.target).length > 190);
+			assertHasAllPages(page, page.target);
 			assert.ok(page.target.querySelector("input[type=search]") !== null);
 			assert.ok(page.target.querySelector(".cfwq-manual-content h1").textContent.length > 0);
 			assert.equal(findButton(page.target, "Try it"), undefined);
@@ -1379,7 +1386,8 @@ describe("manual", () => {
 		page.CFWQuery.renderManual("#target", { type: "COMMAND", name: EVIL });
 		assert.match(page.target.querySelector(".cfwq-manual-content").textContent, /no manual page for '<img/);
 		assert.equal(page.document.querySelectorAll("img").length, 0);
-		assert.ok(getTitles(page.target).length > 190, "the list is still there");
+		// the list is still there
+		assertHasAllPages(page, page.target);
 	});
 
 	//================================================================
@@ -1401,7 +1409,7 @@ describe("manual", () => {
 		page.document.body.innerHTML = html.replace(/<script[\s\S]*<\/script>/, "")+button;
 		page.window.eval(/<script>([\s\S]*?)<\/script>/.exec(html)[1]);
 		const manual = page.document.getElementById("manual");
-		assert.ok(getTitles(manual).length > 190);
+		assertHasAllPages(page, manual);
 
 		//-------------------------------------------
 		// Open the manual in a window
@@ -1518,7 +1526,7 @@ describe("manual", () => {
 				assert.equal(content.querySelector("h1").textContent, CFWQueryManual.createPage(link.dataset.manualType, link.dataset.manualName).find("h1").first().text());
 			}
 		}
-		assert.ok(count >= 9, count+" links");
+		assert.ok(count > 0, "there are no links");
 	});
 
 	//================================================================
@@ -1537,7 +1545,6 @@ describe("manual", () => {
 			const [mainName, ...others] = [...CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name).uniqueNameAndAliases()];
 			for(const alias of others) { aliases.set(alias.toLowerCase(), mainName); }
 		}
-		assert.equal(aliases.size, 14);
 		assert.equal(aliases.get("src"), "source");
 
 		//-------------------------------------------
@@ -1627,7 +1634,7 @@ describe("manual", () => {
 
 		//-------------------------------------------
 		// Check that there was no problem
-		assert.ok(count > 300, count+" examples");
+		assert.ok(count > 0, "there are no examples");
 		assert.deepEqual(problems, []);
 	});
 
@@ -1734,7 +1741,7 @@ describe("files", () => {
 		//-------------------------------------------
 		// Open the manual
 		findButton(page.target, "Manual").click();
-		assert.ok(page.document.querySelectorAll(".cfwq-modal nav button").length > 190);
+		assert.equal(page.document.querySelectorAll(".cfwq-modal nav button").length, page.CFWQuery.CFWQueryManual.getPages().length);
 		assert.deepEqual(page.errors, []);
 	});
 });

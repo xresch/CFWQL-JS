@@ -464,7 +464,7 @@ try {
 		const page = modal.querySelector(".cfwq-manual-content");
 		return {
 			  title: modal.querySelector("h1").textContent
-			, pages: list.querySelectorAll("button").length
+			, hasAllPages: list.querySelectorAll("button").length === CFWQuery.CFWQueryManual.getPages().length
 			, isInside: modal.getBoundingClientRect().bottom <= window.innerHeight && modal.getBoundingClientRect().right <= window.innerWidth
 			// only the list and the page have a scrollbar
 			, hasOneScrollbar: body.scrollHeight <= body.clientHeight + 1 && list.scrollHeight > list.clientHeight
@@ -473,7 +473,7 @@ try {
 			, isTooWide: body.scrollWidth > body.clientWidth + 1
 		};
 	};
-	const isManualWindowOk = ({ pages, isInside, hasOneScrollbar, isCurrentVisible, pageHeight, isTooWide }) => pages > 190 && isInside && hasOneScrollbar && isCurrentVisible && pageHeight > 200 && !isTooWide;
+	const isManualWindowOk = ({ hasAllPages, isInside, hasOneScrollbar, isCurrentVisible, pageHeight, isTooWide }) => hasAllPages && isInside && hasOneScrollbar && isCurrentVisible && pageHeight > 200 && !isTooWide;
 
 	await click("#editor .cfwq-editor-menu .cfwq-btn", "Manual");
 	const manualWindow = await run(readManualWindow);
@@ -598,7 +598,7 @@ try {
 	// Manual
 	await run(() => document.getElementById("tab-manual").click());
 	const pages = await run(() => document.querySelectorAll("#manual nav button").length);
-	check("the manual has "+pages+" pages", pages > 190);
+	check("the manual has "+pages+" pages", pages === await run(() => CFWQuery.CFWQueryManual.getPages().length));
 	await takePicture("manual");
 	await run(() => {
 		const input = document.querySelector("#manual input[aria-label='Search Manual']");
@@ -787,13 +787,13 @@ try {
 	const bundle = await run(() => ({
 		  coloredPixels: window.countColored(document.querySelector("#target canvas"))
 		, messages: [...document.querySelectorAll("#target .cfwq-message")].map(element => element.textContent)
-		, pages: document.querySelectorAll("#manual nav button").length
+		, hasAllPages: document.querySelectorAll("#manual nav button").length === CFWQuery.CFWQueryManual.getPages().length
 		, keyword: getComputedStyle(document.querySelector("#target .cm-keyword")).color
 		, globals: ["$", "jQuery", "moment", "Chart", "CodeMirror"].filter(name => window[name] !== undefined)
 	}));
 	bundle.editorHeight = await run(readEditorHeight);
 	const files = loaded.map(({ url }) => url).filter(url => !url.endsWith("/bundle.html") && !url.startsWith("data:"));
-	check("cfwquery-bundle.js works without any other file", bundle.coloredPixels > MIN_COLORED && bundle.messages.length === 0 && bundle.pages > 190 && bundle.keyword === "rgb(204, 23, 177)"
+	check("cfwquery-bundle.js works without any other file", bundle.coloredPixels > MIN_COLORED && bundle.messages.length === 0 && bundle.hasAllPages && bundle.keyword === "rgb(204, 23, 177)"
 			&& bundle.editorHeight >= 130 && bundle.editorHeight <= 500 &&bundle.globals.length === 0 && files.length === 1, JSON.stringify({ ...bundle, files }));
 	await takePicture("bundle");
 

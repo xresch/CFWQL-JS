@@ -927,6 +927,21 @@ Tasks:
 * Run all tests to verify the build.
 ````
 
+### Prompt 45: Fixed Numbers in the Tests
+
+````text
+Problem: Hardcoded number of commands and aliases in test, making tests hard to manage.
+Expected: Test cases will not break when number of commands, aliases, function or sources change.
+
+Problematic Line:
+// 68 commands and 14 aliases
+assert.equal(pages.filter(entry => entry.type === "COMMAND").length, 82);
+
+Tasks:
+1. Modify test cases to remove hardcoded numbers.
+2. Run all tests to verify the build.
+````
+
 
 ## Open Points
 
