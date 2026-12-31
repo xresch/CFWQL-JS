@@ -1111,7 +1111,8 @@ describe("manual", () => {
 		const { CFWQueryManual } = page.CFWQuery;
 		const pages = [...CFWQueryManual.getPages()];
 		assert.equal(pages.filter(entry => entry.type === "SOURCE").length, 7);
-		assert.equal(pages.filter(entry => entry.type === "COMMAND").length, 68);
+		// 68 commands and 14 aliases
+		assert.equal(pages.filter(entry => entry.type === "COMMAND").length, 82);
 		assert.equal(pages.filter(entry => entry.type === "FUNCTION").length, CFWQueryRegistry.getFunctionList().size());
 
 		//-------------------------------------------
@@ -1122,7 +1123,8 @@ describe("manual", () => {
 			assert.doesNotMatch(element.textContent, /\[object Object\]/, name);
 			// some pages explain undefined values, but no element consists of nothing else
 			assert.ok([...element.querySelectorAll("*")].every(child => !/^\W*undefined\W*$/.test(child.textContent)), name);
-			assert.ok(element.textContent.trim().length > 100, "page of "+name+" is almost empty");
+			const isAlias = element.textContent.includes("This is an alias for the command");
+			assert.ok(isAlias || element.textContent.trim().length > 100, "page of "+name+" is almost empty");
 		}
 	});
 
@@ -1517,6 +1519,51 @@ describe("manual", () => {
 			}
 		}
 		assert.ok(count >= 9, count+" links");
+	});
+
+	//================================================================
+	// The list contains the aliases of the commands too. Their page only explains that
+	// it is an alias, and has a link to the page of the command.
+	//================================================================
+	it("aliases of commands are in the list, their pages link to the command", () => {
+		//-------------------------------------------
+		// Collect the aliases
+		const page = createPage();
+		page.CFWQuery.renderManual(page.target);
+		const { CFWQueryRegistry, CFWInternalQuery } = page.CFWQuery.internals;
+		const getTitle = () => page.target.querySelector(".cfwq-manual-content h1").textContent;
+		const aliases = new Map();
+		for(const name of [...CFWQueryRegistry.getCommandList().keySet()]) {
+			const [mainName, ...others] = [...CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name).uniqueNameAndAliases()];
+			for(const alias of others) { aliases.set(alias.toLowerCase(), mainName); }
+		}
+		assert.equal(aliases.size, 14);
+		assert.equal(aliases.get("src"), "source");
+
+		//-------------------------------------------
+		// Every alias is once in the list, in alphabetical order with the commands
+		const commands = [...page.target.querySelectorAll("nav > div")].find(group => group.querySelector("h4").textContent === "Commands");
+		const titles = [...commands.querySelectorAll("button")].map(button => button.textContent);
+		assert.deepEqual(titles, [...titles].sort());
+		assert.equal(new Set(titles).size, titles.length);
+
+		for(const [alias, mainName] of aliases) {
+			//-------------------------------------------
+			// Open the page of the alias
+			assert.ok(titles.includes(alias), alias);
+			findButton(commands, alias).click();
+			assert.equal(getTitle(), "Command: "+alias);
+			assert.equal(getCurrent(page.target), alias);
+			assert.equal(page.target.querySelector(".cfwq-manual-page p").textContent, "This is an alias for the command "+mainName+".");
+
+			//-------------------------------------------
+			// The link opens the page of the command
+			page.target.querySelector(".cfwq-manual-page p a").click();
+			assert.equal(getTitle(), "Command: "+mainName);
+			assert.equal(getCurrent(page.target), mainName.toLowerCase());
+			assert.match(page.target.querySelector(".cfwq-manual-page").textContent, /Aliases:.*Syntax.*Usage/s);
+		}
+		assert.deepEqual(page.errors, []);
 	});
 
 	//================================================================

@@ -20,7 +20,8 @@ import pages from "virtual:manual-pages";
 export class CFWQueryManual {
 
 	/******************************************************************************************************
-	 * Returns all pages in the order of the manual: [ { type, name, title } ]
+	 * Returns all pages in the order of the manual: [ { type, name, title } ]. Aliases of commands have their
+	 * own page, which only contains a link to the page of the command.
 	 ******************************************************************************************************/
 	static getPages() {
 
@@ -35,9 +36,7 @@ export class CFWQueryManual {
 			result.push({ type: "SOURCE", name, title: name });
 		}
 		for(const name of CFWQueryRegistry.getCommandList().keySet()) {
-			// aliases are listed on the page of the command
-			const command = CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name);
-			if(command.getUniqueName().toLowerCase() === name) { result.push({ type: "COMMAND", name, title: name }); }
+			result.push({ type: "COMMAND", name, title: name });
 		}
 		for(const name of CFWQueryRegistry.getFunctionList().keySet()) {
 			result.push({ type: "FUNCTION", name, title: name+"()" });
@@ -46,7 +45,7 @@ export class CFWQueryManual {
 	}
 
 	/******************************************************************************************************
-	 * Returns the name of the page in lower case: aliases of commands are listed on the page of the command.
+	 * Returns the name of the page in lower case, for an alias the name of the command.
 	 ******************************************************************************************************/
 	static resolveAlias(type, name) {
 		name = String(name).trim().toLowerCase();
@@ -78,6 +77,11 @@ export class CFWQueryManual {
 			case "COMMAND": {
 				if(!CFWQueryRegistry.commandExists(name)) { return null; }
 				const command = CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name);
+				const mainName = command.getUniqueName().toLowerCase();
+				if(name !== mainName) {
+					return "<h1>Command: "+escape(name)+"</h1>"
+							+"<p>This is an alias for the command <a href=\"#\" data-manual-type=\"COMMAND\" data-manual-name=\""+escape(mainName)+"\">"+escape(command.getUniqueName())+"</a>.</p>";
+				}
 				const names = [...command.uniqueNameAndAliases()];
 				return "<h1>Command: "+escape(command.getUniqueName())+"</h1>"
 						+"<p>"+command.descriptionShort()+"</p>"

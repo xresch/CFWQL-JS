@@ -914,6 +914,19 @@ Question 1: Fix it.
 Question 2: License EPL was removed in XRCSV.java, you can change it to MIT.
 ````
 
+### Prompt 44: Aliases in the Manual
+
+````text
+Problem: Manual: Command Aliases are not listed in the page list, like it is done in the original Project.
+Expected: Command aliases are listed in the manual page list and their page links back to main command page.
+
+Tasks:
+* Check how it is done in the orignal Project.
+* Implement the changes.
+* Add a test to check the command aliases are shown in the menu page list and link back to the main command page.
+* Run all tests to verify the build.
+````
+
 
 ## Open Points
 
