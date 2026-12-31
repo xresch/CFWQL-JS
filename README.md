@@ -46,8 +46,6 @@ This creates the files in the folder `dist`. Build again after changing somethin
 | `npm run porting` | Creates `docs/PORTING.md` again. Needs the Java project in the parent folder |
 | `npm run all` | Build, check of the code, tests and quality gates |
 
-The test `testParameterPlaceholderSubstitution` depends on chance, in Java as well: it fails if one of its random records has exactly the value 20. If only this test fails, execute the tests again. The reason is explained in `docs/PORTING.md`.
-
 
 ## Files in the Folder dist
 
@@ -462,4 +460,4 @@ CFWQueryRegistry.registerFunction(new InitialFunction(null));
 
 ## License
 
-MIT License, see `LICENSE`. The licenses of the libraries in `dist/cfwquery-bundle.js` are at the end of that file, all of them are MIT too. The Core Framework and XRUtils are published under the MIT License. One file taken over from XRUtils, `src/runtime/ported/XRCSV.js`, has a header with a different statement in the original (`EPL-License`), although the `pom.xml` of XRUtils says MIT. Please clarify this with the author before you publish the file.
+MIT License, see `LICENSE`. The licenses of the libraries in `dist/cfwquery-bundle.js` are at the end of that file, all of them are MIT too. The Core Framework and XRUtils are published under the MIT License.

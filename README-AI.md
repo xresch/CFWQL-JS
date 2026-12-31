@@ -905,10 +905,17 @@ Tasks:
 * Run all tests to verify the build.
 ````
 
+### Prompt 43: Open Points of the Original
+
+The answers to two open points: a test that failed by chance (`testParameterPlaceholderSubstitution`), and the license of `XRCSV.java`.
+
+````text
+Question 1: Fix it.
+Question 2: License EPL was removed in XRCSV.java, you can change it to MIT.
+````
+
 
 ## Open Points
 
-- **License of one file:** the header of `src/runtime/ported/XRCSV.js` says `EPL-License`, the `pom.xml` of XRUtils says MIT. This has to be clarified with the author.
-- **A test that depends on chance:** `testParameterPlaceholderSubstitution` sometimes fails, see `docs/PORTING.md`.
 - **Cookbook:** note 41 asked for a page with the cookbook from `ServletQuery.java`. It has not been created.
 - **Defects of the Java project:** the notes and `docs/PORTING.md` describe defects of the original, also about security. They have been found by reading the code, and have not been changed in the Java project.

@@ -343,14 +343,15 @@ The time frame picker of the editor has been rewritten without Bootstrap (`src/e
 
 ### Tests
 
-- The queries and assertions of the Java tests are unchanged, with one exception. `npm run check:gates` compares them with the Java files.
-- The exception is the parameter `useUTC`: in `testEarliest_and_EarliestSet`, `testLatest_and_LatestSet`, `testTimeformat`, `testTimeround` and `testTimetruncate` of `TestCFWQueryFunctions`, the parameter has been adapted in the queries. The assertions and the expected values are the same as in Java. Every change is listed in `CHANGED_QUERIES` in `scripts/porting/notes.mjs`, any other difference is still reported.
-- `TestCFWQueryGeneral.testParameterPlaceholderSubstitution` depends on chance, in Java as well: the query keeps values `>= 20`, but the test expects more than 20. It fails if one of the remaining random values is exactly 20. The test is unchanged and uses real random numbers like all others, so it sometimes fails without a mistake in the code. To repeat a run with the same random numbers, set the environment variable `CFWQUERY_SEED` to a number, which applies to every test.
+- The queries and assertions of the Java tests are unchanged, with two exceptions. `npm run check:gates` compares them with the Java files.
+- The first exception is the parameter `useUTC`: in `testEarliest_and_EarliestSet`, `testLatest_and_LatestSet`, `testTimeformat`, `testTimeround` and `testTimetruncate` of `TestCFWQueryFunctions`, the parameter has been adapted in the queries. The assertions and the expected values are the same as in Java. Every change is listed in `CHANGED_QUERIES` in `scripts/porting/notes.mjs`, any other difference is still reported.
+- The second exception is `TestCFWQueryGeneral.testParameterPlaceholderSubstitution`: the query keeps values `>= 20`, but the Java test expects more than 20, so it fails by chance if one of the random values is exactly 20. The assertion has been corrected from `20 < VALUE` to `20 <= VALUE`. `npm run check:gates` does not report this, because it compares the names, texts and numbers of the assertions, but not the operators.
+- Tests use real random numbers. To repeat a run with the same ones, set the environment variable `CFWQUERY_SEED` to a number, which applies to every test.
 - Files and users of the Java tests are provided with the public hooks.
 
 ### Licenses
 
-The Core Framework and the library XRUtils have the MIT license, for XRUtils this is defined in its `pom.xml`. The header of one of its files, `XRCSV.java`, says `EPL-License`. This has not been decided here: the header is unchanged in `src/runtime/ported/XRCSV.js`, see the chapter "License" in README.md.
+The Core Framework and the library XRUtils have the MIT license.
 
 ### Manual
 

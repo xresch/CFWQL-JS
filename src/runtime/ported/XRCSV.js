@@ -8,7 +8,7 @@ import { JavaString, Scanner, Strings } from "../java/JavaUtils.js";
  * Collection of static methods to handle CSV input.
  *
  * @author Reto Scheiwiller, (c) Copyright 2026
- * @license EPL-License
+ * @license MIT-License
  *
  **************************************************************************************************************/
 export class XRCSV {
