@@ -166,69 +166,103 @@ describe("functions: special cases", () => {
 });
 
 /*****************************************************************************************************
- * Function now(): the parameter useClientTimezone works the same as in earliest(), latest() and
- * timeformat(). The clock is stopped, and the client is two hours ahead of UTC.
+ * Functions earliest(), latest(), now() and timeformat(): a formatted time is in the time zone of the
+ * browser, or in UTC if the parameter useUTC is true. The clock is stopped, and the client is two hours
+ * ahead of UTC if nothing else is defined.
  *****************************************************************************************************/
-describe("now(): time zone", () => {
+describe("time functions: time zone and useUTC", () => {
 
 	const NOW = Date.UTC(2026, 0, 15, 23, 30);
 	const HOUR = 60 * 60 * 1000;
 
+	// the same moment with every function, the parameters are added after the format
+	const FUNCTIONS = {
+		  earliest: (format, useUTC) => "earliest("+format+useUTC+")"
+		, latest: (format, useUTC) => "latest("+format+useUTC+")"
+		, now: (format, useUTC) => "now("+format+", 0, 'm'"+useUTC+")"
+		, timeformat: (format, useUTC) => "timeformat("+format+", "+NOW+useUTC+")"
+	};
+
+	const timezone = process.env.TZ;
+
 	beforeEach(() => mock.timers.enable({ apis: ["Date"], now: NOW }));
-	afterEach(() => mock.timers.reset());
+	afterEach(() => {
+		mock.timers.reset();
+		if(timezone === undefined) { delete process.env.TZ; }else { process.env.TZ = timezone; }
+	});
 
-	const evaluate = expression => getRecord(new CFWQuery("| source empty | set X="+expression).timeframe({ earliest: 0, latest: NOW, clientTimezoneOffset: -120 })).X;
+	const evaluate = (expression, timeframe = { earliest: NOW, latest: NOW, clientTimezoneOffset: -120 }) =>
+							getRecord(new CFWQuery("| source empty | set X="+expression).timeframe(timeframe)).X;
 
 	//================================================================
-	// Without the parameter the time is formatted in UTC. Values that are not a
-	// boolean are ignored.
+	// Without the parameter, the time is formatted for the client, where the next day
+	// has already started. Values that are not a boolean are ignored.
 	//================================================================
-	it("the default is UTC", () => {
-		assert.equal(evaluate("now('yyyy-MM-dd HH:mm')"), "2026-01-15 23:30");
-		assert.equal(evaluate("now('HH:mm', 0, 'm', null)"), "23:30");
-		assert.equal(evaluate("now('HH:mm', 0, 'm', 'text')"), "23:30");
+	it("the default is the time zone of the client", () => {
+		for(const create of Object.values(FUNCTIONS)) {
+			for(const useUTC of ["", ", null", ", 'text'"]) {
+				assert.equal(evaluate(create("'yyyy-MM-dd HH:mm Z'", useUTC)), "2026-01-16 01:30 +0200", create("...", useUTC));
+			}
+		}
 	});
 
 	//================================================================
-	// The value can be a boolean or a text with a boolean. For the client, the next
-	// day has already started.
+	// The value can be a boolean or a text with a boolean.
 	//================================================================
-	it("false is UTC, true is the time zone of the client", () => {
-		for(const value of ["false", "'false'"]) { assert.equal(evaluate("now('yyyy-MM-dd HH:mm', 0, 'm', "+value+")"), "2026-01-15 23:30"); }
-		for(const value of ["true", "'true'"]) { assert.equal(evaluate("now('yyyy-MM-dd HH:mm', 0, 'm', "+value+")"), "2026-01-16 01:30"); }
-		assert.equal(evaluate("now('Z', 0, 'm', true)"), "+0200");
+	it("useUTC: true is UTC, false is the time zone of the client", () => {
+		for(const create of Object.values(FUNCTIONS)) {
+			for(const useUTC of [", true", ", 'true'"]) { assert.equal(evaluate(create("'yyyy-MM-dd HH:mm Z'", useUTC)), "2026-01-15 23:30 +0000", create("...", useUTC)); }
+			for(const useUTC of [", false", ", 'false'"]) { assert.equal(evaluate(create("'yyyy-MM-dd HH:mm Z'", useUTC)), "2026-01-16 01:30 +0200", create("...", useUTC)); }
+		}
 	});
 
 	//================================================================
-	// Milliseconds do not have a time zone, so the parameter has no effect.
+	// Milliseconds do not have a time zone, so the parameter has no effect. The
+	// function timeformat() always needs a format.
 	//================================================================
 	it("without a format: milliseconds", () => {
-		assert.equal(evaluate("now()"), NOW);
-		for(const value of ["false", "true"]) {
-			assert.equal(evaluate("now(null, 0, 'm', "+value+")"), NOW);
-			assert.equal(evaluate("now(null, -1, 'h', "+value+")"), NOW - HOUR);
+		for(const name of ["earliest", "latest", "now"]) {
+			assert.equal(evaluate(name+"()"), NOW);
+			for(const useUTC of ["", ", false", ", true"]) { assert.equal(evaluate(FUNCTIONS[name]("null", useUTC)), NOW); }
 		}
+		assert.equal(evaluate("now(null, -1, 'h', true)"), NOW - HOUR);
 	});
 
 	//================================================================
 	// The time is moved by the offset first, and is formatted afterwards.
 	//================================================================
-	it("with an offset", () => {
-		assert.equal(evaluate("now('yyyy-MM-dd HH:mm', -1, 'd')"), "2026-01-14 23:30");
-		assert.equal(evaluate("now('yyyy-MM-dd HH:mm', -1, 'd', true)"), "2026-01-15 01:30");
-		assert.equal(evaluate("now('yyyy-MM-dd HH:mm', 3, 'h', true)"), "2026-01-16 04:30");
+	it("now() with an offset", () => {
+		assert.equal(evaluate("now('yyyy-MM-dd HH:mm', -1, 'd')"), "2026-01-15 01:30");
+		assert.equal(evaluate("now('yyyy-MM-dd HH:mm', 3, 'h')"), "2026-01-16 04:30");
+		assert.equal(evaluate("now('yyyy-MM-dd HH:mm', -1, 'd', true)"), "2026-01-14 23:30");
 	});
 
 	//================================================================
-	// All functions show the same moment, with the default and with the time zone of
-	// the client.
+	// If the website does not define a time zone, it is the one of the browser. The
+	// offset is the one of the formatted day, not the one of today: in Zurich, one
+	// hour in winter and two hours in summer.
 	//================================================================
-	it("same result as latest() and timeformat()", () => {
-		for(const value of ["false", "true"]) {
-			const expected = evaluate("now('yyyy-MM-dd HH:mm Z', 0, 'm', "+value+")");
-			assert.equal(evaluate("latest('yyyy-MM-dd HH:mm Z', "+value+")"), expected);
-			assert.equal(evaluate("timeformat('yyyy-MM-dd HH:mm Z', now(), "+value+")"), expected);
-		}
+	it("time zone of the browser, with daylight saving time", () => {
+		process.env.TZ = "Europe/Zurich";
+		const timeframe = { earliest: Date.UTC(2026, 0, 10, 10), latest: Date.UTC(2026, 6, 10, 10) };
+
+		//-------------------------------------------
+		// Winter
+		assert.equal(evaluate("now('HH:mm Z')", timeframe), "00:30 +0100");
+		assert.equal(evaluate("earliest('HH:mm Z')", timeframe), "11:00 +0100");
+		assert.equal(evaluate("timeformat('HH:mm Z', earliest())", timeframe), "11:00 +0100");
+		assert.equal(evaluate("'$earliest_h$'", timeframe), "11");
+
+		//-------------------------------------------
+		// Summer
+		assert.equal(evaluate("latest('HH:mm Z')", timeframe), "12:00 +0200");
+		assert.equal(evaluate("timeformat('HH:mm Z', latest())", timeframe), "12:00 +0200");
+		assert.equal(evaluate("'$latest_h$'", timeframe), "12");
+
+		//-------------------------------------------
+		// UTC
+		assert.equal(evaluate("latest('HH:mm Z', true)", timeframe), "10:00 +0000");
+		assert.equal(evaluate("latest()", timeframe), timeframe.latest);
 	});
 });
 

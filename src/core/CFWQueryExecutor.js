@@ -102,7 +102,7 @@ export class CFWQueryExecutor {
 	 * @param earliest time in epoch millis
 	 * @param latest time in epoch millis
 	 * @param timeframe the CFWTimeframe for the execution
-	 * @param timezoneOffsetMinutes offset for the clients time zone.
+	 * @param timezoneOffsetMinutes offset for the clients time zone, null for the one of the browser.
 	 * You can use CFWTimeframe with data from browser, or the following
 	 * in javascript to get this value:
 	 * 		var timeZoneOffset = new Date().getTimezoneOffset();

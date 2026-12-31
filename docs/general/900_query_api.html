@@ -135,7 +135,7 @@ A permission is not a protection: a user of the page can change everything that 
 <h2>Settings</h2>
 <ul>
 	<li><b>CFWQuery.setConfig(name, value):&nbsp;</b> Changes a limit: "Fetch Limit Default" (50000), "Fetch Limit Max" (250000), "Query Record Limit" (500000), "Query Command Limit" (30), "Query Time Limit" (180 seconds).</li>
-	<li><b>CFWQuery.setTimezone(timezone):&nbsp;</b> The time zone for functions like timeformat() and timeround(): "UTC" (default), "local" or a name like "Europe/Zurich".</li>
+	<li><b>CFWQuery.setTimezone(timezone):&nbsp;</b> The time zone in which functions like timeround() and timetruncate() calculate: "UTC" (default), "local" for the one of the browser, or a name like "Europe/Zurich". Has no effect on formatted times, they are in the time zone of the browser.</li>
 	<li><b>CFWQuery.setLibraries(libraries):&nbsp;</b> For websites with a bundler, where libraries are not global variables: { jQuery, moment, Chart, CodeMirror }.</li>
 	<li><b>CFWQuery.enableConsole():&nbsp;</b> Writes messages and exceptions to the console of the browser.</li>
 </ul>

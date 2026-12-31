@@ -41,7 +41,7 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 	 *
 	 ***********************************************************************************************/
 	descriptionSyntax() {
-		return CFWQueryFunctionNow.FUNCTION_NAME+"(format, offsetAmount, offsetUnit, useClientTimezone)";
+		return CFWQueryFunctionNow.FUNCTION_NAME+"(format, offsetAmount, offsetUnit, useUTC)";
 	}
 
 	/***********************************************************************************************
@@ -61,7 +61,7 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 				  +"<li><b>offsetUnit:&nbsp;</b>(Optional)The unit used to offset the time. One of the following(Default: 'm'):"
 				  + XRTimeUnit.getOptionsHTMLList()
 				  + "</li>"
-				  +"<li><b>useClientTimezone:&nbsp;</b>(Optional). Default is false, UTC format will be used. If set to true, the time zone of the client will be used.</li>"
+				  +"<li><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.</li>"
 			  + "</ul>"
 			;
 	}
@@ -98,7 +98,7 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 		let dateformat = null;
 		let offsetAmount = 0;
 		let offsetUnit = "m";
-		let useClientTimezone = false;
+		let useUTC = false;
 
 		//----------------------------------
 		// Get Parameters
@@ -121,10 +121,10 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 					if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.getAsString(); };
 					index++;
 					//----------------------------------
-					// Get useClientTimezone
+					// Get useUTC
 					if(size > index) {
-						const useClientTimezoneValue = parameters.get(index);
-						if(useClientTimezoneValue.isBoolOrBoolString()) { useClientTimezone = useClientTimezoneValue.getAsBoolean(); };
+						const useUTCValue = parameters.get(index);
+						if(useUTCValue.isBoolOrBoolString()) { useUTC = useUTCValue.getAsBoolean(); };
 					}
 				}
 			}
@@ -147,7 +147,7 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 			const zonedTime = CFW.Time.zonedTimeFromEpoch(offsetTime);
 
 			let offset = 0;
-			if(useClientTimezone) {
+			if(!useUTC) {
 				offset = this.context.getTimezoneOffsetMinutes();
 			}
 

@@ -848,6 +848,22 @@ Tasks:
 6. Run all tests to verify the build.
 ````
 
+### Prompt 39: Time Zone of the Browser by Default
+
+````text
+Problem: time functions are by default formatting time as UTC, what can be confusing for the user.
+Cause: Original Java project(running a web server) has two sources of timezone: Browser and Web Server, and server timezone had priority. New JS project only has one source of timezone, which is the browser.
+Expected A: When no format is given, time functions return time in milliseconds which is expected to be UTC epoch time.
+Expected B: When a format is given, format the time with the timezone of the browser.
+Expected C: The parameter "useClientTimezone" is changed to "useUTC" and is false by default.
+
+Tasks:
+* Implement the changes.
+* Update the documentation.
+* Change the tests to verify the changed functionality.
+* Run all tests to verify the build.
+````
+
 
 ## Open Points
 

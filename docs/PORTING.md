@@ -248,7 +248,8 @@ Everything that is not listed in this chapter works like the Java original.
 | Order of records | Can depend on the timing of the threads | Always the same |
 | Class names | `CFWQuery` is the internal class of a query | `CFWQuery` is the public API, the port of the Java class is `CFWInternalQuery` |
 | Endless commands | Wait until the query time limit | If a command does nothing five times in a row although the previous one is done, it is stopped with a warning |
-| Time zone of the engine | `cfw_jvm_timezone` in `cfw.properties`, UTC by default | UTC by default, can be changed with `CFWQuery.setTimezone()`. `useClientTimezone` uses the zone of the browser |
+| Time zone of the engine | `cfw_jvm_timezone` in `cfw.properties`, UTC by default | UTC by default, can be changed with `CFWQuery.setTimezone()`. Only used to calculate, for example by `timeround()` and `timetruncate()` |
+| Time zone of formatted times | UTC by default, the one of the client with `useClientTimezone` | The one of the browser by default, UTC with `useUTC`. See "Added for JavaScript" |
 | Time zone of the display | The one of the browser | The same: the formats `date` and `timestamp` and the axes of charts use the zone of the browser |
 | Mistake in the query | `success` of the response depends on the servlet | `success` is false, the payload contains a table with the position of the mistake |
 | Boolean without a value | NullPointerException in some comparisons | Is handled as false |
@@ -264,7 +265,7 @@ Everything that is not listed in this chapter works like the Java original.
 
 ### Added for JavaScript
 
-- **Function `now()`, parameter `useClientTimezone`:** the fourth parameter, like in `earliest()`, `latest()` and `timeformat()`. The default is `false`, so a formatted time is in UTC. In the Java project the parameter does not exist and `now()` always formats in the time zone of the client: to get the same result, use for example `now("HH:mm", 0, "m", true)`. Without a format nothing is different.
+- **Functions `earliest()`, `latest()`, `timeformat()` and `now()`, parameter `useUTC`:** replaces the parameter `useClientTimezone` and has the opposite meaning. The default is `false`: a formatted time is in the time zone of the browser, because there is no server with its own time zone. With `true` it is in UTC. For queries of the Java project, `true` and `false` have to be swapped, and `true` has to be added where a time without the parameter should stay in UTC. In Java, `now()` does not have the parameter and always uses the time zone of the client, here it is the fourth one: `now("HH:mm", 0, "m", true)`. The time zone of the browser includes daylight saving time: every time is shown as it was on the clock on that day. Without a format, the functions return milliseconds as before.
 - **Source `direct`:** reads the data passed with `.data()`: objects, arrays or a text. The parameter `as` has the same options as the one of the source `web`, and additionally `auto` (default), which detects JSON, CSV and XML. If the format is not clear, the text is parsed as `plain` and a warning is added.
 - **Source `text`, parameter `data`:** second name for `text`, so that the example `| source text data = 'This is my text'` works. If both are defined, `text` is used.
 - **Source `web`, relative URLs:** `/data.json`, `./data.json` and `?a=b` belong to the server of the page.
@@ -342,7 +343,8 @@ The time frame picker of the editor has been rewritten without Bootstrap (`src/e
 
 ### Tests
 
-- The queries and assertions of the Java tests are unchanged. `npm run check:gates` compares them with the Java files.
+- The queries and assertions of the Java tests are unchanged, with one exception. `npm run check:gates` compares them with the Java files.
+- The exception is the parameter `useUTC`: in `testEarliest_and_EarliestSet`, `testLatest_and_LatestSet`, `testTimeformat`, `testTimeround` and `testTimetruncate` of `TestCFWQueryFunctions`, the parameter has been adapted in the queries. The assertions and the expected values are the same as in Java. Every change is listed in `CHANGED_QUERIES` in `scripts/porting/notes.mjs`, any other difference is still reported.
 - `TestCFWQueryGeneral.testParameterPlaceholderSubstitution` depends on chance, in Java as well: the query keeps values `>= 20`, but the test expects more than 20. It fails if one of the remaining random values is exactly 20. The test is unchanged and uses real random numbers like all others, so it sometimes fails without a mistake in the code. To repeat a run with the same random numbers, set the environment variable `CFWQUERY_SEED` to a number, which applies to every test.
 - Files and users of the Java tests are provided with the public hooks.
 
@@ -352,7 +354,7 @@ The Core Framework and the library XRUtils have the MIT license, for XRUtils thi
 
 ### Manual
 
-194 pages have been taken over. 27 of them contained something that is not correct for the JavaScript version (database, file manager, dashboards, menus of the application, icons) or a mistake in the text, and have been corrected: `000_query`, `100_query_cheatsheet`, `300_query_time`, `800_query_specialcases`, `chart`, `display`, `formatquery`, `renameusefirst`, `set`, `source`, `statsmatrix`, `stored`, `credentials`, `earliest`, `fileCSV`, `fileExcel`, `fileJson`, `fileString`, `latest`, `message`, `now`, `timeformat`, `userdata`, `csv`, `random`, `text` and `web`. The pages `source_direct` and `900_query_api` are new.
+194 pages have been taken over. 28 of them contained something that is not correct for the JavaScript version (database, file manager, dashboards, menus of the application, icons) or a mistake in the text, and have been corrected: `000_query`, `100_query_cheatsheet`, `300_query_time`, `800_query_specialcases`, `chart`, `display`, `formatquery`, `renameusefirst`, `set`, `source`, `statsmatrix`, `stored`, `credentials`, `earliest`, `fileCSV`, `fileExcel`, `fileJson`, `fileString`, `latest`, `message`, `now`, `timeformat`, `timetruncate`, `userdata`, `csv`, `random`, `text` and `web`. The pages `source_direct` and `900_query_api` are new.
 
 The examples of the formatters on the page `formatfield` are marked as queries instead of `bash`, and are separated with `;` if there are multiple ones, so that they can be tried in the editor.
 

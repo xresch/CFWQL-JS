@@ -5487,7 +5487,8 @@ var ZoneId = class _ZoneId {
   constructor(id) {
     this.id = id;
   }
-  /** The time zone of the browser. */
+  /** The time zone of the browser, with its daylight saving time. */
+  static BROWSER = new _ZoneId(null);
   /** Zone used if nothing else is defined, null for UTC. */
   static defaultZone = null;
   /******************************************************************************************************
@@ -5501,7 +5502,7 @@ var ZoneId = class _ZoneId {
    * @param id for example "UTC", "Europe/Zurich" or "+02:00". "local" is the zone of the browser.
    ******************************************************************************************************/
   static setSystemDefault(id) {
-    _ZoneId.defaultZone = id === "local" ? new _ZoneId(null) : _ZoneId.of(id);
+    _ZoneId.defaultZone = id === "local" ? _ZoneId.BROWSER : _ZoneId.of(id);
   }
   static of(id) {
     if (id === "Z" || id === "UTC" || id === "GMT" || id === "UT") {
@@ -11790,9 +11791,17 @@ var XRTime = class _XRTime {
     return _XRTime.zonedTimeFromEpoch(epochMilliseconds, ZoneOffset.UTC);
   }
   /********************************************************************************************
+   * Returns the time zone of the client.
+   * @param timezoneOffsetMinutes as returned by new Date().getTimezoneOffset(), or null for the
+   *        time zone of the browser
+   ********************************************************************************************/
+  static getClientZone(timezoneOffsetMinutes) {
+    return timezoneOffsetMinutes == null ? ZoneId.BROWSER : ZoneOffset.ofTotalSeconds(timezoneOffsetMinutes * -60);
+  }
+  /********************************************************************************************
    * Replaces timeframe placeholders in strings, for example $earliest$ or $latest_Y$.
    *
-   * @param timezoneOffsetMinutes offset for the clients time zone.
+   * @param timezoneOffsetMinutes offset for the clients time zone, null for the one of the browser.
    * You can use the following in javascript to get this value:
    * 		var timeZoneOffset = new Date().getTimezoneOffset();
    *
@@ -11802,7 +11811,7 @@ var XRTime = class _XRTime {
       return value;
     }
     value = value.replaceAll("$earliest$", earliest).replaceAll("$latest$", latest);
-    const zone = ZoneOffset.ofTotalSeconds(timezoneOffsetMinutes * -60);
+    const zone = _XRTime.getClientZone(timezoneOffsetMinutes);
     for (const [name, millis] of [["earliest", earliest], ["latest", latest]]) {
       if (!value.includes("$" + name + "_")) {
         continue;
@@ -11853,11 +11862,11 @@ var XRTime = class _XRTime {
   }
   /********************************************************************************************
    * Get a string representation of the date in the given format
-   * @param zone (optional) the time zone, either a ZoneId or the timezone offset in minutes
+   * @param zone (optional) the time zone, either a ZoneId or a value for getClientZone()
    ********************************************************************************************/
   static formatDate(date, timeFormat, zone = _XRTime.machineTimezone.toZoneId()) {
-    if (typeof zone === "number") {
-      zone = ZoneOffset.ofTotalSeconds(zone * -60);
+    if (!(zone instanceof ZoneId)) {
+      zone = _XRTime.getClientZone(zone);
     }
     const formatter = DateTimeFormatter.ofPattern(timeFormat).withZone(zone);
     return formatter.format(date);
@@ -13994,7 +14003,8 @@ var CFWQueryContext = class _CFWQueryContext {
   originalQueryString = "";
   earliest = 0;
   latest = 0;
-  timezoneOffsetMinutes = 0;
+  timezoneOffsetMinutes = null;
+  // null for the time zone of the browser
   _checkPermissions = true;
   resultArray = null;
   // set with query command 'metadata', get with the query function 'metadata()'
@@ -14096,7 +14106,7 @@ var CFWQueryContext = class _CFWQueryContext {
     return this;
   }
   /***********************************************************************************************
-   * Get the timezoneoffsetMinutes time for this query.
+   * Get the timezoneoffsetMinutes time for this query, null for the time zone of the browser.
    ***********************************************************************************************/
   getTimezoneOffsetMinutes() {
     return this.timezoneOffsetMinutes;
@@ -24796,8 +24806,6 @@ var CFWTimeframe = class _CFWTimeframe {
   // this is a values representing something from Javascript >> new Date().getTimezoneOffset()
   static MEMBER_CLIENT_TIMEZONE_OFFSET = "clientTimezoneOffset";
   timeframeData = null;
-  /** false as long as the time zone is only the default, which is UTC like in Java. Not part of the Java class. */
-  isClientTimezoneDefined = false;
   /***************************************************************************************
    *
    ***************************************************************************************/
@@ -24825,7 +24833,6 @@ var CFWTimeframe = class _CFWTimeframe {
       }
       if (object.has(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET)) {
         this.timeframeData.add(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, object.get(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET));
-        this.isClientTimezoneDefined = true;
       }
     }
   }
@@ -24849,8 +24856,9 @@ var CFWTimeframe = class _CFWTimeframe {
         }
       }
     }
-    if (timeframe.isClientTimezoneDefined) {
-      settings.clientTimezoneOffset = timeframe.getClientTimezoneOffset();
+    const clientTimezoneOffset = timeframe.getClientTimezoneOffset();
+    if (clientTimezoneOffset != null) {
+      settings.clientTimezoneOffset = clientTimezoneOffset;
     }
     return settings;
   }
@@ -24862,7 +24870,6 @@ var CFWTimeframe = class _CFWTimeframe {
     this.setOffset(30, XRTimeUnit.m);
     this.timeframeData.add(_CFWTimeframe.MEMBER_EARLIEST, JsonNull.INSTANCE);
     this.timeframeData.add(_CFWTimeframe.MEMBER_LATEST, JsonNull.INSTANCE);
-    this.timeframeData.addProperty(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, 0);
   }
   /***************************************************************************************
    * This will reset earliest and latest time set previously.
@@ -24959,14 +24966,15 @@ var CFWTimeframe = class _CFWTimeframe {
     }
   }
   /***************************************************************************************
-   * Returns the timezone offset of the client in minutes.
+   * Returns the timezone offset of the client in minutes, or null if it is not defined, which
+   * stands for the time zone of the browser.
    ***************************************************************************************/
   getClientTimezoneOffset() {
     const timezoneOffset = this.timeframeData.get(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET);
-    if (this.timeframeData.get(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET) != null) {
-      return this.timeframeData.get(_CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET).getAsInt();
+    if (timezoneOffset != null && !timezoneOffset.isJsonNull()) {
+      return timezoneOffset.getAsInt();
     } else {
-      return 0;
+      return null;
     }
   }
   /***************************************************************************************
@@ -25076,7 +25084,7 @@ var CFWQueryExecutor = class _CFWQueryExecutor {
    * @param earliest time in epoch millis
    * @param latest time in epoch millis
    * @param timeframe the CFWTimeframe for the execution
-   * @param timezoneOffsetMinutes offset for the clients time zone.
+   * @param timezoneOffsetMinutes offset for the clients time zone, null for the one of the browser.
    * You can use CFWTimeframe with data from browser, or the following
    * in javascript to get this value:
    * 		var timeZoneOffset = new Date().getTimezoneOffset();
@@ -34044,7 +34052,7 @@ var CFWQueryFunctionEarliest = class _CFWQueryFunctionEarliest extends CFWQueryF
    *
    ***********************************************************************************************/
   descriptionSyntax() {
-    return _CFWQueryFunctionEarliest.FUNCTION_NAME + "(format, useClientTimezone)";
+    return _CFWQueryFunctionEarliest.FUNCTION_NAME + "(format, useUTC)";
   }
   /***********************************************************************************************
    *
@@ -34056,7 +34064,7 @@ var CFWQueryFunctionEarliest = class _CFWQueryFunctionEarliest extends CFWQueryF
    *
    ***********************************************************************************************/
   descriptionSyntaxDetailsHTML() {
-    return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p><p><b>useClientTimezone:&nbsp;</b>(Optional). Default is false, UTC format will be used. If set to true, the time zone of the client will be used.";
+    return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p><p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.";
   }
   /***********************************************************************************************
    *
@@ -34081,7 +34089,7 @@ var CFWQueryFunctionEarliest = class _CFWQueryFunctionEarliest extends CFWQueryF
   execute(object, parameters, unevalParams) {
     const size = parameters.size();
     let dateformat = null;
-    let useClientTimezone = false;
+    let useUTC = false;
     if (size > 0) {
       const formatValue = parameters.get(0);
       if (formatValue.isString()) {
@@ -34089,9 +34097,9 @@ var CFWQueryFunctionEarliest = class _CFWQueryFunctionEarliest extends CFWQueryF
       }
       ;
       if (size > 1) {
-        const useClientTimezoneValue = parameters.get(1);
-        if (useClientTimezoneValue.isBoolOrBoolString()) {
-          useClientTimezone = useClientTimezoneValue.getAsBoolean();
+        const useUTCValue = parameters.get(1);
+        if (useUTCValue.isBoolOrBoolString()) {
+          useUTC = useUTCValue.getAsBoolean();
         }
         ;
       }
@@ -34102,7 +34110,7 @@ var CFWQueryFunctionEarliest = class _CFWQueryFunctionEarliest extends CFWQueryF
     } else {
       const zonedTime = CFW.Time.zonedTimeFromEpoch(millis);
       let offset = 0;
-      if (useClientTimezone) {
+      if (!useUTC) {
         offset = this.context.getTimezoneOffsetMinutes();
       }
       const dateFormatted = CFW.Time.formatDate(zonedTime, dateformat, offset);
@@ -36770,7 +36778,7 @@ var CFWQueryFunctionLatest = class extends CFWQueryFunction {
    *
    ***********************************************************************************************/
   descriptionSyntax() {
-    return "latest(format)";
+    return "latest(format, useUTC)";
   }
   /***********************************************************************************************
    *
@@ -36782,7 +36790,7 @@ var CFWQueryFunctionLatest = class extends CFWQueryFunction {
    *
    ***********************************************************************************************/
   descriptionSyntaxDetailsHTML() {
-    return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p><p><b>useClientTimezone:&nbsp;</b>(Optional). Default is false, UTC format will be used. If set to true, the time zone of the client will be used.";
+    return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p><p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.";
   }
   /***********************************************************************************************
    *
@@ -36814,11 +36822,11 @@ var CFWQueryFunctionLatest = class extends CFWQueryFunction {
       }
       ;
     }
-    let useClientTimezone = false;
+    let useUTC = false;
     if (size > 1) {
-      const useClientTimezoneValue = parameters.get(1);
-      if (useClientTimezoneValue.isBoolOrBoolString()) {
-        useClientTimezone = useClientTimezoneValue.getAsBoolean();
+      const useUTCValue = parameters.get(1);
+      if (useUTCValue.isBoolOrBoolString()) {
+        useUTC = useUTCValue.getAsBoolean();
       }
       ;
     }
@@ -36828,7 +36836,7 @@ var CFWQueryFunctionLatest = class extends CFWQueryFunction {
     } else {
       const zonedTime = CFW.Time.zonedTimeFromEpoch(millis);
       let offset = 0;
-      if (useClientTimezone) {
+      if (!useUTC) {
         offset = this.context.getTimezoneOffsetMinutes();
       }
       const dateFormatted = CFW.Time.formatDate(zonedTime, dateformat, offset);
@@ -37953,7 +37961,7 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
    *
    ***********************************************************************************************/
   descriptionSyntax() {
-    return _CFWQueryFunctionNow.FUNCTION_NAME + "(format, offsetAmount, offsetUnit, useClientTimezone)";
+    return _CFWQueryFunctionNow.FUNCTION_NAME + "(format, offsetAmount, offsetUnit, useUTC)";
   }
   /***********************************************************************************************
    *
@@ -37965,7 +37973,7 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
    *
    ***********************************************************************************************/
   descriptionSyntaxDetailsHTML() {
-    return "<ul><li><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</li><li><b>offsetAmount:&nbsp;</b>(Optional)The amount to offset from present time.(Default: 0)</li><li><b>offsetUnit:&nbsp;</b>(Optional)The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li><li><b>useClientTimezone:&nbsp;</b>(Optional). Default is false, UTC format will be used. If set to true, the time zone of the client will be used.</li></ul>";
+    return "<ul><li><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</li><li><b>offsetAmount:&nbsp;</b>(Optional)The amount to offset from present time.(Default: 0)</li><li><b>offsetUnit:&nbsp;</b>(Optional)The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li><li><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.</li></ul>";
   }
   /***********************************************************************************************
    *
@@ -37991,7 +37999,7 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
     let dateformat = null;
     let offsetAmount = 0;
     let offsetUnit = "m";
-    let useClientTimezone = false;
+    let useUTC = false;
     const size = parameters.size();
     let index = 0;
     if (size > index) {
@@ -38016,9 +38024,9 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
           ;
           index++;
           if (size > index) {
-            const useClientTimezoneValue = parameters.get(index);
-            if (useClientTimezoneValue.isBoolOrBoolString()) {
-              useClientTimezone = useClientTimezoneValue.getAsBoolean();
+            const useUTCValue = parameters.get(index);
+            if (useUTCValue.isBoolOrBoolString()) {
+              useUTC = useUTCValue.getAsBoolean();
             }
             ;
           }
@@ -38034,7 +38042,7 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
     } else {
       const zonedTime = CFW.Time.zonedTimeFromEpoch(offsetTime);
       let offset = 0;
-      if (useClientTimezone) {
+      if (!useUTC) {
         offset = this.context.getTimezoneOffsetMinutes();
       }
       const dateFormatted = CFW.Time.formatDate(zonedTime, dateformat, offset);
@@ -40753,7 +40761,7 @@ var CFWQueryFunctionTimeFormat = class _CFWQueryFunctionTimeFormat extends CFWQu
    *
    ***********************************************************************************************/
   descriptionSyntax() {
-    return _CFWQueryFunctionTimeFormat.FUNCTION_NAME + "(format, epochMillis, useClientTimezone)";
+    return _CFWQueryFunctionTimeFormat.FUNCTION_NAME + "(format, epochMillis, useUTC)";
   }
   /***********************************************************************************************
    *
@@ -40765,7 +40773,7 @@ var CFWQueryFunctionTimeFormat = class _CFWQueryFunctionTimeFormat extends CFWQu
    *
    ***********************************************************************************************/
   descriptionSyntaxDetailsHTML() {
-    return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have.</p><p><b>epochMillis:&nbsp;</b>(Optional)The time to be formatted in epoch milliseconds.</p><p><b>useClientTimezone:&nbsp;</b>(Optional). Default is false, UTC format will be used. If set to true, the time zone of the client will be used.";
+    return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have.</p><p><b>epochMillis:&nbsp;</b>(Optional)The time to be formatted in epoch milliseconds.</p><p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.";
   }
   /***********************************************************************************************
    *
@@ -40794,7 +40802,7 @@ var CFWQueryFunctionTimeFormat = class _CFWQueryFunctionTimeFormat extends CFWQu
     }
     let dateformat = null;
     let epochMillis = -1;
-    let useClientTimezone = false;
+    let useUTC = false;
     const formatValue = parameters.get(0);
     if (formatValue.isString()) {
       dateformat = formatValue.getAsString();
@@ -40809,15 +40817,15 @@ var CFWQueryFunctionTimeFormat = class _CFWQueryFunctionTimeFormat extends CFWQu
         return QueryPartValue.newNull();
       }
       if (paramCount >= 3) {
-        const timezoneValue = parameters.get(2);
-        if (timezoneValue.isBoolOrBoolString()) {
-          useClientTimezone = timezoneValue.getAsBoolean();
+        const useUTCValue = parameters.get(2);
+        if (useUTCValue.isBoolOrBoolString()) {
+          useUTC = useUTCValue.getAsBoolean();
         }
       }
     }
     const zonedTime = CFW.Time.zonedTimeFromEpoch(epochMillis);
     let offset = 0;
-    if (useClientTimezone) {
+    if (!useUTC) {
       offset = this.context.getTimezoneOffsetMinutes();
     }
     const dateFormatted = CFW.Time.formatDate(zonedTime, dateformat, offset);
@@ -49021,7 +49029,8 @@ var CFWQuery = class _CFWQuery {
    *			{ offset: "2-h" }					the last 2 hours. Units: s, m, h, d, M, y
    *			{ earliest: ..., latest: ... }		same types as above
    *		and optional:
-   *			{ clientTimezoneOffset: -60 }		as returned by new Date().getTimezoneOffset(), which is the default
+   *			{ clientTimezoneOffset: -60 }		as returned by new Date().getTimezoneOffset(), if the time should
+   *												not be formatted in the time zone of the browser
    *
    * If only one of both times is defined: latest is now, earliest is 30 minutes before latest.
    * Values that are not valid are reported in the result of the query.
@@ -49202,7 +49211,9 @@ var CFWQuery = class _CFWQuery {
   createTimeframe() {
     const { offset, earliest, latest, clientTimezoneOffset } = this.timeframeSettings;
     const settings = new JsonObject();
-    settings.addProperty(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, clientTimezoneOffset ?? (/* @__PURE__ */ new Date()).getTimezoneOffset());
+    if (clientTimezoneOffset != null) {
+      settings.addProperty(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, clientTimezoneOffset);
+    }
     if (offset != null) {
       if (!/^\d+-\S+$/.test(offset)) {
         throw new Error("The offset of the time frame has to look like '30-m', but it is '" + offset + "'.");
@@ -49250,11 +49261,11 @@ var CFWQuery = class _CFWQuery {
     CFWConfig.setValue(name, value);
   }
   /******************************************************************************************************
-   * Set the time zone for functions like timeround(), timeparse() and timeformat(). The default is UTC, like
-   * in the Java project.
+   * Set the time zone in which functions like timeround() and timetruncate() calculate. The default is UTC,
+   * like in the Java project.
    *
-   * This is not the time zone of the client: functions that have a parameter useClientTimezone take that one
-   * from timeframe({ clientTimezoneOffset: ... }), the default is the one of the browser.
+   * This has no effect on functions that format the time, like timeformat(): they use the time zone of the
+   * browser, or UTC if their parameter useUTC is true.
    *
    * @param timezone "UTC", "local" for the time zone of the browser, or a name like "Europe/Zurich"
    ******************************************************************************************************/

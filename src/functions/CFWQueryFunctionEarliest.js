@@ -39,7 +39,7 @@ export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 	 *
 	 ***********************************************************************************************/
 	descriptionSyntax() {
-		return CFWQueryFunctionEarliest.FUNCTION_NAME+"(format, useClientTimezone)";
+		return CFWQueryFunctionEarliest.FUNCTION_NAME+"(format, useUTC)";
 	}
 
 	/***********************************************************************************************
@@ -54,7 +54,7 @@ export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	descriptionSyntaxDetailsHTML() {
 		return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p>"
-			 + "<p><b>useClientTimezone:&nbsp;</b>(Optional). Default is false, UTC format will be used. If set to true, the time zone of the client will be used."
+			 + "<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC."
 			;
 	}
 
@@ -90,7 +90,7 @@ export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 		const size = parameters.size();
 
 		let dateformat = null;
-		let useClientTimezone = false;
+		let useUTC = false;
 
 		//----------------------------------
 		// Get Format
@@ -99,10 +99,10 @@ export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 			if(formatValue.isString()) { dateformat = formatValue.getAsString(); };
 
 			//----------------------------------
-			// Get Format
+			// Get useUTC
 			if(size > 1) {
-				const useClientTimezoneValue = parameters.get(1);
-				if(useClientTimezoneValue.isBoolOrBoolString()) { useClientTimezone = useClientTimezoneValue.getAsBoolean(); };
+				const useUTCValue = parameters.get(1);
+				if(useUTCValue.isBoolOrBoolString()) { useUTC = useUTCValue.getAsBoolean(); };
 			}
 		}
 
@@ -115,7 +115,7 @@ export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 			const zonedTime = CFW.Time.zonedTimeFromEpoch(millis);
 
 			let offset = 0;
-			if(useClientTimezone) {
+			if(!useUTC) {
 				offset = this.context.getTimezoneOffsetMinutes();
 			}
 

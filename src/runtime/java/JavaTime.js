@@ -95,7 +95,9 @@ export class ZoneId {
 
 	constructor(id) { this.id = id; }
 
-	/** The time zone of the browser. */
+	/** The time zone of the browser, with its daylight saving time. */
+	static BROWSER = new ZoneId(null);
+
 	/** Zone used if nothing else is defined, null for UTC. */
 	static defaultZone = null;
 
@@ -108,7 +110,7 @@ export class ZoneId {
 	/******************************************************************************************************
 	 * @param id for example "UTC", "Europe/Zurich" or "+02:00". "local" is the zone of the browser.
 	 ******************************************************************************************************/
-	static setSystemDefault(id) { ZoneId.defaultZone = (id === "local") ? new ZoneId(null) : ZoneId.of(id); }
+	static setSystemDefault(id) { ZoneId.defaultZone = (id === "local") ? ZoneId.BROWSER : ZoneId.of(id); }
 
 	static of(id) {
 		if(id === "Z" || id === "UTC" || id === "GMT" || id === "UT") { return new ZoneOffset(0, id); }

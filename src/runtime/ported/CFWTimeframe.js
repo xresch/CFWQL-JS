@@ -22,9 +22,6 @@ export class CFWTimeframe {
 
 	timeframeData = null;
 
-	/** false as long as the time zone is only the default, which is UTC like in Java. Not part of the Java class. */
-	isClientTimezoneDefined = false;
-
 	/***************************************************************************************
 	 *
 	 ***************************************************************************************/
@@ -60,7 +57,6 @@ export class CFWTimeframe {
 
 			if(object.has(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET)) {
 				this.timeframeData.add(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, object.get(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET));
-				this.isClientTimezoneDefined = true;
 			}
 
 		}
@@ -85,7 +81,8 @@ export class CFWTimeframe {
 			}
 		}
 
-		if(timeframe.isClientTimezoneDefined) { settings.clientTimezoneOffset = timeframe.getClientTimezoneOffset(); }
+		const clientTimezoneOffset = timeframe.getClientTimezoneOffset();
+		if(clientTimezoneOffset != null) { settings.clientTimezoneOffset = clientTimezoneOffset; }
 		return settings;
 	}
 
@@ -98,7 +95,6 @@ export class CFWTimeframe {
 		this.setOffset(30, XRTimeUnit.m);
 		this.timeframeData.add(CFWTimeframe.MEMBER_EARLIEST, JsonNull.INSTANCE);
 		this.timeframeData.add(CFWTimeframe.MEMBER_LATEST, JsonNull.INSTANCE);
-		this.timeframeData.addProperty(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, 0);
 
 	}
 
@@ -228,15 +224,16 @@ export class CFWTimeframe {
 
 
 	/***************************************************************************************
-	 * Returns the timezone offset of the client in minutes.
+	 * Returns the timezone offset of the client in minutes, or null if it is not defined, which
+	 * stands for the time zone of the browser.
 	 ***************************************************************************************/
 	getClientTimezoneOffset() {
 
 		const timezoneOffset = this.timeframeData.get(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET);
-		if( this.timeframeData.get(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET) != null) {
-			return this.timeframeData.get(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET).getAsInt();
+		if(timezoneOffset != null && !timezoneOffset.isJsonNull()) {
+			return timezoneOffset.getAsInt();
 		}else {
-			return 0;
+			return null;
 		}
 
 	}

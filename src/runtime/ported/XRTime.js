@@ -57,9 +57,18 @@ export class XRTime {
 	}
 
 	/********************************************************************************************
+	 * Returns the time zone of the client.
+	 * @param timezoneOffsetMinutes as returned by new Date().getTimezoneOffset(), or null for the
+	 *        time zone of the browser
+	 ********************************************************************************************/
+	static getClientZone(timezoneOffsetMinutes) {
+		return (timezoneOffsetMinutes == null) ? ZoneId.BROWSER : ZoneOffset.ofTotalSeconds(timezoneOffsetMinutes * -60);
+	}
+
+	/********************************************************************************************
 	 * Replaces timeframe placeholders in strings, for example $earliest$ or $latest_Y$.
 	 *
-	 * @param timezoneOffsetMinutes offset for the clients time zone.
+	 * @param timezoneOffsetMinutes offset for the clients time zone, null for the one of the browser.
 	 * You can use the following in javascript to get this value:
 	 * 		var timeZoneOffset = new Date().getTimezoneOffset();
 	 *
@@ -76,7 +85,7 @@ export class XRTime {
 
 		//--------------------------------
 		// Replace Earliest and Latest
-		const zone = ZoneOffset.ofTotalSeconds(timezoneOffsetMinutes * -60);
+		const zone = XRTime.getClientZone(timezoneOffsetMinutes);
 		for(const [name, millis] of [["earliest", earliest], ["latest", latest]]) {
 
 			if(!value.includes("$"+name+"_")) { continue; }
@@ -152,14 +161,11 @@ export class XRTime {
 
 	/********************************************************************************************
 	 * Get a string representation of the date in the given format
-	 * @param zone (optional) the time zone, either a ZoneId or the timezone offset in minutes
+	 * @param zone (optional) the time zone, either a ZoneId or a value for getClientZone()
 	 ********************************************************************************************/
 	static formatDate(date, timeFormat, zone = XRTime.machineTimezone.toZoneId()) {
 
-		// a number is considered as timezone offset in minutes
-		if(typeof zone === "number") {
-			zone = ZoneOffset.ofTotalSeconds(zone*-60);
-		}
+		if(!(zone instanceof ZoneId)) { zone = XRTime.getClientZone(zone); }
 
 		const formatter = DateTimeFormatter.ofPattern(timeFormat).withZone(zone);
 

@@ -1266,8 +1266,8 @@ To insert the selected timeframe into your web requests and similar, you can use
 </p>
 <pre><code class="language-cfwquery">| source web
 	url = "https://api.example.com/measurements"
-		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss", true))
-		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss", true))</code></pre>
+		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss"))
+		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss"))</code></pre>
 
 
 
@@ -1318,8 +1318,18 @@ This was introduced as some API calls are easier created by providing an offset 
 
 
 <h2>Time Zones</h2>
-<p>Functions like timeformat(), timeparse() and timeround() use UTC by default. The website can choose another time zone with CFWQuery.setTimezone().
-Functions with the parameter useClientTimezone use the time zone of the browser.</p>
+<p>Milliseconds are always the time since 1970-01-01 00:00:00 UTC, they do not depend on a time zone. This is what time functions return if no format is given.</p>
+<p>The functions earliest(), latest(), now() and timeformat() use the time zone of the browser when a format is given. To format the time in UTC, set the parameter useUTC to true:
+</p>
+<pre><code class="language-cfwquery">| source empty
+| set
+	millis = now()
+	browserTime = now("yyyy-MM-dd HH:mm:ss")
+	utcTime = now("yyyy-MM-dd HH:mm:ss", 0, "m", true)
+	utcTimeformat = timeformat("yyyy-MM-dd HH:mm:ss", millis, true)</code></pre>
+
+<p>Other functions still work with UTC: timeparse() reads a text as UTC, and functions like timeround() and timetruncate() calculate the start of a day in UTC. Set useUTC to true to format their results without a difference in the hours.
+The website can choose another time zone for the calculation, but not for timeparse(), with CFWQuery.setTimezone().</p>
 `, "general/800_query_specialcases.html": `<h1>Special Cases</h1>
 <p>
 	This page shows some special things you can do with queries.
@@ -1484,7 +1494,7 @@ A permission is not a protection: a user of the page can change everything that 
 <h2>Settings</h2>
 <ul>
 	<li><b>CFWQuery.setConfig(name, value):&nbsp;</b> Changes a limit: "Fetch Limit Default" (50000), "Fetch Limit Max" (250000), "Query Record Limit" (500000), "Query Command Limit" (30), "Query Time Limit" (180 seconds).</li>
-	<li><b>CFWQuery.setTimezone(timezone):&nbsp;</b> The time zone for functions like timeformat() and timeround(): "UTC" (default), "local" or a name like "Europe/Zurich".</li>
+	<li><b>CFWQuery.setTimezone(timezone):&nbsp;</b> The time zone in which functions like timeround() and timetruncate() calculate: "UTC" (default), "local" for the one of the browser, or a name like "Europe/Zurich". Has no effect on formatted times, they are in the time zone of the browser.</li>
 	<li><b>CFWQuery.setLibraries(libraries):&nbsp;</b> For websites with a bundler, where libraries are not global variables: { jQuery, moment, Chart, CodeMirror }.</li>
 	<li><b>CFWQuery.enableConsole():&nbsp;</b> Writes messages and exceptions to the console of the browser.</li>
 </ul>
@@ -5439,14 +5449,14 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 | set
 	epoch=earliest() # returns epoch milliseconds 
 	epochNull=earliest(null) # return epoch milliseconds
-	formatted=earliest(globals(format)) # uses UTC time zone
+	formatted=earliest(globals(format)) # uses the time zone of the browser
 	yearDayMonth=earliest("yyyy-MM-dd")
-	utcTime=earliest("HH:mm:ss", false)   # use UTC as time zone for formatting(default)
-	clientTime=earliest("HH:mm:ss", true) # use time zone obtained from client(browser) for formatting
+	browserTime=earliest("HH:mm:ss", false) # use the time zone of the browser for formatting(default)
+	utcTime=earliest("HH:mm:ss", true)      # use UTC as time zone for formatting
 	Milliseconds=earliest("SSS")		 # placeholder for milliseconds
 	DayName=earliest("E / EEEE")         # placeholders for day names >> "Fri / Friday"
 	MonthName=earliest("MMM / MMMM")     # placeholders for month names >> "Nov / November"
-	Timezones=earliest("z / Z / ZZZZ", true)   # placeholders for time zones "+01:00 / +0100 / GMT+01:00"
+	Timezones=earliest("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
 	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
 
@@ -5455,8 +5465,8 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 
 <pre><code class="language-cfwquery">| source web
 	url = "https://api.example.com/measurements"
-		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss", true))
-		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss", true))</code></pre>
+		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss"))
+		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss"))</code></pre>
 `, "functions/function_earliestSet.html": `<p>Following query uses the function to offset the timeframe for a second query:</p>
 
 <pre><code class="language-cfwquery">| globals multidisplay=2
@@ -5979,14 +5989,14 @@ Provide a second parameter to change the global property to that value.</p>
 | set
 	epoch=latest() # returns epoch milliseconds 
 	epochNull=latest(null) # return epoch milliseconds
-	formatted=latest(globals(format)) # uses UTC time zone
+	formatted=latest(globals(format)) # uses the time zone of the browser
 	yearDayMonth=latest("yyyy-MM-dd")
-	utcTime=latest("HH:mm:ss", false)   # use UTC as time zone for formatting(default)
-	clientTime=latest("HH:mm:ss", true) # use time zone obtained from client(browser) for formatting
+	browserTime=latest("HH:mm:ss", false) # use the time zone of the browser for formatting(default)
+	utcTime=latest("HH:mm:ss", true)      # use UTC as time zone for formatting
 	Milliseconds=latest("SSS")		 # placeholder for milliseconds
 	DayName=latest("E / EEEE")         # placeholders for day names >> "Fri / Friday"
 	MonthName=latest("MMM / MMMM")     # placeholders for month names >> "Nov / November"
-	Timezones=latest("z / Z / ZZZZ", true)   # placeholders for time zones "+01:00 / +0100 / GMT+01:00"
+	Timezones=latest("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
 	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
 
@@ -5995,8 +6005,8 @@ Provide a second parameter to change the global property to that value.</p>
 
 <pre><code class="language-cfwquery">| source web
 	url = "https://api.example.com/measurements"
-		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss", true))
-		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss", true))</code></pre>
+		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss"))
+		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss"))</code></pre>
 `, "functions/function_latestSet.html": `<p>Following query uses the function to offset the timeframe for a second query:</p>
 
 <pre><code class="language-cfwquery">| globals multidisplay=2
@@ -6104,17 +6114,17 @@ Provide a second parameter to change the metadata property to that value.</p>
 | keep INDEX
 | set
 	epoch=now() # returns epoch milliseconds 
-	formatted=now(globals(format)) # format while the query is executed, uses UTC time zone
-	utcTime=now("HH:mm:ss", 0, 'm', false)   # use UTC as time zone for formatting(default)
-	clientTime=now("HH:mm:ss", 0, 'm', true) # use time zone obtained from client(browser) for formatting
+	formatted=now(globals(format)) # format while the query is executed, uses the time zone of the browser
+	browserTime=now("HH:mm:ss", 0, 'm', false) # use the time zone of the browser for formatting(default)
+	utcTime=now("HH:mm:ss", 0, 'm', true)      # use UTC as time zone for formatting
 	LastYearEpoch=now(null, -1, 'y') # return milliseconds when format is null, offset by 1 year into the past
 	LastYearFormatted=now(globals(format), -1, 'y')
 	ThreeMonthsInFuture=now("yyyy-MM-dd", 3, 'M')
-	Yesterday=now("yyyy-MM-dd", -1, 'd', true) # the day before today, in the time zone of the client
+	Yesterday=now("yyyy-MM-dd", -1, 'd') # the day before today
 	Milliseconds=now("SSS")			# placeholders for milliseconds
 	DayName=now("E / EEEE")         # placeholders for day names >> "Fri / Friday"
 	MonthName=now("MMM / MMMMM")    # placeholders for month names >> "Nov / November"
-	Timezones=now("z / Z / ZZZZ", 0, 'm', true)   # placeholders for time zones >> "+01:00 / +0100 / GMT+01:00"
+	Timezones=now("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
 	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript</code></pre>
 `, "functions/function_nullif.html": `<p>The coalesce-function returns the first non-null value given as it's parameters.</p>
@@ -6567,18 +6577,18 @@ This might lead to issues when you need a consistent data format. Therefore two 
 
 <pre><code class="language-cfwquery">| source empty records=10
 | globals 
-	epochMillis=1693829701889 # 2023-09-04T12:15:01
+	epochMillis=1693829701889 # 2023-09-04T12:15:01 UTC
 	format="yyyy-MM-dd'T'HH:mm:ss" # use globals or metadata to store formats and reuse them
 	
 | set
-	formatted=timeformat(globals(format), globals(epochMillis) ) # format while the query is executed, uses UTC time zone
+	formatted=timeformat(globals(format), globals(epochMillis) ) # format while the query is executed, uses the time zone of the browser
 	yearDayMonth=timeformat("yyyy-MM-dd", globals(epochMillis))
-	utcTime=timeformat("HH:mm:ss", globals(epochMillis))   # use UTC as time zone for formatting(default)
-	clientTime=timeformat("HH:mm:ss", globals(epochMillis), true) # use time zone obtained from client(browser) for formatting
+	browserTime=timeformat("HH:mm:ss", globals(epochMillis), false) # use the time zone of the browser for formatting(default)
+	utcTime=timeformat("HH:mm:ss", globals(epochMillis), true)      # use UTC as time zone for formatting
 	millis=timeformat("SSS", globals(epochMillis))		 # placeholder for milliseconds
 	DayName=timeformat("E / EEEE", globals(epochMillis))         # placeholders for day names >> "Mon / Monday"
 	MonthName=timeformat("MMM / MMMM", globals(epochMillis))     # placeholders for month names >> "Sep / September"
-	Timezones=timeformat("z / Z / ZZZZ", globals(epochMillis), true)   # placeholders for time zones "+02:00 / +0200 / GMT+02:00"
+	Timezones=timeformat("z / Z / ZZZZ", globals(epochMillis))   # placeholders for time zones >> "GMT+2 / +0200 / GMT+02:00"
 	# all following return null
 	epochNoParams=timeformat() 
 	epochFormatOnly=timeformat("yyyy-MM-dd")
@@ -6689,7 +6699,7 @@ Following will offset the timeframe by one day:</p>
 | formatfield
 	[ONE_MIN, FIVE_MIN, TWO_HOURS, SEVEN_DAYS, ZE_MONTH ] = 
 			['timestamp', "yyyy-MM-DD HH:mm:ss"]</code></pre>
-`, "functions/function_timetruncate.html": '<p>Following query uses the function to demonstrate the time truncation:</p>\n\n<pre><code class="language-cfwquery">| source empty records=10\n| metadata name="Test"\n| set\n	TIME = 1682016652888  # millis for 2023-04-20 18:50:52.888 UTC\n	SEC = timetruncate(TIME, "s") # millis for 2023-04-20 18:50:52.000 UTC\n	MIN = timetruncate(TIME, "m") # millis for 2023-04-20 18:50:00.000 UTC\n	HOUR= timetruncate(TIME, "h") # millis for 2023-04-20 18:00:00.000 UTC\n	DAY = timetruncate(TIME, "d") # millis for 2023-04-20 00:00:00.000 UTC\n	MONTH = timetruncate(TIME, "M") # millis for 2023-03-31 00:00:00 UTC\n	YEAR = timetruncate(TIME, "y") # millis for 2022-12-31 00:00:00 UTC\n| set # using timeformat with clienttimezone = false to show UTC\n	TIME = timeformat("yyyy-MM-dd HH:mm:ss.SSS", TIME, false)\n	SEC = timeformat("yyyy-MM-dd HH:mm:ss.SSS", SEC, false)\n	MIN = timeformat("yyyy-MM-dd HH:mm:ss", MIN, false)\n	HOUR= timeformat("yyyy-MM-dd HH:mm", HOUR, false)\n	DAY = timeformat("yyyy-MM-dd HH:mm", DAY, false)\n	MONTH = timeformat("yyyy-MM-dd HH:mm", MONTH, false)\n	YEAR = timeformat("yyyy-MM-dd HH:mm", YEAR, false)</code></pre>\n', "functions/function_tojson.html": `<p>Converts a string value, which is a json object or array, into an object. This is needed if the value should be unboxed.</p>
+`, "functions/function_timetruncate.html": '<p>Following query uses the function to demonstrate the time truncation:</p>\n\n<pre><code class="language-cfwquery">| source empty records=10\n| metadata name="Test"\n| set\n	TIME = 1682016652888  # millis for 2023-04-20 18:50:52.888 UTC\n	SEC = timetruncate(TIME, "s") # millis for 2023-04-20 18:50:52.000 UTC\n	MIN = timetruncate(TIME, "m") # millis for 2023-04-20 18:50:00.000 UTC\n	HOUR= timetruncate(TIME, "h") # millis for 2023-04-20 18:00:00.000 UTC\n	DAY = timetruncate(TIME, "d") # millis for 2023-04-20 00:00:00.000 UTC\n	MONTH = timetruncate(TIME, "M") # millis for 2023-03-31 00:00:00 UTC\n	YEAR = timetruncate(TIME, "y") # millis for 2022-12-31 00:00:00 UTC\n| set # using timeformat with useUTC = true to show UTC\n	TIME = timeformat("yyyy-MM-dd HH:mm:ss.SSS", TIME, true)\n	SEC = timeformat("yyyy-MM-dd HH:mm:ss.SSS", SEC, true)\n	MIN = timeformat("yyyy-MM-dd HH:mm:ss", MIN, true)\n	HOUR= timeformat("yyyy-MM-dd HH:mm", HOUR, true)\n	DAY = timeformat("yyyy-MM-dd HH:mm", DAY, true)\n	MONTH = timeformat("yyyy-MM-dd HH:mm", MONTH, true)\n	YEAR = timeformat("yyyy-MM-dd HH:mm", YEAR, true)</code></pre>\n', "functions/function_tojson.html": `<p>Converts a string value, which is a json object or array, into an object. This is needed if the value should be unboxed.</p>
 
 <p>Following code will create example values and converts them into objects, then unboxes them:</p>
 

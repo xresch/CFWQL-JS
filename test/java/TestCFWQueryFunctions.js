@@ -1477,14 +1477,14 @@ export class TestCFWQueryFunctions extends DBTestMaster {
 | set
 	epoch=earliest() # 1693223296188
 	epochNull=earliest(null) # 1693223296188
-	formatted=earliest(globals(format)) # 2023-08-28T11:48:16
+	formatted=earliest(globals(format), true) # 2023-08-28T11:48:16
 	yearDayMonth=earliest("yyyy-MM-dd") #2023-08-28
-	utcTime=earliest("HH:mm:ss", false)   # 11:48:16
-	clientTime=earliest("HH:mm:ss", true) # 12:48:16
+	utcTime=earliest("HH:mm:ss", true)   # 11:48:16
+	clientTime=earliest("HH:mm:ss") # 12:48:16
 	Milliseconds=earliest("SSS")		 # 	188
 	DayName=earliest("E / EEEE")         # Mon / Monday
 	MonthName=earliest("MMM / MMMM")     # 	Aug / August
-	Timezones=earliest("z / Z / ZZZZ", true)   # +01:00 / +0100 / GMT+01:00
+	Timezones=earliest("z / Z / ZZZZ", false)   # +01:00 / +0100 / GMT+01:00
 `;
 
 		const resultArray = new CFWQueryExecutor()
@@ -2551,14 +2551,14 @@ NUMBER= isNullOrEmpty(123) 					 # returns false
 | set
 	epoch=latest() # 1651212296155
 	epochNull=latest(null) # 1651212296155
-	formatted=latest(globals(format)) # 2022-04-29T06:04:56
+	formatted=latest(globals(format), true) # 2022-04-29T06:04:56
 	yearDayMonth=latest("yyyy-MM-dd") # 2022-04-29
-	utcTime=latest("HH:mm:ss", false)   # 06:04:56
-	clientTime=latest("HH:mm:ss", true) # 07:04:56
+	utcTime=latest("HH:mm:ss", true)   # 06:04:56
+	clientTime=latest("HH:mm:ss") # 07:04:56
 	Milliseconds=latest("SSS")		   # 155
 	DayName=latest("E / EEEE")         # Fri / Friday
 	MonthName=latest("MMM / MMMM")     # Apr / April
-	Timezones=latest("z / Z / ZZZZ", true)   # +01:00 / +0100 / GMT+01:00
+	Timezones=latest("z / Z / ZZZZ", false)   # +01:00 / +0100 / GMT+01:00
 `;
 
 		const resultArray = new CFWQueryExecutor()
@@ -3800,14 +3800,14 @@ HALF_TO_FULL_MILLION = random((10^6)/2, 10^6)
 	format="yyyy-MM-dd'T'HH:mm:ss" # use globals or metadata to store formats and reuse them
 
 | set
-	formatted=timeformat(globals(format), globals(epochMillis)) # returns 2023-09-04T12:15:01
+	formatted=timeformat(globals(format), globals(epochMillis), true) # returns 2023-09-04T12:15:01
 	yearDayMonth=timeformat("yyyy-MM-dd", globals(epochMillis)) # returns 2023-09-04
-	utcTime=timeformat("HH:mm:ss", globals(epochMillis))   # returns 12:15:01
-	clientTime=timeformat("HH:mm:ss", globals(epochMillis), true) # returns 14:15:01
+	utcTime=timeformat("HH:mm:ss", globals(epochMillis), true)   # returns 12:15:01
+	clientTime=timeformat("HH:mm:ss", globals(epochMillis)) # returns 14:15:01
 	millis=timeformat("SSS", globals(epochMillis))		 # returns 889
 	DayName=timeformat("E / EEEE", globals(epochMillis))         # # returns "Mon / Monday"
 	MonthName=timeformat("MMM / MMMM", globals(epochMillis))     # # returns "Sep / September"
-	Timezones=timeformat("z / Z / ZZZZ", globals(epochMillis), true)   # returns "+02:00 / +0200 / GMT+02:00"
+	Timezones=timeformat("z / Z / ZZZZ", globals(epochMillis), false)   # returns "+02:00 / +0200 / GMT+02:00"
 	# all following return null
 	epochNoParams=timeformat()
 	epochFormatOnly=timeformat("yyyy-MM-dd")
@@ -3898,12 +3898,12 @@ HALF_TO_FULL_MILLION = random((10^6)/2, 10^6)
 	SEVEN_DAYS = timeround(TIME, 7, 'd') # returns 2022-07-29 00:00:00
 	ZE_MONTH = timeround(TIME, 1, 'M') # returns 2022-06-30 00:00:00
 | set # format on server-side to have no issues with timezone differences
-	TIME = timeformat(globals(format), TIME)
-	ONE_MIN = timeformat(globals(format), ONE_MIN)
-	FIVE_MIN = timeformat(globals(format), FIVE_MIN)
-	TWO_HOURS = timeformat(globals(format), TWO_HOURS)
-	SEVEN_DAYS = timeformat(globals(format), SEVEN_DAYS)
-	ZE_MONTH = timeformat(globals(format), ZE_MONTH)
+	TIME = timeformat(globals(format), TIME, true)
+	ONE_MIN = timeformat(globals(format), ONE_MIN, true)
+	FIVE_MIN = timeformat(globals(format), FIVE_MIN, true)
+	TWO_HOURS = timeformat(globals(format), TWO_HOURS, true)
+	SEVEN_DAYS = timeformat(globals(format), SEVEN_DAYS, true)
+	ZE_MONTH = timeformat(globals(format), ZE_MONTH, true)
 `;
 
 		const resultArray = new CFWQueryExecutor()
@@ -3943,14 +3943,14 @@ HALF_TO_FULL_MILLION = random((10^6)/2, 10^6)
 	DAY = timetruncate(TIME, "d") # millis for 2023-04-20 00:00:00.000 UTC
 	MONTH = timetruncate(TIME, "M") # millis for 2023-03-31 00:00:00 UTC
 	YEAR = timetruncate(TIME, "y") # millis for 2023-03-31 00:00:00 UTC
-| set #using timeformat with clienttimezone = false to show UTC
-	TIME = timeformat("yyyy-MM-dd HH:mm:ss.SSS", TIME, false)
-	SEC = timeformat("yyyy-MM-dd HH:mm:ss.SSS", SEC, false)
-	MIN = timeformat("yyyy-MM-dd HH:mm:ss", MIN, false)
-	HOUR= timeformat("yyyy-MM-dd HH:mm", HOUR, false)
-	DAY = timeformat("yyyy-MM-dd HH:mm", DAY, false)
-	MONTH = timeformat("yyyy-MM-dd HH:mm", MONTH, false)
-	YEAR = timeformat("yyyy-MM-dd HH:mm", YEAR, false)
+| set #using timeformat with useUTC = true to show UTC
+	TIME = timeformat("yyyy-MM-dd HH:mm:ss.SSS", TIME, true)
+	SEC = timeformat("yyyy-MM-dd HH:mm:ss.SSS", SEC, true)
+	MIN = timeformat("yyyy-MM-dd HH:mm:ss", MIN, true)
+	HOUR= timeformat("yyyy-MM-dd HH:mm", HOUR, true)
+	DAY = timeformat("yyyy-MM-dd HH:mm", DAY, true)
+	MONTH = timeformat("yyyy-MM-dd HH:mm", MONTH, true)
+	YEAR = timeformat("yyyy-MM-dd HH:mm", YEAR, true)
 `;
 
 		const resultArray = new CFWQueryExecutor()

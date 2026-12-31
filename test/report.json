@@ -1,9 +1,9 @@
 {
-	"date": "2026-12-31T10:35:45.955Z",
-	"build": "949cd616e023aefeff1ef55ec7a32b87ff7ddb85a7cc70df32899c318485ba54",
-	"tests": "8695904af1bccfc27f942a81b59f8b1d3b38de142b34ccb2081a248ac19cef99",
+	"date": "2026-12-31T11:33:21.247Z",
+	"build": "22217cf191b2616b9b1a6f0e2c88da0840b8b88194a4c63bbcac1a10b59739d6",
+	"tests": "431e864391c47bc31b07fb804e4ae899cb21cf3629a4e93229cb6d5247516338",
 	"counts": {
-		"passed": 640,
+		"passed": 645,
 		"failed": 0,
 		"skipped": 0
 	},
@@ -274,7 +274,7 @@
 			"skipped": 0
 		},
 		"test/js/queryfunctions.test.js": {
-			"passed": 28,
+			"passed": 33,
 			"failed": 0,
 			"skipped": 0
 		},

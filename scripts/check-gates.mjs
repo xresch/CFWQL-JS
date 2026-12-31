@@ -3,7 +3,8 @@
  *
  *   Gate A  Code:       all sources, commands and functions, and the source direct
  *   Gate B  Structure:  comments, every component in its own file, current build
- *   Gate C  Tests:      all Java tests with unchanged queries and assertions
+ *   Gate C  Tests:      all Java tests with unchanged queries and assertions, except for the changes listed in
+ *                       CHANGED_QUERIES (porting/notes.mjs)
  *   Gate D  Results:    every test passes with the current build
  *
  *   npm run check:gates
@@ -20,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { BUILD_FILES, hashBuild, hashTests } from "./hash.mjs";
 import { createInventory, describeTests, hash, hasJavaProject, REQUESTED_SOURCES } from "./porting/inventory.mjs";
-import { REMOVED_METHODS } from "./porting/notes.mjs";
+import { CHANGED_QUERIES, REMOVED_METHODS } from "./porting/notes.mjs";
 import { readJava, readJavaScript, readMethods } from "./porting/tokens.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -236,6 +237,15 @@ startGate("Gate B - Structure");
 //#############################################################################################################
 startGate("Gate C - Tests");
 
+/** Returns the strings with the texts of the Java test, for the changes that are listed in CHANGED_QUERIES. */
+function undoChanges(name, strings, problems) {
+	return (CHANGED_QUERIES[name] ?? []).reduce((result, [java, javaScript]) => {
+		const count = result.join("\n").split(javaScript).length - 1;
+		if(count !== 1) { problems.push(name+": found "+count+" times instead of once: "+javaScript); }
+		return result.map(string => string.replace(javaScript, () => java));
+	}, strings);
+}
+
 const sum = getNumber => expected.tests.reduce((total, { methods }) => total + methods.reduce((count, method) => count + getNumber(method), 0), 0);
 
 {
@@ -257,13 +267,13 @@ const sum = getNumber => expected.tests.reduce((total, { methods }) => total + m
 			const actual = ported.get(method.name);
 			const name = className+"."+method.name;
 			if(actual === undefined) { missing.push("missing method: "+name); continue; }
-			if(actual.strings.map(hash).join() !== method.stringHashes.join()) { strings.push(name+": the strings are different"); }
+			if(undoChanges(name, actual.strings, strings).map(hash).join() !== method.stringHashes.join()) { strings.push(name+": the strings are different"); }
 			if(actual.assertions.length !== method.assertions) { assertions.push(name+": "+actual.assertions.length+" instead of "+method.assertions+" assertions"); }
 			else if(actual.assertions.map(assertion => hash(JSON.stringify(assertion))).join() !== method.assertionHashes.join()) { assertions.push(name+": the assertions are different"); }
 		}
 	}
 	check(sum(() => 1)+" test methods of "+expected.tests.length+" classes exist", missing);
-	check(sum(method => method.stringHashes.length)+" strings in the tests are the same, in the same order. "+sum(method => method.queries)+" of them are queries", strings);
+	check(sum(method => method.stringHashes.length)+" strings in the tests are the same, in the same order. "+sum(method => method.queries)+" of them are queries. "+Object.keys(CHANGED_QUERIES).length+" tests have documented changes", strings);
 	check(sum(method => method.assertions)+" assertions are the same: name, texts, numbers and order", assertions);
 	check("No test is marked to be skipped", skipped);
 }

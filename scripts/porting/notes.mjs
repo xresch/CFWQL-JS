@@ -45,3 +45,48 @@ export const REMOVED_METHODS = {
 		, isSourceCommandInterrupted: "only needed for the communication between threads"
 	}
 };
+
+/**************************************************************************************************************
+ * Queries of the Java tests that had to be changed: test >> list of [text in Java, text in JavaScript].
+ *
+ * The parameter useUTC replaces useClientTimezone and has the opposite meaning, see deviations.md. Only the
+ * parameter is different, the assertions are the same. Every text has to exist exactly once in the test.
+ **************************************************************************************************************/
+export const CHANGED_QUERIES = {
+	  "TestCFWQueryFunctions.testEarliest_and_EarliestSet": [
+		  ["formatted=earliest(globals(format))", "formatted=earliest(globals(format), true)"]
+		, ['utcTime=earliest("HH:mm:ss", false)', 'utcTime=earliest("HH:mm:ss", true)']
+		, ['clientTime=earliest("HH:mm:ss", true)', 'clientTime=earliest("HH:mm:ss")']
+		, ['earliest("z / Z / ZZZZ", true)', 'earliest("z / Z / ZZZZ", false)']
+	]
+	, "TestCFWQueryFunctions.testLatest_and_LatestSet": [
+		  ["formatted=latest(globals(format))", "formatted=latest(globals(format), true)"]
+		, ['utcTime=latest("HH:mm:ss", false)', 'utcTime=latest("HH:mm:ss", true)']
+		, ['clientTime=latest("HH:mm:ss", true)', 'clientTime=latest("HH:mm:ss")']
+		, ['latest("z / Z / ZZZZ", true)', 'latest("z / Z / ZZZZ", false)']
+	]
+	, "TestCFWQueryFunctions.testTimeformat": [
+		  ["formatted=timeformat(globals(format), globals(epochMillis))", "formatted=timeformat(globals(format), globals(epochMillis), true)"]
+		, ['utcTime=timeformat("HH:mm:ss", globals(epochMillis))', 'utcTime=timeformat("HH:mm:ss", globals(epochMillis), true)']
+		, ['clientTime=timeformat("HH:mm:ss", globals(epochMillis), true)', 'clientTime=timeformat("HH:mm:ss", globals(epochMillis))']
+		, ['timeformat("z / Z / ZZZZ", globals(epochMillis), true)', 'timeformat("z / Z / ZZZZ", globals(epochMillis), false)']
+	]
+	, "TestCFWQueryFunctions.testTimeround": [
+		  ["timeformat(globals(format), TIME)", "timeformat(globals(format), TIME, true)"]
+		, ["timeformat(globals(format), ONE_MIN)", "timeformat(globals(format), ONE_MIN, true)"]
+		, ["timeformat(globals(format), FIVE_MIN)", "timeformat(globals(format), FIVE_MIN, true)"]
+		, ["timeformat(globals(format), TWO_HOURS)", "timeformat(globals(format), TWO_HOURS, true)"]
+		, ["timeformat(globals(format), SEVEN_DAYS)", "timeformat(globals(format), SEVEN_DAYS, true)"]
+		, ["timeformat(globals(format), ZE_MONTH)", "timeformat(globals(format), ZE_MONTH, true)"]
+	]
+	, "TestCFWQueryFunctions.testTimetruncate": [
+		  ["with clienttimezone = false", "with useUTC = true"]
+		, ["TIME, false)", "TIME, true)"]
+		, ["SEC, false)", "SEC, true)"]
+		, ["MIN, false)", "MIN, true)"]
+		, ["HOUR, false)", "HOUR, true)"]
+		, ["DAY, false)", "DAY, true)"]
+		, ["MONTH, false)", "MONTH, true)"]
+		, ["YEAR, false)", "YEAR, true)"]
+	]
+};

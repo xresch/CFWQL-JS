@@ -21,7 +21,7 @@ export class CFWQueryContext {
 
 	earliest = 0;
 	latest = 0;
-	timezoneOffsetMinutes = 0;
+	timezoneOffsetMinutes = null; // null for the time zone of the browser
 	_checkPermissions = true;
 	resultArray = null;
 
@@ -148,7 +148,7 @@ export class CFWQueryContext {
 		return this;
 	}
 	/***********************************************************************************************
-	 * Get the timezoneoffsetMinutes time for this query.
+	 * Get the timezoneoffsetMinutes time for this query, null for the time zone of the browser.
 	 ***********************************************************************************************/
 	getTimezoneOffsetMinutes() {
 		return this.timezoneOffsetMinutes;

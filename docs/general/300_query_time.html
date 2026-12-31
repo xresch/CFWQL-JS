@@ -26,8 +26,8 @@ To insert the selected timeframe into your web requests and similar, you can use
 </p>
 <pre><code class="language-cfwquery">| source web
 	url = "https://api.example.com/measurements"
-		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss", true))
-		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss", true))</code></pre>
+		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss"))
+		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss"))</code></pre>
 
 
 
@@ -78,5 +78,15 @@ This was introduced as some API calls are easier created by providing an offset 
 
 
 <h2>Time Zones</h2>
-<p>Functions like timeformat(), timeparse() and timeround() use UTC by default. The website can choose another time zone with CFWQuery.setTimezone().
-Functions with the parameter useClientTimezone use the time zone of the browser.</p>
+<p>Milliseconds are always the time since 1970-01-01 00:00:00 UTC, they do not depend on a time zone. This is what time functions return if no format is given.</p>
+<p>The functions earliest(), latest(), now() and timeformat() use the time zone of the browser when a format is given. To format the time in UTC, set the parameter useUTC to true:
+</p>
+<pre><code class="language-cfwquery">| source empty
+| set
+	millis = now()
+	browserTime = now("yyyy-MM-dd HH:mm:ss")
+	utcTime = now("yyyy-MM-dd HH:mm:ss", 0, "m", true)
+	utcTimeformat = timeformat("yyyy-MM-dd HH:mm:ss", millis, true)</code></pre>
+
+<p>Other functions still work with UTC: timeparse() reads a text as UTC, and functions like timeround() and timetruncate() calculate the start of a day in UTC. Set useUTC to true to format their results without a difference in the hours.
+The website can choose another time zone for the calculation, but not for timeparse(), with CFWQuery.setTimezone().</p>

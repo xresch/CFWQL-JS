@@ -5,14 +5,14 @@
 | set
 	epoch=earliest() # returns epoch milliseconds 
 	epochNull=earliest(null) # return epoch milliseconds
-	formatted=earliest(globals(format)) # uses UTC time zone
+	formatted=earliest(globals(format)) # uses the time zone of the browser
 	yearDayMonth=earliest("yyyy-MM-dd")
-	utcTime=earliest("HH:mm:ss", false)   # use UTC as time zone for formatting(default)
-	clientTime=earliest("HH:mm:ss", true) # use time zone obtained from client(browser) for formatting
+	browserTime=earliest("HH:mm:ss", false) # use the time zone of the browser for formatting(default)
+	utcTime=earliest("HH:mm:ss", true)      # use UTC as time zone for formatting
 	Milliseconds=earliest("SSS")		 # placeholder for milliseconds
 	DayName=earliest("E / EEEE")         # placeholders for day names >> "Fri / Friday"
 	MonthName=earliest("MMM / MMMM")     # placeholders for month names >> "Nov / November"
-	Timezones=earliest("z / Z / ZZZZ", true)   # placeholders for time zones "+01:00 / +0100 / GMT+01:00"
+	Timezones=earliest("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
 	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
 
@@ -21,5 +21,5 @@
 
 <pre><code class="language-cfwquery">| source web
 	url = "https://api.example.com/measurements"
-		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss", true))
-		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss", true))</code></pre>
+		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss"))
+		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss"))</code></pre>

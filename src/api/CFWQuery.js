@@ -89,7 +89,8 @@ export class CFWQuery {
 	 *			{ offset: "2-h" }					the last 2 hours. Units: s, m, h, d, M, y
 	 *			{ earliest: ..., latest: ... }		same types as above
 	 *		and optional:
-	 *			{ clientTimezoneOffset: -60 }		as returned by new Date().getTimezoneOffset(), which is the default
+	 *			{ clientTimezoneOffset: -60 }		as returned by new Date().getTimezoneOffset(), if the time should
+	 *												not be formatted in the time zone of the browser
 	 *
 	 * If only one of both times is defined: latest is now, earliest is 30 minutes before latest.
 	 * Values that are not valid are reported in the result of the query.
@@ -286,7 +287,7 @@ export class CFWQuery {
 		const { offset, earliest, latest, clientTimezoneOffset } = this.timeframeSettings;
 
 		const settings = new JsonObject();
-		settings.addProperty(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, clientTimezoneOffset ?? new Date().getTimezoneOffset());
+		if(clientTimezoneOffset != null) { settings.addProperty(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, clientTimezoneOffset); }
 
 		if(offset != null) {
 			if(!/^\d+-\S+$/.test(offset)) { throw new Error("The offset of the time frame has to look like '30-m', but it is '"+offset+"'."); }
@@ -332,11 +333,11 @@ export class CFWQuery {
 	static setConfig(name, value) { CFWConfig.setValue(name, value); }
 
 	/******************************************************************************************************
-	 * Set the time zone for functions like timeround(), timeparse() and timeformat(). The default is UTC, like
-	 * in the Java project.
+	 * Set the time zone in which functions like timeround() and timetruncate() calculate. The default is UTC,
+	 * like in the Java project.
 	 *
-	 * This is not the time zone of the client: functions that have a parameter useClientTimezone take that one
-	 * from timeframe({ clientTimezoneOffset: ... }), the default is the one of the browser.
+	 * This has no effect on functions that format the time, like timeformat(): they use the time zone of the
+	 * browser, or UTC if their parameter useUTC is true.
 	 *
 	 * @param timezone "UTC", "local" for the time zone of the browser, or a name like "Europe/Zurich"
 	 ******************************************************************************************************/

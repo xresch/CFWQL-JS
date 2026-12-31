@@ -44,7 +44,7 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 	 *
 	 ***********************************************************************************************/
 	descriptionSyntax() {
-		return CFWQueryFunctionTimeFormat.FUNCTION_NAME+"(format, epochMillis, useClientTimezone)";
+		return CFWQueryFunctionTimeFormat.FUNCTION_NAME+"(format, epochMillis, useUTC)";
 	}
 	/***********************************************************************************************
 	 *
@@ -59,7 +59,7 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 	descriptionSyntaxDetailsHTML() {
 		return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have.</p>"
 			  +"<p><b>epochMillis:&nbsp;</b>(Optional)The time to be formatted in epoch milliseconds.</p>"
-			  +"<p><b>useClientTimezone:&nbsp;</b>(Optional). Default is false, UTC format will be used. If set to true, the time zone of the client will be used."
+			  +"<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC."
 			;
 	}
 
@@ -99,7 +99,7 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 
 		let dateformat = null;
 		let epochMillis = -1;
-		let useClientTimezone = false;
+		let useUTC = false;
 
 		//----------------------------------
 		// Get dateformat
@@ -123,11 +123,11 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 			}
 
 			//----------------------------------
-			// Get useClientTimezone
+			// Get useUTC
 			if(paramCount >= 3) {
-				const timezoneValue = parameters.get(2);
-				if(timezoneValue.isBoolOrBoolString()) {
-					useClientTimezone = timezoneValue.getAsBoolean();
+				const useUTCValue = parameters.get(2);
+				if(useUTCValue.isBoolOrBoolString()) {
+					useUTC = useUTCValue.getAsBoolean();
 				}
 			}
 		}
@@ -137,7 +137,7 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 		const zonedTime = CFW.Time.zonedTimeFromEpoch(epochMillis);
 
 		let offset = 0;
-		if(useClientTimezone) {
+		if(!useUTC) {
 			offset = this.context.getTimezoneOffsetMinutes();
 		}
 

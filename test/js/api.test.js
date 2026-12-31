@@ -238,12 +238,12 @@ describe("time frame", () => {
 	});
 
 	//================================================================
-	// The function earliest() formats the time in UTC, or in the time zone of the
-	// user if its second parameter is true.
+	// The function earliest() formats the time in the time zone of the user, or in
+	// UTC if its second parameter is true.
 	//================================================================
 	it("time zone of the client", () => {
-		const query = "| source empty | set UTC=earliest('HH:mm') CLIENT=earliest('HH:mm', true)";
-		assert.deepEqual(getRecord(new CFWQuery(query).timeframe({ earliest: 0, latest: 1, clientTimezoneOffset: -120 })), { UTC: "00:00", CLIENT: "02:00" });
+		const query = "| source empty | set CLIENT=earliest('HH:mm') UTC=earliest('HH:mm', true)";
+		assert.deepEqual(getRecord(new CFWQuery(query).timeframe({ earliest: 0, latest: 1, clientTimezoneOffset: -120 })), { CLIENT: "02:00", UTC: "00:00" });
 	});
 
 	//================================================================
@@ -394,7 +394,7 @@ describe("time frame", () => {
 		// Without a definition, it is the time zone of the browser.
 		//================================================================
 		it("time zone of an instance: the one of the browser if it is not defined", () => {
-			const query = "| source empty | set CLIENT=earliest('HH:mm', true)";
+			const query = "| source empty | set CLIENT=earliest('HH:mm')";
 			const getClient = (...time) => getRecord(new CFWQuery(query).timeframe(...time)).CLIENT;
 			assert.equal(getClient(new CFWTimeframe('{"earliest": 0, "latest": 1, "clientTimezoneOffset": -120}')), "02:00");
 			assert.equal(getClient(new CFWTimeframe('{"earliest": 0, "latest": 1, "clientTimezoneOffset": 0}')), "00:00");
