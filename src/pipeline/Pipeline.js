@@ -1,6 +1,7 @@
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, Arrays, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { StringBuilder } from "../runtime/java/JavaUtils.js";
+import { Steps } from "./Steps.js";
 
 /**************************************************************************************************************
  * A Pipeline executes a list of actions, whereas every action reads the output of the previous action.
@@ -41,7 +42,12 @@ export class Pipeline {
 	 * @param maxExecTimeSec the maximum execution time in seconds, zero for no limit
 	 * @return this pipeline, or null if there is nothing to execute
 	 *************************************************************************************/
-	execute(maxExecTimeSec) {
+	execute(maxExecTimeSec) { return Steps.execute(this.executeSteps(maxExecTimeSec)); }
+
+	/*************************************************************************************
+	 * Same as execute(), for the class Steps.
+	 *************************************************************************************/
+	*executeSteps(maxExecTimeSec) {
 
 		//-----------------------------------
 		// Check has Actions
@@ -73,7 +79,8 @@ export class Pipeline {
 		// Execute Actions
 		for(const action of this.actionArray) {
 			if(this._isCancelled) { break; }
-			action.run();
+			yield* action.run();
+			if(Steps.isPauseNeeded()) { yield; }
 		}
 
 		//-----------------------------------

@@ -27,7 +27,7 @@ Source: `com.xresch.cfw.features.query`, and the source `web` of `com.xresch.cfw
 | `json` | CFWQuerySourceJson.js | [source_json.html](sources/source_json.html) | Ported |
 | `random` | CFWQuerySourceRandom.js | [source_random.html](sources/source_random.html) | Ported |
 | `text` | CFWQuerySourceText.js | [source_text.html](sources/source_text.html) | Adapted: New parameter `data` as a second name for `text` |
-| `web` | CFWQuerySourceWeb.js | [source_web.html](sources/source_web.html) | Adapted: Synchronous XMLHttpRequest instead of a server-side client. CORS applies, only basic authentication, relative URLs are possible |
+| `web` | CFWQuerySourceWeb.js | [source_web.html](sources/source_web.html) | Adapted: XMLHttpRequest instead of a server-side client, synchronous with execute(). CORS applies, only basic authentication, relative URLs are possible |
 | `direct` | CFWQuerySourceDirect.js | [source_direct.html](sources/source_direct.html) | New: reads the data passed with `.data()` |
 
 The other sources of the Java project are not part of this version: CFWQuerySourceAppDB, CFWQuerySourceApplog, CFWQuerySourceAuditlog, CFWQuerySourceCLI, CFWQuerySourceEAVStats, CFWQuerySourceFile, CFWQuerySourceGenericJDBC, CFWQuerySourceInfluxQL, CFWQuerySourceMSSQL, CFWQuerySourceMySQL, CFWQuerySourceOracle, CFWQuerySourcePostgres, CFWQuerySourceStored, CFWQuerySourceThreaddump.
@@ -244,7 +244,7 @@ Everything that is not listed in this chapter works like the Java original.
 
 | Topic | Java | JavaScript |
 |---|---|---|
-| Execution | Every command is a thread | One command after the other. A command that does not finish is stopped with a warning, and the "Query Time Limit" still applies. The page does not react while a query is running, also with `executeAsync()` |
+| Execution | Every command is a thread | One command after the other. A command that does not finish is stopped with a warning, and the "Query Time Limit" still applies. The page does not react while a query is running with `execute()`. With `executeAsync()` and in the editor, the query is interrupted regularly to let the page react |
 | Order of records | Can depend on the timing of the threads | Always the same |
 | Class names | `CFWQuery` is the internal class of a query | `CFWQuery` is the public API, the port of the Java class is `CFWInternalQuery` |
 | Endless commands | Wait until the query time limit | If a command does nothing five times in a row although the previous one is done, it is stopped with a warning |

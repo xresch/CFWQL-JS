@@ -10,6 +10,7 @@ import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { AutocompleteList } from "../core/autocomplete/AutocompleteList.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
+import { Steps } from "../pipeline/Steps.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { MessageType } from "../runtime/cfw/CFWMessages.js";
@@ -462,7 +463,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 	 * In the Java original the source is read by a separate thread while this method waits for the
 	 * records. Here the records are read first, and then handed over to the next command.
 	 ***********************************************************************************************/
-	execute(context) {
+	*execute(context) {
 
 		//==================================================
 		// Read all Records from Previous Commands
@@ -497,11 +498,12 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 		// Read all records for this Source
 		//==================================================
 		const localQueue = new LinkedBlockingQueue();
-		this.readFromSource(localQueue);
+		yield* this.readFromSource(localQueue);
 
 		let item = null;
 		while( !localQueue.isEmpty() && this.keepPollingSource() ) {
 			this.recordCounter++;
+			if(this.recordCounter % 256 === 0 && Steps.isPauseNeeded()) { yield; }
 
 			//------------------------------------------
 			// Check Fetch Limit Reached
@@ -541,17 +543,17 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 	 * Reads all the records from the source and adds them to the given queue.
 	 * If the parameter each is defined, the source is executed once for every value.
 	 ***********************************************************************************************/
-	readFromSource(localQueue) {
+	*readFromSource(localQueue) {
 
 		try {
 			if(this.paramEach == null) {
-				this.executeSource(localQueue);
+				yield* this.executeSource(localQueue);
 			}else {
 				for(const element of this.paramEach) {
 					if(this.isEnoughFetched(localQueue)) { break; }
 
 					this.currentEachValue = QueryPartValue.newFromJsonElement(element);
-					this.executeSource(localQueue);
+					yield* this.executeSource(localQueue);
 				}
 			}
 		}catch(e) {
@@ -560,9 +562,10 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 	}
 
 	/***********************************************************************************************
-	 * Executes the source, either once or once for every page.
+	 * Executes the source, either once or once for every page. The method execute() of a source can be a
+	 * generator function to wait for something, see class Steps.
 	 ***********************************************************************************************/
-	executeSource(localQueue) {
+	*executeSource(localQueue) {
 
 		const earliestMillis = this.parent.getContext().getEarliestMillis();
 		const latestMillis = this.parent.getContext().getLatestMillis();
@@ -573,14 +576,14 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 
 		if( !this.doPagination ) {
 			const paramsForSource = this.prepareParamsForSource();
-			this.source.execute(paramsForSource, localQueue, earliestMillis, latestMillis, this.fetchLimit);
+			yield* Steps.from(this.source.execute(paramsForSource, localQueue, earliestMillis, latestMillis, this.fetchLimit));
 		}else {
 			let lastPageReached = false;
 			let pageCounter = 0;
 
 			while(!lastPageReached && pageCounter < this.pagemax) {
 				const paramsForSource = this.prepareParamsForSource();
-				this.source.execute(paramsForSource, localQueue, earliestMillis, latestMillis, this.fetchLimit);
+				yield* Steps.from(this.source.execute(paramsForSource, localQueue, earliestMillis, latestMillis, this.fetchLimit));
 
 				//-----------------------------
 				// Update Current Page

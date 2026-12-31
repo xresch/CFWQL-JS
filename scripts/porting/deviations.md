@@ -6,7 +6,7 @@ Everything that is not listed in this chapter works like the Java original.
 
 | Topic | Java | JavaScript |
 |---|---|---|
-| Execution | Every command is a thread | One command after the other. A command that does not finish is stopped with a warning, and the "Query Time Limit" still applies. The page does not react while a query is running, also with `executeAsync()` |
+| Execution | Every command is a thread | One command after the other. A command that does not finish is stopped with a warning, and the "Query Time Limit" still applies. The page does not react while a query is running with `execute()`. With `executeAsync()` and in the editor, the query is interrupted regularly to let the page react |
 | Order of records | Can depend on the timing of the threads | Always the same |
 | Class names | `CFWQuery` is the internal class of a query | `CFWQuery` is the public API, the port of the Java class is `CFWInternalQuery` |
 | Endless commands | Wait until the query time limit | If a command does nothing five times in a row although the previous one is done, it is stopped with a warning |

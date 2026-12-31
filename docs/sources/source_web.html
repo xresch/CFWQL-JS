@@ -10,8 +10,7 @@ This can be useful to call REST API's and such. This source supports the use of 
 	<li><b>Other servers (CORS):&nbsp;</b> A browser only lets a page read responses of the server it was loaded from, and of servers that explicitly permit it.
 		Many of the URLs in the examples below do not permit it. If a request is refused, the result contains a message, and the console of the browser contains the reason.</li>
 	<li><b>HTTPS:&nbsp;</b> A page loaded with https can't send requests to an address with http.</li>
-	<li><b>Waiting:&nbsp;</b> The page does not react until the response is there, also when the query was started with executeAsync().
-		Slow servers are better requested by the website itself, use the source "direct" for the data.</li>
+	<li><b>Waiting:&nbsp;</b> The page does not react until the response is there if the query was started with execute(), or if the source is part of the function subquery(). It does with executeAsync() and in the editor.</li>
 	<li><b>Authentication:&nbsp;</b> Only the methods "basic" and "basic_header" are available, both send the header 'Authorization'. The methods "digest", "ntlm" and "kerberos" create an error message:
 		they are handled by the browser itself and can't be controlled by a page.</li>
 	<li><b>Headers:&nbsp;</b> Browsers do not permit to set headers like 'Cookie', 'Host', 'Origin' or 'User-Agent'. They are ignored with a warning.

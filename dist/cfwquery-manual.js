@@ -15,7 +15,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 
 // use-core:core
 var CFWQuery = core;
-var { CFWInternalQuery, CFWQueryAutocompleteHandler, CFWQueryCommand, CFWQueryComponentType, CFWQueryContext, CFWQueryExecutor, CFWQueryFunction, CFWQueryRegistry, CFWQuerySource, EnhancedJsonObject, FeatureQuery, CFWQueryParser, CFWQueryTokenType, CFWQueryTokenizer, QueryPartArray, QueryPartAssignment, QueryPartBinaryExpression, QueryPartGroup, QueryPartJsonMemberAccess, QueryPartValue, QuoteSensitiveTokenizer, CFW, CFWContextRequest, CFWLog, CFWField, CFWObject, FormFieldType, User, fromPlainValue, JsonArray, JsonNull, JsonObject, JsonPrimitive, toPlainValue, BigDecimal, ArrayList, JavaDouble, ParseException, JavaRegex, Pattern, Calendar, Instant, JavaDate, setWeekDefinition, SimpleDateFormat, JavaUtils, System, XRTimeUnit, FeatureWebExtensions, CFWQueryMode, HTMLSanitizer, $, Libraries, ManualAccess, Overlays, RenderUtils, CFWFiles, CFWSecurity } = core.internals;
+var { CFWInternalQuery, CFWQueryAutocompleteHandler, CFWQueryCommand, CFWQueryComponentType, CFWQueryContext, CFWQueryExecutor, CFWQueryFunction, CFWQueryRegistry, CFWQuerySource, EnhancedJsonObject, FeatureQuery, Steps, CFWQueryParser, CFWQueryTokenType, CFWQueryTokenizer, QueryPartArray, QueryPartAssignment, QueryPartBinaryExpression, QueryPartGroup, QueryPartJsonMemberAccess, QueryPartValue, QuoteSensitiveTokenizer, CFW, CFWContextRequest, CFWLog, CFWField, CFWObject, FormFieldType, User, fromPlainValue, JsonArray, JsonNull, JsonObject, JsonPrimitive, toPlainValue, BigDecimal, ArrayList, JavaDouble, ParseException, JavaRegex, Pattern, Calendar, Instant, JavaDate, setWeekDefinition, SimpleDateFormat, JavaUtils, System, XRTimeUnit, FeatureWebExtensions, CFWQueryMode, HTMLSanitizer, $, Libraries, ManualAccess, Overlays, RenderUtils, CFWFiles, CFWSecurity } = core.internals;
 
 // virtual:manual-pages:virtual:manual-pages
 var virtual_manual_pages_default = { "general/000_query.html": `<h1>Query Language</h1>
@@ -181,7 +181,7 @@ var virtual_manual_pages_default = { "general/000_query.html": `<h1>Query Langua
 			<div>Processing Order</div>
 		</div>
 		<div class="card-body maxvw-40">
-			Commands and queries are executed one after another. The page does not react while a query is running, so use sources with a reasonable amount of records.
+			Commands and queries are executed one after another. Every command needs some time, so use sources with a reasonable amount of records.
 		</div>
 	</div>
 	
@@ -1376,7 +1376,7 @@ The names in curly braces are placeholders.</p>
 		<tr><td><code>.timeframe(timeframe)</code></td><td>Sets the time frame with an instance of CFWQuery.CFWTimeframe, for example new CFWQuery.CFWTimeframe().setOffset(2, "h"). It also has the methods setEarliest(time) and setLatest(time), with a Date or milliseconds.</td></tr>
 		<tr><td><code>.execute()</code></td><td>Executes the query and returns the result.</td></tr>
 		<tr><td><code>.execute(targetElement)</code></td><td>Also shows the result in the element. The element can be a DOM element, a jQuery object or a CSS selector.</td></tr>
-		<tr><td><code>.executeAsync(targetElement)</code></td><td>Same as execute(), but returns a Promise with the result. The browser can update the page before the query starts. The execution itself still blocks the page.</td></tr>
+		<tr><td><code>.executeAsync(targetElement)</code></td><td>Same as execute(), but returns a Promise with the result. The page still reacts while the query is running or waits for a web server.</td></tr>
 	</tbody>
 </table>
 
@@ -1685,8 +1685,7 @@ This can be useful to call REST API's and such. This source supports the use of 
 	<li><b>Other servers (CORS):&nbsp;</b> A browser only lets a page read responses of the server it was loaded from, and of servers that explicitly permit it.
 		Many of the URLs in the examples below do not permit it. If a request is refused, the result contains a message, and the console of the browser contains the reason.</li>
 	<li><b>HTTPS:&nbsp;</b> A page loaded with https can't send requests to an address with http.</li>
-	<li><b>Waiting:&nbsp;</b> The page does not react until the response is there, also when the query was started with executeAsync().
-		Slow servers are better requested by the website itself, use the source "direct" for the data.</li>
+	<li><b>Waiting:&nbsp;</b> The page does not react until the response is there if the query was started with execute(), or if the source is part of the function subquery(). It does with executeAsync() and in the editor.</li>
 	<li><b>Authentication:&nbsp;</b> Only the methods "basic" and "basic_header" are available, both send the header 'Authorization'. The methods "digest", "ntlm" and "kerberos" create an error message:
 		they are handled by the browser itself and can't be controlled by a page.</li>
 	<li><b>Headers:&nbsp;</b> Browsers do not permit to set headers like 'Cookie', 'Host', 'Origin' or 'User-Agent'. They are ignored with a warning.

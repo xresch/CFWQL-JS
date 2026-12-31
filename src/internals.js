@@ -18,6 +18,8 @@ export { CFWQuerySource } from "./core/CFWQuerySource.js";
 export { EnhancedJsonObject } from "./core/EnhancedJsonObject.js";
 export { FeatureQuery } from "./core/FeatureQuery.js";
 
+export { Steps } from "./pipeline/Steps.js";
+
 export { CFWQueryParser } from "./parse/CFWQueryParser.js";
 export { CFWQueryTokenType } from "./parse/CFWQueryToken.js";
 export { CFWQueryTokenizer } from "./parse/CFWQueryTokenizer.js";

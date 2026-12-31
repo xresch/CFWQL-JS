@@ -161,4 +161,53 @@ describe("source web", () => {
 		assert.equal(result.payload[0].records.length, 2);
 		assert.deepEqual(result.payload[0].records, query.execute().payload[0].records);
 	});
+
+	it("executeAsync() does not block the page while it waits for the response", async () => {
+		const page = createPage([], { url: server.url+"/" });
+		let ticks = 0;
+		const interval = setInterval(() => { ticks++; }, 10);
+		const slow = new page.CFWQuery("| source web url='/slow?millis=400' | set B=param('b')").param("b", 1).executeAsync();
+		const fast = await new page.CFWQuery("| source web url='/people.json'").executeAsync();
+		const ticksOfFast = ticks;
+		const result = await slow;
+		clearInterval(interval);
+		assert.equal(fast.payload[0].records.length, 2);
+		assert.ok(ticks - ticksOfFast >= 5, "the slow query was still running when the fast one was finished: "+ticks+" - "+ticksOfFast);
+		assert.equal(JSON.stringify(result.payload[0].records), '[{"A":"slow","B":1}]');
+		assert.equal(result.messages.length, 0);
+	});
+
+	it("executeAsync(): pages, status, body and problems are the same as with execute()", async () => {
+		const page = createPage([], { url: server.url+"/" });
+		const QUERIES = [
+			  "| source web url='/page?nr='+sourcepage() pagination=true pageinitial=1 page=sourcepage()+1 pageend=contains(sourceWebResponse().body, '\"NEXT\":null') pagemax=10"
+			, "| source web as=http url='/missing' | keep status, body"
+			, "| source web method=POST url='/echo' username='me' password='secret' headers={'X-Custom': 'abc', 'Host': 'not permitted'} body='text' | keep METHOD, BODY"
+			, "| source web url='/broken.json'"
+			, "| source web url='http://127.0.0.1:1/'"
+			, "| source web url='/people.json' auth=digest username='me'"
+			, "| source empty | set A=1 ;\n| source web url='/people.json' | mimic"
+		];
+		// a failed request has another text, defined by the browser. jsdom would keep the timer of a failed request for this time
+		page.CFWQuery.setConfig("Query Time Limit", 5);
+		const clean = result => JSON.parse(JSON.stringify(result, (key, value) => /millis|duration|time|^date$/i.test(key) ? null : value).replace(/duration[^,]*/gi, "").replace(/HTTP request:[^"]*/g, "").replace(/\w{3}, \d\d \w{3} \d{4} [\d:]+ GMT/g, ""));
+		const results = await Promise.all(QUERIES.map(query => new page.CFWQuery(query).executeAsync()));
+		results.forEach((result, index) => {
+			const expected = new page.CFWQuery(QUERIES[index]).execute();
+			assert.deepEqual(clean(result.messages), clean(expected.messages), QUERIES[index]);
+			assert.deepEqual(clean(result.payload.map(({ records }) => records)), clean(expected.payload.map(({ records }) => records)), QUERIES[index]);
+		});
+		assert.equal(results[0].payload[0].records.length, 3);
+		assert.ok(results[4].messages.some(({ message }) => /CORS/.test(message)));
+	});
+
+	it("executeAsync() stops waiting for a response after the 'Query Time Limit'", async () => {
+		const page = createPage([], { url: server.url+"/" });
+		page.CFWQuery.setConfig("Query Time Limit", 1);
+		const start = Date.now();
+		const result = await new page.CFWQuery("| source web url='/slow?millis=8000'").executeAsync();
+		assert.ok(Date.now() - start < 6000);
+		assert.ok(result.messages.length > 0);
+		assert.equal(result.payload[0].records.length, 0);
+	});
 });

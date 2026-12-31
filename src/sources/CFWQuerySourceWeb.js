@@ -223,7 +223,7 @@ export class CFWQuerySourceWeb extends CFWQuerySource {
 	/******************************************************************
 	 *
 	 ******************************************************************/
-	execute(parameters, outQueue, earliestMillis, latestMillis, limit) {
+	*execute(parameters, outQueue, earliestMillis, latestMillis, limit) {
 
 		//------------------------------------
 		// Get As
@@ -309,7 +309,8 @@ export class CFWQuerySourceWeb extends CFWQuerySource {
 
 		//----------------------------------------
 		// Send Request and Fetch Data
-		const response = requestBuilder.send();
+		yield isAsync => requestBuilder.start(isAsync);
+		const response = requestBuilder.finish();
 
 		if(response.errorOccured()) {
 			CFW.Messages.addInfoMessage("Hint: Check if your URL includes the right protocol(http, https..).");

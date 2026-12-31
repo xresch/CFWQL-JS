@@ -115,6 +115,24 @@ export class RenderUtils {
 	}
 
 	/******************************************************************************************************
+	 * Shows a spinning cog in an element until something else is rendered in it. Covers what is already there,
+	 * like CFW.ui.toggleLoader() in the Java project.
+	 * @return the loader, to remove it if nothing gets rendered
+	 ******************************************************************************************************/
+	static showLoader(target) {
+		const element = $(target);
+		const loader = RenderUtils.createRoot().addClass("cfwq-loader").attr("role", "status").append(
+				$("<div>").append($("<span>").addClass("cfwq-icon-cog cfwq-spin"), $("<span>").text("Loading ...")));
+
+		if(element.contents().length > 0) {
+			const padding = element.innerHeight() - element.height();
+			loader.addClass("cfwq-loader-overlay").width(element.width()).height(element[0].scrollHeight - padding);
+		}
+		element.prepend(loader);
+		return loader;
+	}
+
+	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
 	static createButton(label, onClick) {

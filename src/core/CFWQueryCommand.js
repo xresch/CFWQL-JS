@@ -56,10 +56,10 @@ export class CFWQueryCommand extends PipelineAction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	run() {
+	*run() {
 		this.isExecuting = true;
 		this.getSourceFieldmanager().addModifications(this.initialModifications);
-		super.run();
+		yield* super.run();
 	}
 
 

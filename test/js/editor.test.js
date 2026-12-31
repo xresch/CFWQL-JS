@@ -53,6 +53,55 @@ describe("editor", () => {
 		assert.equal(button.classList.contains("cfwq-highlight"), false);
 	});
 
+	it("shows a spinning cog and 'Loading ...' while a query is running", async () => {
+		const { page, editor } = create({ query: "| source empty | set A='first'" });
+		const results = page.target.querySelector(".cfwq-editor-results");
+		const readLoaders = element => [...element.querySelectorAll(".cfwq-loader")].map(loader => loader.textContent);
+
+		const first = editor.execute();
+		assert.deepEqual(readLoaders(results), ["Loading ..."]);
+		assert.equal(results.getAttribute("aria-busy"), "true");
+		assert.equal(results.querySelectorAll(".cfwq-loader .cfwq-icon-cog.cfwq-spin").length, 1);
+		assert.equal(results.querySelector(".cfwq-loader-overlay"), null, "there is nothing to cover");
+		await first;
+		assert.deepEqual(readLoaders(results), []);
+		assert.equal(results.getAttribute("aria-busy"), "false");
+
+		editor.setQuery("| source empty | set A='second'");
+		const second = editor.execute();
+		assert.equal(results.querySelectorAll(".cfwq-loader-overlay").length, 1);
+		assert.match(results.textContent, /first/, "the previous results are visible in the background");
+		// the query can be changed in the meantime
+		editor.setQuery("| source empty | set A='third'");
+		await second;
+		assert.deepEqual(readLoaders(results), []);
+		assert.match(results.textContent, /second/);
+		assert.ok(page.target.querySelector(".cfwq-execute").classList.contains("cfwq-highlight"));
+		assert.deepEqual(page.errors, []);
+	});
+
+	it("the loader is removed after a problem, and is shown in the option resultElement", async () => {
+		const broken = create({ query: "| source empty", onResult: () => { throw new Error("problem of the website"); } });
+		await assert.rejects(() => broken.editor.execute(), /problem of the website/);
+		assert.equal(broken.page.target.querySelector(".cfwq-loader"), null);
+
+		const page = createPage();
+		const other = page.document.body.appendChild(page.document.createElement("section"));
+		const editor = page.CFWQuery.createEditor(page.target, { query: "| source empty | set A='here'", resultElement: other });
+		const running = editor.execute();
+		assert.equal(other.querySelectorAll(".cfwq-loader").length, 1);
+		await running;
+		assert.equal(other.querySelector(".cfwq-loader"), null);
+
+		// removed while a query is running: the element of the website is not changed anymore
+		const text = other.textContent;
+		editor.setQuery("| source empty | set A='too late'");
+		const late = editor.execute();
+		editor.destroy();
+		await late;
+		assert.equal(other.textContent, text);
+	});
+
 	it("Ctrl+Enter executes, results can be shown in another element", async () => {
 		const page = createPage();
 		const other = page.document.body.appendChild(page.document.createElement("section"));

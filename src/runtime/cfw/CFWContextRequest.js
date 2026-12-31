@@ -21,8 +21,9 @@ export class AlertMessage {
 /**************************************************************************************************************
  * Holds everything that belongs to one execution: the messages and the data that is passed to source direct.
  *
- * In the Java project this is the HTTP request. The execution is synchronous, therefore one active context is
- * enough. Executions can be nested, for example when a server hook executes a query itself.
+ * In the Java project this is the HTTP request. Only one query is running at any moment, therefore one active
+ * context is enough: the class Steps activates it whenever the query continues. Executions can be nested, for
+ * example when a server hook executes a query itself.
  **************************************************************************************************************/
 export class CFWContextRequest {
 
@@ -36,6 +37,9 @@ export class CFWContextRequest {
 
 	/** Set by tests or by CFWQuery.setHooks(). */
 	sessionData = null;
+
+	/** Time when the query should let the page do something else, see Steps. */
+	pauseAtMillis = Infinity;
 
 	/******************************************************************************************************
 	 * Executes the function with a new context and activates the previous one afterwards.

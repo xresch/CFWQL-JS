@@ -190,7 +190,7 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	execute(context) {
+	*execute(context) {
 
 		if(this.isPreviousDone()) {
 
@@ -212,7 +212,7 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 			}
 
 			try {
-				this.executeStoredQuery(queryContext);
+				yield* this.executeStoredQuery(queryContext);
 			}finally {
 				queryContext.setParameters(originalParameters);
 			}
@@ -224,7 +224,7 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 	/***********************************************************************************************
 	 * Parses and executes the stored query with the records of the current query.
 	 ***********************************************************************************************/
-	executeStoredQuery(queryContext) {
+	*executeStoredQuery(queryContext) {
 
 		const queryString = this.storedQuery.query();
 		const executor = new CFWQueryExecutor();
@@ -248,7 +248,7 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 
 			//--------------------------
 			// Execute
-			executor.executeAll(queryList, this.inQueue, this.outQueue);
+			yield* executor.executeAll(queryList, this.inQueue, this.outQueue);
 
 		}
 	}

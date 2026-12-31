@@ -1,6 +1,7 @@
 import { CFWQueryExecutor } from "../core/CFWQueryExecutor.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { CFWQueryEditor } from "../editor/CFWQueryEditor.js";
+import { Steps } from "../pipeline/Steps.js";
 import { CFWQueryRendering } from "../render/CFWQueryRendering.js";
 import { Libraries } from "../render/Libraries.js";
 import { ManualAccess } from "../render/ManualAccess.js";
@@ -119,6 +120,8 @@ export class CFWQuery {
 	 * Problems with the query never throw an exception, they are added to the messages. "success" is false if
 	 * the query could not be parsed.
 	 *
+	 * The page does not react until the query is finished, use executeAsync() to avoid this.
+	 *
 	 * @param targetElement (optional) shows the result in this element: a DOM element, a jQuery object or a
 	 *        CSS selector
 	 ******************************************************************************************************/
@@ -128,15 +131,16 @@ export class CFWQuery {
 		const hasTarget = (targetElement !== null && targetElement !== undefined);
 		if(hasTarget) { CFWQueryRendering.getElement(targetElement); }
 
-		const result = this.createResult();
+		const context = new CFWContextRequest();
+		const result = Steps.execute(this.createResult(context), context);
 		if(hasTarget) { CFWQueryRendering.render(targetElement, result, queryString => this.createQuery(queryString)); }
 
 		return result;
 	}
 
 	/******************************************************************************************************
-	 * Same as execute(), but returns a promise. The browser gets the time to update the page before the
-	 * query starts, for example to show a loader. The execution itself still blocks the page.
+	 * Same as execute(), but returns a promise. The page still reacts while the query is running, or while it
+	 * waits for a web server.
 	 *
 	 * If something newer has been shown in the element in the meantime, it is not replaced: the last call wins.
 	 ******************************************************************************************************/
@@ -147,7 +151,8 @@ export class CFWQuery {
 
 		await new Promise(resolve => setTimeout(resolve, 0));
 
-		const result = this.createResult();
+		const context = new CFWContextRequest();
+		const result = await Steps.executeAsync(this.createResult(context), context);
 		if(isLatest()) { CFWQueryRendering.render(targetElement, result, queryString => this.createQuery(queryString)); }
 
 		return result;
@@ -222,44 +227,42 @@ export class CFWQuery {
 	}
 
 	/******************************************************************************************************
-	 * Executes the query, see execute().
+	 * Executes the query and returns the result, for the class Steps.
+	 * @param context a new CFWContextRequest that is active while the query is running
 	 ******************************************************************************************************/
-	createResult() {
+	*createResult(context) {
 
-		const context = new CFWContextRequest();
 		let isSuccess = false;
 		let payload = [];
 
-		CFWContextRequest.runWith(context, () => {
-			try {
-				//---------------------------------
-				// Data and Parameters
-				if(this.directData != null) { context.directData = fromPlainValue(this.directData); }
+		try {
+			//---------------------------------
+			// Data and Parameters
+			if(this.directData != null) { context.directData = fromPlainValue(this.directData); }
 
-				const parameters = fromPlainValue(this.parameters);
-				const timeframe = this.createTimeframe();
+			const parameters = fromPlainValue(this.parameters);
+			const timeframe = this.createTimeframe();
 
-				//---------------------------------
-				// Execute
-				const query = CFW.Time.replaceTimeframePlaceholders(this.queryString
-											, timeframe.getEarliest()
-											, timeframe.getLatest()
-											, timeframe.getClientTimezoneOffset());
+			//---------------------------------
+			// Execute
+			const query = CFW.Time.replaceTimeframePlaceholders(this.queryString
+										, timeframe.getEarliest()
+										, timeframe.getLatest()
+										, timeframe.getClientTimezoneOffset());
 
-				const executor = new CFWQueryExecutor();
-				const resultList = executor.parseAndExecuteAll(query, timeframe, parameters);
+			const executor = new CFWQueryExecutor();
+			const resultList = yield* executor.executeSteps(query, timeframe, parameters);
 
-				isSuccess = !executor.hasParseError();
-				payload = toPlainValue(resultList.toJson());
-			}catch(e) {
-				isSuccess = false;
-				new CFWLog(CFWQueryExecutor.logger).severe(e.message, e);
-			}
-		});
+			isSuccess = !executor.hasParseError();
+			payload = toPlainValue(resultList.toJson());
+		}catch(e) {
+			isSuccess = false;
+			new CFWLog(CFWQueryExecutor.logger).severe(e.message, e);
+		}
 
 		return {
 			  "success": isSuccess
-			, "messages": toPlainValue(CFWContextRequest.runWith(context, () => CFWContextRequest.getAlertsAsJSONArray()))
+			, "messages": toPlainValue(CFWContextRequest.getAlertsAsJSONArray())
 			, "payload": payload
 		};
 	}

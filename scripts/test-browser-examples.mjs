@@ -20,7 +20,7 @@ const checks = createChecks();
 const { check } = checks;
 
 /** Is executed in the page. */
-const isFinished = () => document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result, #editor .cfwq-message") !== null;
+const isFinished = () => document.querySelector("#editor [aria-busy=true]") === null && document.querySelector("#editor .cfwq-result, #editor .cfwq-message") !== null;
 
 /**************************************************************************************************************
  * Is executed in the page: describes the results.
@@ -82,7 +82,7 @@ async function checkTab({ run, takePicture, errors }, tab) {
 async function checkYourData({ run, send, press, takePicture }) {
 
 	const CONTROL = 2;
-	const readCells = () => (document.querySelector("#editor .cfwq-loading") !== null) ? "" : [...document.querySelectorAll("#editor tbody td")].map(cell => cell.textContent).join();
+	const readCells = () => (document.querySelector("#editor [aria-busy=true]") !== null) ? "" : [...document.querySelectorAll("#editor tbody td")].map(cell => cell.textContent).join();
 	const getCenter = id => run(name => {
 		const { left, top, width, height } = document.getElementById(name).getBoundingClientRect();
 		return { x: left+width/2, y: top+height/2 };

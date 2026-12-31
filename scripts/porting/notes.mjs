@@ -10,7 +10,7 @@ export const ADAPTED = {
 	//--------------------------------
 	// Sources
 	  CFWQuerySourceText: "New parameter `data` as a second name for `text`"
-	, CFWQuerySourceWeb: "Synchronous XMLHttpRequest instead of a server-side client. CORS applies, only basic authentication, relative URLs are possible"
+	, CFWQuerySourceWeb: "XMLHttpRequest instead of a server-side client, synchronous with execute(). CORS applies, only basic authentication, relative URLs are possible"
 
 	//--------------------------------
 	// Commands

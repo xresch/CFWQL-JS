@@ -16,7 +16,7 @@ const names = (...list) => Object.fromEntries(list.map(name => [name, "readonly"
 const universal = names("console", "setTimeout", "clearTimeout", "performance", "TextEncoder", "TextDecoder", "btoa", "atob", "crypto", "URL");
 const browser = names("window", "document", "DOMParser", "XMLHttpRequest", "Blob", "navigator", "Node", "Element"
 					, "HTMLElement", "Event", "MouseEvent", "requestAnimationFrame", "getComputedStyle", "ResizeObserver", "CustomEvent", "CFWQUERY_VERSION");
-const node = names("process", "Buffer", "structuredClone");
+const node = names("process", "Buffer", "structuredClone", "setInterval", "clearInterval");
 
 const rules = {
 	  "no-undef": "error"

@@ -139,7 +139,7 @@ export class CFWQueryCommandNoMessage extends CFWQueryCommand {
 			while(this.keepPolling()) {
 				this.outQueue.add(this.inQueue.poll());
 			}
-			this.setDone();
+			this.setDoneIfPreviousDone();
 		}
 
 

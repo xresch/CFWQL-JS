@@ -2,6 +2,7 @@ import { JsonObject } from "../gson/Gson.js";
 import { HashMap } from "../java/JavaCollections.js";
 import { JavaEnum } from "../java/JavaEnum.js";
 import { Base64 } from "../java/JavaUtils.js";
+import { CFWConfig } from "./CFWConfig.js";
 import { CFWLog } from "./CFWLog.js";
 
 /**************************************************************************************************************
@@ -50,8 +51,8 @@ export class CFWHttpResponse {
 /**************************************************************************************************************
  * Creates and sends a request.
  *
- * Queries are executed synchronously, therefore the request is synchronous as well: the page does not react until
- * the response is there. Browsers show a deprecation warning in the console for this.
+ * If a query is executed with execute(), the request is synchronous as well: the page does not react until the
+ * response is there. Browsers show a deprecation warning in the console for this.
  **************************************************************************************************************/
 export class CFWHttpRequestBuilder {
 
@@ -68,6 +69,11 @@ export class CFWHttpRequestBuilder {
 	authMethod = null;
 	username = null;
 	password = null;
+
+	// set by start(), used by finish()
+	request = null;
+	startMillis = 0;
+	error = null;
 
 	constructor(url) { this.url = url; }
 
@@ -88,17 +94,16 @@ export class CFWHttpRequestBuilder {
 	}
 
 	/******************************************************************************************************
-	 * Sends the request and waits for the response. Errors are added to the messages.
+	 * Sends the request. Call finish() afterwards to get the response.
+	 * @param isAsync true to return a promise that is resolved when the response is there or if there was a
+	 *        problem, false to wait for the response
 	 ******************************************************************************************************/
-	send() {
+	start(isAsync) {
 
-		const response = new CFWHttpResponse(this.url);
 		const log = new CFWLog(CFWHttpRequestBuilder.logger);
 		const fail = message => {
-			response.error = true;
-			response.message = message;
+			this.error = new Error(message);
 			log.severe(message);
-			return response;
 		};
 
 		if(typeof globalThis.XMLHttpRequest === "undefined") {
@@ -122,10 +127,10 @@ export class CFWHttpRequestBuilder {
 
 		//---------------------------------
 		// Send
-		const startMillis = Date.now();
+		this.startMillis = Date.now();
 		try {
 			const request = new globalThis.XMLHttpRequest();
-			request.open(this.method, this.url, false);
+			request.open(this.method, this.url, isAsync);
 			for(const entry of this.requestHeaders.entrySet()) {
 				const name = entry.getKey();
 				if(CFWHttpRequestBuilder.FORBIDDEN_HEADERS.includes(name) || /^(proxy-|sec-)/.test(name)) {
@@ -134,8 +139,36 @@ export class CFWHttpRequestBuilder {
 				}
 				request.setRequestHeader(name, entry.getValue());
 			}
-			request.send(this.requestBody);
+			this.request = request;
+			if(!isAsync) { request.send(this.requestBody); return; }
 
+			return new Promise(resolve => {
+				// browsers only permit a timeout for asynchronous requests
+				request.timeout = CFWConfig.getConfigAsInt(null, "Query Time Limit") * 1000;
+				request.onloadend = () => resolve();
+				request.send(this.requestBody);
+			});
+		}catch(e) {
+			this.error = e;
+			log.warn("Exception occured during HTTP request:"+e.message, e);
+		}
+	}
+
+	/******************************************************************************************************
+	 * Returns the response of the request that was sent with start(). Errors are added to the messages.
+	 ******************************************************************************************************/
+	finish() {
+
+		const response = new CFWHttpResponse(this.url);
+		response.duration = Date.now() - this.startMillis;
+		if(this.error !== null) {
+			response.error = true;
+			response.message = this.error.message;
+			return response;
+		}
+
+		const request = this.request;
+		try {
 			if(request.status === 0) { throw new Error("The request did not get a response."); }
 
 			response.status = request.status;
@@ -147,9 +180,7 @@ export class CFWHttpRequestBuilder {
 		}catch(e) {
 			response.error = true;
 			response.message = e.message;
-			log.warn("Exception occured during HTTP request:"+e.message, e);
-		}finally {
-			response.duration = Date.now() - startMillis;
+			new CFWLog(CFWHttpRequestBuilder.logger).warn("Exception occured during HTTP request:"+e.message, e);
 		}
 		return response;
 	}

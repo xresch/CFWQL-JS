@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { startMockServer } from "../test/support/mockServer.js";
 import { createChecks, MIN_COLORED, output, root, startBrowser, wait, waitFor } from "./browser.mjs";
 
 const checks = createChecks();
@@ -131,9 +132,53 @@ try {
 	await press("Escape", "Escape", 27);
 
 	//--------------------------------------------------
+	// The page reacts while a query is running
+	const server = await startMockServer();
+	const LONG_QUERIES = {
+		  "a slow web server": "| source web url='"+server.url+"/slow?millis=1500'"
+		, "many records": "| source random records=50000 | set A=VALUE*2 | set B=A+1 | set C=B+1 | set D=C+1 | set E=D+1 | set F=E+1 | stats by=FIRSTNAME avg(C) "
+	};
+	try {
+		for(const [name, query] of Object.entries(LONG_QUERIES)) {
+			const running = run(async text => {
+				editor.setQuery(text);
+				const start = performance.now();
+				const state = { longestBreak: 0, frames: 0, angles: [], text: null, rows: 0 };
+				let last = start;
+				let isRunning = true;
+				const onFrame = () => {
+					if(!isRunning) { return; }
+					state.longestBreak = Math.max(state.longestBreak, performance.now() - last);
+					last = performance.now();
+					state.frames++;
+					const cog = document.querySelector("#editor .cfwq-loader .cfwq-icon-cog");
+					if(cog !== null) {
+						state.text = cog.closest(".cfwq-loader").textContent;
+						state.size = cog.offsetWidth;
+						state.angles.push(getComputedStyle(cog).transform);
+					}
+					requestAnimationFrame(onFrame);
+				};
+				requestAnimationFrame(onFrame);
+				document.querySelector("#editor .cfwq-execute").click();
+				while(editor.isExecuting) { await new Promise(resolve => setTimeout(resolve, 10)); }
+				isRunning = false;
+				return { ...state, angles: new Set(state.angles).size, millis: performance.now() - start, rows: document.querySelectorAll("#editor .cfwq-results tbody tr").length, hasLoader: document.querySelector("#editor .cfwq-loader") !== null };
+			}, query);
+			await wait(300);
+			if(name === "a slow web server") { await takePicture("loading"); }
+			const state = await running;
+			check("the page reacts: "+name, state.rows > 0 && state.millis > 400 && state.longestBreak < state.millis / 2 && state.frames >= 10, JSON.stringify(state));
+			check("the cog spins: "+name, state.text === "Loading ..." && state.size > 15 && state.angles >= 8 && !state.hasLoader, JSON.stringify(state));
+		}
+	}finally {
+		await server.stop();
+	}
+
+	//--------------------------------------------------
 	// Table with more columns than there is space for
 	await run(() => { editor.setQuery("| source random records=100 type=rpgcharacters"); editor.execute(); });
-	await waitFor("the large table", () => run(() => document.querySelector("#editor .cfwq-loading") === null && document.querySelectorAll("#editor thead th").length > 100));
+	await waitFor("the large table", () => run(() => document.querySelector("#editor [aria-busy=true]") === null && document.querySelectorAll("#editor thead th").length > 100));
 	const large = await run(() => {
 		const numbers = [...document.querySelectorAll("#editor tbody .cfwq-format")].filter(element => /^\d+$/.test(element.textContent));
 		const wrapper = document.querySelector("#editor .cfwq-table-wrapper");
@@ -350,7 +395,7 @@ try {
 
 	await openHelp("| source random records=5 ");
 	await press("Enter", "Enter", 13, CONTROL);
-	await waitFor("the result", () => run(() => document.querySelector("#editor .cfwq-loading") === null && document.querySelectorAll("#editor tbody tr").length === 5));
+	await waitFor("the result", () => run(() => document.querySelector("#editor [aria-busy=true]") === null && document.querySelectorAll("#editor tbody tr").length === 5));
 	check("the description does not cover the results of an executed query", !(await run(readHelp)).isVisible);
 
 	for(const isFullscreen of [false, true]) {
@@ -379,7 +424,7 @@ try {
 	//--------------------------------------------------
 	// Time frame picker, used with the mouse
 	/** Is executed in the page: true if the results contain a duration in minutes. */
-	const hasDuration = minutes => document.querySelector("#editor .cfwq-loading") === null
+	const hasDuration = minutes => document.querySelector("#editor [aria-busy=true]") === null
 			&& [...document.querySelectorAll("#editor .cfwq-editor-results tbody td")].some(cell => Number(cell.textContent) === minutes);
 
 	await run(() => { window.scrollTo(0, 0); editor.setQuery("| source empty | set MINUTES = round((latest() - earliest()) / 60000)"); editor.execute(); });
@@ -571,7 +616,7 @@ try {
 		[...document.querySelectorAll("#manual nav button")].find(button => button.textContent === "crates").click();
 	});
 	await run(() => document.querySelector("#manual .cfwq-try").click());
-	await waitFor("result of the manual", () => run(() => !document.getElementById("editor-page").hidden && document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result") !== null));
+	await waitFor("result of the manual", () => run(() => !document.getElementById("editor-page").hidden && document.querySelector("#editor [aria-busy=true]") === null && document.querySelector("#editor .cfwq-result") !== null));
 	check("examples of the manual can be opened in the editor", await run(() => editor.getQuery().includes("| crates")));
 
 	// results in the cells of a table: the examples of the manual, and the same without a height
@@ -581,7 +626,7 @@ try {
 			[...document.querySelectorAll("#manual nav button")].find(button => button.textContent === title).click();
 			document.querySelector("#manual .cfwq-try").click();
 		}, name);
-		await waitFor("result of "+name, () => run((command, selector) => editor.getQuery().includes("| "+command) && document.querySelector("#editor .cfwq-loading") === null
+		await waitFor("result of "+name, () => run((command, selector) => editor.getQuery().includes("| "+command) && document.querySelector("#editor [aria-busy=true]") === null
 																			&& document.querySelector("#editor td "+selector) !== null, name, content));
 		if(!hasHeight) {
 			await run(async () => {
@@ -650,7 +695,7 @@ try {
 	const isDarkPage = ({ backgrounds, texts, wrongElements, isChecked }) => backgrounds.every(value => value < 60) && texts.every(value => value > 180) && wrongElements === 0 && isChecked === "true";
 	const isLightPage = ({ backgrounds, texts, wrongElements, isChecked }) => backgrounds.every(value => value > 230) && texts.every(value => value < 80) && wrongElements === 0 && isChecked === "false";
 	const describeTheme = theme => JSON.stringify({ ...theme, chartData: undefined });
-	const waitForResult = () => waitFor("result", () => run(() => document.readyState === "complete" && document.querySelector("#editor .cfwq-loading") === null && document.querySelector("#editor .cfwq-result") !== null));
+	const waitForResult = () => waitFor("result", () => run(() => document.readyState === "complete" && document.querySelector("#editor [aria-busy=true]") === null && document.querySelector("#editor .cfwq-result") !== null));
 
 	await run(() => {
 		document.getElementById("example-tab-charts").click();
@@ -735,7 +780,7 @@ try {
 		, globals: ["$", "jQuery", "moment", "Chart", "CodeMirror"].filter(name => window[name] !== undefined)
 	}));
 	bundle.editorHeight = await run(readEditorHeight);
-	const files = loaded.map(({ url }) => url).filter(url => !url.endsWith("/bundle.html"));
+	const files = loaded.map(({ url }) => url).filter(url => !url.endsWith("/bundle.html") && !url.startsWith("data:"));
 	check("cfwquery-bundle.js works without any other file", bundle.coloredPixels > MIN_COLORED && bundle.messages.length === 0 && bundle.pages > 190 && bundle.keyword === "rgb(204, 23, 177)"
 			&& bundle.editorHeight >= 130 && bundle.editorHeight <= 500 &&bundle.globals.length === 0 && files.length === 1, JSON.stringify({ ...bundle, files }));
 	await takePicture("bundle");

@@ -145,7 +145,7 @@ export class CFWQueryCommandMimic extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	execute(context) {
+	*execute(context) {
 
 		if(this.isPreviousDone()) {
 
@@ -196,7 +196,7 @@ export class CFWQueryCommandMimic extends CFWQueryCommand {
 
 				//--------------------------
 				// Execute
-				executor.executeAll(queryList, this.inQueue, this.outQueue);
+				yield* executor.executeAll(queryList, this.inQueue, this.outQueue);
 
 			}
 

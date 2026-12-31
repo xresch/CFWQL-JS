@@ -8,6 +8,7 @@ import { FeatureQuery } from "./FeatureQuery.js";
 import { CFWQueryParser } from "../parse/CFWQueryParser.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { PipelineAction } from "../pipeline/PipelineAction.js";
+import { Steps } from "../pipeline/Steps.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { MessageType } from "../runtime/cfw/CFWMessages.js";
@@ -94,6 +95,9 @@ export class CFWQueryExecutor {
 	 *   - parseAndExecuteAll(baseQueryContext, queryString, initialQueue, resultQueue),
 	 *     see parseAndExecuteWithContext()
 	 *
+	 * The page does not react until the result is there. To avoid this,
+	 * use executeSteps() with the same parameters and Steps.executeAsync().
+	 *
 	 * @params queryString the query to execute
 	 * @param earliest time in epoch millis
 	 * @param latest time in epoch millis
@@ -110,20 +114,25 @@ export class CFWQueryExecutor {
 	 *  }
 	 *
 	 ****************************************************************/
-	parseAndExecuteAll(...args) {
+	parseAndExecuteAll(...args) { return Steps.execute(this.executeSteps(...args)); }
+
+	/****************************************************************
+	 * See parseAndExecuteAll().
+	 ****************************************************************/
+	*executeSteps(...args) {
 
 		//--------------------------------
 		// Variant with existing Context
 		if(args[0] instanceof CFWQueryContext) {
 			const [baseQueryContext, queryString, initialQueue, resultQueue] = args;
-			return this.parseAndExecuteWithContext(baseQueryContext, queryString, initialQueue, resultQueue);
+			return yield* this.parseAndExecuteWithContext(baseQueryContext, queryString, initialQueue, resultQueue);
 		}
 
 		//--------------------------------
 		// Variant with Timeframe
 		if(args[1] instanceof CFWTimeframe) {
 			const [queryString, timeframe, parametersObject] = args;
-			return this.parseAndExecuteAll(
+			return yield* this.executeSteps(
 					  queryString
 					, timeframe.getEarliest()
 					, timeframe.getLatest()
@@ -144,7 +153,7 @@ export class CFWQueryExecutor {
 
 		const finalQuery = this.applyParameters(queryString, parametersObject, baseQueryContext);
 
-		return this.parseAndExecuteWithContext(baseQueryContext, finalQuery, null, null);
+		return yield* this.parseAndExecuteWithContext(baseQueryContext, finalQuery, null, null);
 
 	}
 
@@ -226,7 +235,7 @@ export class CFWQueryExecutor {
 	 * 		   If this is null, the results are written to the returned CFWQueryResultList.
 	 * 		   If this is set, results will be written to the resultQueue.
 	 ****************************************************************************************/
-	parseAndExecuteWithContext(baseQueryContext, queryString, initialQueue, resultQueue) {
+	*parseAndExecuteWithContext(baseQueryContext, queryString, initialQueue, resultQueue) {
 
 		//--------------------------------
 		// Define Context
@@ -240,7 +249,7 @@ export class CFWQueryExecutor {
 			this._hasParseError = true;
 			return baseQueryContext.getResultList();
 		}else {
-			const result = this.executeAll(queryList, initialQueue, resultQueue);
+			const result = yield* this.executeAll(queryList, initialQueue, resultQueue);
 			return  result;
 		}
 	}
@@ -259,7 +268,7 @@ export class CFWQueryExecutor {
 	 * 		   If this is null, the results are written to the returned CFWQueryResultList.
 	 * 		   If this is set, results will be written to the resultQueue.
 	 ****************************************************************************************/
-	executeAll(queryList, initialQueue, resultQueue) {
+	*executeAll(queryList, initialQueue, resultQueue) {
 
 
 		//============================================
@@ -313,7 +322,7 @@ export class CFWQueryExecutor {
 			try {
 				startMillis = System.currentTimeMillis();
 				const maxExecTime = CFW.DB.Config.getConfigAsLong(FeatureQuery.CONFIG_CATEGORY, FeatureQuery.CONFIG_QUERY_EXEC_LIMIT);
-				query.execute(maxExecTime);
+				yield* query.executeSteps(maxExecTime);
 
 				execMillis = System.currentTimeMillis() - startMillis;
 			}catch(e) {

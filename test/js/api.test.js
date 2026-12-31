@@ -688,6 +688,40 @@ describe("execute", () => {
 		assert.equal(CFWContextRequest.getAlertMap().size(), 0);
 	});
 
+	it("executeAsync: lets the page react while a query with many records is running", async () => {
+		let ticks = 0;
+		const interval = setInterval(() => { ticks++; }, 5);
+		const result = await new CFWQuery("| source random records=50000 | set A=VALUE*2 | filter A >= 0 | set B=A+1 | set C=B+1 | set D=C+1").executeAsync();
+		clearInterval(interval);
+		assert.ok(result.payload[0].records.length > 0);
+		assert.ok(ticks >= 3, ticks+" ticks");
+	});
+
+	it("executeAsync: commands that are interrupted return the same result", async () => {
+		const { Steps } = CFWQuery.internals;
+		const data = Array.from({ length: 40 }, (value, i) => ({ NR: i, G: "g"+(i % 3), V: (i * 7) % 11, EMPTY: null, LIST: [i, i + 1], O: { X: i } }));
+		const COMMANDS = ["aggregate BY=G S=sum(V)", "bollbands by=G field=V period=3", "changepoint by=G field=V", "crates by=V type=number step=3", "distinct G"
+			, "each [NR, V]", "filter V > 4", "formatfield V=prefix,'x'", "forwardfill by=G EMPTY", "hide G", "if V > 5 | set BIG=true | else | set BIG=false | end", "index I=0"
+			, "keep NR, V", "maparrays LIST", "message [NR == 39, 'INFO', 'last']", "message 'x' | nomessage", "move V before=NR", "movavg by=G field=V period=3", "movdiff by=G field=V period=3"
+			, "movstdev by=G field=V period=3", "nullto value=0", "outlier by=G field=V", "percentiles by=G V", "record [99, 'new']", "remove V", "rename V=W", "renameusefirst", "rsi by=G field=V period=3"
+			, "set V=V*2", "skip first=3 last=2", "sort V, NR reverse=true", "stats by=G avg(V) sum(NR)", "statsmatrix column=G row=V count(NR)", "tail 5", "top 5", "topn 5 V", "unbox O replace=true", "undefinedto value=1 fields=[Z]"];
+		const run = query => new CFWQuery(query).data(data);
+
+		const before = Steps.MAX_MILLIS;
+		Steps.MAX_MILLIS = 0;
+		try {
+			for(const command of COMMANDS) {
+				const query = "| source direct | set COPY=NR | "+command+" | set END=1 ;\n| source direct | mimic";
+				const expected = run(query).execute();
+				const result = await run(query).executeAsync();
+				const clean = ({ success, messages, payload }) => ({ success, messages, payload: payload.map(part => ({ ...part, execTimeMillis: 0 })) });
+				assert.deepEqual(clean(result), clean(expected), command);
+			}
+		}finally {
+			Steps.MAX_MILLIS = before;
+		}
+	});
+
 	it("a query executed by a hook has its own data and messages", () => {
 		let inner = null;
 		CFWQuery.setHooks({ file: () => {

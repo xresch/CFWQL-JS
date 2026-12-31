@@ -145,7 +145,7 @@ if(result.success) {
 }
 ```
 
-`execute()` returns the result directly. `executeAsync()` returns a Promise with the same result, so that the browser can update the page before the query starts.
+`execute()` returns the result directly. `executeAsync()` returns a Promise with the same result. Use it for queries that need more time: the page still reacts while the query is running or waits for a web server. The editor uses it too, and shows "Loading ..." in the meantime.
 
 #### Pass Data to the Query
 
@@ -454,7 +454,7 @@ CFWQueryRegistry.registerFunction(new InitialFunction(null));
 ## Good to Know
 
 - **Browsers:** Chrome 112, Edge 112, Firefox 116, Safari 17 or newer.
-- **Source `web`:** the page waits until the response has arrived. Other servers have to permit the request (CORS). Only basic authentication is possible, `digest` and `ntlm` create an error message. If `index.html` is opened with a double click, only servers that permit requests from everywhere can be used, like the ones of the examples in the tab "Web".
+- **Source `web`:** with `execute()`, the page does not react until the response has arrived. The editor and `executeAsync()` do not have this problem, except for sources in the function `subquery()`. Other servers have to permit the request (CORS). Only basic authentication is possible, `digest` and `ntlm` create an error message. If `index.html` is opened with a double click, only servers that permit requests from everywhere can be used, like the ones of the examples in the tab "Web".
 - **Security:** use `param('name')` for values entered by a user, and not the placeholder `$name$`, which becomes a part of the query. Do not execute queries of people you do not trust, because a query can send requests with the source `web`. The history of the editor saves queries as readable text, also passwords in them: use `history: false` if this is a problem.
 - **Dark pages:** if the text of the page is light, dark colors are used for everything that is created from then on. The function `setTheme()` in `index.html` shows how to switch while the page is open. The text field of the editor and the queries in the manual are always dark: like in the original, they have the colors of the style "Dark Armament" (`src/editor/darkarmament.css`).
 - **Names:** the class `CFWQuery` is the public API. The port of the Java class with the same name is `CFWInternalQuery`.

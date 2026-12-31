@@ -3701,6 +3701,8 @@ var CFWContextRequest = class _CFWContextRequest {
   directData = null;
   /** Set by tests or by CFWQuery.setHooks(). */
   sessionData = null;
+  /** Time when the query should let the page do something else, see Steps. */
+  pauseAtMillis = Infinity;
   /******************************************************************************************************
    * Executes the function with a new context and activates the previous one afterwards.
    ******************************************************************************************************/
@@ -12360,6 +12362,10 @@ var CFWHttpRequestBuilder = class _CFWHttpRequestBuilder {
   authMethod = null;
   username = null;
   password = null;
+  // set by start(), used by finish()
+  request = null;
+  startMillis = 0;
+  error = null;
   constructor(url) {
     this.url = url;
   }
@@ -12388,16 +12394,15 @@ var CFWHttpRequestBuilder = class _CFWHttpRequestBuilder {
     return this;
   }
   /******************************************************************************************************
-   * Sends the request and waits for the response. Errors are added to the messages.
+   * Sends the request. Call finish() afterwards to get the response.
+   * @param isAsync true to return a promise that is resolved when the response is there or if there was a
+   *        problem, false to wait for the response
    ******************************************************************************************************/
-  send() {
-    const response = new CFWHttpResponse(this.url);
+  start(isAsync) {
     const log = new CFWLog(_CFWHttpRequestBuilder.logger);
     const fail = /* @__PURE__ */ __name((message) => {
-      response.error = true;
-      response.message = message;
+      this.error = new Error(message);
       log.severe(message);
-      return response;
     }, "fail");
     if (typeof globalThis.XMLHttpRequest === "undefined") {
       return fail("Requests to a URL need a browser: XMLHttpRequest is not available.");
@@ -12411,10 +12416,10 @@ var CFWHttpRequestBuilder = class _CFWHttpRequestBuilder {
     if (this.requestBody != null && !this.requestHeaders.containsKey("content-type")) {
       this.requestHeaders.put("content-type", "text/plain; charset=UTF-8");
     }
-    const startMillis = Date.now();
+    this.startMillis = Date.now();
     try {
       const request = new globalThis.XMLHttpRequest();
-      request.open(this.method, this.url, false);
+      request.open(this.method, this.url, isAsync);
       for (const entry of this.requestHeaders.entrySet()) {
         const name = entry.getKey();
         if (_CFWHttpRequestBuilder.FORBIDDEN_HEADERS.includes(name) || /^(proxy-|sec-)/.test(name)) {
@@ -12423,7 +12428,34 @@ var CFWHttpRequestBuilder = class _CFWHttpRequestBuilder {
         }
         request.setRequestHeader(name, entry.getValue());
       }
-      request.send(this.requestBody);
+      this.request = request;
+      if (!isAsync) {
+        request.send(this.requestBody);
+        return;
+      }
+      return new Promise((resolve) => {
+        request.timeout = CFWConfig.getConfigAsInt(null, "Query Time Limit") * 1e3;
+        request.onloadend = () => resolve();
+        request.send(this.requestBody);
+      });
+    } catch (e) {
+      this.error = e;
+      log.warn("Exception occured during HTTP request:" + e.message, e);
+    }
+  }
+  /******************************************************************************************************
+   * Returns the response of the request that was sent with start(). Errors are added to the messages.
+   ******************************************************************************************************/
+  finish() {
+    const response = new CFWHttpResponse(this.url);
+    response.duration = Date.now() - this.startMillis;
+    if (this.error !== null) {
+      response.error = true;
+      response.message = this.error.message;
+      return response;
+    }
+    const request = this.request;
+    try {
       if (request.status === 0) {
         throw new Error("The request did not get a response.");
       }
@@ -12436,9 +12468,7 @@ var CFWHttpRequestBuilder = class _CFWHttpRequestBuilder {
     } catch (e) {
       response.error = true;
       response.message = e.message;
-      log.warn("Exception occured during HTTP request:" + e.message, e);
-    } finally {
-      response.duration = Date.now() - startMillis;
+      new CFWLog(_CFWHttpRequestBuilder.logger).warn("Exception occured during HTTP request:" + e.message, e);
     }
     return response;
   }
@@ -14293,6 +14323,76 @@ var CFWQueryContext = class _CFWQueryContext {
   }
 };
 
+// src/pipeline/Steps.js
+var Steps = class _Steps {
+  static {
+    __name(this, "Steps");
+  }
+  /** After this time a query lets the page do something else. Short enough that nobody notices it. */
+  static MAX_MILLIS = 30;
+  /******************************************************************************************************
+   * Executes everything at once and returns the result. The page does not react until it is finished.
+   ******************************************************************************************************/
+  static execute(steps, context = CFWContextRequest.current) {
+    return CFWContextRequest.runWith(context, () => {
+      let step = steps.next();
+      while (!step.done) {
+        step.value?.(false);
+        step = steps.next();
+      }
+      return step.value;
+    });
+  }
+  /******************************************************************************************************
+   * Same as execute(), but returns a promise and the page still reacts. Other queries can be executed in the
+   * meantime, so the context is only active while this query is running.
+   ******************************************************************************************************/
+  static async executeAsync(steps, context) {
+    while (true) {
+      const step = CFWContextRequest.runWith(context, () => {
+        context.pauseAtMillis = Date.now() + _Steps.MAX_MILLIS;
+        return steps.next();
+      });
+      if (step.done) {
+        return step.value;
+      }
+      await (step.value === void 0 ? _Steps.pause() : CFWContextRequest.runWith(context, () => step.value(true)));
+    }
+  }
+  /******************************************************************************************************
+   * For methods that can be generator functions, but do not have to: pass what they have returned.
+   ******************************************************************************************************/
+  static *from(returned) {
+    if (typeof returned?.next === "function") {
+      yield* returned;
+    }
+  }
+  /******************************************************************************************************
+   * Returns true if the query should use "yield". Never the case with execute().
+   ******************************************************************************************************/
+  static isPauseNeeded() {
+    return Date.now() >= CFWContextRequest.current.pauseAtMillis;
+  }
+  /******************************************************************************************************
+   * Lets the browser do everything that is waiting. A timer would be delayed by a second or more if the page
+   * is in the background, therefore it is only used if there is nothing else.
+   ******************************************************************************************************/
+  static pause() {
+    return new Promise((resolve) => {
+      if (globalThis.MessageChannel === void 0) {
+        setTimeout(resolve, 0);
+        return;
+      }
+      const { port1, port2 } = new globalThis.MessageChannel();
+      port1.onmessage = () => {
+        port1.close();
+        resolve();
+      };
+      port2.postMessage(null);
+    });
+  }
+};
+
 // src/pipeline/Pipeline.js
 var Pipeline = class _Pipeline {
   static {
@@ -14318,6 +14418,12 @@ var Pipeline = class _Pipeline {
    * @return this pipeline, or null if there is nothing to execute
    *************************************************************************************/
   execute(maxExecTimeSec) {
+    return Steps.execute(this.executeSteps(maxExecTimeSec));
+  }
+  /*************************************************************************************
+   * Same as execute(), for the class Steps.
+   *************************************************************************************/
+  *executeSteps(maxExecTimeSec) {
     if (this.actionArray.size() === 0) {
       new CFWLog(_Pipeline.logger).warn("No actions in pipeline.");
       return null;
@@ -14339,7 +14445,10 @@ var Pipeline = class _Pipeline {
       if (this._isCancelled) {
         break;
       }
-      action.run();
+      yield* action.run();
+      if (Steps.isPauseNeeded()) {
+        yield;
+      }
     }
     if (this.isTimeLimitReached) {
       new CFWLog(_Pipeline.logger).warn("Pipeline execution reached time limit of " + maxExecTimeSec + " second(s), execution aborted.");
@@ -14608,6 +14717,8 @@ var PipelineAction = class _PipelineAction {
   listenerArray = new ArrayList();
   done = false;
   pollCounter = 0;
+  // true if keepPolling() stopped before all records were read, to let the page do something else
+  isPaused = false;
   /****************************************************************************
    * This is the main method of the Pipeline Action.
    * The code in this method will be called until the action is finished.
@@ -14616,6 +14727,8 @@ var PipelineAction = class _PipelineAction {
    *   This method might be called multiple times if "while(keepPolling()){}" is used.
    *   So it is important to not store any information in local(method) variables if the info should
    *   persist over multiple calls.
+   *
+   * Can be a generator function to wait for something, see class Steps.
    ****************************************************************************/
   execute(context) {
     throw new Error("PipelineAction.execute() has to be implemented.");
@@ -14660,13 +14773,18 @@ var PipelineAction = class _PipelineAction {
    * Executes this action until it is done. Is called by the pipeline after the
    * previous action is done.
    ****************************************************************************/
-  run() {
+  *run() {
     try {
       let standstillCounter = 0;
       while (!this.done && !this.isInterrupted()) {
         const sizesBefore = this.getQueueSizes();
-        this.execute(this.context);
+        this.isPaused = false;
+        yield* Steps.from(this.execute(this.context));
         this.parent.checkTimeLimit();
+        if (this.isPaused) {
+          yield;
+          continue;
+        }
         const isStandstill = this.isPreviousDone() && sizesBefore === this.getQueueSizes();
         standstillCounter = isStandstill ? standstillCounter + 1 : 0;
         if (!this.done && standstillCounter >= 5) {
@@ -14788,12 +14906,19 @@ var PipelineAction = class _PipelineAction {
     if (this.isInterrupted()) {
       throw new InterruptedException();
     }
-    return !this.inQueue.isEmpty();
+    if (this.inQueue.isEmpty()) {
+      return false;
+    }
+    this.isPaused = this.pollCounter % 8 === 0 && Steps.isPauseNeeded();
+    return !this.isPaused;
   }
   /****************************************************************************
    *
    ****************************************************************************/
   isPreviousDone() {
+    if (this.isPaused) {
+      return false;
+    }
     if (this.previousAction == null || this.previousAction.isDone() || this.previousAction.isInterrupted()) {
       return true;
     }
@@ -14916,10 +15041,10 @@ var CFWQueryCommand = class _CFWQueryCommand extends PipelineAction {
   /***********************************************************************************************
    *
    ***********************************************************************************************/
-  run() {
+  *run() {
     this.isExecuting = true;
     this.getSourceFieldmanager().addModifications(this.initialModifications);
-    super.run();
+    yield* super.run();
   }
   /***********************************************************************************************
    * Return the unique name and aliases of the command.
@@ -18878,7 +19003,7 @@ var CFWQueryCommandSource = class _CFWQueryCommandSource extends CFWQueryCommand
    * In the Java original the source is read by a separate thread while this method waits for the
    * records. Here the records are read first, and then handed over to the next command.
    ***********************************************************************************************/
-  execute(context) {
+  *execute(context) {
     while (!this.inQueue.isEmpty()) {
       const item2 = this.inQueue.poll();
       if (!item2.has("_source")) {
@@ -18890,10 +19015,13 @@ var CFWQueryCommandSource = class _CFWQueryCommandSource extends CFWQueryCommand
     this.fieldnameManager.addSourceFieldnames(namesFromContext);
     this.parent.getContext().setFieldnames(this.fieldnameManager);
     const localQueue = new LinkedBlockingQueue();
-    this.readFromSource(localQueue);
+    yield* this.readFromSource(localQueue);
     let item = null;
     while (!localQueue.isEmpty() && this.keepPollingSource()) {
       this.recordCounter++;
+      if (this.recordCounter % 256 === 0 && Steps.isPauseNeeded()) {
+        yield;
+      }
       if (this.recordCounter > this.fetchLimit) {
         this.parent.getContext().addMessage(MessageType.INFO, _CFWQueryCommandSource.MESSAGE_LIMIT_REACHED);
         this.setDone();
@@ -18914,17 +19042,17 @@ var CFWQueryCommandSource = class _CFWQueryCommandSource extends CFWQueryCommand
    * Reads all the records from the source and adds them to the given queue.
    * If the parameter each is defined, the source is executed once for every value.
    ***********************************************************************************************/
-  readFromSource(localQueue) {
+  *readFromSource(localQueue) {
     try {
       if (this.paramEach == null) {
-        this.executeSource(localQueue);
+        yield* this.executeSource(localQueue);
       } else {
         for (const element of this.paramEach) {
           if (this.isEnoughFetched(localQueue)) {
             break;
           }
           this.currentEachValue = QueryPartValue.newFromJsonElement(element);
-          this.executeSource(localQueue);
+          yield* this.executeSource(localQueue);
         }
       }
     } catch (e) {
@@ -18932,21 +19060,22 @@ var CFWQueryCommandSource = class _CFWQueryCommandSource extends CFWQueryCommand
     }
   }
   /***********************************************************************************************
-   * Executes the source, either once or once for every page.
+   * Executes the source, either once or once for every page. The method execute() of a source can be a
+   * generator function to wait for something, see class Steps.
    ***********************************************************************************************/
-  executeSource(localQueue) {
+  *executeSource(localQueue) {
     const earliestMillis = this.parent.getContext().getEarliestMillis();
     const latestMillis = this.parent.getContext().getLatestMillis();
     this.currentPageValue = this.pageinitalValue.determineValue(null).getAsString();
     if (!this.doPagination) {
       const paramsForSource = this.prepareParamsForSource();
-      this.source.execute(paramsForSource, localQueue, earliestMillis, latestMillis, this.fetchLimit);
+      yield* Steps.from(this.source.execute(paramsForSource, localQueue, earliestMillis, latestMillis, this.fetchLimit));
     } else {
       let lastPageReached = false;
       let pageCounter = 0;
       while (!lastPageReached && pageCounter < this.pagemax) {
         const paramsForSource = this.prepareParamsForSource();
-        this.source.execute(paramsForSource, localQueue, earliestMillis, latestMillis, this.fetchLimit);
+        yield* Steps.from(this.source.execute(paramsForSource, localQueue, earliestMillis, latestMillis, this.fetchLimit));
         this.currentPageValue = this.pageValuePart.determineValue(null).getAsString();
         if (this.currentPageValue == null) {
           break;
@@ -25006,6 +25135,9 @@ var CFWQueryExecutor = class _CFWQueryExecutor {
    *   - parseAndExecuteAll(baseQueryContext, queryString, initialQueue, resultQueue),
    *     see parseAndExecuteWithContext()
    *
+   * The page does not react until the result is there. To avoid this,
+   * use executeSteps() with the same parameters and Steps.executeAsync().
+   *
    * @params queryString the query to execute
    * @param earliest time in epoch millis
    * @param latest time in epoch millis
@@ -25023,13 +25155,19 @@ var CFWQueryExecutor = class _CFWQueryExecutor {
    *
    ****************************************************************/
   parseAndExecuteAll(...args) {
+    return Steps.execute(this.executeSteps(...args));
+  }
+  /****************************************************************
+   * See parseAndExecuteAll().
+   ****************************************************************/
+  *executeSteps(...args) {
     if (args[0] instanceof CFWQueryContext) {
       const [baseQueryContext2, queryString2, initialQueue, resultQueue] = args;
-      return this.parseAndExecuteWithContext(baseQueryContext2, queryString2, initialQueue, resultQueue);
+      return yield* this.parseAndExecuteWithContext(baseQueryContext2, queryString2, initialQueue, resultQueue);
     }
     if (args[1] instanceof CFWTimeframe) {
       const [queryString2, timeframe, parametersObject2] = args;
-      return this.parseAndExecuteAll(
+      return yield* this.executeSteps(
         queryString2,
         timeframe.getEarliest(),
         timeframe.getLatest(),
@@ -25044,7 +25182,7 @@ var CFWQueryExecutor = class _CFWQueryExecutor {
     baseQueryContext.setTimezoneOffsetMinutes(timezoneOffsetMinutes);
     baseQueryContext.checkPermissions(this._checkPermissions);
     const finalQuery = this.applyParameters(queryString, parametersObject, baseQueryContext);
-    return this.parseAndExecuteWithContext(baseQueryContext, finalQuery, null, null);
+    return yield* this.parseAndExecuteWithContext(baseQueryContext, finalQuery, null, null);
   }
   /****************************************************************************************
    * Applies user and command parameters to parameter placeholders "$paramName$".
@@ -25104,7 +25242,7 @@ var CFWQueryExecutor = class _CFWQueryExecutor {
    * 		   If this is null, the results are written to the returned CFWQueryResultList.
    * 		   If this is set, results will be written to the resultQueue.
    ****************************************************************************************/
-  parseAndExecuteWithContext(baseQueryContext, queryString, initialQueue, resultQueue) {
+  *parseAndExecuteWithContext(baseQueryContext, queryString, initialQueue, resultQueue) {
     let cloneContext = true;
     if (initialQueue != null && resultQueue != null) {
       cloneContext = false;
@@ -25114,7 +25252,7 @@ var CFWQueryExecutor = class _CFWQueryExecutor {
       this._hasParseError = true;
       return baseQueryContext.getResultList();
     } else {
-      const result = this.executeAll(queryList, initialQueue, resultQueue);
+      const result = yield* this.executeAll(queryList, initialQueue, resultQueue);
       return result;
     }
   }
@@ -25133,7 +25271,7 @@ var CFWQueryExecutor = class _CFWQueryExecutor {
    * 		   If this is null, the results are written to the returned CFWQueryResultList.
    * 		   If this is set, results will be written to the resultQueue.
    ****************************************************************************************/
-  executeAll(queryList, initialQueue, resultQueue) {
+  *executeAll(queryList, initialQueue, resultQueue) {
     if (queryList.isEmpty()) {
       return new CFWQueryResultList();
     }
@@ -25170,7 +25308,7 @@ var CFWQueryExecutor = class _CFWQueryExecutor {
       try {
         startMillis = System.currentTimeMillis();
         const maxExecTime = CFW.DB.Config.getConfigAsLong(FeatureQuery.CONFIG_CATEGORY, FeatureQuery.CONFIG_QUERY_EXEC_LIMIT);
-        query.execute(maxExecTime);
+        yield* query.executeSteps(maxExecTime);
         execMillis = System.currentTimeMillis() - startMillis;
       } catch (e) {
         queryContext.addMessage(MessageType.ERROR, "Query ran into an issue:" + e.message);
@@ -25367,7 +25505,7 @@ var CFWQueryCommandMimic = class _CFWQueryCommandMimic extends CFWQueryCommand {
   /***********************************************************************************************
    *
    ***********************************************************************************************/
-  execute(context) {
+  *execute(context) {
     if (this.isPreviousDone()) {
       let resultToMimic = null;
       if (!Strings.isNullOrEmpty(this.queryName)) {
@@ -25393,7 +25531,7 @@ var CFWQueryCommandMimic = class _CFWQueryCommandMimic extends CFWQueryCommand {
           }
           query.addCommand(new CFWQueryCommandSet(query));
         }
-        executor.executeAll(queryList, this.inQueue, this.outQueue);
+        yield* executor.executeAll(queryList, this.inQueue, this.outQueue);
       }
       this.setDone();
     }
@@ -30397,7 +30535,7 @@ var CFWQueryCommandStored = class _CFWQueryCommandStored extends CFWQueryCommand
   /***********************************************************************************************
    *
    ***********************************************************************************************/
-  execute(context) {
+  *execute(context) {
     if (this.isPreviousDone()) {
       const queryContext = this.parent.getContext();
       const originalParameters = queryContext.getParameters();
@@ -30409,7 +30547,7 @@ var CFWQueryCommandStored = class _CFWQueryCommandStored extends CFWQueryCommand
         queryContext.setParameters(storedParameters);
       }
       try {
-        this.executeStoredQuery(queryContext);
+        yield* this.executeStoredQuery(queryContext);
       } finally {
         queryContext.setParameters(originalParameters);
       }
@@ -30419,7 +30557,7 @@ var CFWQueryCommandStored = class _CFWQueryCommandStored extends CFWQueryCommand
   /***********************************************************************************************
    * Parses and executes the stored query with the records of the current query.
    ***********************************************************************************************/
-  executeStoredQuery(queryContext) {
+  *executeStoredQuery(queryContext) {
     const queryString = this.storedQuery.query();
     const executor = new CFWQueryExecutor();
     const queryList = executor.parseQuery(queryString, queryContext, false);
@@ -30432,7 +30570,7 @@ var CFWQueryCommandStored = class _CFWQueryCommandStored extends CFWQueryCommand
         }
         query.addCommand(new CFWQueryCommandSet(query));
       }
-      executor.executeAll(queryList, this.inQueue, this.outQueue);
+      yield* executor.executeAll(queryList, this.inQueue, this.outQueue);
     }
   }
 };
@@ -42564,7 +42702,7 @@ var CFWQuerySourceWeb = class _CFWQuerySourceWeb extends CFWQuerySource {
   /******************************************************************
    *
    ******************************************************************/
-  execute(parameters, outQueue, earliestMillis, latestMillis, limit) {
+  *execute(parameters, outQueue, earliestMillis, latestMillis, limit) {
     let parseAs = parameters.getField(_CFWQuerySourceWeb.PARAM_AS).getValue();
     if (Strings.isNullOrEmpty(parseAs)) {
       parseAs = "json";
@@ -42611,7 +42749,8 @@ var CFWQuerySourceWeb = class _CFWQuerySourceWeb extends CFWQuerySource {
     if (!Strings.isNullOrEmpty(bodyString)) {
       requestBuilder.body(bodyString);
     }
-    const response = requestBuilder.send();
+    yield (isAsync) => requestBuilder.start(isAsync);
+    const response = requestBuilder.finish();
     if (response.errorOccured()) {
       CFW.Messages.addInfoMessage("Hint: Check if your URL includes the right protocol(http, https..).");
       CFW.Messages.addInfoMessage("Another Hint: Browsers only allow requests to other servers if these servers permit it (CORS). Check the console of the browser for details.");
@@ -44123,6 +44262,23 @@ var RenderUtils = class _RenderUtils {
       link.attr("target", "_blank").attr("rel", "noopener noreferrer");
     }
     return link;
+  }
+  /******************************************************************************************************
+   * Shows a spinning cog in an element until something else is rendered in it. Covers what is already there,
+   * like CFW.ui.toggleLoader() in the Java project.
+   * @return the loader, to remove it if nothing gets rendered
+   ******************************************************************************************************/
+  static showLoader(target) {
+    const element = $(target);
+    const loader = _RenderUtils.createRoot().addClass("cfwq-loader").attr("role", "status").append(
+      $("<div>").append($("<span>").addClass("cfwq-icon-cog cfwq-spin"), $("<span>").text("Loading ..."))
+    );
+    if (element.contents().length > 0) {
+      const padding = element.innerHeight() - element.height();
+      loader.addClass("cfwq-loader-overlay").width(element.width()).height(element[0].scrollHeight - padding);
+    }
+    element.prepend(loader);
+    return loader;
   }
   /******************************************************************************************************
    *
@@ -48357,16 +48513,18 @@ var CFWQueryEditor = class _CFWQueryEditor {
     if (isSaved && this.hasHistory) {
       QueryHistory.add(queryString);
     }
+    let loader = null;
     try {
       const query = this.options.createQuery(queryString);
       this.applyTimeframe(query);
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      const target = this.options.resultElement ?? this.results;
+      const target = CFWQueryRendering.getElement(this.options.resultElement ?? this.results);
       this.observeZoom(target);
-      const result = await query.executeAsync(this.isDestroyed ? null : target);
+      loader = RenderUtils.showLoader(target);
+      const result = await query.executeAsync(target);
       this.options.onResult?.(result);
       return result;
     } finally {
+      loader?.remove();
       this.setExecuting(false);
       if (this.isTimeframeOutdated) {
         this.isTimeframeOutdated = false;
@@ -48392,14 +48550,15 @@ var CFWQueryEditor = class _CFWQueryEditor {
    * open, and the editor and its results stay as they are.
    ******************************************************************************************************/
   async showHistoryResults(queryString) {
-    const results = $("<div>").text("Executing...");
+    const results = $("<div>");
     this.closeHistoryResults?.();
     this.closeHistoryResults = Overlays.showLowerHalf("Results", results);
+    const loader = RenderUtils.showLoader(results);
     const query = this.options.createQuery(queryString);
     this.applyTimeframe(query);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    if (results[0].isConnected) {
-      await query.executeAsync(results);
+    const result = await query.executeAsync();
+    if (loader[0].isConnected) {
+      CFWQueryRendering.render(results, result, (text) => query.createQuery(text));
     }
   }
   /******************************************************************************************************
@@ -48446,6 +48605,9 @@ var CFWQueryEditor = class _CFWQueryEditor {
    ******************************************************************************************************/
   destroy() {
     this.isDestroyed = true;
+    if (this.isExecuting) {
+      CFWQueryRendering.reserve(this.options.resultElement ?? this.results);
+    }
     this.codeMirror.closeHint?.();
     this.hideHelp();
     this.timeframePicker?.close();
@@ -48575,8 +48737,11 @@ var CFWQueryEditor = class _CFWQueryEditor {
    ******************************************************************************************************/
   setExecuting(isExecuting) {
     this.isExecuting = isExecuting;
-    this.executeButton.prop("disabled", isExecuting).text(isExecuting ? "Executing..." : "Execute").removeClass("cfwq-highlight");
-    $(this.results).attr("aria-busy", String(isExecuting)).toggleClass("cfwq-loading", isExecuting);
+    this.executeButton.prop("disabled", isExecuting).text(isExecuting ? "Executing..." : "Execute");
+    if (isExecuting) {
+      this.executeButton.removeClass("cfwq-highlight");
+    }
+    $(this.results).attr("aria-busy", String(isExecuting));
   }
   //#####################################################################################################
   // Time Frame
@@ -48941,6 +49106,8 @@ var CFWQuery = class _CFWQuery {
    * Problems with the query never throw an exception, they are added to the messages. "success" is false if
    * the query could not be parsed.
    *
+   * The page does not react until the query is finished, use executeAsync() to avoid this.
+   *
    * @param targetElement (optional) shows the result in this element: a DOM element, a jQuery object or a
    *        CSS selector
    ******************************************************************************************************/
@@ -48949,15 +49116,16 @@ var CFWQuery = class _CFWQuery {
     if (hasTarget) {
       CFWQueryRendering.getElement(targetElement);
     }
-    const result = this.createResult();
+    const context = new CFWContextRequest();
+    const result = Steps.execute(this.createResult(context), context);
     if (hasTarget) {
       CFWQueryRendering.render(targetElement, result, (queryString) => this.createQuery(queryString));
     }
     return result;
   }
   /******************************************************************************************************
-   * Same as execute(), but returns a promise. The browser gets the time to update the page before the
-   * query starts, for example to show a loader. The execution itself still blocks the page.
+   * Same as execute(), but returns a promise. The page still reacts while the query is running, or while it
+   * waits for a web server.
    *
    * If something newer has been shown in the element in the meantime, it is not replaced: the last call wins.
    ******************************************************************************************************/
@@ -48965,7 +49133,8 @@ var CFWQuery = class _CFWQuery {
     const hasTarget = targetElement !== null && targetElement !== void 0;
     const isLatest = hasTarget ? CFWQueryRendering.reserve(targetElement) : () => false;
     await new Promise((resolve) => setTimeout(resolve, 0));
-    const result = this.createResult();
+    const context = new CFWContextRequest();
+    const result = await Steps.executeAsync(this.createResult(context), context);
     if (isLatest()) {
       CFWQueryRendering.render(targetElement, result, (queryString) => this.createQuery(queryString));
     }
@@ -49039,37 +49208,35 @@ var CFWQuery = class _CFWQuery {
     return ManualAccess.open(options.type ?? null, options.name ?? null, options.onTry ?? null);
   }
   /******************************************************************************************************
-   * Executes the query, see execute().
+   * Executes the query and returns the result, for the class Steps.
+   * @param context a new CFWContextRequest that is active while the query is running
    ******************************************************************************************************/
-  createResult() {
-    const context = new CFWContextRequest();
+  *createResult(context) {
     let isSuccess = false;
     let payload = [];
-    CFWContextRequest.runWith(context, () => {
-      try {
-        if (this.directData != null) {
-          context.directData = fromPlainValue(this.directData);
-        }
-        const parameters = fromPlainValue(this.parameters);
-        const timeframe = this.createTimeframe();
-        const query = CFW.Time.replaceTimeframePlaceholders(
-          this.queryString,
-          timeframe.getEarliest(),
-          timeframe.getLatest(),
-          timeframe.getClientTimezoneOffset()
-        );
-        const executor = new CFWQueryExecutor();
-        const resultList = executor.parseAndExecuteAll(query, timeframe, parameters);
-        isSuccess = !executor.hasParseError();
-        payload = toPlainValue(resultList.toJson());
-      } catch (e) {
-        isSuccess = false;
-        new CFWLog(CFWQueryExecutor.logger).severe(e.message, e);
+    try {
+      if (this.directData != null) {
+        context.directData = fromPlainValue(this.directData);
       }
-    });
+      const parameters = fromPlainValue(this.parameters);
+      const timeframe = this.createTimeframe();
+      const query = CFW.Time.replaceTimeframePlaceholders(
+        this.queryString,
+        timeframe.getEarliest(),
+        timeframe.getLatest(),
+        timeframe.getClientTimezoneOffset()
+      );
+      const executor = new CFWQueryExecutor();
+      const resultList = yield* executor.executeSteps(query, timeframe, parameters);
+      isSuccess = !executor.hasParseError();
+      payload = toPlainValue(resultList.toJson());
+    } catch (e) {
+      isSuccess = false;
+      new CFWLog(CFWQueryExecutor.logger).severe(e.message, e);
+    }
     return {
       "success": isSuccess,
-      "messages": toPlainValue(CFWContextRequest.runWith(context, () => CFWContextRequest.getAlertsAsJSONArray())),
+      "messages": toPlainValue(CFWContextRequest.getAlertsAsJSONArray()),
       "payload": payload
     };
   }
@@ -49212,6 +49379,7 @@ __export(internals_exports, {
   QuoteSensitiveTokenizer: () => QuoteSensitiveTokenizer,
   RenderUtils: () => RenderUtils,
   SimpleDateFormat: () => SimpleDateFormat,
+  Steps: () => Steps,
   System: () => System,
   User: () => User,
   XRTimeUnit: () => XRTimeUnit,

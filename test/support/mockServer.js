@@ -41,6 +41,8 @@ if(IS_SERVER) {
 			}else if(url.pathname === "/page") {
 				const page = Number(url.searchParams.get("nr"));
 				send(200, "application/json", JSON.stringify([{ PAGE: page, NEXT: (page < 3) ? page + 1 : null }]));
+			}else if(url.pathname === "/slow") {
+				setTimeout(() => send(200, "application/json", '[{"A": "slow"}]', { "Access-Control-Allow-Origin": "*" }), Number(url.searchParams.get("millis")));
 			}else if(url.pathname === "/missing") {
 				send(404, "application/json", '{"error": "not found"}');
 			}else if(ANSWERS[url.pathname] !== undefined) {

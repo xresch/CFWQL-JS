@@ -721,6 +721,38 @@ Tasks:
 4. Run all tests to verify the build.
 ````
 
+### Prompt 34: Page Freezes while a Query is Running
+
+````text
+Problem: Page is freezing when executing long running queries.
+
+Example Query with problem:
+# The next days in Zurich
+| source web
+	url = "https://api.open-meteo.com/v1/forecast?latitude=47.37&longitude=8.54&hourly=temperature_2m,precipitation&forecast_days=5"
+| unbox hourly replace=true
+| maparrays time, temperature_2m, precipitation name="HOUR"
+| unbox HOUR replace=true
+| unbox HOUR replace=true
+| rename temperature_2m="Temperature (°C)" precipitation="Precipitation (mm)"
+| set time = timeparse("yyyy-MM-dd'T'HH:mm", time)
+| chart
+	type = area
+	x = time
+	y = ["Temperature (°C)", "Precipitation (mm)"]
+	ymin = null
+	pointradius = 0
+	height = "400px"
+
+Tasks:
+1. Generate an svg path for a cog icon and add it as a CSS class.
+2. Inspect the original Project and see the loading animation it adds to the result area while the query is executing.
+3. Add the cog icon with a spinning animation and text "Loading ..." in the result area of the editor.
+4. Fix the freezing for the editor "Execute" button.
+2. Add tests to check the new functionalities.
+3. Run all tests to verify the build.
+````
+
 
 ## Open Points
 

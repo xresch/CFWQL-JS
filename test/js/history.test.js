@@ -194,6 +194,18 @@ describe("history: window", () => {
 		assert.deepEqual(page.errors, []);
 	});
 
+	it("Execute shows the loader, results that were closed in the meantime are not created", async () => {
+		const chart = JSON.stringify([{ time: 1, query: "| source random records=5 | chart x=TIME y=VALUE" }]);
+		const { page, openHistory } = open({}, chart);
+		const [row] = openHistory();
+		findButton(row, "Execute").click();
+		assert.equal(getOverlay(page).querySelector(".cfwq-loader").textContent, "Loading ...");
+		pressEscape(page);
+		assert.equal(getOverlay(page), null);
+		await wait();
+		assert.equal(Object.keys(page.window.Chart.instances).length, 0);
+	});
+
 	it("Execute uses the data, the parameters and the time frame of the editor", async () => {
 		const saved = JSON.stringify([{ time: 1, query: "| source direct | set P=param('p') MINUTES=round((latest()-earliest())/60000)" }]);
 		const { page } = await executeFirst({ data: [{ NAME: "own data" }], params: { p: "own parameter" }, timeframe: { offset: "2-h" } }, saved);

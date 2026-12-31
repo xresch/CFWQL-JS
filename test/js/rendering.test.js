@@ -517,7 +517,7 @@ describe("css", () => {
 		}
 	});
 
-	const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]+\{/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+	const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes cfwq-[^{]+\{[^{}]*\{[^{}]*\}\s*\}/g, "").replace(/@media[^{]+\{/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
 						.flatMap(([, selectors, body], index) => selectors.split(",").map(selector => ({ selector: selector.trim(), body, index })));
 
 	it("does not affect the rest of the website", () => {

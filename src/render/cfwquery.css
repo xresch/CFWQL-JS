@@ -51,6 +51,17 @@
 .cfwq .cfwq-clickable { cursor: pointer; }
 .cfwq .cfwq-muted { opacity: 0.85; }
 
+.cfwq.cfwq-loader { display: flex; align-items: flex-start; justify-content: center; min-height: 80px; }
+/* above the previous results. The text stays visible if they are scrolled */
+.cfwq.cfwq-loader-overlay { position: absolute; z-index: 2; background: color-mix(in srgb, var(--cfwq-surface) 75%, transparent); color: var(--cfwq-text); }
+.cfwq.cfwq-loader > div { position: sticky; top: 24px; display: flex; align-items: center; gap: 8px; margin: 24px 0; font-size: 18px; }
+/* has the color of the text and the size of the font */
+.cfwq .cfwq-icon-cog { display: inline-block; width: 1.4em; height: 1.4em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M10.34 4.17L10.56 1.09L13.44 1.09L13.66 4.17A8 8 0 0 1 16.36 5.29L18.7 3.27L20.73 5.3L18.71 7.64A8 8 0 0 1 19.83 10.34L22.91 10.56L22.91 13.44L19.83 13.66A8 8 0 0 1 18.71 16.36L20.73 18.7L18.7 20.73L16.36 18.71A8 8 0 0 1 13.66 19.83L13.44 22.91L10.56 22.91L10.34 19.83A8 8 0 0 1 7.64 18.71L5.3 20.73L3.27 18.7L5.29 16.36A8 8 0 0 1 4.17 13.66L1.09 13.44L1.09 10.56L4.17 10.34A8 8 0 0 1 5.29 7.64L3.27 5.3L5.3 3.27L7.64 5.29A8 8 0 0 1 10.34 4.17ZM12 8.5A3.5 3.5 0 0 0 12 15.5A3.5 3.5 0 0 0 12 8.5Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.cfwq .cfwq-spin { animation: cfwq-spin 2s linear infinite; }
+@keyframes cfwq-spin { to { transform: rotate(360deg); } }
+/* slower instead of not at all, otherwise it would look as if nothing happens */
+@media (prefers-reduced-motion: reduce) { .cfwq .cfwq-spin { animation-duration: 8s; } }
+
 /*---------------------------------------------- Formats ---------------------------------------------*/
 .cfwq .cfwq-format { display: inline-block; max-width: 100%; padding: 0 3px; border-radius: 3px; }
 .cfwq .cfwq-format a:not(.cfwq-btn) { color: inherit; }
@@ -206,8 +217,7 @@
 .cfwq .cfwq-editor-help { position: fixed; right: 0; bottom: 0; left: 0; z-index: 99980; height: 50vh; padding: 10px; overflow: auto; overscroll-behavior: contain; border: 2px solid; background: rgba(0, 0, 0, 0.75); color: #eee; color-scheme: dark; backdrop-filter: blur(3px); font-size: 13px; }
 .cfwq .cfwq-editor-help p { margin: 3px 0; }
 .cfwq .cfwquery-manual-button { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 3px; background: var(--cfwq-blue); color: #fff; cursor: pointer; }
-.cfwq-editor-results { min-width: 0; min-height: 80px; margin-top: 4px; }
-.cfwq-editor-results.cfwq-loading { opacity: 0.5; }
+.cfwq-editor-results { position: relative; min-width: 0; min-height: 80px; margin-top: 4px; }
 /* the colors are defined by the theme, see darkarmament.css */
 .cfwq .cfwq-editor-field .CodeMirror { height: auto; border-radius: 3px; font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.35; }
 .cfwq .cfwq-editor-field .CodeMirror-scroll { min-height: 130px; max-height: 500px; }

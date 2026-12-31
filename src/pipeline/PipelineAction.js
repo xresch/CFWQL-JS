@@ -1,6 +1,7 @@
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { InterruptedException } from "../runtime/java/JavaExceptions.js";
+import { Steps } from "./Steps.js";
 
 // http://www.informit.com/articles/article.aspx?p=366887&seqNum=8
 
@@ -34,6 +35,9 @@ export class PipelineAction {
 
 	pollCounter = 0;
 
+	// true if keepPolling() stopped before all records were read, to let the page do something else
+	isPaused = false;
+
 	/****************************************************************************
 	 * This is the main method of the Pipeline Action.
 	 * The code in this method will be called until the action is finished.
@@ -42,6 +46,8 @@ export class PipelineAction {
 	 *   This method might be called multiple times if "while(keepPolling()){}" is used.
 	 *   So it is important to not store any information in local(method) variables if the info should
 	 *   persist over multiple calls.
+	 *
+	 * Can be a generator function to wait for something, see class Steps.
 	 ****************************************************************************/
 	execute(context) { throw new Error("PipelineAction.execute() has to be implemented."); }
 
@@ -87,7 +93,7 @@ export class PipelineAction {
 	 * Executes this action until it is done. Is called by the pipeline after the
 	 * previous action is done.
 	 ****************************************************************************/
-	run() {
+	*run() {
 		try {
 			//------------------------------
 			// RUUUUUUUUNNNN!!!!
@@ -95,8 +101,11 @@ export class PipelineAction {
 			while (!this.done && !this.isInterrupted()) {
 				const sizesBefore = this.getQueueSizes();
 
-				this.execute(this.context);
+				this.isPaused = false;
+				yield* Steps.from(this.execute(this.context));
 				this.parent.checkTimeLimit();
+
+				if(this.isPaused) { yield; continue; }
 
 				//------------------------------
 				// Stop actions that do nothing anymore, but
@@ -247,13 +256,20 @@ export class PipelineAction {
 			throw new InterruptedException();
 		}
 
-		return !this.inQueue.isEmpty();
+		if(this.inQueue.isEmpty()) { return false; }
+
+		// not for every record, so that there is always some progress
+		this.isPaused = (this.pollCounter % 8 === 0 && Steps.isPauseNeeded());
+		return !this.isPaused;
 	}
 
 	/****************************************************************************
 	 *
 	 ****************************************************************************/
 	isPreviousDone() {
+
+		// there are more records to read
+		if(this.isPaused) { return false; }
 
 		if(this.previousAction == null
 		|| this.previousAction.isDone()

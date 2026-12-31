@@ -152,21 +152,21 @@ export class CFWQueryEditor {
 
 		this.setExecuting(true);
 		this.hideHelp();
-		// before the execution: a query that blocks the page is not lost
+		// before the execution: the query is not lost if the page is closed while it is running
 		if(isSaved && this.hasHistory) { QueryHistory.add(queryString); }
+		let loader = null;
 		try {
 			const query = this.options.createQuery(queryString);
 			this.applyTimeframe(query);
 
-			// the execution blocks the page, so give the browser the time to show that it is running
-			await new Promise(resolve => setTimeout(resolve, 20));
-
-			const target = this.options.resultElement ?? this.results;
+			const target = CFWQueryRendering.getElement(this.options.resultElement ?? this.results);
 			this.observeZoom(target);
-			const result = await query.executeAsync(this.isDestroyed ? null : target);
+			loader = RenderUtils.showLoader(target);
+			const result = await query.executeAsync(target);
 			this.options.onResult?.(result);
 			return result;
 		}finally {
+			loader?.remove();
 			this.setExecuting(false);
 			if(this.isTimeframeOutdated) {
 				this.isTimeframeOutdated = false;
@@ -195,16 +195,15 @@ export class CFWQueryEditor {
 	 ******************************************************************************************************/
 	async showHistoryResults(queryString) {
 
-		const results = $("<div>").text("Executing...");
+		const results = $("<div>");
 		this.closeHistoryResults?.();
 		this.closeHistoryResults = Overlays.showLowerHalf("Results", results);
+		const loader = RenderUtils.showLoader(results);
 
 		const query = this.options.createQuery(queryString);
 		this.applyTimeframe(query);
-
-		// the execution blocks the page, so give the browser the time to show the overlay
-		await new Promise(resolve => setTimeout(resolve, 20));
-		if(results[0].isConnected) { await query.executeAsync(results); }
+		const result = await query.executeAsync();
+		if(loader[0].isConnected) { CFWQueryRendering.render(results, result, text => query.createQuery(text)); }
 	}
 
 	/******************************************************************************************************
@@ -250,6 +249,8 @@ export class CFWQueryEditor {
 	 ******************************************************************************************************/
 	destroy() {
 		this.isDestroyed = true;
+		// the result of a query that is still running is not shown anymore
+		if(this.isExecuting) { CFWQueryRendering.reserve(this.options.resultElement ?? this.results); }
 		this.codeMirror.closeHint?.();
 		this.hideHelp();
 		this.timeframePicker?.close();
@@ -371,8 +372,10 @@ export class CFWQueryEditor {
 	 ******************************************************************************************************/
 	setExecuting(isExecuting) {
 		this.isExecuting = isExecuting;
-		this.executeButton.prop("disabled", isExecuting).text(isExecuting ? "Executing..." : "Execute").removeClass("cfwq-highlight");
-		$(this.results).attr("aria-busy", String(isExecuting)).toggleClass("cfwq-loading", isExecuting);
+		this.executeButton.prop("disabled", isExecuting).text(isExecuting ? "Executing..." : "Execute");
+		// stays if the query was changed while it was running
+		if(isExecuting) { this.executeButton.removeClass("cfwq-highlight"); }
+		$(this.results).attr("aria-busy", String(isExecuting));
 	}
 
 	//#####################################################################################################

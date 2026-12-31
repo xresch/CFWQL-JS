@@ -105,7 +105,7 @@ const CORRECTIONS = {
 		, ["All the data fetched by the query is processed in the memory and is returned to the client once all data is processed.", "All the data fetched by the query is processed in the memory of the browser and is returned once all data is processed."]
 		, ["The limits are set by the system administrator.", "The website can change the limits with CFWQuery.setConfig()."]
 		, ["<div>CPU Intensive</div>", "<div>Processing Order</div>"]
-		, ["As commands are chained together and executed in parallel, as more commands a query has the more threads are started and as higher it's CPU usage.", "Commands and queries are executed one after another. The page does not react while a query is running, so use sources with a reasonable amount of records."]
+		, ["As commands are chained together and executed in parallel, as more commands a query has the more threads are started and as higher it's CPU usage.", "Commands and queries are executed one after another. Every command needs some time, so use sources with a reasonable amount of records."]
 		, ["Use the message function to output values to the Web UI as popup messages():", "Use the message function to add values to the messages of the result:"]
 		, [/The <a href="#" onclick="cfw_manual_loadPage\('Credentials'\)">Credentials<\/a> feature can be used\s*to store credentials and store values/, "The "+createLink("functions", "function_credentials.html", "FUNCTION", "credentials()")+"-function can be used\n\t\t\tto read credentials provided by the website, and values"]
 		, ["prone to changes like URLs in a central place", "prone to changes like URLs, from a central place"]
@@ -235,7 +235,7 @@ Functions with the parameter useClientTimezone use the time zone of the browser.
 	<li><b>Other servers (CORS):&nbsp;</b> A browser only lets a page read responses of the server it was loaded from, and of servers that explicitly permit it.
 		Many of the URLs in the examples below do not permit it. If a request is refused, the result contains a message, and the console of the browser contains the reason.</li>
 	<li><b>HTTPS:&nbsp;</b> A page loaded with https can't send requests to an address with http.</li>
-	<li><b>Waiting:&nbsp;</b> The page does not react until the response is there, also when the query was started with executeAsync().
+	<li><b>Waiting:&nbsp;</b> The page does not react until the response is there if the query was started with execute(), or if the source is part of the function subquery(). It does with executeAsync() and in the editor.
 		Slow servers are better requested by the website itself, use the source "direct" for the data.</li>
 	<li><b>Authentication:&nbsp;</b> Only the methods "basic" and "basic_header" are available, both send the header 'Authorization'. The methods "digest", "ntlm" and "kerberos" create an error message:
 		they are handled by the browser itself and can't be controlled by a page.</li>
