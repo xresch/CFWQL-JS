@@ -601,6 +601,18 @@ try {
 	check("the manual has "+pages+" pages", pages > 190);
 	await takePicture("manual");
 	await run(() => {
+		const input = document.querySelector("#manual input[aria-label='Search Manual']");
+		input.value = "time zone";
+		input.focus();
+	});
+	await press("Enter", "Enter", 13);
+	const search = await run(() => {
+		const content = document.querySelector("#manual .cfwq-manual-content");
+		return { title: content.querySelector("h1").textContent, results: content.querySelectorAll(".cfwq-manual-result a").length, isTooWide: content.scrollWidth > content.clientWidth + 1 };
+	});
+	check("the search of the manual shows results", search.results > 5 && search.title.startsWith("Search: "+search.results) && !search.isTooWide, JSON.stringify(search));
+	await takePicture("manual-search");
+	await run(() => {
 		[...document.querySelectorAll("#manual nav button")].find(button => button.textContent === "crates").click();
 	});
 	await takePicture("manual-command");

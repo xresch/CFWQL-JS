@@ -1127,25 +1127,158 @@ describe("manual", () => {
 	});
 
 	//================================================================
-	// The search filters the list. A click on 'Try it' hands over the query of the
-	// example to the website.
+	// A click on 'Try it' hands over the query of the example to the website.
 	//================================================================
-	it("list, search and examples", () => {
-		//-------------------------------------------
-		// Search
+	it("list and examples", () => {
 		const page = createPage();
 		const queries = [];
 		page.CFWQuery.renderManual(page.target, { onTry: query => queries.push(query) });
-		page.$(page.target).find("input").val("movavg").trigger("input");
-		const visible = [...page.target.querySelectorAll("nav button")].filter(button => button.style.display !== "none").map(button => button.textContent);
-		assert.ok(visible.includes("movavg"));
-		assert.ok(visible.length < 15);
-
-		//-------------------------------------------
-		// Open a page and try an example
 		[...page.target.querySelectorAll("nav button")].find(button => button.textContent === "sort").click();
 		page.target.querySelector(".cfwq-try").click();
 		assert.match(queries[0], /source random/);
+	});
+
+	/*****************************************************************************************************
+	 * The two fields above the list: 'Search Manual' searches in the content of the pages and shows
+	 * results, 'Filter Menu' only looks at the titles in the list.
+	 *****************************************************************************************************/
+	describe("search and filter", () => {
+
+		/** Shows the manual, and returns functions to use the fields. */
+		function open() {
+			const page = createPage();
+			page.CFWQuery.renderManual(page.target);
+			const getTexts = selector => [...page.target.querySelectorAll(selector)].map(element => element.textContent);
+			const getInput = name => page.$(page.target).find("input[aria-label='"+name+"']");
+			return {
+				  page, getTexts, getInput
+				, search: text => getInput("Search Manual").val(text).trigger("input").trigger(page.$.Event("keydown", { key: "Enter" }))
+				, filter: text => getInput("Filter Menu").val(text).trigger("input")
+				, getVisible: () => [...page.target.querySelectorAll("nav button")].filter(button => button.style.display !== "none" && button.parentElement.style.display !== "none").map(button => button.textContent)
+				, getTitle: () => page.target.querySelector(".cfwq-manual-content h1").textContent
+				, getResults: () => getTexts(".cfwq-manual-result h3 a")
+			};
+		}
+
+		//================================================================
+		// The fields have the same names and the same order as in the Java project.
+		//================================================================
+		it("there is a field for the search and one for the filter", () => {
+			const { page } = open();
+			assert.deepEqual([...page.target.querySelectorAll(".cfwq-manual-list input")].map(input => input.placeholder), ["Search Manual...", "Filter Menu..."]);
+		});
+
+		//================================================================
+		// The search starts with Enter. It finds words in the content, shows the text
+		// around them, and does not change the list.
+		//================================================================
+		it("Search Manual: shows the pages that contain the words", () => {
+			//-------------------------------------------
+			// Nothing happens before Enter
+			const { page, search, getInput, getVisible, getTitle, getTexts, getResults } = open();
+			const [allPages, firstTitle] = [getVisible(), getTitle()];
+			getInput("Search Manual").val("tiramisu").trigger("input");
+			assert.equal(getTitle(), firstTitle);
+
+			//-------------------------------------------
+			// Results
+			search("bollinger");
+			const results = getResults();
+			assert.equal(getTitle(), "Search: "+results.length+((results.length === 1) ? " Result" : " Results"));
+			assert.equal(results[0], "bollbands");
+			assert.match(getTexts(".cfwq-manual-result")[0], /Path: Commands >> bollbands/);
+			assert.ok(getTexts(".cfwq-manual-result mark").length >= results.length);
+			assert.ok(getTexts(".cfwq-manual-result mark").every(text => /^bollinger/i.test(text)));
+			assert.deepEqual(getVisible(), allPages);
+			assert.equal(page.target.querySelector("nav button[aria-current]"), null);
+		});
+
+		//================================================================
+		// A click on the title of a result opens the page and selects it in the list.
+		//================================================================
+		it("Search Manual: the title of a result opens the page", () => {
+			const { page, search, getTitle, getResults } = open();
+			search("bollinger");
+			page.target.querySelector(".cfwq-manual-result h3 a").click();
+			assert.equal(getTitle(), "Command: bollbands");
+			assert.deepEqual(getResults(), []);
+			assert.equal(page.target.querySelector("nav button[aria-current]").textContent, "bollbands");
+			assert.deepEqual(page.errors, []);
+		});
+
+		//================================================================
+		// The best result is the first one: the page about the word, or the page that
+		// contains the most of multiple words. Upper and lower case does not matter.
+		//================================================================
+		it("Search Manual: order, multiple words and upper case", () => {
+			const { search, getResults } = open();
+			for(const [text, title] of [["sort", "sort"], ["SORT", "sort"], ["timeformat()", "timeformat()"], ["crates", "crates"], ["source web", "web"]]) {
+				search(text);
+				assert.equal(getResults()[0], title, text);
+			}
+			// every page that contains one of the words
+			search("bollinger");
+			const bollinger = getResults();
+			search("unknownword bollinger");
+			assert.deepEqual(getResults(), bollinger);
+		});
+
+		//================================================================
+		// Without a word that can be found, the number of results is zero. An empty
+		// search does nothing, and dangerous texts stay text.
+		//================================================================
+		it("Search Manual: nothing found, empty and dangerous texts", () => {
+			const { page, search, getTitle, getResults } = open();
+			for(const text of ["unknownword", "==", "[.*"]) {
+				search(text);
+				assert.equal(getTitle(), "Search: 0 Results", text);
+			}
+			search("  ");
+			assert.equal(getTitle(), "Search: 0 Results");
+			search(EVIL);
+			assert.ok(getResults().length > 0);
+			assert.equal(page.target.querySelectorAll(".cfwq-manual-content img, .cfwq-manual-content script").length, 0);
+			assert.deepEqual(page.errors, []);
+		});
+
+		//================================================================
+		// The filter finds a part of the title in upper and lower case, and a star stands
+		// for any text. The shown page stays the same.
+		//================================================================
+		it("Filter Menu: filters the titles and ignores the case", () => {
+			//-------------------------------------------
+			// Part of the title
+			const { page, filter, getVisible, getTitle } = open();
+			const [allPages, firstTitle] = [getVisible(), getTitle()];
+			for(const text of ["movavg", "MOVAVG", " MovAvg "]) {
+				filter(text);
+				assert.deepEqual(getVisible(), ["movavg"], text);
+			}
+			filter("TIME");
+			assert.ok(getVisible().length > 5);
+			assert.deepEqual(getVisible(), allPages.filter(title => title.toLowerCase().includes("time")));
+
+			//-------------------------------------------
+			// The content is not searched
+			filter("bollinger");
+			assert.deepEqual(getVisible(), []);
+
+			//-------------------------------------------
+			// Star and special characters
+			filter("mov*g");
+			assert.deepEqual(getVisible(), allPages.filter(title => /mov.*g/i.test(title)));
+			filter("now()");
+			assert.deepEqual(getVisible(), ["now()"]);
+			filter("[");
+			assert.deepEqual(getVisible(), []);
+
+			//-------------------------------------------
+			// Everything is visible again
+			filter("");
+			assert.deepEqual(getVisible(), allPages);
+			assert.equal(getTitle(), firstTitle);
+			assert.deepEqual(page.errors, []);
+		});
 	});
 
 	//================================================================
@@ -1303,10 +1436,10 @@ describe("manual", () => {
 		assert.equal(modal.querySelector(".cfwq-manual").innerHTML, other.querySelector(".cfwq-manual").innerHTML);
 
 		//-------------------------------------------
-		// Search and Pages
-		page.$(modal).find("input[type=search]").val("movavg").trigger("input");
+		// Filter and Pages
+		page.$(modal).find("input[aria-label='Filter Menu']").val("movavg").trigger("input");
 		const visible = [...modal.querySelectorAll("nav button")].filter(button => button.style.display !== "none").map(button => button.textContent);
-		assert.ok(visible.includes("movavg") && visible.length < 15);
+		assert.deepEqual(visible, ["movavg"]);
 		findButton(modal, "sort").click();
 		assert.equal(modal.querySelector("h1").textContent, "Command: sort");
 		assert.equal(getCurrent(modal), "sort");

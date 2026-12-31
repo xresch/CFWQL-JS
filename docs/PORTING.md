@@ -358,6 +358,8 @@ The Core Framework and the library XRUtils have the MIT license, for XRUtils thi
 
 The examples of the formatters on the page `formatfield` are marked as queries instead of `bash`, and are separated with `;` if there are multiple ones, so that they can be tried in the editor.
 
+The search in the content works without the library Lucene, in the browser. Like in Java, it finds every page with at least one of the words and shows the best ones first. Additionally it finds words that start with the searched text, and words in the title count more. In Java, only one of multiple pages with exactly the same score is shown, here all of them. The filter of the menu reacts while typing.
+
 ## Test Methods
 
 Every test method of the Java project, with the number of assertions and query strings.

@@ -254,7 +254,7 @@ The manual with all of its pages is in the file `cfwquery-manual.js`, there are 
 </script>
 ```
 
-This shows the list of all pages, a search field and the selected page. The examples have colors if CodeMirror is loaded as well.
+This shows the list of all pages and the selected page. The field "Search Manual" searches in the content of all pages when Enter is pressed, and shows the results with links to the pages. The field "Filter Menu" filters the titles in the list, `*` stands for any text. The examples have colors if CodeMirror is loaded as well.
 
 To show the same manual in a window, for example with a button of your page:
 

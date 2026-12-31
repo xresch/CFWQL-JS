@@ -17,6 +17,118 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 var CFWQuery = core;
 var { CFWInternalQuery, CFWQueryAutocompleteHandler, CFWQueryCommand, CFWQueryComponentType, CFWQueryContext, CFWQueryExecutor, CFWQueryFunction, CFWQueryRegistry, CFWQuerySource, EnhancedJsonObject, FeatureQuery, Steps, CFWQueryParser, CFWQueryTokenType, CFWQueryTokenizer, QueryPartArray, QueryPartAssignment, QueryPartBinaryExpression, QueryPartGroup, QueryPartJsonMemberAccess, QueryPartValue, QuoteSensitiveTokenizer, CFW, CFWContextRequest, CFWLog, CFWField, CFWObject, FormFieldType, User, fromPlainValue, JsonArray, JsonNull, JsonObject, JsonPrimitive, toPlainValue, BigDecimal, ArrayList, JavaDouble, ParseException, JavaRegex, Pattern, Calendar, Instant, JavaDate, setWeekDefinition, SimpleDateFormat, JavaUtils, System, XRTimeUnit, FeatureWebExtensions, CFWQueryMode, HTMLSanitizer, $, Libraries, ManualAccess, Overlays, RenderUtils, CFWFiles, CFWSecurity } = core.internals;
 
+// src/manual/ManualSearch.js
+var ManualSearch = class _ManualSearch {
+  static {
+    __name(this, "ManualSearch");
+  }
+  /** Maximal number of characters of the text that is shown for a page. */
+  static SNIPPET_SIZE = 400;
+  /** Number of characters that are shown before the first word that was found. */
+  static SNIPPET_BEFORE = 80;
+  /******************************************************************************************************
+   * @param pages array of objects with a title
+   * @param getHTML function(page) that returns the content
+   ******************************************************************************************************/
+  constructor(pages, getHTML) {
+    this.pages = pages;
+    this.getHTML = getHTML;
+    this.index = null;
+  }
+  /******************************************************************************************************
+   * Returns the words of the text in lower case with their position: [ { word, start, end } ]
+   ******************************************************************************************************/
+  static getWords(text) {
+    return [...text.matchAll(/[\p{L}\p{N}_]+/gu)].map((match) => ({ word: match[0].toLowerCase(), start: match.index, end: match.index + match[0].length }));
+  }
+  /******************************************************************************************************
+   * Returns the text of a page without elements. Neighbours are separated with a blank, otherwise the last
+   * word of a paragraph and the first one of the next would become a single word.
+   ******************************************************************************************************/
+  static getPlainText(html) {
+    const walker = document.createTreeWalker(
+      new DOMParser().parseFromString(html, "text/html").body,
+      4
+      /* only texts */
+    );
+    const texts = [];
+    while (walker.nextNode()) {
+      texts.push(walker.currentNode.data);
+    }
+    return texts.join(" ").replace(/\s+/g, " ").trim();
+  }
+  /******************************************************************************************************
+   * Reads all pages, is done once for the first search.
+   ******************************************************************************************************/
+  getIndex() {
+    this.index ??= this.pages.map((page) => {
+      const text = _ManualSearch.getPlainText(this.getHTML(page));
+      return { page, text, words: _ManualSearch.getWords(text), titleWords: _ManualSearch.getWords(page.title).map(({ word }) => word) };
+    });
+    return this.index;
+  }
+  /******************************************************************************************************
+   * Returns the pages that contain the words, the best one first: [ { page, snippet } ]. The snippet is an
+   * array of texts: [ { text, isHit } ].
+   ******************************************************************************************************/
+  search(query) {
+    const terms = [...new Set(_ManualSearch.getWords(query).map(({ word }) => word))];
+    const index = this.getIndex();
+    const averageLength = index.reduce((sum, { words }) => sum + words.length, 0) / index.length;
+    const found = index.map((entry) => ({ ...entry, score: 0, hits: entry.words.filter(({ word }) => terms.some((term) => word.startsWith(term))) })).filter(({ hits }) => hits.length > 0);
+    for (const term of terms) {
+      const getCount = /* @__PURE__ */ __name(({ hits }) => hits.filter(({ word }) => word.startsWith(term)).length, "getCount");
+      const rarity = Math.log(1 + index.length / Math.max(1, found.filter((entry) => getCount(entry) > 0).length));
+      for (const entry of found) {
+        const count = getCount(entry);
+        entry.score += rarity * count / (count + 0.3 + 0.9 * entry.words.length / averageLength);
+        if (entry.titleWords.includes(term)) {
+          entry.score += 2 * rarity;
+        }
+      }
+    }
+    return found.sort((a, b) => b.score - a.score).map(({ page, text, hits }) => ({ page, snippet: _ManualSearch.createSnippet(text, hits) }));
+  }
+  /******************************************************************************************************
+   * Returns the part of the text that contains the most of the different words.
+   ******************************************************************************************************/
+  static createSnippet(text, hits) {
+    const size = _ManualSearch.SNIPPET_SIZE - _ManualSearch.SNIPPET_BEFORE;
+    let best = [];
+    let bestCount = 0;
+    for (let i = 0; i < hits.length; i++) {
+      const part = [];
+      for (let k = i; k < hits.length && hits[k].end <= hits[i].start + size; k++) {
+        part.push(hits[k]);
+      }
+      const count = new Set(part.map(({ word }) => word)).size;
+      if (count > bestCount || best.length === 0) {
+        best = part;
+        bestCount = count;
+      }
+    }
+    if (best.length === 0) {
+      best = [hits[0]];
+    }
+    let start = Math.max(0, best[0].start - _ManualSearch.SNIPPET_BEFORE);
+    if (start > 0) {
+      start = Math.min(best[0].start, text.indexOf(" ", start) + 1);
+    }
+    let end = Math.min(text.length, start + _ManualSearch.SNIPPET_SIZE);
+    if (end < text.length) {
+      end = Math.max(best.at(-1).end, text.lastIndexOf(" ", end));
+    }
+    const snippet = [{ text: start > 0 ? "[...] " : "", isHit: false }];
+    let position = start;
+    for (const hit of best) {
+      snippet.push({ text: text.substring(position, hit.start), isHit: false }, { text: text.substring(hit.start, hit.end), isHit: true });
+      position = hit.end;
+    }
+    snippet.push({ text: text.substring(position, end) + (end < text.length ? " [...]" : ""), isHit: false });
+    return snippet.filter((part) => part.text !== "");
+  }
+};
+
 // virtual:manual-pages:virtual:manual-pages
 var virtual_manual_pages_default = { "general/000_query.html": `<h1>Query Language</h1>
 <p>
@@ -1455,7 +1567,7 @@ CFWQuery.render("#target", result);</code></pre>
 
 
 <h2>Manual</h2>
-<p>Shows this manual with the list of all pages and the search, either in an element of the page or in a window. Needs the file cfwquery-manual.js, loaded after cfwquery-core.js, and jQuery. With CodeMirror the examples have colors:</p>
+<p>Shows this manual with the list of all pages, the search and the filter, either in an element of the page or in a window. Needs the file cfwquery-manual.js, loaded after cfwquery-core.js, and jQuery. With CodeMirror the examples have colors:</p>
 <pre><code class="language-javascript">CFWQuery.renderManual("#manual");
 CFWQuery.openManual();</code></pre>
 <p>Both have the same options, and all of them can be left away:</p>
@@ -6866,7 +6978,31 @@ var CFWQueryManual = class _CFWQueryManual {
     return close;
   }
   /******************************************************************************************************
-   * Shows the whole manual with a list of all pages and a search field.
+   * Creates the element with the results of a search.
+   *
+   * @param results as returned by ManualSearch.search()
+   * @param getPath function(page) that returns the text shown below the title
+   * @param onOpen function(page) that is called when a title is clicked
+   ******************************************************************************************************/
+  static createSearchResults(results, getPath, onOpen) {
+    const element = $("<div>").addClass("cfwq-manual-page").append($("<h1>").text("Search: " + results.length + (results.length === 1 ? " Result" : " Results")));
+    for (const { page, snippet } of results) {
+      const link = $("<a>").attr("href", "#").text(page.title).on("click", (event) => {
+        event.preventDefault();
+        onOpen(page);
+      });
+      element.append($("<div>").addClass("cfwq-manual-result").append(
+        $("<h3>").append(link),
+        $("<div>").addClass("cfwq-muted").append($("<b>").text("Path: "), document.createTextNode(getPath(page))),
+        $("<p>").append(snippet.map(({ text, isHit }) => isHit ? $("<mark>").text(text) : document.createTextNode(text)))
+      ));
+    }
+    return element;
+  }
+  /******************************************************************************************************
+   * Shows the whole manual with a list of all pages and two fields:
+   *   - Search Manual: searches in the content of the pages and shows the results instead of a page
+   *   - Filter Menu: only shows the pages in the list which have the text in their title
    *
    * @param onTry (optional) function(query): shows a button "Try it" for every example
    * @param startType (optional) "GENERAL", "SOURCE", "COMMAND" or "FUNCTION", the default is the first page
@@ -6876,7 +7012,8 @@ var CFWQueryManual = class _CFWQueryManual {
     RenderUtils.clear($(element));
     const list = $("<nav>").attr("aria-label", "Pages of the manual");
     const content = $("<div>").addClass("cfwq-manual-content");
-    const search = $("<input>").attr({ type: "search", placeholder: "Search...", "aria-label": "Search in the manual" });
+    const search = $("<input>").attr({ type: "search", placeholder: "Search Manual...", "aria-label": "Search Manual", title: "Searches in the content of all pages, press Enter to start" });
+    const filter = $("<input>").attr({ type: "search", placeholder: "Filter Menu...", "aria-label": "Filter Menu", title: "Filters the titles in the list" });
     const labels = { GENERAL: "General", SOURCE: "Sources", COMMAND: "Commands", FUNCTION: "Functions" };
     const allPages = _CFWQueryManual.getPages();
     const groups = [];
@@ -6912,19 +7049,29 @@ var CFWQueryManual = class _CFWQueryManual {
       groups.push({ group, pagesOfType });
       list.append(group);
     }
-    const texts = /* @__PURE__ */ new Map();
-    const getText = /* @__PURE__ */ __name((page) => {
-      if (!texts.has(page)) {
-        texts.set(page, _CFWQueryManual.getPageHTML(page.type, page.name).replace(/<[^>]+>/g, " ").toLowerCase());
+    const manualSearch = new ManualSearch(allPages, (page) => _CFWQueryManual.getPageHTML(page.type, page.name));
+    search.on("keydown", (event) => {
+      if (event.key !== "Enter") {
+        return;
       }
-      return texts.get(page);
-    }, "getText");
-    search.on("input", () => {
-      const filter = String(search.val()).trim().toLowerCase();
+      event.preventDefault();
+      const query = String(search.val()).trim();
+      if (query === "") {
+        return;
+      }
+      const results = manualSearch.search(query);
+      content.empty().append(_CFWQueryManual.createSearchResults(results, (page) => labels[page.type] + " >> " + page.title, show)).scrollTop(0);
+      for (const page of allPages) {
+        page.button.attr("aria-current", null);
+      }
+    });
+    filter.on("input", () => {
+      const parts = String(filter.val()).trim().split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
+      const regex = new RegExp(parts.join(".*"), "i");
       for (const { group, pagesOfType } of groups) {
         let count = 0;
         for (const page of pagesOfType) {
-          const isVisible = page.title.toLowerCase().includes(filter) || filter.length >= 3 && getText(page).includes(filter);
+          const isVisible = regex.test(page.title);
           page.button.toggle(isVisible);
           if (isVisible) {
             count++;
@@ -6933,7 +7080,7 @@ var CFWQueryManual = class _CFWQueryManual {
         group.toggle(count > 0);
       }
     });
-    const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, list), content);
+    const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, filter, list), content);
     $(element).append(manual);
     const startPage = startName === null ? allPages[0] : findPage(startType, startName);
     if (startPage !== void 0) {

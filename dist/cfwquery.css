@@ -1154,6 +1154,22 @@ pre.cm-s-darkarmament {
 .cfwq .cfwq-manual-page p {
   margin: 8px 0;
 }
+.cfwq .cfwq-manual-result {
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--cfwq-line);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.cfwq .cfwq-manual-result h3 {
+  margin: 0;
+}
+.cfwq .cfwq-manual-result mark {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--cfwq-yellow);
+  color: #000;
+}
 .cfwq .cfwq-manual-page pre {
   margin: 8px 0;
   padding: 10px;

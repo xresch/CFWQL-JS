@@ -7,6 +7,7 @@ import { $, Libraries } from "../render/Libraries.js";
 import { Overlays } from "../render/Overlays.js";
 import { RenderUtils } from "../render/RenderUtils.js";
 import { CFWSecurity } from "../runtime/cfw/CFWSecurity.js";
+import { ManualSearch } from "./ManualSearch.js";
 import pages from "virtual:manual-pages";
 
 /**************************************************************************************************************
@@ -154,7 +155,35 @@ export class CFWQueryManual {
 	}
 
 	/******************************************************************************************************
-	 * Shows the whole manual with a list of all pages and a search field.
+	 * Creates the element with the results of a search.
+	 *
+	 * @param results as returned by ManualSearch.search()
+	 * @param getPath function(page) that returns the text shown below the title
+	 * @param onOpen function(page) that is called when a title is clicked
+	 ******************************************************************************************************/
+	static createSearchResults(results, getPath, onOpen) {
+
+		const element = $("<div>").addClass("cfwq-manual-page")
+						.append($("<h1>").text("Search: "+results.length+((results.length === 1) ? " Result" : " Results")));
+
+		for(const { page, snippet } of results) {
+			const link = $("<a>").attr("href", "#").text(page.title).on("click", event => {
+				event.preventDefault();
+				onOpen(page);
+			});
+			element.append($("<div>").addClass("cfwq-manual-result").append(
+				  $("<h3>").append(link)
+				, $("<div>").addClass("cfwq-muted").append($("<b>").text("Path: "), document.createTextNode(getPath(page)))
+				, $("<p>").append(snippet.map(({ text, isHit }) => isHit ? $("<mark>").text(text) : document.createTextNode(text)))
+			));
+		}
+		return element;
+	}
+
+	/******************************************************************************************************
+	 * Shows the whole manual with a list of all pages and two fields:
+	 *   - Search Manual: searches in the content of the pages and shows the results instead of a page
+	 *   - Filter Menu: only shows the pages in the list which have the text in their title
 	 *
 	 * @param onTry (optional) function(query): shows a button "Try it" for every example
 	 * @param startType (optional) "GENERAL", "SOURCE", "COMMAND" or "FUNCTION", the default is the first page
@@ -166,7 +195,8 @@ export class CFWQueryManual {
 
 		const list = $("<nav>").attr("aria-label", "Pages of the manual");
 		const content = $("<div>").addClass("cfwq-manual-content");
-		const search = $("<input>").attr({ type: "search", placeholder: "Search...", "aria-label": "Search in the manual" });
+		const search = $("<input>").attr({ type: "search", placeholder: "Search Manual...", "aria-label": "Search Manual", title: "Searches in the content of all pages, press Enter to start" });
+		const filter = $("<input>").attr({ type: "search", placeholder: "Filter Menu...", "aria-label": "Filter Menu", title: "Filters the titles in the list" });
 
 		//---------------------------------
 		// Create List
@@ -206,18 +236,30 @@ export class CFWQueryManual {
 		}
 
 		//---------------------------------
-		// Search in the titles and in the text of the pages
-		const texts = new Map();
-		const getText = page => {
-			if(!texts.has(page)) { texts.set(page, CFWQueryManual.getPageHTML(page.type, page.name).replace(/<[^>]+>/g, " ").toLowerCase()); }
-			return texts.get(page);
-		};
-		search.on("input", () => {
-			const filter = String(search.val()).trim().toLowerCase();
+		// Search Manual
+		const manualSearch = new ManualSearch(allPages, page => CFWQueryManual.getPageHTML(page.type, page.name));
+		search.on("keydown", event => {
+			if(event.key !== "Enter") { return; }
+			// the manual can be inside of a form of the website
+			event.preventDefault();
+
+			const query = String(search.val()).trim();
+			if(query === "") { return; }
+
+			const results = manualSearch.search(query);
+			content.empty().append(CFWQueryManual.createSearchResults(results, page => labels[page.type]+" >> "+page.title, show)).scrollTop(0);
+			for(const page of allPages) { page.button.attr("aria-current", null); }
+		});
+
+		//---------------------------------
+		// Filter Menu, "*" stands for any text
+		filter.on("input", () => {
+			const parts = String(filter.val()).trim().split("*").map(part => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
+			const regex = new RegExp(parts.join(".*"), "i");
 			for(const { group, pagesOfType } of groups) {
 				let count = 0;
 				for(const page of pagesOfType) {
-					const isVisible = page.title.toLowerCase().includes(filter) || (filter.length >= 3 && getText(page).includes(filter));
+					const isVisible = regex.test(page.title);
 					page.button.toggle(isVisible);
 					if(isVisible) { count++; }
 				}
@@ -225,7 +267,7 @@ export class CFWQueryManual {
 			}
 		});
 
-		const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, list), content);
+		const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, filter, list), content);
 		$(element).append(manual);
 
 		//---------------------------------

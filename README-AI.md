@@ -890,6 +890,21 @@ Tasks:
 * Run all tests to verify the build.
 ````
 
+### Prompt 42: Search and Filter of the Manual
+
+````text
+Problem: Manual - Search filters the menu but on content, not being very useful for humans.
+Expected A: Like in the original Project, there are two fields for filtering: Filtering the menu and Searching contents.
+Expected B: Field "Search Manual" searches through page content, and displays search results similar to the original Project, with clickable headers in the search results to open the page.
+Expected C: Field "Filter Menu" filters the menu page list titles and ignores case as in the original Project.
+
+Tasks:
+* Check how it is done in the orignal Project.
+* Implement the changes.
+* Add a test to check Expected A to C.
+* Run all tests to verify the build.
+````
+
 
 ## Open Points
 
