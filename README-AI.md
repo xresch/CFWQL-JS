@@ -942,6 +942,17 @@ Tasks:
 2. Run all tests to verify the build.
 ````
 
+### Prompt 46: Examples for Objects, Arrays and Time
+
+````text
+New Feature: Add more Example categories tabs for "Objects & Arrays" and "Time" and example buttons to load queries.
+
+Tasks:
+1. Impement the changes.
+2. Add tests to check the new functionalities.
+3. Run all tests to verify the build.
+````
+
 
 ## Open Points
 

@@ -940,6 +940,336 @@ ${RECORD_COLORS}
 }
 
 //--------------------------------------------------------------------------
+// Objects & Arrays
+//--------------------------------------------------------------------------
+, {
+	id: "objects"
+	, name: "Objects & Arrays"
+	, text: "Values can be objects like {a: 1, b: 2} or arrays like [1, 2, 3]. Create them, read and change their content, or turn them into columns and rows with \"unbox\"."
+	, examples: [
+		{ name: "Objects: Create", query: `| source empty records=5
+| set
+	# everything in the curly braces is taken as it is, it cannot contain fields or functions
+	STATIC = {id: 1, name: "Tiramisu", vegetarian: true}
+
+	# start with an empty object and add the values with a dot
+	DYNAMIC = {}
+	DYNAMIC.index = count()
+	DYNAMIC.category = randomFrom(["Cake", "Cookie", "Ice Cream"])
+	DYNAMIC.price.amount = random(3, 12) # creates an object in the object
+	DYNAMIC.price.currency = "CHF"
+
+	# or use a function: name, value, name, value, ...
+	FUNCTION = object(
+		  "index", count()
+		, "tags", ["sweet", "italian"]
+		, "size", object("height", 5, "width", 20)
+	)
+| formatfield
+	[STATIC, DYNAMIC, FUNCTION] = ['list', "bullets", "10px", false]` }
+
+		, { name: "Objects: Read Values", query: `| source empty
+| set
+	CAKE = {name: "Tiramisu", price: {amount: 8, currency: "CHF"}, layers: ["biscuit", "coffee", "cream"]}
+	FIELD = "name"
+| set
+	NAME = CAKE.name
+	AMOUNT = CAKE.price.amount
+	THREE_CAKES = CAKE.price.amount * 3
+	FIRST_LAYER = CAKE.layers[0] # the first value of an array has the index 0
+	BY_FIELD = CAKE.[FIELD] # takes the name of the member from a field
+	MISSING = CAKE.calories # returns null
+| formatfield
+	CAKE = ['list', "bullets", "10px", false]` }
+
+		, { name: "Objects: Change Values", query: `| source empty
+| set
+	ORIGINAL = {name: "Tiramisu", price: 8}
+	REFERENCE = ORIGINAL # the same object, it is changed as well
+	CLONE = clone(ORIGINAL) # a copy, it stays as it is
+| set
+	ORIGINAL.price = 9
+	ORIGINAL.isNew = true
+| formatfield
+	[ORIGINAL, REFERENCE, CLONE] = ['list', "bullets", "10px", false]` }
+
+		, { name: "tojson: Text to Object", query: `# Text has to be converted before its values can be used
+| source empty
+| set
+	TEXT = '{"name": "Tiramisu", "price": 8, "tags": ["sweet", "italian"]}'
+	OBJECT = tojson(TEXT)
+| set
+	TYPE_OF_TEXT = type(TEXT)
+	TYPE_OF_OBJECT = type(OBJECT)
+	NAME = OBJECT.name
+	TAGS = OBJECT.tags
+| formatfield
+	OBJECT = ['list', "bullets", "10px", false]` }
+
+		, { name: "objectLookup: Find by Key", query: `# Uses an object as a list to replace codes with names
+| metadata
+	countries = {"CH": "Switzerland", "IT": "Italy", "SE": "Sweden"}
+| source empty records=20
+| set
+	CODE = randomFrom(["CH", "IT", "SE", "XX"])
+	COUNTRY = objectLookup(meta(countries), CODE) # null if it is not in the list
+| nullto value="Unknown" fields=[COUNTRY]` }
+
+		, { name: "unbox: Object to Columns", query: `# Every member of the object becomes a column
+| source json data='[
+	  {id: 1, name: "Tiramisu", details: {price: 8, origin: "Italy"} }
+	, {id: 2, name: "Cheesecake", details: {price: 7, origin: "Greece"} }
+	, {id: 3, name: "Brownie", details: {price: 4, origin: "USA", vegan: true} }
+]'
+| unbox id, name, details
+	replace = true # without this, the column "details" is kept` }
+
+		, { name: "unbox: Array to Rows", query: `# Every value of the array becomes a row, the other fields are copied
+| source json data='[
+	  {id: 1, name: "Tiramisu", ingredients: ["biscuit", "coffee", "mascarpone"] }
+	, {id: 2, name: "Cheesecake", ingredients: ["biscuit", "cream cheese"] }
+	, {id: 3, name: "Brownie", ingredients: ["chocolate", "butter", "sugar", "eggs"] }
+]'
+| unbox ingredients` }
+
+		, { name: "maparrays: Columns to Rows", query: `# Many web services return a separate array for every column
+| source json data='{
+	  "day": ["Monday", "Tuesday", "Wednesday", "Thursday"]
+	, "cakes": [12, 18, 9, 21]
+	, "isOpen": [true, true, false, true]
+}'
+| maparrays day, cakes, isOpen
+	name = "merged"
+	replace = true
+| unbox merged # one row for every object
+| unbox merged replace=true # one column for every member` }
+
+		, { name: "Arrays: Read and Change", query: `| source empty
+| set
+	CAKES = ["Tiramisu", "Brownie", "Cheesecake"]
+	FIRST = CAKES[0]
+	LENGTH = length(CAKES)
+	HAS_BROWNIE = contains(CAKES, "Brownie")
+	INDEX_OF_BROWNIE = indexof(CAKES, "Brownie") # -1 if it is not in the array
+	CHANGED = clone(CAKES) # without clone(), CAKES would be changed too
+| set
+	CHANGED[1] = "Blondie"` }
+
+		, { name: "Arrays: Add, Join, Reverse, Split", query: `| source empty
+| set
+	NUMBERS = [1, 2, 3, 3, 4]
+	ADDED = arrayAdd(clone(NUMBERS), 5)
+	JOINED = arrayConcat(NUMBERS, ["a", "b"], "c")
+	NO_DUPLICATES = arrayDedup(NUMBERS)
+	REVERSED = arrayReverse(NUMBERS)
+	SPLITTED = arraySplit(NUMBERS, 2) # arrays with up to two values` }
+
+		, { name: "Arrays: From and To Text", query: `| source empty
+| set
+	TEXT = "Tiramisu, Brownie, Cheesecake"
+	ARRAY = split(TEXT, ", ")
+	LAST = ARRAY[2]
+	WITH_SEPARATOR = arrayStringify(ARRAY, ";", "") # no quotes
+	WITH_QUOTES = arrayStringify(ARRAY, ",", "'")` }
+
+		, { name: "arrayLookup: Find in a List", query: `# Searches the first object where "code" has the value of CODE, and returns its "capital"
+| globals
+	countries = [
+		  {"code": "CH", "name": "Switzerland", "capital": "Bern"}
+		, {"code": "IT", "name": "Italy", "capital": "Rome"}
+		, {"code": "SE", "name": "Sweden", "capital": "Stockholm"}
+	]
+| source empty records=20
+| set
+	CODE = randomFrom(["CH", "IT", "SE"])
+	NAME = arrayLookup(globals(countries), "code", CODE, "name")
+	CAPITAL = arrayLookup(globals(countries), "code", CODE, "capital")` }
+
+		, { name: "stats: Collect Values in Arrays", query: `| source random records=60
+| stats
+	by = FIRSTNAME
+	COUNT = count()
+	VALUES = array(VALUE) # all values, sorted
+	LOCATIONS = distinct(LOCATION) # every location only once
+| set NUMBER_OF_LOCATIONS = length(LOCATIONS)
+| sort FIRSTNAME
+| formatfield
+	LOCATIONS = ['list', "bullets", "10px", false]` }
+	]
+}
+
+//--------------------------------------------------------------------------
+// Time
+//--------------------------------------------------------------------------
+, {
+	id: "time"
+	, name: "Time"
+	, text: "Time is a number: the milliseconds since 1970-01-01 00:00:00 UTC. Functions calculate with it and turn it into text. Many examples use the time frame that is selected above the editor."
+	, examples: [
+		{ name: "Selected Time Frame", query: `# Select another time frame above the editor and execute the query again
+| source empty
+| set
+	EARLIEST = earliest("yyyy-MM-dd HH:mm:ss")
+	LATEST = latest("yyyy-MM-dd HH:mm:ss")
+	NOW = now("yyyy-MM-dd HH:mm:ss")
+	EARLIEST_MILLIS = earliest() # without a format: milliseconds
+	LATEST_MILLIS = latest()
+	MINUTES = timeframeDuration("m")` }
+
+		, { name: "timeformat: Formats", query: `# The formatted text is also part of an export
+| source empty
+| set
+	MILLIS = timeparse("yyyy-MM-dd HH:mm:ss", "2026-04-05 16:07:08")
+| set
+	ISO = timeformat("yyyy-MM-dd'T'HH:mm:ss", MILLIS)
+	EUROPE = timeformat("dd.MM.yyyy HH:mm", MILLIS)
+	USA = timeformat("MM/dd/yyyy hh:mm a", MILLIS)
+	LONG = timeformat("EEEE, d MMMM yyyy", MILLIS)
+	SHORT = timeformat("E d MMM", MILLIS)
+	ONLY_TIME = timeformat("HH:mm:ss.SSS", MILLIS)
+| display as=properties` }
+
+		, { name: "formatfield: Date and Timestamp", query: `# The value stays in milliseconds, only the display changes. So it can still be sorted.
+# The format is different here: use "DD" for the day, and not "dd"
+| source random records=50
+| keep FIRSTNAME, LAST_LOGIN, TIME
+| set
+	LOGIN_SWISS = LAST_LOGIN
+	ONLY_TIME = TIME
+| sort TIME reverse=true
+| formatfield
+	LAST_LOGIN = ['date']
+	LOGIN_SWISS = ['date', "DD.MM.YYYY"]
+	TIME = ['timestamp']
+	ONLY_TIME = ['timestamp', "HH:mm:ss"]` }
+
+		, { name: "Time Zones: Browser and UTC", query: `# The last parameter is "useUTC"
+| source empty
+| set
+	MILLIS = now()
+	BROWSER = timeformat("yyyy-MM-dd HH:mm:ss", MILLIS)
+	UTC = timeformat("yyyy-MM-dd HH:mm:ss", MILLIS, true)
+	NOW_BROWSER = now("yyyy-MM-dd HH:mm:ss")
+	NOW_UTC = now("yyyy-MM-dd HH:mm:ss", 0, "m", true)` }
+
+		, { name: "timeparse: Text to Time", query: `# The text is read as UTC. Therefore it is also displayed as UTC, to get the same time again.
+| source csv data="
+FORMAT;TEXT
+yyyy-MM-dd HH:mm:ss;2026-04-05 16:07:08
+dd.MM.yyyy;05.04.2026
+yyyy/MM/dd HH:mm;2026/04/05 16:07
+yyyy-MM-dd HH:mm:ssZ;2026-04-05 16:07:08+0200"
+	separator = ";"
+| set
+	MILLIS = timeparse(FORMAT, TEXT)
+	UTC = timeformat("yyyy-MM-dd HH:mm:ss", MILLIS, true)` }
+
+		, { name: "timeoffset: Add and Subtract", query: `| source empty
+| set
+	TIME = timeparse("yyyy-MM-dd HH:mm", "2026-01-31 12:00")
+| set
+	UTC = timeformat("yyyy-MM-dd HH:mm", TIME, true)
+	PLUS_90_MINUTES = timeformat("yyyy-MM-dd HH:mm", timeoffset(TIME, 90, "m"), true)
+	MINUS_12_HOURS = timeformat("yyyy-MM-dd HH:mm", timeoffset(TIME, -12, "h"), true)
+	PLUS_7_DAYS = timeformat("yyyy-MM-dd HH:mm", timeoffset(TIME, 7, "d"), true)
+	PLUS_1_MONTH = timeformat("yyyy-MM-dd HH:mm", timeoffset(TIME, 1, "M"), true) # the last day of February
+	MINUS_1_YEAR = timeformat("yyyy-MM-dd HH:mm", timeoffset(TIME, -1, "y"), true)
+| display as=properties` }
+
+		, { name: "timetruncate and timeround", query: `# Truncate sets everything smaller to zero. Round goes to the nearest step, for example of 15 minutes.
+# Both calculate in UTC.
+| source empty
+| set
+	TIME = timeparse("yyyy-MM-dd HH:mm:ss", "2026-04-05 16:53:38")
+| set
+	UTC = timeformat("yyyy-MM-dd HH:mm:ss", TIME, true)
+	TRUNCATE_MINUTE = timeformat("yyyy-MM-dd HH:mm:ss", timetruncate(TIME, "m"), true)
+	TRUNCATE_HOUR = timeformat("yyyy-MM-dd HH:mm:ss", timetruncate(TIME, "h"), true)
+	TRUNCATE_DAY = timeformat("yyyy-MM-dd HH:mm:ss", timetruncate(TIME, "d"), true)
+	ROUND_5_MINUTES = timeformat("yyyy-MM-dd HH:mm:ss", timeround(TIME, 5, "m"), true)
+	ROUND_15_MINUTES = timeformat("yyyy-MM-dd HH:mm:ss", timeround(TIME, 15, "m"), true)
+	ROUND_2_HOURS = timeformat("yyyy-MM-dd HH:mm:ss", timeround(TIME, 2, "h"), true)
+| display as=properties` }
+
+		, { name: "Duration between Two Times", query: `| source csv data="
+TASK,START,END
+Mix,2026-04-05 14:00:00,2026-04-05 14:12:30
+Bake,2026-04-05 14:15:00,2026-04-05 15:00:00
+Cool Down,2026-04-05 15:00:00,2026-04-06 09:30:00"
+| set
+	DURATION = timeparse("yyyy-MM-dd HH:mm:ss", END) - timeparse("yyyy-MM-dd HH:mm:ss", START)
+	MINUTES = DURATION / 1000 / 60
+| formatfield
+	DURATION = ['duration', "ms"]` }
+
+		, { name: "earliestSet: Last 7 Days", query: `# Uses its own time frame, and ignores the one that is selected
+| execute earliestSet(null, -7, "d") latestSet(null, 0, "d")
+| source random records=500
+| set DAY = timeformat("yyyy-MM-dd", TIME)
+| stats
+	by = DAY
+	FIRST = min(TIME) # time as a number, to sort the days
+	COUNT = count()
+	AVERAGE = avg(VALUE)
+| sort FIRST
+| remove FIRST
+| formatfield
+	AVERAGE = ['decimals', 1]` }
+
+		, { name: "timeframeOffset: Previous Time Frame", query: `# Left the selected time frame, right the one before
+| globals multidisplay=2
+| metadata
+	name = "Selected"
+	title = true
+| source random records=20
+| keep FIRSTNAME, VALUE, TIME
+| sort TIME reverse=true
+| formatfield TIME = ['timestamp']
+;
+| metadata
+	name = "Previous"
+	title = true
+| execute timeframeOffset(-1)
+| source random records=20
+| keep FIRSTNAME, VALUE, TIME
+| sort TIME reverse=true
+| formatfield TIME = ['timestamp']` }
+
+		, { name: "interval: Chart with Fitting Steps", query: `# The size of a step depends on the selected time frame
+| execute intervalpoints(30) # not more than 30 steps
+| source random records=2000
+| crates
+	by = TIME
+	type = time
+	step = interval()
+	timeunit = intervalunit()
+	name = CRATE
+| stats
+	by = CRATE
+	COUNT = count()
+| sort CRATE
+| chart
+	type = bar
+	x = CRATE
+	y = COUNT` }
+
+		, { name: "Group by Weekday", query: `| execute earliestSet(null, -28, "d") latestSet(null, 0, "d")
+| source random records=1000
+| set
+	WEEKDAY = timeformat("e EEEE", TIME) # "e" is the number of the day in the week, it sorts the days
+| stats
+	by = WEEKDAY
+	COUNT = count()
+| sort WEEKDAY
+| chart
+	type = bar
+	x = WEEKDAY
+	xtype = category
+	y = COUNT` }
+	]
+}
+
+//--------------------------------------------------------------------------
 // Compare
 //--------------------------------------------------------------------------
 , {

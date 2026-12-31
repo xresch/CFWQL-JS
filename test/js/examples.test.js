@@ -17,6 +17,8 @@ const TABS = {
 	, "Format": ["formatfield", "formatboxplot", "formatcss", "formatlink", "formatquery"]
 	, "Sort and Filter": ["filter", "sort", "hide", "keep", "move", "remove", "rename", "unhide"]
 	, "Stats": ["stats", "statsmatrix", "aggregate", "crates", "topN"]
+	, "Objects & Arrays": ["unbox", "maparrays"]
+	, "Time": ["source random", "crates", "formatfield"]
 	, "Compare": ["resultcompare"]
 	, "Web": ["source web"]
 	, "Multi Queries & Results": ["resultcompare", "resultconcat", "resultcopy", "resultjoin", "resultremove"]
@@ -24,6 +26,14 @@ const TABS = {
 									, "movstdev", "outlier", "percentiles", "psar", "resultcompare", "rsi", "score"]
 };
 const NAMES = Object.keys(TABS);
+
+/** Name of the tab, and the functions that need at least one example. */
+const FUNCTIONS = {
+	  "Objects & Arrays": ["object", "objectLookup", "tojson", "clone", "type", "array", "arrayAdd", "arrayConcat", "arrayDedup", "arrayLookup"
+							, "arrayReverse", "arraySplit", "arrayStringify", "split", "distinct", "length", "contains", "indexof"]
+	, "Time": ["now", "earliest", "latest", "earliestSet", "latestSet", "timeformat", "timeparse", "timeoffset", "timeround", "timetruncate"
+				, "timeframeDuration", "timeframeOffset", "interval", "intervalpoints", "intervalunit"]
+};
 
 /** Objects of the page have other prototypes than the ones of the test. */
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -264,6 +274,20 @@ describe("example page: queries", () => {
 		}
 	});
 
+	//================================================================
+	// The tabs 'Objects & Arrays' and 'Time' are mostly about functions. Every
+	// function that is listed for them needs at least one example.
+	//================================================================
+	it("there are examples for all functions of a tab", () => {
+		const tabs = openExamplePage().evaluate("EXAMPLE_TABS");
+		for(const [tab, functions] of Object.entries(FUNCTIONS)) {
+			const { examples } = tabs.find(({ name }) => name === tab);
+			for(const name of functions) {
+				assert.ok(examples.some(({ query }) => new RegExp("\\b"+name+"\\(").test(query)), tab+": "+name);
+			}
+		}
+	});
+
 	for(const name of NAMES.filter(tab => tab !== "Web")) {
 		//================================================================
 		// Clicks on every example of the tab. Each one needs records, and must not show
@@ -295,6 +319,275 @@ describe("example page: queries", () => {
 			assert.ok(addresses.length > 0 && addresses.every(address => address.startsWith("https://")), name);
 			assert.doesNotMatch(query, /source direct/, name);
 		}
+	});
+});
+
+/*****************************************************************************************************
+ * The tab 'Objects & Arrays': the results have to show what the names and comments of the examples
+ * promise.
+ *****************************************************************************************************/
+describe("example page: Objects & Arrays", () => {
+
+	//================================================================
+	// Clicks on the button of an example. The query is loaded into the editor, and
+	// its result contains the values of the object.
+	//================================================================
+	it("objects: create, read, change and convert from text", async () => {
+		//-------------------------------------------
+		// Create
+		const { editor, getTab, getExample, getRecords } = await open();
+		getTab("Objects & Arrays").click();
+		const run = name => getRecords(() => getExample("Objects & Arrays", name).click());
+
+		const created = await run("Objects: Create");
+		assert.match(editor.getQuery(), /DYNAMIC\.price\.currency = "CHF"/);
+		assert.deepEqual(created[0].STATIC, { id: 1, name: "Tiramisu", vegetarian: true });
+		assert.deepEqual(created.map(({ DYNAMIC }) => DYNAMIC.index), created.map((record, index) => index));
+		assert.equal(created[0].DYNAMIC.price.currency, "CHF");
+		assert.deepEqual(created[1].FUNCTION, { index: 1, tags: ["sweet", "italian"], size: { height: 5, width: 20 } });
+
+		//-------------------------------------------
+		// Read
+		const [{ CAKE, ...values }] = await run("Objects: Read Values");
+		assert.equal(CAKE.name, "Tiramisu");
+		assert.deepEqual(values, { FIELD: "name", NAME: "Tiramisu", AMOUNT: 8, THREE_CAKES: 24, FIRST_LAYER: "biscuit", BY_FIELD: "Tiramisu", MISSING: null });
+
+		//-------------------------------------------
+		// Change
+		const changed = { name: "Tiramisu", price: 9, isNew: true };
+		assert.deepEqual(await run("Objects: Change Values"), [{ ORIGINAL: changed, REFERENCE: changed, CLONE: { name: "Tiramisu", price: 8 } }]);
+
+		//-------------------------------------------
+		// Convert from text
+		const [converted] = await run("tojson: Text to Object");
+		assert.deepEqual([converted.TYPE_OF_TEXT, converted.TYPE_OF_OBJECT], ["string", "object"]);
+		assert.deepEqual([converted.NAME, converted.TAGS], ["Tiramisu", ["sweet", "italian"]]);
+	});
+
+	//================================================================
+	// Checks every value of the examples that read, change and convert arrays.
+	//================================================================
+	it("arrays: read, change, combine and convert to text", async () => {
+		//-------------------------------------------
+		// Read and change
+		const { getExample, getRecords } = await open();
+		const run = name => getRecords(() => getExample("Objects & Arrays", name).click());
+
+		assert.deepEqual(await run("Arrays: Read and Change"), [{
+			  CAKES: ["Tiramisu", "Brownie", "Cheesecake"], FIRST: "Tiramisu", LENGTH: 3, HAS_BROWNIE: true, INDEX_OF_BROWNIE: 1
+			, CHANGED: ["Tiramisu", "Blondie", "Cheesecake"]
+		}]);
+
+		//-------------------------------------------
+		// Combine
+		assert.deepEqual(await run("Arrays: Add, Join, Reverse, Split"), [{
+			  NUMBERS: [1, 2, 3, 3, 4], ADDED: [1, 2, 3, 3, 4, 5], JOINED: [1, 2, 3, 3, 4, "a", "b", "c"]
+			, NO_DUPLICATES: [1, 2, 3, 4], REVERSED: [4, 3, 3, 2, 1], SPLITTED: [[1, 2], [3, 3], [4]]
+		}]);
+
+		//-------------------------------------------
+		// Convert to text
+		const [{ ARRAY, LAST, WITH_SEPARATOR, WITH_QUOTES }] = await run("Arrays: From and To Text");
+		assert.deepEqual(ARRAY, ["Tiramisu", "Brownie", "Cheesecake"]);
+		assert.deepEqual([LAST, WITH_SEPARATOR, WITH_QUOTES], ["Cheesecake", "Tiramisu;Brownie;Cheesecake", "'Tiramisu','Brownie','Cheesecake'"]);
+	});
+
+	//================================================================
+	// Objects become columns and arrays become rows. Checks the number of rows and
+	// the names of the visible columns.
+	//================================================================
+	it("unbox and maparrays: objects to columns, arrays to rows", async () => {
+		//-------------------------------------------
+		// Objects to columns
+		const { document, getExample, getRecords } = await open();
+		const run = name => getRecords(() => getExample("Objects & Arrays", name).click());
+		const getHeaders = () => [...document.querySelectorAll("#editor .cfwq-editor-results thead th")].map(cell => cell.textContent.trim().toLowerCase());
+
+		const columns = await run("unbox: Object to Columns");
+		assert.deepEqual(columns.map(({ name, price, origin }) => [name, price, origin]), [["Tiramisu", 8, "Italy"], ["Cheesecake", 7, "Greece"], ["Brownie", 4, "USA"]]);
+		assert.deepEqual(getHeaders(), ["id", "name", "price", "origin", "vegan"]);
+
+		//-------------------------------------------
+		// Arrays to rows
+		const rows = await run("unbox: Array to Rows");
+		assert.deepEqual(rows.filter(({ id }) => id === 1).map(({ ingredients }) => ingredients), ["biscuit", "coffee", "mascarpone"]);
+		assert.deepEqual([...new Set(rows.map(({ name }) => name))], ["Tiramisu", "Cheesecake", "Brownie"]);
+
+		//-------------------------------------------
+		// Several arrays to rows
+		const merged = await run("maparrays: Columns to Rows");
+		assert.deepEqual(merged.map(({ day, cakes, isOpen }) => [day, cakes, isOpen]), [["Monday", 12, true], ["Tuesday", 18, true], ["Wednesday", 9, false], ["Thursday", 21, true]]);
+		assert.deepEqual(getHeaders(), ["day", "cakes", "isopen"]);
+	});
+
+	//================================================================
+	// The records are random, therefore every record is compared with the list that
+	// is used for the lookup.
+	//================================================================
+	it("lookups and arrays created by 'stats'", async () => {
+		//-------------------------------------------
+		// Lookups
+		const { getExample, getRecords } = await open();
+		const run = name => getRecords(() => getExample("Objects & Arrays", name).click());
+
+		const names = { CH: "Switzerland", IT: "Italy", SE: "Sweden", XX: "Unknown" };
+		const capitals = { CH: "Bern", IT: "Rome", SE: "Stockholm" };
+		for(const { CODE, COUNTRY } of await run("objectLookup: Find by Key")) {
+			assert.equal(COUNTRY, names[CODE]);
+		}
+		for(const { CODE, NAME, CAPITAL } of await run("arrayLookup: Find in a List")) {
+			assert.deepEqual([NAME, CAPITAL], [names[CODE], capitals[CODE]]);
+		}
+
+		//-------------------------------------------
+		// Arrays created by 'stats'
+		for(const { COUNT, VALUES, LOCATIONS, NUMBER_OF_LOCATIONS } of await run("stats: Collect Values in Arrays")) {
+			assert.equal(VALUES.length, COUNT);
+			assert.deepEqual(VALUES, [...VALUES].sort((a, b) => a - b));
+			assert.equal(new Set(LOCATIONS).size, NUMBER_OF_LOCATIONS);
+		}
+	});
+});
+
+/*****************************************************************************************************
+ * The tab 'Time': calculations with a given time are compared with exact values, all others with the
+ * selected time frame. The tests must work in every time zone.
+ *****************************************************************************************************/
+describe("example page: Time", () => {
+
+	const MINUTE = 60 * 1000;
+	const DAY = 24 * 60 * MINUTE;
+
+	/** Same as the format "yyyy-MM-dd HH:mm:ss" in the time zone of the computer. */
+	const toLocal = millis => {
+		const date = new Date(millis);
+		const pad = number => String(number).padStart(2, "0");
+		return [date.getFullYear(), pad(date.getMonth()+1), pad(date.getDate())].join("-")+" "+[date.getHours(), date.getMinutes(), date.getSeconds()].map(pad).join(":");
+	};
+	const toUTC = millis => new Date(millis).toISOString().substring(0, 19).replace("T", " ");
+
+	//================================================================
+	// Clicks on the button of an example. The query is loaded into the editor, and
+	// its result contains the selected time frame, by default the last hour.
+	//================================================================
+	it("shows the selected time frame, and the time of the browser and UTC", async () => {
+		//-------------------------------------------
+		// Selected time frame
+		const { editor, getTab, getExample, getRecords } = await open();
+		getTab("Time").click();
+		const run = name => getRecords(() => getExample("Time", name).click());
+
+		const [selected] = await run("Selected Time Frame");
+		assert.match(editor.getQuery(), /EARLIEST = earliest\("yyyy-MM-dd HH:mm:ss"\)/);
+		assert.equal(selected.EARLIEST, toLocal(selected.EARLIEST_MILLIS));
+		assert.equal(selected.LATEST, toLocal(selected.LATEST_MILLIS));
+		assert.equal(selected.MINUTES, Math.floor((selected.LATEST_MILLIS - selected.EARLIEST_MILLIS) / MINUTE));
+
+		//-------------------------------------------
+		// Time zones
+		const [zones] = await run("Time Zones: Browser and UTC");
+		assert.equal(zones.BROWSER, toLocal(zones.MILLIS));
+		assert.equal(zones.UTC, toUTC(zones.MILLIS));
+	});
+
+	//================================================================
+	// Converts text to time and back to text.
+	//================================================================
+	it("timeparse and timeformat: from text and to text", async () => {
+		//-------------------------------------------
+		// Text to time
+		const { getExample, getRecords } = await open();
+		const run = name => getRecords(() => getExample("Time", name).click());
+
+		const parsed = await run("timeparse: Text to Time");
+		assert.deepEqual(parsed.map(({ UTC }) => UTC), ["2026-04-05 16:07:08", "2026-04-05 00:00:00", "2026-04-05 16:07:00", "2026-04-05 14:07:08"]);
+		assert.deepEqual(parsed.map(({ MILLIS }) => toUTC(MILLIS)), parsed.map(({ UTC }) => UTC));
+
+		//-------------------------------------------
+		// Time to text
+		const [{ MILLIS, ...formats }] = await run("timeformat: Formats");
+		assert.equal(MILLIS, Date.UTC(2026, 3, 5, 16, 7, 8));
+		const date = new Date(MILLIS);
+		const [year, month, day, hours, minutes] = toLocal(MILLIS).split(/[- :]/);
+		const weekday = date.toLocaleDateString("en", { weekday: "long" });
+		const monthName = date.toLocaleDateString("en", { month: "long" });
+		assert.deepEqual(formats, {
+			  ISO: toLocal(MILLIS).replace(" ", "T")
+			, EUROPE: day+"."+month+"."+year+" "+hours+":"+minutes
+			, USA: month+"/"+day+"/"+year+" "+String(hours % 12 || 12).padStart(2, "0")+":"+minutes+" "+(hours < 12 ? "AM" : "PM")
+			, LONG: weekday+", "+Number(day)+" "+monthName+" "+year
+			, SHORT: weekday.substring(0, 3)+" "+Number(day)+" "+monthName.substring(0, 3)
+			, ONLY_TIME: hours+":"+minutes+":08.000"
+		});
+	});
+
+	//================================================================
+	// Calculations with a given time, displayed as UTC.
+	//================================================================
+	it("calculates offsets, rounded times and durations", async () => {
+		//-------------------------------------------
+		// Offsets
+		const { getExample, getRecords } = await open();
+		const run = name => getRecords(() => getExample("Time", name).click());
+
+		assert.deepEqual(await run("timeoffset: Add and Subtract"), [{
+			  TIME: Date.UTC(2026, 0, 31, 12), UTC: "2026-01-31 12:00", PLUS_90_MINUTES: "2026-01-31 13:30", MINUS_12_HOURS: "2026-01-31 00:00"
+			, PLUS_7_DAYS: "2026-02-07 12:00", PLUS_1_MONTH: "2026-02-28 12:00", MINUS_1_YEAR: "2025-01-31 12:00"
+		}]);
+
+		//-------------------------------------------
+		// Truncated and rounded
+		assert.deepEqual(await run("timetruncate and timeround"), [{
+			  TIME: Date.UTC(2026, 3, 5, 16, 53, 38), UTC: "2026-04-05 16:53:38"
+			, TRUNCATE_MINUTE: "2026-04-05 16:53:00", TRUNCATE_HOUR: "2026-04-05 16:00:00", TRUNCATE_DAY: "2026-04-05 00:00:00"
+			, ROUND_5_MINUTES: "2026-04-05 16:55:00", ROUND_15_MINUTES: "2026-04-05 17:00:00", ROUND_2_HOURS: "2026-04-05 16:00:00"
+		}]);
+
+		//-------------------------------------------
+		// Durations
+		assert.deepEqual((await run("Duration between Two Times")).map(({ TASK, MINUTES }) => [TASK, MINUTES]), [["Mix", 12.5], ["Bake", 45], ["Cool Down", 1110]]);
+	});
+
+	//================================================================
+	// These examples do not use the selected time frame, but their own one.
+	//================================================================
+	it("uses other time frames than the selected one", async () => {
+		//-------------------------------------------
+		// Last 7 days, in the right order
+		const { getExample, getRecords, getResult } = await open();
+		const days = (await getRecords(() => getExample("Time", "earliestSet: Last 7 Days").click())).map(record => record.DAY);
+		assert.ok(days.length >= 7, "days: "+days);
+		assert.deepEqual(days, [...new Set(days)].sort());
+
+		//-------------------------------------------
+		// Previous time frame
+		const { payload } = await getResult(() => getExample("Time", "timeframeOffset: Previous Time Frame").click());
+		const [selected, previous] = payload.map(({ records }) => records.map(({ TIME }) => TIME));
+		assert.ok(Math.max(...previous) <= Math.min(...selected), "the previous time frame ends before the selected one starts");
+	});
+
+	//================================================================
+	// Checks the groups of the charts: steps with the same size, and every weekday
+	// once.
+	//================================================================
+	it("groups records by steps of time and by weekday", async () => {
+		//-------------------------------------------
+		// Steps
+		const { getExample, getRecords } = await open();
+		const run = name => getRecords(() => getExample("Time", name).click());
+
+		const crates = (await run("interval: Chart with Fitting Steps")).map(({ CRATE }) => CRATE);
+		const steps = new Set(crates.slice(1).map((time, index) => time - crates[index]));
+		assert.ok(crates.length > 2 && crates.length <= 31, "steps: "+crates.length);
+		assert.equal(steps.size, 1, "all steps have the same size");
+		assert.ok([...steps][0] < DAY);
+
+		//-------------------------------------------
+		// Weekdays
+		const weekdays = await run("Group by Weekday");
+		assert.deepEqual(weekdays.map(({ WEEKDAY }) => WEEKDAY.split(" ")[0]), ["1", "2", "3", "4", "5", "6", "7"]);
+		assert.equal(new Set(weekdays.map(({ WEEKDAY }) => WEEKDAY.split(" ")[1])).size, 7);
+		assert.equal(weekdays.reduce((sum, { COUNT }) => sum + COUNT, 0), 1000);
 	});
 });
 
