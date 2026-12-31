@@ -1,18 +1,72 @@
 /**************************************************************************************************************
- * The example queries of index.html, grouped into tabs.
+ * The example queries of index.html. Every tab is a list of buttons, every button loads one query.
  *
- * Every tab has:
- *   id			used for the ids of the elements
- *   name		title of the tab
- *   text		shown above the examples
- *   examples	list of { name, query, data }. "data" is optional, and is written into the field for the data
+ *
+ * HOW TO ADD AN EXAMPLE
+ * ---------------------
+ * Go to the tab in this file (search for "TAB:"), and add this where the button should appear:
+ *
+ *     addExample("Text of the Button", `
+ *     | source random records=100
+ *     | keep FIRSTNAME, VALUE
+ *     `);
+ *
+ * The text of the button must be unique in its tab. The empty lines around the query are removed.
+ * Write a backtick in a query as \` because it would end the query, and a backslash as \\.
+ *
+ *
+ * HOW TO ADD A TAB
+ * ----------------
+ * Add this before the examples of the tab. All examples below belong to it, until the next addTab().
+ *
+ *     addTab({
+ *         id: "my-tab",
+ *         name: "My Tab",
+ *         text: "This text is shown above the buttons."
+ *     });
+ *
+ *
+ * WHAT IS IN THIS FILE
+ * --------------------
+ *   1. Functions:      addTab(), addExample() and addExampleWithData()
+ *   2. Example Data:   the text for the field of the tab "Your Data"
+ *   3. Shared Parts:   parts of queries that are used by more than one example
+ *   4. Tabs:           all tabs with their examples, in the order of the page
  *
  * @license MIT-License
  **************************************************************************************************************/
 
-//##########################################################################
-// Data for the tab "Your Data"
-//##########################################################################
+
+/*##################################################################################################
+ # 1. FUNCTIONS
+ #################################################################################################*/
+
+/** All tabs with their examples. This is what index.html uses to create the page. */
+const EXAMPLE_TABS = [];
+
+/** Adds a tab. The id is used for the ids of the HTML elements. */
+function addTab({ id, name, text }) {
+	EXAMPLE_TABS.push({ id, name, text, examples: [] });
+}
+
+/** Adds an example to the last tab. */
+function addExample(name, query) {
+	const tab = EXAMPLE_TABS[EXAMPLE_TABS.length - 1];
+	tab.examples.push({ name, query: query.trim() });
+}
+
+/** Adds an example to the last tab. A click also writes the data into the field of the tab "Your Data". */
+function addExampleWithData(name, data, query) {
+	const tab = EXAMPLE_TABS[EXAMPLE_TABS.length - 1];
+	tab.examples.push({ name, data, query: query.trim() });
+}
+
+
+/*##################################################################################################
+ # 2. EXAMPLE DATA
+ # Text for the field of the tab "Your Data".
+ #################################################################################################*/
+
 const DATA_CSV = `PRODUCT,CATEGORY,PRICE,SOLD,DATE
 Tiramisu,Dessert,6.50,120,2026-01-05
 Panna Cotta,Dessert,5.80,64,2026-01-05
@@ -23,12 +77,20 @@ Lasagna,Main Course,14.90,88,2026-01-07
 Minestrone,Starter,7.40,39,2026-01-08
 Bruschetta,Starter,6.90,71,2026-01-08`;
 
+
+const DATA_CSV_SEMICOLONS = `NAME;CITY;POINTS
+Juno;Zurich;29
+Pan;Bern;68
+Venus;Geneva;46`;
+
+
 const DATA_JSON = `[
 	  { "server": "alpha", "status": "online",  "cpu": { "user": 12, "system": 5 },  "disks": ["C", "D"] }
 	, { "server": "beta",  "status": "online",  "cpu": { "user": 71, "system": 9 },  "disks": ["C"] }
 	, { "server": "gamma", "status": "offline", "cpu": { "user": 0,  "system": 0 },  "disks": ["C", "E"] }
 	, { "server": "delta", "status": "online",  "cpu": { "user": 48, "system": 14 }, "disks": ["C", "D", "E"] }
 ]`;
+
 
 const DATA_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <people>
@@ -49,6 +111,7 @@ const DATA_XML = `<?xml version="1.0" encoding="UTF-8"?>
 	</person>
 </people>`;
 
+
 const DATA_TEXT = `2026-01-05 08:00:12 INFO  Server started
 2026-01-05 08:03:47 INFO  User Aurora logged in
 2026-01-05 08:15:02 WARN  Slow query: 2300 ms
@@ -57,9 +120,14 @@ const DATA_TEXT = `2026-01-05 08:00:12 INFO  Server started
 2026-01-05 08:42:30 WARN  Slow query: 1800 ms
 2026-01-05 09:01:55 INFO  User Hera logged in`;
 
-//##########################################################################
-// Parts that are used by multiple queries
-//##########################################################################
+
+
+/*##################################################################################################
+ # 3. SHARED PARTS
+ # Parts of queries, inserted with ${NAME}.
+ #################################################################################################*/
+
+/** Colors a record depending on its VALUE: green is low, red is high. */
 const RECORD_COLORS = `| formatrecord
 	[(VALUE >= 80), "cfw-red"]
 	[(VALUE >= 60), "cfw-orange"]
@@ -67,12 +135,15 @@ const RECORD_COLORS = `| formatrecord
 	[(VALUE >= 20), "cfw-limegreen"]
 	[true, "cfw-green"]`;
 
+
+/** Two lists of prices that can be compared. */
 const PRICES_OLD = `| record
 	[PRODUCT, PRICE, STOCK, SUPPLIER, AVAILABLE]
 	["Apple",  1.20, 300, "Fruit Inc.", true]
 	["Banana", 0.90, 120, "Fruit Inc.", true]
 	["Cherry", 5.50,  80, "Berry Ltd.", true]
 	["Date",   7.00,  45, "Desert Co.", false]`;
+
 
 const PRICES_NEW = `| record
 	[PRODUCT, PRICE, STOCK, SUPPLIER, AVAILABLE]
@@ -81,20 +152,25 @@ const PRICES_NEW = `| record
 	["Cherry", 4.95,   0, "Orchard Ltd.", false]
 	["Elderberry", 6.10, 60, "Berry Ltd.", true]`;
 
-//##########################################################################
-// Tabs
-//##########################################################################
-const EXAMPLE_TABS = [
 
-//--------------------------------------------------------------------------
-// Your Data
-//--------------------------------------------------------------------------
-{
-	id: "your-data"
-	, name: "Your Data"
-	, text: "Paste your own JSON, CSV, XML or any other text, or open a file. The source \"direct\" reads it. The data stays in your browser, it is not sent anywhere."
-	, examples: [
-		{ name: "CSV", data: DATA_CSV, query: `# Reads the data from the field above
+
+/*##################################################################################################
+ # 4. TABS
+ #################################################################################################*/
+
+
+/*##################################################################################################
+ # TAB: Your Data
+ #################################################################################################*/
+addTab({
+	id: "your-data",
+	name: "Your Data",
+	text: 'Paste your own JSON, CSV, XML or any other text, or open a file. The source "direct" reads it. The data stays in your browser, it is not sent anywhere.'
+});
+
+
+addExampleWithData("CSV", DATA_CSV, `
+# Reads the data from the field above
 | source direct
 | set REVENUE = round(PRICE * SOLD, 2)
 | sort REVENUE reverse=true
@@ -103,9 +179,12 @@ const EXAMPLE_TABS = [
 	REVENUE = [
 		  ['threshold', 0, 300, 600, 900, 1200, "bg"]
 		, ['postfix', " $"]
-	]` }
+	]
+`);
 
-		, { name: "JSON", data: DATA_JSON, query: `# Values in objects are read with a dot
+
+addExampleWithData("JSON", DATA_JSON, `
+# Values in objects are read with a dot
 | source direct
 | set TOTAL = cpu.user + cpu.system
 | filter status == "online"
@@ -114,9 +193,12 @@ const EXAMPLE_TABS = [
 	TOTAL = [
 		  ['threshold', 0, 20, 40, 60, 80, "bg"]
 		, ['postfix', " %"]
-	]` }
+	]
+`);
 
-		, { name: "XML", data: DATA_XML, query: `# Creates one record for every person
+
+addExampleWithData("XML", DATA_XML, `
+# Creates one record for every person
 | source direct as=xmltree
 | unbox children replace=true # the list of people
 | unbox children replace=true # the people
@@ -125,9 +207,12 @@ const EXAMPLE_TABS = [
 	FIRSTNAME = children.[0].text
 	LASTNAME = children.[1].text
 	COUNTRY = children.[2].text
-| keep ID, FIRSTNAME, LASTNAME, COUNTRY` }
+| keep ID, FIRSTNAME, LASTNAME, COUNTRY
+`);
 
-		, { name: "Text", data: DATA_TEXT, query: `# Creates one record for every line, and extracts the values
+
+addExampleWithData("Text", DATA_TEXT, `
+# Creates one record for every line, and extracts the values
 | source direct as=lines
 | set
 	TIME = substring(line, 0, 19)
@@ -136,15 +221,21 @@ const EXAMPLE_TABS = [
 | keep TIME, LEVEL, MESSAGE
 | formatrecord
 	[(LEVEL == "ERROR"), "cfw-red"]
-	[(LEVEL == "WARN"), "cfw-yellow"]` }
+	[(LEVEL == "WARN"), "cfw-yellow"]
+`);
 
-		, { name: "CSV with Semicolons", data: "NAME;CITY;POINTS\nJuno;Zurich;29\nPan;Bern;68\nVenus;Geneva;46", query: `# Other separators than a comma have to be defined
+
+addExampleWithData("CSV with Semicolons", DATA_CSV_SEMICOLONS, `
+# Other separators than a comma have to be defined
 | source direct
 	as = csv
 	csvSeparator = ";"
-| sort POINTS reverse=true` }
+| sort POINTS reverse=true
+`);
 
-		, { name: "Chart", data: DATA_CSV, query: `| source direct
+
+addExampleWithData("Chart", DATA_CSV, `
+| source direct
 | set REVENUE = round(PRICE * SOLD, 2)
 | chart
 	type = bar
@@ -152,28 +243,35 @@ const EXAMPLE_TABS = [
 	x = PRODUCT
 	xtype = category
 	y = REVENUE
-	height = "350px"` }
+	height = "350px"
+`);
 
-		, { name: "Statistics", data: DATA_CSV, query: `| source direct
+
+addExampleWithData("Statistics", DATA_CSV, `
+| source direct
 | stats
 	by = CATEGORY
 	PRODUCTS = count()
 	SOLD = sum(SOLD)
 	AVG_PRICE = avg(PRICE)
 | set AVG_PRICE = round(AVG_PRICE, 2)
-| sort SOLD reverse=true` }
-	]
-}
+| sort SOLD reverse=true
+`);
 
-//--------------------------------------------------------------------------
-// Display
-//--------------------------------------------------------------------------
-, {
-	id: "display"
-	, name: "Display"
-	, text: "The command \"display\" defines how the records are shown, \"displayfields\" does the same for values that contain records."
-	, examples: [
-		{ name: "Table", query: `| source random records=100
+
+
+/*##################################################################################################
+ # TAB: Display
+ #################################################################################################*/
+addTab({
+	id: "display",
+	name: "Display",
+	text: 'The command "display" defines how the records are shown, "displayfields" does the same for values that contain records.'
+});
+
+
+addExample("Table", `
+| source random records=100
 | keep FIRSTNAME, LASTNAME, LOCATION, VALUE, LIKES_TIRAMISU
 | filter VALUE >= 40
 | sort VALUE reverse=true
@@ -181,102 +279,153 @@ const EXAMPLE_TABS = [
 	VALUE = ['threshold', 0, 50, 70, 80, 90, "bg"]
 	LIKES_TIRAMISU = ['boolean']
 | display as=table
-	menu=true` }
+	menu=true
+`);
 
-		, { name: "Sticky Header", query: `| source random records=200
+
+addExample("Sticky Header", `
+| source random records=200
 | display
 	as = table
-	sticky = true # the header stays visible while scrolling` }
+	sticky = true # the header stays visible while scrolling
+`);
 
-		, { name: "Sort Options", query: `# Adds a selection to the menu
+
+addExample("Sort Options", `
+# Adds a selection to the menu
 | source random records=200
 | display
 	sortoptions = {
 		  "Firstname": [ [FIRSTNAME], ['asc'] ]
 		, "Highest Value": [ [VALUE], ['desc'] ]
 		, "Location and Lastname": [ [LOCATION, LASTNAME], ['asc', 'asc'] ]
-	}` }
+	}
+`);
 
-		, { name: "Visible Fields", query: `# The other fields are still part of the data
+
+addExample("Visible Fields", `
+# The other fields are still part of the data
 | source random records=20
 | display
 	as = table
-	visiblefields = [FIRSTNAME, LASTNAME, LOCATION, VALUE]` }
+	visiblefields = [FIRSTNAME, LASTNAME, LOCATION, VALUE]
+`);
 
-		, { name: "Panels", query: `| source random records=8
+
+addExample("Panels", `
+| source random records=8
 ${RECORD_COLORS}
 | display as=panels
 	titlefields=[INDEX, FIRSTNAME, LASTNAME]
 	titleformat='{0}: {1} {2}'
-	visiblefields=[LOCATION, URL, VALUE]` }
+	visiblefields=[LOCATION, URL, VALUE]
+`);
 
-		, { name: "Cards", query: `| source random records=12
+
+addExample("Cards", `
+| source random records=12
 ${RECORD_COLORS}
 | display as=cards
 	titlefields=[FIRSTNAME, LASTNAME]
-	visiblefields=[LOCATION, VALUE, LIKES_TIRAMISU]` }
+	visiblefields=[LOCATION, VALUE, LIKES_TIRAMISU]
+`);
 
-		, { name: "Tiles", query: `| source random records=60
+
+addExample("Tiles", `
+| source random records=60
 | keep FIRSTNAME, LASTNAME, VALUE
 ${RECORD_COLORS}
 | display as=tiles
 	titlefields=[FIRSTNAME, LASTNAME]
-	visiblefields=[VALUE]` }
+	visiblefields=[VALUE]
+`);
 
-		, { name: "Properties", query: `| source random records=3
-| display as=properties` }
 
-		, { name: "Title", query: `| source random records=5
+addExample("Properties", `
+| source random records=3
+| display as=properties
+`);
+
+
+addExample("Title", `
+| source random records=5
 ${RECORD_COLORS}
 | display as=title
 	titlefields=[FIRSTNAME, LASTNAME, VALUE]
-	titleformat='{0} {1}: {2}'` }
+	titleformat='{0} {1}: {2}'
+`);
 
-		, { name: "Status Bar", query: `# Shows how many records have which color
+
+addExample("Status Bar", `
+# Shows how many records have which color
 | source random records=100
 ${RECORD_COLORS}
 | sort VALUE reverse=true
 | display as=statusbar
-	menu=false` }
+	menu=false
+`);
 
-		, { name: "Status List", query: `| source random records=15
+
+addExample("Status List", `
+| source random records=15
 ${RECORD_COLORS}
 | sort VALUE reverse=true
 | display as=statuslist
 	titlefields=[FIRSTNAME, LASTNAME]
-	menu=false` }
+	menu=false
+`);
 
-		, { name: "Status Tiles", query: `| source random records=60
+
+addExample("Status Tiles", `
+| source random records=60
 ${RECORD_COLORS}
 | sort VALUE reverse=true
 | display as=statustiles
-	menu=false` }
+	menu=false
+`);
 
-		, { name: "Status Map", query: `| source random records=500
+
+addExample("Status Map", `
+| source random records=500
 ${RECORD_COLORS}
 | sort VALUE reverse=true
 | display as=statusmap
-	menu=false` }
+	menu=false
+`);
 
-		, { name: "Tile and Bar", query: `| source random records=80
+
+addExample("Tile and Bar", `
+| source random records=80
 ${RECORD_COLORS}
 | sort VALUE reverse=true
 | display as=tileandbar
-	menu=false` }
+	menu=false
+`);
 
-		, { name: "CSV", query: `| source random records=20
+
+addExample("CSV", `
+| source random records=20
 | keep FIRSTNAME, LASTNAME, VALUE
-| display as=csv` }
+| display as=csv
+`);
 
-		, { name: "JSON", query: `| source random records=5
+
+addExample("JSON", `
+| source random records=5
 | keep FIRSTNAME, LASTNAME, VALUE
-| display as=json` }
+| display as=json
+`);
 
-		, { name: "XML", query: `| source random records=5
+
+addExample("XML", `
+| source random records=5
 | keep FIRSTNAME, LASTNAME, VALUE
-| display as=xml` }
+| display as=xml
+`);
 
-		, { name: "displayfields: Tile and Bar", query: `# Every cell contains multiple records
+
+addExample("displayfields: Tile and Bar", `
+# Every cell contains multiple records
 | source random type=series records=100
 | formatrecord
 	[(COUNT < 20), "cfw-red"]
@@ -292,9 +441,12 @@ ${RECORD_COLORS}
 | displayfields
 	fields = fields(ITEM) # all fields except ITEM
 	as = tileandbar
-	height = "80px"` }
+	height = "80px"
+`);
 
-		, { name: "displayfields: Status Map", query: `| source random records=400
+
+addExample("displayfields: Status Map", `
+| source random records=400
 ${RECORD_COLORS}
 | sort VALUE reverse=true
 | stats
@@ -305,9 +457,12 @@ ${RECORD_COLORS}
 	fields = PEOPLE
 	as = statusmap
 	height = "120px"
-	width = "500px"` }
+	width = "500px"
+`);
 
-		, { name: "displayfields: Table", query: `| source random records=12
+
+addExample("displayfields: Table", `
+| source random records=12
 | keep LIKES_TIRAMISU, FIRSTNAME, LASTNAME, VALUE
 | stats
 	by = LIKES_TIRAMISU
@@ -315,35 +470,45 @@ ${RECORD_COLORS}
 | displayfields
 	fields = PEOPLE
 	as = table
-	visiblefields = [FIRSTNAME, LASTNAME, VALUE]` }
-	]
-}
+	visiblefields = [FIRSTNAME, LASTNAME, VALUE]
+`);
 
-//--------------------------------------------------------------------------
-// Charts
-//--------------------------------------------------------------------------
-, {
-	id: "charts"
-	, name: "Charts"
-	, text: "The command \"chart\" shows the records as a chart, \"chartfields\" creates small charts in the cells of a table."
-	, examples: [
-		{ name: "Line", query: `| source random type=series records=240
+
+
+/*##################################################################################################
+ # TAB: Charts
+ #################################################################################################*/
+addTab({
+	id: "charts",
+	name: "Charts",
+	text: 'The command "chart" shows the records as a chart, "chartfields" creates small charts in the cells of a table.'
+});
+
+
+addExample("Line", `
+| source random type=series records=240
 | chart
 	type = line
 	by = [WAREHOUSE, ITEM]
 	x = TIME
 	y = COUNT
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Area", query: `| source random type=series records=240
+
+addExample("Area", `
+| source random type=series records=240
 | chart
 	type = area
 	by = [WAREHOUSE, ITEM]
 	x = TIME
 	y = COUNT
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Stacked Area", query: `| source random type=series records=240
+
+addExample("Stacked Area", `
+| source random type=series records=240
 | chart
 	type = area
 	by = [WAREHOUSE, ITEM]
@@ -352,17 +517,23 @@ ${RECORD_COLORS}
 	stacked = true
 	tension = 0.4 # 0 to 1, makes the lines smoother
 	pointradius = 0
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Stepped Line", query: `| source random type=series seriesCount=2 records=60
+
+addExample("Stepped Line", `
+| source random type=series seriesCount=2 records=60
 | chart
 	type = steppedline
 	by = [WAREHOUSE, ITEM]
 	x = TIME
 	y = COUNT
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Scatter", query: `| source random type=series records=300
+
+addExample("Scatter", `
+| source random type=series records=300
 | chart
 	type = scatter
 	by = CLASS
@@ -371,9 +542,12 @@ ${RECORD_COLORS}
 	y = TOTAL
 	xlabel = "Price"
 	ylabel = "Total"
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Bar", query: `| source random records=500
+
+addExample("Bar", `
+| source random records=500
 | stats
 	by = [LOCATION, LIKES_TIRAMISU]
 	COUNT = count()
@@ -386,9 +560,12 @@ ${RECORD_COLORS}
 	xtype = category
 	y = COUNT
 	stacked = true
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Horizontal Bar", query: `| source random type=batchjobs seriesCount=8
+
+addExample("Horizontal Bar", `
+| source random type=batchjobs seriesCount=8
 | stats
 	by = SERVICE
 	RESULTS = avg(RESULTS)
@@ -400,18 +577,24 @@ ${RECORD_COLORS}
 	y = SERVICE
 	ytype = category
 	swapaxes = true
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Pie", query: `| source random type=series seriesCount=6 records=60
+
+addExample("Pie", `
+| source random type=series seriesCount=6 records=60
 | chart
 	type = pie
 	by = ITEM
 	x = TIME
 	y = COUNT
 	aggregation = sum
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Doughnut", query: `| source random type=series seriesCount=20 records=100
+
+addExample("Doughnut", `
+| source random type=series seriesCount=20 records=100
 | stats
 	by = ITEM
 	COUNT = sum(COUNT)
@@ -421,45 +604,60 @@ ${RECORD_COLORS}
 	by = ITEM
 	y = COUNT
 	height = "400px"
-	legendpos = left` }
+	legendpos = left
+`);
 
-		, { name: "Radar", query: `| source random type=series seriesCount=6 records=60
+
+addExample("Radar", `
+| source random type=series seriesCount=6 records=60
 | chart
 	type = radar
 	by = ITEM
 	x = TIME
 	y = COUNT
 	aggregation = avg
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Polar", query: `| source random type=series seriesCount=6 records=60
+
+addExample("Polar", `
+| source random type=series seriesCount=6 records=60
 | chart
 	type = polar
 	by = ITEM
 	x = TIME
 	y = COUNT
 	aggregation = avg
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Gantt", query: `# NOTE: the command formatboxplot might be more sufficient for larger data sets.
+
+addExample("Gantt", `
+# NOTE: the command formatboxplot might be more sufficient for larger data sets.
 | source random type=batchjobs seriesCount=1 records=10
 | chart
 	type = gantt
 	by = [SERVICE, NAME]
 	x = START # start time in epoch milliseconds
 	y = END
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Multiple Values", query: `| source random type=stats seriesCount=1 records=100
+
+addExample("Multiple Values", `
+| source random type=stats seriesCount=1 records=100
 | chart
 	type = line
 	x = TIME
 	y = [MIN, AVG, P90, MAX]
 	tension = 0.4
 	pointradius = 2
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Colors and Labels", query: `| source random type=stats seriesCount=1 records=30
+
+addExample("Colors and Labels", `
+| source random type=stats seriesCount=1 records=30
 | chart
 	type = area
 	x = TIME
@@ -469,9 +667,12 @@ ${RECORD_COLORS}
 	ylabel = "Response Time"
 	legendpos = bottom
 	pointlabels = true
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Thresholds", query: `| source random type=series seriesCount=1 records=100
+
+addExample("Thresholds", `
+| source random type=series seriesCount=1 records=100
 | chart
 	type = area
 	x = TIME
@@ -482,9 +683,12 @@ ${RECORD_COLORS}
 		  [0, 50, "cfw-green", "Good"] # minimum, maximum, color, label
 		, [50, 70, "cfw-yellow", "Warn"]
 		, [70, null, "cfw-red", "Bad"] # null is the end of the chart
-	]` }
+	]
+`);
 
-		, { name: "Multiple Charts", query: `| source random type=series seriesCount=6 records=300
+
+addExample("Multiple Charts", `
+| source random type=series seriesCount=6 records=300
 | chart
 	type = area
 	by = [WAREHOUSE, ITEM]
@@ -494,18 +698,24 @@ ${RECORD_COLORS}
 	multicharttitle = true
 	multichartcolumns = 3
 	height = "150px"
-	showlegend = false` }
+	showlegend = false
+`);
 
-		, { name: "Zoom", query: `# Select a part of the chart with the mouse
+
+addExample("Zoom", `
+# Select a part of the chart with the mouse
 | source random type=stats seriesCount=1 records=200
 | chart
 	type = area
 	x = TIME
 	y = [MIN, AVG, MAX]
 	zoom = true
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Details", query: `# Shows the records below the chart
+
+addExample("Details", `
+# Shows the records below the chart
 | source random type=series seriesCount=2 records=60
 | remove TOTAL
 | formatfield TIME = ['timestamp', "yyyy-MM-DD HH:mm:ss"]
@@ -518,9 +728,12 @@ ${RECORD_COLORS}
 	details = true
 	detailsrenderer = table
 	detailssize = 50
-	detailsposition = bottom` }
+	detailsposition = bottom
+`);
 
-		, { name: "chartfields: Areas", query: `# Every cell contains the records for a chart
+
+addExample("chartfields: Areas", `
+# Every cell contains the records for a chart
 | source random type=series records=600
 | statsmatrix
 	column = CLASS
@@ -534,9 +747,12 @@ ${RECORD_COLORS}
 	x = TIME
 	y = COUNT
 	height = "50px"
-	width = "200px"` }
+	width = "200px"
+`);
 
-		, { name: "chartfields: Bars", query: `| source random type=stats seriesCount=6 records=20
+
+addExample("chartfields: Bars", `
+| source random type=stats seriesCount=6 records=20
 | stats
 	by = STATISTIC
 	AVG = avg(AVG)
@@ -548,19 +764,23 @@ ${RECORD_COLORS}
 	x = TIME
 	y = AVG
 	height = "60px"
-	width = "400px"` }
-	]
-}
+	width = "400px"
+`);
 
-//--------------------------------------------------------------------------
-// Format
-//--------------------------------------------------------------------------
-, {
-	id: "format"
-	, name: "Format"
-	, text: "Commands to change how values look, and to add links, buttons and box plots."
-	, examples: [
-		{ name: "formatfield: Basics", query: `| source random records=50
+
+
+/*##################################################################################################
+ # TAB: Format
+ #################################################################################################*/
+addTab({
+	id: "format",
+	name: "Format",
+	text: "Commands to change how values look, and to add links, buttons and box plots."
+});
+
+
+addExample("formatfield: Basics", `
+| source random records=50
 | keep TIME, FIRSTNAME, LASTNAME, LIKES_TIRAMISU, VALUE
 | formatfield
 	TIME = ['timestamp', "yyyy-MM-DD HH:mm:ss"]
@@ -571,18 +791,24 @@ ${RECORD_COLORS}
 		  ['prefix', "Balance: "]
 		, ['postfix', " $"]
 		, ['align', "right"]
-	]` }
+	]
+`);
 
-		, { name: "formatfield: Thresholds", query: `| source random type=numbers records=50
+
+addExample("formatfield: Thresholds", `
+| source random type=numbers records=50
 | keep THOUSANDS, FLOAT, BIG_DECIMAL
 | formatfield
 	[THOUSANDS, FLOAT] = [
 		  ['separators']
 		, ['threshold', 0, 1000, 1000^2, 1000^3, 1000^4, "text"]
 	]
-	BIG_DECIMAL = ['threshold', 0, 200000, 400000, 600000, 800000, "bg"]` }
+	BIG_DECIMAL = ['threshold', 0, 200000, 400000, 600000, 800000, "bg"]
+`);
 
-		, { name: "formatfield: Conditions", query: `| source random type=various records=50
+
+addExample("formatfield: Conditions", `
+| source random type=various records=50
 | keep COLOR, FRUIT, STATUS
 | formatfield
 	STATUS = ['case',
@@ -597,16 +823,22 @@ ${RECORD_COLORS}
 				, ['uppercase']
 				, ['postfix', " !!!"]
 			]
-	]` }
+	]
+`);
 
-		, { name: "formatfield: Lists", query: `| source random type=arrays records=10
+
+addExample("formatfield: Lists", `
+| source random type=arrays records=10
 | keep ARRAY_NUMBERS, ARRAY_STRINGS, ARRAY_MIXED
 | formatfield
 	ARRAY_NUMBERS = ['list', "numbers"]
 	ARRAY_STRINGS = ['list', "bullets"]
-	ARRAY_MIXED = ['list', "none"]` }
+	ARRAY_MIXED = ['list', "none"]
+`);
 
-		, { name: "formatboxplot: Statistics", query: `| source random type=series seriesCount=15 records=100
+
+addExample("formatboxplot: Statistics", `
+| source random type=series seriesCount=15 records=100
 | stats
 	by = [WAREHOUSE, ITEM]
 	MIN = min(COUNT)
@@ -629,9 +861,12 @@ ${RECORD_COLORS}
 		  (P50 >= 60), "red"
 		, (P50 >= 50), "orange"
 		, true, "limegreen"
-	)` }
+	)
+`);
 
-		, { name: "formatboxplot: Durations", query: `# Looks like a gantt chart
+
+addExample("formatboxplot: Durations", `
+# Looks like a gantt chart
 | source random type=batchjobs seriesCount=5 records=5
 | formatboxplot
 	min = "QUEUED"
@@ -644,9 +879,12 @@ ${RECORD_COLORS}
 | remove RESULTS, ERRORS
 | formatfield
 	[QUEUED, START, END, REPORTED] = timestamp
-	DURATION = duration` }
+	DURATION = duration
+`);
 
-		, { name: "formatboxplot: Bars", query: `| source random records=30
+
+addExample("formatboxplot: Bars", `
+| source random records=30
 | keep FIRSTNAME, LASTNAME, VALUE
 | set VALUE = if(random() > 50, VALUE, VALUE * -1)
 | formatboxplot
@@ -654,9 +892,12 @@ ${RECORD_COLORS}
 	max = if(VALUE >= 0, VALUE, 0)
 	width = "40vw"
 	relative = true
-	color = if(VALUE < 0, "red", "green")` }
+	color = if(VALUE < 0, "red", "green")
+`);
 
-		, { name: "formatcss: By Value", query: `# The style depends on the values of other fields
+
+addExample("formatcss: By Value", `
+# The style depends on the values of other fields
 | source random records=50
 | keep FIRSTNAME, LASTNAME, LOCATION, LIKES_TIRAMISU, VALUE
 | formatcss
@@ -668,33 +909,48 @@ ${RECORD_COLORS}
 			, "background-color: yellow; color: purple; padding: 5px;"
 		, true
 			, "color: gray; font-style: italic;"
-	)` }
+	)
+`);
 
-		, { name: "formatcss: Color per Group", query: `| source random type=series seriesCount=4 records=10
+
+addExample("formatcss: Color per Group", `
+| source random type=series seriesCount=4 records=10
 | formatcss
 	fields = ITEM
-	style = "background-color: "+randomColorGroup(ITEM, 50, 100, 30, 40)+"; color: white; padding: 4px;"` }
+	style = "background-color: "+randomColorGroup(ITEM, 50, 100, 30, 40)+"; color: white; padding: 4px;"
+`);
 
-		, { name: "formatlink: Basic", query: `| source random records=20
+
+addExample("formatlink: Basic", `
+| source random records=20
 | formatlink
 	newtab = true # open the link in a new tab
 	FIRSTNAME = URL # FIRSTNAME becomes a link, the address is the value of URL
-| keep FIRSTNAME, LASTNAME, LOCATION` }
+| keep FIRSTNAME, LASTNAME, LOCATION
+`);
 
-		, { name: "formatlink: Custom Address", query: `| source random records=20
+
+addExample("formatlink: Custom Address", `
+| source random records=20
 | formatlink
 	newtab = true
 	style = if(LIKES_TIRAMISU, "color: limegreen;", "color: tomato;")
 	LOCATION = "https://en.wikipedia.org/w/index.php?search="+encode(LOCATION)
-| keep FIRSTNAME, LOCATION, LIKES_TIRAMISU` }
+| keep FIRSTNAME, LOCATION, LIKES_TIRAMISU
+`);
 
-		, { name: "formatquery: Basic", query: `# The button executes another query
+
+addExample("formatquery: Basic", `
+# The button executes another query
 | source random records=20
 | keep FIRSTNAME, LASTNAME, VALUE
 | formatquery
-	query = \`| source random records=1000 | filter FIRSTNAME == '\`+FIRSTNAME+\`' \`` }
+	query = \`| source random records=1000 | filter FIRSTNAME == '\`+FIRSTNAME+\`' \`
+`);
 
-		, { name: "formatquery: Multiple Buttons", query: `| source random records=20
+
+addExample("formatquery: Multiple Buttons", `
+| source random records=20
 | keep FIRSTNAME, LASTNAME
 | formatquery
 	field = "Details"
@@ -714,93 +970,137 @@ ${RECORD_COLORS}
 	type = line
 	x = TIME
 	y = [MIN, AVG, MAX]
-	height = "50vh"\`` }
-	]
-}
+	height = "50vh"\`
+`);
 
-//--------------------------------------------------------------------------
-// Sort and Filter
-//--------------------------------------------------------------------------
-, {
-	id: "sort-filter"
-	, name: "Sort and Filter"
-	, text: "Commands to choose, sort and rename records and fields."
-	, examples: [
-		{ name: "filter: Compare", query: `# Multiple conditions are combined with AND
+
+
+/*##################################################################################################
+ # TAB: Sort and Filter
+ #################################################################################################*/
+addTab({
+	id: "sort-filter",
+	name: "Sort and Filter",
+	text: "Commands to choose, sort and rename records and fields."
+});
+
+
+addExample("filter: Compare", `
+# Multiple conditions are combined with AND
 | source random records=1000
 | filter
 	FIRSTNAME == "Venus"
-	VALUE >= 50` }
+	VALUE >= 50
+`);
 
-		, { name: "filter: AND, OR, NOT", query: `| source random records=1000
+
+addExample("filter: AND, OR, NOT", `
+| source random records=1000
 | filter
 	(FIRSTNAME == "Luna" OR FIRSTNAME == "Hera")
 	AND NOT (LIKES_TIRAMISU == false)
-	AND VALUE > 20` }
+	AND VALUE > 20
+`);
 
-		, { name: "filter: Regex", query: `# Names that end with "son" or "berg"
+
+addExample("filter: Regex", `
+# Names that end with "son" or "berg"
 | source random records=500
 | filter LASTNAME ~= ".*(son|berg)$"
-| keep FIRSTNAME, LASTNAME` }
+| keep FIRSTNAME, LASTNAME
+`);
 
-		, { name: "filter: Functions", query: `| source random records=500
+
+addExample("filter: Functions", `
+| source random records=500
 | filter
 	contains(LOCATION, "a")
 	AND length(FIRSTNAME) <= 4
-| keep FIRSTNAME, LOCATION` }
+| keep FIRSTNAME, LOCATION
+`);
 
-		, { name: "sort: Multiple Fields", query: `| source random records=200
+
+addExample("sort: Multiple Fields", `
+| source random records=200
 | keep LOCATION, LASTNAME, FIRSTNAME, VALUE
-| sort LOCATION, LASTNAME, FIRSTNAME` }
+| sort LOCATION, LASTNAME, FIRSTNAME
+`);
 
-		, { name: "sort: Reverse", query: `# Highest values first, only the first 10
+
+addExample("sort: Reverse", `
+# Highest values first, only the first 10
 | source random records=200
 | sort VALUE reverse=true
-| top 10` }
+| top 10
+`);
 
-		, { name: "sort: Null Values", query: `# Records without a lastname are at the end
+
+addExample("sort: Null Values", `
+# Records without a lastname are at the end
 | source random records=100
 | keep LASTNAME, FIRSTNAME
-| sort LASTNAME reversenulls=true` }
+| sort LASTNAME reversenulls=true
+`);
 
-		, { name: "keep", query: `# Only these fields, in this order
+
+addExample("keep", `
+# Only these fields, in this order
 | source random records=50
-| keep LASTNAME, FIRSTNAME, VALUE` }
+| keep LASTNAME, FIRSTNAME, VALUE
+`);
 
-		, { name: "remove", query: `| source random records=50
-| remove ID, URL, INDEX, LAST_LOGIN` }
 
-		, { name: "move", query: `| source random records=50
+addExample("remove", `
+| source random records=50
+| remove ID, URL, INDEX, LAST_LOGIN
+`);
+
+
+addExample("move", `
+| source random records=50
 | move before=ID INDEX, VALUE
-| move after=LASTNAME LIKES_TIRAMISU` }
+| move after=LASTNAME LIKES_TIRAMISU
+`);
 
-		, { name: "rename", query: `| source random records=50
+
+addExample("rename", `
+| source random records=50
 | keep FIRSTNAME, LASTNAME, LIKES_TIRAMISU
 | rename
 	FIRSTNAME = "First Name"
 	LASTNAME = "Last Name"
-	LIKES_TIRAMISU = "Likes Tiramisu?"` }
+	LIKES_TIRAMISU = "Likes Tiramisu?"
+`);
 
-		, { name: "hide", query: `# Hidden fields are not shown, but can still be used and downloaded
+
+addExample("hide", `
+# Hidden fields are not shown, but can still be used and downloaded
 | source random records=50
-| hide ID, URL, INDEX, TIME, LAST_LOGIN` }
+| hide ID, URL, INDEX, TIME, LAST_LOGIN
+`);
 
-		, { name: "unhide", query: `# Shows the field VALUE again
+
+addExample("unhide", `
+# Shows the field VALUE again
 | source random records=50
 | hide ID, URL, INDEX, TIME, LAST_LOGIN, VALUE
-| unhide VALUE` }
-	]
-}
+| unhide VALUE
+`);
 
-//--------------------------------------------------------------------------
-// Stats
-//--------------------------------------------------------------------------
-, {
-	id: "stats"
-	, name: "Stats"
-	, text: "Commands to group records and to calculate statistics."
-	, examples: [
-		{ name: "stats: Groups", query: `| source random records=1000
+
+
+/*##################################################################################################
+ # TAB: Stats
+ #################################################################################################*/
+addTab({
+	id: "stats",
+	name: "Stats",
+	text: "Commands to group records and to calculate statistics."
+});
+
+
+addExample("stats: Groups", `
+| source random records=1000
 | stats
 	by = LOCATION
 	COUNT = count()
@@ -808,9 +1108,12 @@ ${RECORD_COLORS}
 	MAX = max(VALUE)
 | set AVG = round(AVG, 1)
 | sort COUNT reverse=true
-| top 10` }
+| top 10
+`);
 
-		, { name: "stats: Multiple Fields", query: `| source random type=series records=500
+
+addExample("stats: Multiple Fields", `
+| source random type=series records=500
 | stats
 	by = [WAREHOUSE, ITEM]
 	TOTAL = sum(COUNT)
@@ -818,52 +1121,70 @@ ${RECORD_COLORS}
 	P90 = perc(COUNT, 90)
 	STDEV = stdev(COUNT)
 | set STDEV = round(STDEV, 2)
-| sort WAREHOUSE, ITEM` }
+| sort WAREHOUSE, ITEM
+`);
 
-		, { name: "stats: All Records", query: `# Without "by", there is one record for everything
+
+addExample("stats: All Records", `
+# Without "by", there is one record for everything
 | source random records=1000
 | stats
 	RECORDS = count()
 	NO_LASTNAME = countnulls(LASTNAME)
 	LIKE_TIRAMISU = countif(LIKES_TIRAMISU, true)
 	AVG = avg(VALUE)
-| display as=panels menu=false` }
+| display as=panels menu=false
+`);
 
-		, { name: "statsmatrix: Basic", query: `# One column for every value of CLASS
+
+addExample("statsmatrix: Basic", `
+# One column for every value of CLASS
 | source random type=series records=300
 | sort CLASS
 | statsmatrix
 	column = CLASS
 	row = ITEM
 	COUNT = sum(COUNT)
-| sort ITEM` }
+| sort ITEM
+`);
 
-		, { name: "statsmatrix: Multiple Values", query: `| source random type=series records=300
+
+addExample("statsmatrix: Multiple Values", `
+| source random type=series records=300
 | sort CLASS
 | statsmatrix
 	column = CLASS
 	row = [WAREHOUSE, ITEM]
 	RECORDS = count()
 	PRICE = max( round(PRICE, 2) )
-| sort WAREHOUSE, ITEM` }
+| sort WAREHOUSE, ITEM
+`);
 
-		, { name: "aggregate: Groups", query: `# Keeps all records, and adds the statistics to each of them
+
+addExample("aggregate: Groups", `
+# Keeps all records, and adds the statistics to each of them
 | source random records=200
 | keep LOCATION, FIRSTNAME, VALUE
 | aggregate
 	by = LOCATION
 	COUNT = count()
 	MAX = max(VALUE)
-| sort LOCATION` }
+| sort LOCATION
+`);
 
-		, { name: "aggregate: Share of Total", query: `| source random records=20
+
+addExample("aggregate: Share of Total", `
+| source random records=20
 | keep FIRSTNAME, VALUE
 | aggregate TOTAL = sum(VALUE)
 | set SHARE = round(VALUE / TOTAL * 100, 1)
 | sort SHARE reverse=true
-| formatfield SHARE = ['postfix', " %"]` }
+| formatfield SHARE = ['postfix', " %"]
+`);
 
-		, { name: "crates: Numbers", query: `# Groups the values into ranges
+
+addExample("crates: Numbers", `
+# Groups the values into ranges
 | source random records=1000
 | crates
 	by = VALUE
@@ -880,9 +1201,12 @@ ${RECORD_COLORS}
 	x = RANGE
 	xtype = category
 	y = COUNT
-	height = "350px"` }
+	height = "350px"
+`);
 
-		, { name: "crates: Alphabet", query: `# Groups the names by their first letter
+
+addExample("crates: Alphabet", `
+# Groups the names by their first letter
 | source random records=1000
 | crates
 	by = FIRSTNAME
@@ -894,9 +1218,12 @@ ${RECORD_COLORS}
 	COUNT = count()
 	NAMES = distinct(FIRSTNAME)
 | sort ALPHA
-| formatfield NAMES = ['list', "none"]` }
+| formatfield NAMES = ['list', "none"]
+`);
 
-		, { name: "crates: Time", query: `# Rounds the time to 5 minutes
+
+addExample("crates: Time", `
+# Rounds the time to 5 minutes
 | source random records=1000
 | crates
 	by = TIME
@@ -909,9 +1236,12 @@ ${RECORD_COLORS}
 	AVG = avg(VALUE)
 | set AVG = round(AVG, 1)
 | sort CRATE
-| formatfield CRATE = ['timestamp', "yyyy-MM-DD HH:mm"]` }
+| formatfield CRATE = ['timestamp', "yyyy-MM-DD HH:mm"]
+`);
 
-		, { name: "topN: With Others", query: `# The 5 highest values, the rest is one record
+
+addExample("topN: With Others", `
+# The 5 highest values, the rest is one record
 | source random records=1000
 | stats
 	by = LOCATION
@@ -920,9 +1250,12 @@ ${RECORD_COLORS}
 	n = 5
 	value = COUNT
 	label = LOCATION
-	others = true` }
+	others = true
+`);
 
-		, { name: "topN: Chart", query: `| source random type=series seriesCount=20 records=100
+
+addExample("topN: Chart", `
+| source random type=series seriesCount=20 records=100
 | stats
 	by = ITEM
 	COUNT = sum(COUNT)
@@ -935,19 +1268,23 @@ ${RECORD_COLORS}
 	type = pie
 	by = ITEM
 	y = COUNT
-	height = "350px"` }
-	]
-}
+	height = "350px"
+`);
 
-//--------------------------------------------------------------------------
-// Objects & Arrays
-//--------------------------------------------------------------------------
-, {
-	id: "objects"
-	, name: "Objects & Arrays"
-	, text: "Values can be objects like {a: 1, b: 2} or arrays like [1, 2, 3]. Create them, read and change their content, or turn them into columns and rows with \"unbox\"."
-	, examples: [
-		{ name: "Objects: Create", query: `| source empty records=5
+
+
+/*##################################################################################################
+ # TAB: Objects & Arrays
+ #################################################################################################*/
+addTab({
+	id: "objects",
+	name: "Objects & Arrays",
+	text: 'Values can be objects like {a: 1, b: 2} or arrays like [1, 2, 3]. Create them, read and change their content, or turn them into columns and rows with "unbox".'
+});
+
+
+addExample("Objects: Create", `
+| source empty records=5
 | set
 	# everything in the curly braces is taken as it is, it cannot contain fields or functions
 	STATIC = {id: 1, name: "Tiramisu", vegetarian: true}
@@ -966,9 +1303,12 @@ ${RECORD_COLORS}
 		, "size", object("height", 5, "width", 20)
 	)
 | formatfield
-	[STATIC, DYNAMIC, FUNCTION] = ['list', "bullets", "10px", false]` }
+	[STATIC, DYNAMIC, FUNCTION] = ['list', "bullets", "10px", false]
+`);
 
-		, { name: "Objects: Read Values", query: `| source empty
+
+addExample("Objects: Read Values", `
+| source empty
 | set
 	CAKE = {name: "Tiramisu", price: {amount: 8, currency: "CHF"}, layers: ["biscuit", "coffee", "cream"]}
 	FIELD = "name"
@@ -980,9 +1320,12 @@ ${RECORD_COLORS}
 	BY_FIELD = CAKE.[FIELD] # takes the name of the member from a field
 	MISSING = CAKE.calories # returns null
 | formatfield
-	CAKE = ['list', "bullets", "10px", false]` }
+	CAKE = ['list', "bullets", "10px", false]
+`);
 
-		, { name: "Objects: Change Values", query: `| source empty
+
+addExample("Objects: Change Values", `
+| source empty
 | set
 	ORIGINAL = {name: "Tiramisu", price: 8}
 	REFERENCE = ORIGINAL # the same object, it is changed as well
@@ -991,9 +1334,12 @@ ${RECORD_COLORS}
 	ORIGINAL.price = 9
 	ORIGINAL.isNew = true
 | formatfield
-	[ORIGINAL, REFERENCE, CLONE] = ['list', "bullets", "10px", false]` }
+	[ORIGINAL, REFERENCE, CLONE] = ['list', "bullets", "10px", false]
+`);
 
-		, { name: "tojson: Text to Object", query: `# Text has to be converted before its values can be used
+
+addExample("tojson: Text to Object", `
+# Text has to be converted before its values can be used
 | source empty
 | set
 	TEXT = '{"name": "Tiramisu", "price": 8, "tags": ["sweet", "italian"]}'
@@ -1004,35 +1350,47 @@ ${RECORD_COLORS}
 	NAME = OBJECT.name
 	TAGS = OBJECT.tags
 | formatfield
-	OBJECT = ['list', "bullets", "10px", false]` }
+	OBJECT = ['list', "bullets", "10px", false]
+`);
 
-		, { name: "objectLookup: Find by Key", query: `# Uses an object as a list to replace codes with names
+
+addExample("objectLookup: Find by Key", `
+# Uses an object as a list to replace codes with names
 | metadata
 	countries = {"CH": "Switzerland", "IT": "Italy", "SE": "Sweden"}
 | source empty records=20
 | set
 	CODE = randomFrom(["CH", "IT", "SE", "XX"])
 	COUNTRY = objectLookup(meta(countries), CODE) # null if it is not in the list
-| nullto value="Unknown" fields=[COUNTRY]` }
+| nullto value="Unknown" fields=[COUNTRY]
+`);
 
-		, { name: "unbox: Object to Columns", query: `# Every member of the object becomes a column
+
+addExample("unbox: Object to Columns", `
+# Every member of the object becomes a column
 | source json data='[
 	  {id: 1, name: "Tiramisu", details: {price: 8, origin: "Italy"} }
 	, {id: 2, name: "Cheesecake", details: {price: 7, origin: "Greece"} }
 	, {id: 3, name: "Brownie", details: {price: 4, origin: "USA", vegan: true} }
 ]'
 | unbox id, name, details
-	replace = true # without this, the column "details" is kept` }
+	replace = true # without this, the column "details" is kept
+`);
 
-		, { name: "unbox: Array to Rows", query: `# Every value of the array becomes a row, the other fields are copied
+
+addExample("unbox: Array to Rows", `
+# Every value of the array becomes a row, the other fields are copied
 | source json data='[
 	  {id: 1, name: "Tiramisu", ingredients: ["biscuit", "coffee", "mascarpone"] }
 	, {id: 2, name: "Cheesecake", ingredients: ["biscuit", "cream cheese"] }
 	, {id: 3, name: "Brownie", ingredients: ["chocolate", "butter", "sugar", "eggs"] }
 ]'
-| unbox ingredients` }
+| unbox ingredients
+`);
 
-		, { name: "maparrays: Columns to Rows", query: `# Many web services return a separate array for every column
+
+addExample("maparrays: Columns to Rows", `
+# Many web services return a separate array for every column
 | source json data='{
 	  "day": ["Monday", "Tuesday", "Wednesday", "Thursday"]
 	, "cakes": [12, 18, 9, 21]
@@ -1042,9 +1400,12 @@ ${RECORD_COLORS}
 	name = "merged"
 	replace = true
 | unbox merged # one row for every object
-| unbox merged replace=true # one column for every member` }
+| unbox merged replace=true # one column for every member
+`);
 
-		, { name: "Arrays: Read and Change", query: `| source empty
+
+addExample("Arrays: Read and Change", `
+| source empty
 | set
 	CAKES = ["Tiramisu", "Brownie", "Cheesecake"]
 	FIRST = CAKES[0]
@@ -1053,26 +1414,35 @@ ${RECORD_COLORS}
 	INDEX_OF_BROWNIE = indexof(CAKES, "Brownie") # -1 if it is not in the array
 	CHANGED = clone(CAKES) # without clone(), CAKES would be changed too
 | set
-	CHANGED[1] = "Blondie"` }
+	CHANGED[1] = "Blondie"
+`);
 
-		, { name: "Arrays: Add, Join, Reverse, Split", query: `| source empty
+
+addExample("Arrays: Add, Join, Reverse, Split", `
+| source empty
 | set
 	NUMBERS = [1, 2, 3, 3, 4]
 	ADDED = arrayAdd(clone(NUMBERS), 5)
 	JOINED = arrayConcat(NUMBERS, ["a", "b"], "c")
 	NO_DUPLICATES = arrayDedup(NUMBERS)
 	REVERSED = arrayReverse(NUMBERS)
-	SPLITTED = arraySplit(NUMBERS, 2) # arrays with up to two values` }
+	SPLITTED = arraySplit(NUMBERS, 2) # arrays with up to two values
+`);
 
-		, { name: "Arrays: From and To Text", query: `| source empty
+
+addExample("Arrays: From and To Text", `
+| source empty
 | set
 	TEXT = "Tiramisu, Brownie, Cheesecake"
 	ARRAY = split(TEXT, ", ")
 	LAST = ARRAY[2]
 	WITH_SEPARATOR = arrayStringify(ARRAY, ";", "") # no quotes
-	WITH_QUOTES = arrayStringify(ARRAY, ",", "'")` }
+	WITH_QUOTES = arrayStringify(ARRAY, ",", "'")
+`);
 
-		, { name: "arrayLookup: Find in a List", query: `# Searches the first object where "code" has the value of CODE, and returns its "capital"
+
+addExample("arrayLookup: Find in a List", `
+# Searches the first object where "code" has the value of CODE, and returns its "capital"
 | globals
 	countries = [
 		  {"code": "CH", "name": "Switzerland", "capital": "Bern"}
@@ -1083,9 +1453,12 @@ ${RECORD_COLORS}
 | set
 	CODE = randomFrom(["CH", "IT", "SE"])
 	NAME = arrayLookup(globals(countries), "code", CODE, "name")
-	CAPITAL = arrayLookup(globals(countries), "code", CODE, "capital")` }
+	CAPITAL = arrayLookup(globals(countries), "code", CODE, "capital")
+`);
 
-		, { name: "stats: Collect Values in Arrays", query: `| source random records=60
+
+addExample("stats: Collect Values in Arrays", `
+| source random records=60
 | stats
 	by = FIRSTNAME
 	COUNT = count()
@@ -1094,19 +1467,23 @@ ${RECORD_COLORS}
 | set NUMBER_OF_LOCATIONS = length(LOCATIONS)
 | sort FIRSTNAME
 | formatfield
-	LOCATIONS = ['list', "bullets", "10px", false]` }
-	]
-}
+	LOCATIONS = ['list', "bullets", "10px", false]
+`);
 
-//--------------------------------------------------------------------------
-// Time
-//--------------------------------------------------------------------------
-, {
-	id: "time"
-	, name: "Time"
-	, text: "Time is a number: the milliseconds since 1970-01-01 00:00:00 UTC. Functions calculate with it and turn it into text. Many examples use the time frame that is selected above the editor."
-	, examples: [
-		{ name: "Selected Time Frame", query: `# Select another time frame above the editor and execute the query again
+
+
+/*##################################################################################################
+ # TAB: Time
+ #################################################################################################*/
+addTab({
+	id: "time",
+	name: "Time",
+	text: "Time is a number: the milliseconds since 1970-01-01 00:00:00 UTC. Functions calculate with it and turn it into text. Many examples use the time frame that is selected above the editor."
+});
+
+
+addExample("Selected Time Frame", `
+# Select another time frame above the editor and execute the query again
 | source empty
 | set
 	EARLIEST = earliest("yyyy-MM-dd HH:mm:ss")
@@ -1114,9 +1491,12 @@ ${RECORD_COLORS}
 	NOW = now("yyyy-MM-dd HH:mm:ss")
 	EARLIEST_MILLIS = earliest() # without a format: milliseconds
 	LATEST_MILLIS = latest()
-	MINUTES = timeframeDuration("m")` }
+	MINUTES = timeframeDuration("m")
+`);
 
-		, { name: "timeformat: Formats", query: `# The formatted text is also part of an export
+
+addExample("timeformat: Formats", `
+# The formatted text is also part of an export
 | source empty
 | set
 	MILLIS = timeparse("yyyy-MM-dd HH:mm:ss", "2026-04-05 16:07:08")
@@ -1127,9 +1507,12 @@ ${RECORD_COLORS}
 	LONG = timeformat("EEEE, d MMMM yyyy", MILLIS)
 	SHORT = timeformat("E d MMM", MILLIS)
 	ONLY_TIME = timeformat("HH:mm:ss.SSS", MILLIS)
-| display as=properties` }
+| display as=properties
+`);
 
-		, { name: "formatfield: Date and Timestamp", query: `# The value stays in milliseconds, only the display changes. So it can still be sorted.
+
+addExample("formatfield: Date and Timestamp", `
+# The value stays in milliseconds, only the display changes. So it can still be sorted.
 # The format is different here: use "DD" for the day, and not "dd"
 | source random records=50
 | keep FIRSTNAME, LAST_LOGIN, TIME
@@ -1141,18 +1524,24 @@ ${RECORD_COLORS}
 	LAST_LOGIN = ['date']
 	LOGIN_SWISS = ['date', "DD.MM.YYYY"]
 	TIME = ['timestamp']
-	ONLY_TIME = ['timestamp', "HH:mm:ss"]` }
+	ONLY_TIME = ['timestamp', "HH:mm:ss"]
+`);
 
-		, { name: "Time Zones: Browser and UTC", query: `# The last parameter is "useUTC"
+
+addExample("Time Zones: Browser and UTC", `
+# The last parameter is "useUTC"
 | source empty
 | set
 	MILLIS = now()
 	BROWSER = timeformat("yyyy-MM-dd HH:mm:ss", MILLIS)
 	UTC = timeformat("yyyy-MM-dd HH:mm:ss", MILLIS, true)
 	NOW_BROWSER = now("yyyy-MM-dd HH:mm:ss")
-	NOW_UTC = now("yyyy-MM-dd HH:mm:ss", 0, "m", true)` }
+	NOW_UTC = now("yyyy-MM-dd HH:mm:ss", 0, "m", true)
+`);
 
-		, { name: "timeparse: Text to Time", query: `# The text is read as UTC. Therefore it is also displayed as UTC, to get the same time again.
+
+addExample("timeparse: Text to Time", `
+# The text is read as UTC. Therefore it is also displayed as UTC, to get the same time again.
 | source csv data="
 FORMAT;TEXT
 yyyy-MM-dd HH:mm:ss;2026-04-05 16:07:08
@@ -1162,9 +1551,12 @@ yyyy-MM-dd HH:mm:ssZ;2026-04-05 16:07:08+0200"
 	separator = ";"
 | set
 	MILLIS = timeparse(FORMAT, TEXT)
-	UTC = timeformat("yyyy-MM-dd HH:mm:ss", MILLIS, true)` }
+	UTC = timeformat("yyyy-MM-dd HH:mm:ss", MILLIS, true)
+`);
 
-		, { name: "timeoffset: Add and Subtract", query: `| source empty
+
+addExample("timeoffset: Add and Subtract", `
+| source empty
 | set
 	TIME = timeparse("yyyy-MM-dd HH:mm", "2026-01-31 12:00")
 | set
@@ -1174,9 +1566,12 @@ yyyy-MM-dd HH:mm:ssZ;2026-04-05 16:07:08+0200"
 	PLUS_7_DAYS = timeformat("yyyy-MM-dd HH:mm", timeoffset(TIME, 7, "d"), true)
 	PLUS_1_MONTH = timeformat("yyyy-MM-dd HH:mm", timeoffset(TIME, 1, "M"), true) # the last day of February
 	MINUS_1_YEAR = timeformat("yyyy-MM-dd HH:mm", timeoffset(TIME, -1, "y"), true)
-| display as=properties` }
+| display as=properties
+`);
 
-		, { name: "timetruncate and timeround", query: `# Truncate sets everything smaller to zero. Round goes to the nearest step, for example of 15 minutes.
+
+addExample("timetruncate and timeround", `
+# Truncate sets everything smaller to zero. Round goes to the nearest step, for example of 15 minutes.
 # Both calculate in UTC.
 | source empty
 | set
@@ -1189,9 +1584,12 @@ yyyy-MM-dd HH:mm:ssZ;2026-04-05 16:07:08+0200"
 	ROUND_5_MINUTES = timeformat("yyyy-MM-dd HH:mm:ss", timeround(TIME, 5, "m"), true)
 	ROUND_15_MINUTES = timeformat("yyyy-MM-dd HH:mm:ss", timeround(TIME, 15, "m"), true)
 	ROUND_2_HOURS = timeformat("yyyy-MM-dd HH:mm:ss", timeround(TIME, 2, "h"), true)
-| display as=properties` }
+| display as=properties
+`);
 
-		, { name: "Duration between Two Times", query: `| source csv data="
+
+addExample("Duration between Two Times", `
+| source csv data="
 TASK,START,END
 Mix,2026-04-05 14:00:00,2026-04-05 14:12:30
 Bake,2026-04-05 14:15:00,2026-04-05 15:00:00
@@ -1200,9 +1598,12 @@ Cool Down,2026-04-05 15:00:00,2026-04-06 09:30:00"
 	DURATION = timeparse("yyyy-MM-dd HH:mm:ss", END) - timeparse("yyyy-MM-dd HH:mm:ss", START)
 	MINUTES = DURATION / 1000 / 60
 | formatfield
-	DURATION = ['duration', "ms"]` }
+	DURATION = ['duration', "ms"]
+`);
 
-		, { name: "earliestSet: Last 7 Days", query: `# Uses its own time frame, and ignores the one that is selected
+
+addExample("earliestSet: Last 7 Days", `
+# Uses its own time frame, and ignores the one that is selected
 | execute earliestSet(null, -7, "d") latestSet(null, 0, "d")
 | source random records=500
 | set DAY = timeformat("yyyy-MM-dd", TIME)
@@ -1214,9 +1615,12 @@ Cool Down,2026-04-05 15:00:00,2026-04-06 09:30:00"
 | sort FIRST
 | remove FIRST
 | formatfield
-	AVERAGE = ['decimals', 1]` }
+	AVERAGE = ['decimals', 1]
+`);
 
-		, { name: "timeframeOffset: Previous Time Frame", query: `# Left the selected time frame, right the one before
+
+addExample("timeframeOffset: Previous Time Frame", `
+# Left the selected time frame, right the one before
 | globals multidisplay=2
 | metadata
 	name = "Selected"
@@ -1233,9 +1637,12 @@ Cool Down,2026-04-05 15:00:00,2026-04-06 09:30:00"
 | source random records=20
 | keep FIRSTNAME, VALUE, TIME
 | sort TIME reverse=true
-| formatfield TIME = ['timestamp']` }
+| formatfield TIME = ['timestamp']
+`);
 
-		, { name: "interval: Chart with Fitting Steps", query: `# The size of a step depends on the selected time frame
+
+addExample("interval: Chart with Fitting Steps", `
+# The size of a step depends on the selected time frame
 | execute intervalpoints(30) # not more than 30 steps
 | source random records=2000
 | crates
@@ -1251,9 +1658,12 @@ Cool Down,2026-04-05 15:00:00,2026-04-06 09:30:00"
 | chart
 	type = bar
 	x = CRATE
-	y = COUNT` }
+	y = COUNT
+`);
 
-		, { name: "Group by Weekday", query: `| execute earliestSet(null, -28, "d") latestSet(null, 0, "d")
+
+addExample("Group by Weekday", `
+| execute earliestSet(null, -28, "d") latestSet(null, 0, "d")
 | source random records=1000
 | set
 	WEEKDAY = timeformat("e EEEE", TIME) # "e" is the number of the day in the week, it sorts the days
@@ -1265,25 +1675,32 @@ Cool Down,2026-04-05 15:00:00,2026-04-06 09:30:00"
 	type = bar
 	x = WEEKDAY
 	xtype = category
-	y = COUNT` }
-	]
-}
+	y = COUNT
+`);
 
-//--------------------------------------------------------------------------
-// Compare
-//--------------------------------------------------------------------------
-, {
-	id: "compare"
-	, name: "Compare"
-	, text: "The command \"resultcompare\" compares the results of two queries. Queries are separated by a semicolon."
-	, examples: [
-		{ name: "Two Results", query: `${PRICES_OLD}
+
+
+/*##################################################################################################
+ # TAB: Compare
+ #################################################################################################*/
+addTab({
+	id: "compare",
+	name: "Compare",
+	text: 'The command "resultcompare" compares the results of two queries. Queries are separated by a semicolon.'
+});
+
+
+addExample("Two Results", `
+${PRICES_OLD}
 ; # ===== second query =====
 ${PRICES_NEW}
 ; # ===== compares both results =====
-| resultcompare by=PRODUCT` }
+| resultcompare by=PRODUCT
+`);
 
-		, { name: "Current and Previous", query: `# Statistics of two random results
+
+addExample("Current and Previous", `
+# Statistics of two random results
 | source random records=2000
 | stats
 	by = FIRSTNAME
@@ -1292,9 +1709,12 @@ ${PRICES_NEW}
 ;
 | mimic # executes the commands of the query above again
 | resultcompare by=FIRSTNAME
-| sort "VALUE_%" reverse=true` }
+| sort "VALUE_%" reverse=true
+`);
 
-		, { name: "Time Frames", query: `# Compares the selected time frame with the one before
+
+addExample("Time Frames", `
+# Compares the selected time frame with the one before
 | metadata shiftBy=-1
 | execute timeframeoffset(meta(shiftBy))
 | source random records=2000
@@ -1310,9 +1730,12 @@ ${PRICES_NEW}
 | sort FIRSTNAME
 | formatfield
 	[TIME_A, TIME_B] = ['timestamp', "yyyy-MM-DD HH:mm:ss"]
-	TIME_Diff = ['duration', "ms"]` }
+	TIME_Diff = ['duration', "ms"]
+`);
 
-		, { name: "Labels", query: `${PRICES_OLD}
+
+addExample("Labels", `
+${PRICES_OLD}
 ;
 ${PRICES_NEW}
 ;
@@ -1321,9 +1744,12 @@ ${PRICES_NEW}
 	labelOld = " (Old)"
 	labelYoung = " (New)"
 	labelDiff = " (Diff)"
-	labelDiffPercent = " (%)"` }
+	labelDiffPercent = " (%)"
+`);
 
-		, { name: "Only Percent", query: `# Numbers are compared in percent, everything else is not compared
+
+addExample("Only Percent", `
+# Numbers are compared in percent, everything else is not compared
 ${PRICES_OLD}
 ;
 ${PRICES_NEW}
@@ -1332,9 +1758,12 @@ ${PRICES_NEW}
 	by = PRODUCT
 	absolute = false
 	strings = false
-	booleans = false` }
+	booleans = false
+`);
 
-		, { name: "Percent Format", query: `${PRICES_OLD}
+
+addExample("Percent Format", `
+${PRICES_OLD}
 ;
 ${PRICES_NEW}
 ;
@@ -1344,9 +1773,12 @@ ${PRICES_NEW}
 	percentformat = [
 		  ['percent', 1, -1, "bg", ""]
 		, ['align', "center"]
-	]` }
+	]
+`);
 
-		, { name: "Multiple Fields", query: `# A record is identified by two fields
+
+addExample("Multiple Fields", `
+# A record is identified by two fields
 | source random type=series seriesCount=8 records=50
 | stats
 	by = [WAREHOUSE, ITEM]
@@ -1356,18 +1788,24 @@ ${PRICES_NEW}
 | resultcopy
 | set COUNT = COUNT + random(-200, 200)
 ;
-| resultcompare by=[WAREHOUSE, ITEM]` }
+| resultcompare by=[WAREHOUSE, ITEM]
+`);
 
-		, { name: "Only Changes", query: `# Shows the products with another price
+
+addExample("Only Changes", `
+# Shows the products with another price
 ${PRICES_OLD}
 ;
 ${PRICES_NEW}
 ;
 | resultcompare by=PRODUCT
 | filter PRICE_A != null AND PRICE_B != null AND PRICE_A != PRICE_B
-| keep PRODUCT, PRICE_A, PRICE_B, PRICE_Diff, "PRICE_%"` }
+| keep PRODUCT, PRICE_A, PRICE_B, PRICE_Diff, "PRICE_%"
+`);
 
-		, { name: "By Name", query: `# Chooses the results by their names, the one in the middle is not compared
+
+addExample("By Name", `
+# Chooses the results by their names, the one in the middle is not compared
 | metadata name="January"
 ${PRICES_OLD}
 ;
@@ -1379,28 +1817,35 @@ ${PRICES_NEW}
 ;
 | resultcompare
 	results = ["January", "February"]
-	by = PRODUCT` }
-	]
-}
+	by = PRODUCT
+`);
 
-//--------------------------------------------------------------------------
-// Web
-//--------------------------------------------------------------------------
-, {
-	id: "web"
-	, name: "Web"
-	, text: "The source \"web\" loads data from the internet. The servers of these examples permit requests of other websites (CORS), many others do not."
-	, examples: [
-		{ name: "JSON", query: `| source web
+
+
+/*##################################################################################################
+ # TAB: Web
+ #################################################################################################*/
+addTab({
+	id: "web",
+	name: "Web",
+	text: 'The source "web" loads data from the internet. The servers of these examples permit requests of other websites (CORS), many others do not.'
+});
+
+
+addExample("JSON", `
+| source web
 	url = "https://jsonplaceholder.typicode.com/users"
 | unbox # gets the values out of the objects
 	replace=true
 	name
 	email
 	address.city
-	company.catchPhrase` }
+	company.catchPhrase
+`);
 
-		, { name: "Weather Forecast", query: `# The next days in Zurich
+
+addExample("Weather Forecast", `
+# The next days in Zurich
 | source web
 	url = "https://api.open-meteo.com/v1/forecast?latitude=47.37&longitude=8.54&hourly=temperature_2m,precipitation&forecast_days=5"
 | unbox hourly replace=true
@@ -1415,9 +1860,12 @@ ${PRICES_NEW}
 	y = ["Temperature (°C)", "Precipitation (mm)"]
 	ymin = null
 	pointradius = 0
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "CSV", query: `# Prices of stocks from 2000 to 2010
+
+addExample("CSV", `
+# Prices of stocks from 2000 to 2010
 | source web
 	as = csv
 	url = "https://cdn.jsdelivr.net/npm/vega-datasets@2.9.0/data/stocks.csv"
@@ -1428,9 +1876,12 @@ ${PRICES_NEW}
 	x = date
 	y = price
 	pointradius = 0
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "Scatter Chart", query: `# Power and consumption of cars
+
+addExample("Scatter Chart", `
+# Power and consumption of cars
 | source web
 	url = "https://cdn.jsdelivr.net/npm/vega-datasets@2.9.0/data/cars.json"
 | filter Horsepower != null AND Miles_per_Gallon != null
@@ -1442,38 +1893,53 @@ ${PRICES_NEW}
 	y = Miles_per_Gallon
 	xlabel = "Horsepower"
 	ylabel = "Miles per Gallon"
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "XML", query: `# Libraries used by a Java project
+
+addExample("XML", `
+# Libraries used by a Java project
 | source web
 	as = xml
 	url = "https://cdn.jsdelivr.net/gh/junit-team/junit4@r4.13.2/pom.xml"
 | filter contains(key, "dependencies.dependency") AND text != ""
-| keep key, tag, text` }
+| keep key, tag, text
+`);
 
-		, { name: "HTML Tables", query: `# Reads a table of an article of Wikipedia
+
+addExample("HTML Tables", `
+# Reads a table of an article of Wikipedia
 | source web
 	as = htmltables
 	url = "https://en.wikipedia.org/api/rest_v1/page/html/List_of_highest_mountains_on_Earth"
 | filter length(data) > 5
 | unbox data replace=true
-| top 50` }
+| top 50
+`);
 
-		, { name: "Lines", query: `# Reads a text file and searches for links
+
+addExample("Lines", `
+# Reads a text file and searches for links
 | source web
 	as = lines
 	url = "https://cdn.jsdelivr.net/npm/jquery@3.6.0/README.md"
 | filter contains(line, "(https://") == true
 | set LINK = extractBounds(line, "(", ")")
-| keep LINK, line` }
+| keep LINK, line
+`);
 
-		, { name: "HTTP Response", query: `# Status, headers and content of the response
+
+addExample("HTTP Response", `
+# Status, headers and content of the response
 | source web
 	as = http
 	url = "https://jsonplaceholder.typicode.com/todos/1"
-| display as=properties` }
+| display as=properties
+`);
 
-		, { name: "Send Data", query: `| source web
+
+addExample("Send Data", `
+| source web
 	method = "POST"
 	url = "https://jsonplaceholder.typicode.com/posts"
 	headers = {'Content-Type': 'application/json; charset=UTF-8'}
@@ -1481,15 +1947,21 @@ ${PRICES_NEW}
 		  "title": "Hello"
 		, "body": "This is only a test, the server does not save anything."
 		, "userId": 2
-	}` }
+	}
+`);
 
-		, { name: "Multiple Addresses", query: `# One request for every value
+
+addExample("Multiple Addresses", `
+# One request for every value
 | source web
 	each = [1, 2, 3]
 	url = "https://jsonplaceholder.typicode.com/users/"+sourceEach()
-| keep id, name, email, phone` }
+| keep id, name, email, phone
+`);
 
-		, { name: "Pagination", query: `# Loads page 1 to 3
+
+addExample("Pagination", `
+# Loads page 1 to 3
 | source web
 	url = "https://jsonplaceholder.typicode.com/posts?_limit=5&_page="+sourcepage()
 	pagination = true
@@ -1497,9 +1969,12 @@ ${PRICES_NEW}
 	page = sourcepage() + 1
 	pageend = (sourcepage() > 3) # sourcepage() is already the next page
 	pagemax = 10
-| keep id, title` }
+| keep id, title
+`);
 
-		, { name: "Join", query: `# Combines the answers of two requests
+
+addExample("Join", `
+# Combines the answers of two requests
 | source web url="https://jsonplaceholder.typicode.com/users"
 | keep id, name
 ;
@@ -1511,19 +1986,23 @@ ${PRICES_NEW}
 ;
 | resultjoin on=[id, userId]
 | keep name, TASKS, DONE
-| sort DONE reverse=true` }
-	]
-}
+| sort DONE reverse=true
+`);
 
-//--------------------------------------------------------------------------
-// Multi Queries & Results
-//--------------------------------------------------------------------------
-, {
-	id: "multi"
-	, name: "Multi Queries & Results"
-	, text: "Multiple queries are separated by a semicolon. Commands like \"resultjoin\" work with the results of the previous queries."
-	, examples: [
-		{ name: "Side by Side", query: `| globals multidisplay=2 # number of columns
+
+
+/*##################################################################################################
+ # TAB: Multi Queries & Results
+ #################################################################################################*/
+addTab({
+	id: "multi",
+	name: "Multi Queries & Results",
+	text: 'Multiple queries are separated by a semicolon. Commands like "resultjoin" work with the results of the previous queries.'
+});
+
+
+addExample("Side by Side", `
+| globals multidisplay=2 # number of columns
 | metadata name="Some People" title=true
 | source random records=10
 | keep LOCATION, VALUE
@@ -1532,9 +2011,12 @@ ${PRICES_NEW}
 | source random records=300
 | stats by=LOCATION AVG=avg(VALUE)
 | set AVG = round(AVG, 1)
-| chart type=bar x=LOCATION xtype=category y=AVG height="300px"` }
+| chart type=bar x=LOCATION xtype=category y=AVG height="300px"
+`);
 
-		, { name: "Dashboard", query: `| globals multidisplay=true # every query defines its own width
+
+addExample("Dashboard", `
+| globals multidisplay=true # every query defines its own width
 | metadata name="Requests" title=true multipercent=100
 | source random type=stats seriesCount=2 records=100
 | chart type=area by=STATISTIC x=TIME y=COUNT height="250px"
@@ -1554,15 +2036,21 @@ ${RECORD_COLORS}
 | keep FIRSTNAME, LOCATION, VALUE
 | sort VALUE reverse=true
 | top 5
-| display menu=false` }
+| display menu=false
+`);
 
-		, { name: "resultcompare", query: `${PRICES_OLD}
+
+addExample("resultcompare", `
+${PRICES_OLD}
 ;
 ${PRICES_NEW}
 ;
-| resultcompare by=PRODUCT` }
+| resultcompare by=PRODUCT
+`);
 
-		, { name: "resultconcat", query: `# Combines the results of all previous queries
+
+addExample("resultconcat", `
+# Combines the results of all previous queries
 | source random records=3
 | keep FIRSTNAME, VALUE
 | set QUERY = "first"
@@ -1571,9 +2059,12 @@ ${PRICES_NEW}
 | keep FIRSTNAME, VALUE
 | set QUERY = "second"
 ;
-| resultconcat` }
+| resultconcat
+`);
 
-		, { name: "resultconcat: By Name", query: `| metadata name="One"
+
+addExample("resultconcat: By Name", `
+| metadata name="One"
 | source random records=3
 | keep FIRSTNAME, VALUE
 | set QUERY = "One"
@@ -1589,9 +2080,12 @@ ${PRICES_NEW}
 | set QUERY = "Three"
 ;
 | metadata name="One and Three" title=true
-| resultconcat "One", "Three"` }
+| resultconcat "One", "Three"
+`);
 
-		, { name: "resultcopy", query: `# Shows the same data in two ways
+
+addExample("resultcopy", `
+# Shows the same data in two ways
 | globals multidisplay=2
 | metadata name="Original" title=true
 | source random records=4
@@ -1600,9 +2094,12 @@ ${PRICES_NEW}
 ;
 | metadata name="Copy" title=true
 | resultcopy
-| display as=panels menu=false` }
+| display as=panels menu=false
+`);
 
-		, { name: "resultjoin: Left", query: `# Keeps all records of the first result
+
+addExample("resultjoin: Left", `
+# Keeps all records of the first result
 | record
 	[ID, NAME, CITY_ID]
 	[1, "Aurora", 10]
@@ -1616,9 +2113,12 @@ ${PRICES_NEW}
 ;
 | resultjoin
 	on = [CITY_ID, ID]
-	join = left` }
+	join = left
+`);
 
-		, { name: "resultjoin: Inner", query: `# Keeps only the records that exist in both results
+
+addExample("resultjoin: Inner", `
+# Keeps only the records that exist in both results
 | globals multidisplay=3
 | metadata name="People" title=true
 | record
@@ -1637,9 +2137,12 @@ ${PRICES_NEW}
 | resultjoin
 	on = [CITY_ID, ID]
 	join = inner
-	remove = false # also show the original results` }
+	remove = false # also show the original results
+`);
 
-		, { name: "resultremove", query: `# Removes a result that should not be shown
+
+addExample("resultremove", `
+# Removes a result that should not be shown
 | metadata name="People"
 | source random records=20
 | keep FIRSTNAME, VALUE
@@ -1648,18 +2151,24 @@ ${PRICES_NEW}
 | resultcopy "People"
 | sort VALUE reverse=true
 | top 5
-| resultremove "People"` }
+| resultremove "People"
+`);
 
-		, { name: "mimic: Repeat a Query", query: `| globals multidisplay=2
+
+addExample("mimic: Repeat a Query", `
+| globals multidisplay=2
 | metadata name="First" title=true
 | source random records=10
 | keep FIRSTNAME, VALUE
 | sort VALUE reverse=true
 ;
 | metadata name="Second" title=true
-| mimic # executes the commands of the previous query` }
+| mimic # executes the commands of the previous query
+`);
 
-		, { name: "mimic: Template", query: `| metadata
+
+addExample("mimic: Template", `
+| metadata
 	name = "format"
 	template = true # is not executed
 | formatfield VALUE = ['threshold', 0, 20, 40, 60, 80, "bg"]
@@ -1675,19 +2184,23 @@ ${PRICES_NEW}
 	[NAME, VALUE]
 	["Luna", 66]
 	["Vera", 12]
-| mimic name="format"` }
-	]
-}
+| mimic name="format"
+`);
 
-//--------------------------------------------------------------------------
-// Data Analytics & Finance
-//--------------------------------------------------------------------------
-, {
-	id: "analytics"
-	, name: "Data Analytics & Finance"
-	, text: "Commands for time series, prices and statistical analysis."
-	, examples: [
-		{ name: "bollbands", query: `# Bollinger Bands: moving average with an upper and a lower limit
+
+
+/*##################################################################################################
+ # TAB: Data Analytics & Finance
+ #################################################################################################*/
+addTab({
+	id: "analytics",
+	name: "Data Analytics & Finance",
+	text: "Commands for time series, prices and statistical analysis."
+});
+
+
+addExample("bollbands", `
+# Bollinger Bands: moving average with an upper and a lower limit
 | source random type=trading seriesCount=1 records=200
 | sort TIME
 | bollbands by=NAME field=CLOSE period=20 precision=5
@@ -1697,9 +2210,12 @@ ${PRICES_NEW}
 	y = [CLOSE, 'boll-upper', 'boll-movavg', 'boll-lower']
 	ymin = null
 	pointradius = 0
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "changepoint", query: `# Finds the points where the level of the values changes
+
+addExample("changepoint", `
+# Finds the points where the level of the values changes
 | source random type=series seriesCount=1 records=200
 | sort TIME
 | changepoint
@@ -1713,9 +2229,12 @@ ${PRICES_NEW}
 	x = TIME
 	y = [COUNT, 'change']
 	ymin = null
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "crates", query: `# Distribution of the price changes in percent
+
+addExample("crates", `
+# Distribution of the price changes in percent
 | source random type=trading seriesCount=1 records=500
 | set CHANGE = round((CLOSE - OPEN) / OPEN * 100) # crates needs whole numbers
 | crates
@@ -1733,9 +2252,12 @@ ${PRICES_NEW}
 	x = RANGE
 	xtype = category
 	y = COUNT
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "decompose", query: `# Splits the values into trend, seasonal and residual
+
+addExample("decompose", `
+# Splits the values into trend, seasonal and residual
 | source random type=series seriesCount=1 records=200
 | sort TIME
 | decompose
@@ -1752,9 +2274,12 @@ ${PRICES_NEW}
 	ymin = null
 	multichart = true
 	multichartcolumns = 1
-	height = "150px"` }
+	height = "150px"
+`);
 
-		, { name: "forwardfill", query: `# Replaces missing values with the previous one
+
+addExample("forwardfill", `
+# Replaces missing values with the previous one
 | source random type=series seriesCount=1 records=100
 | set
 	ORIGINAL = random(0, 100, 50) # 50% of the values are null
@@ -1764,9 +2289,12 @@ ${PRICES_NEW}
 | chart
 	x = TIME
 	y = [FILLED, ORIGINAL]
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "index", query: `# Compares the development of prices, every series starts with 100
+
+addExample("index", `
+# Compares the development of prices, every series starts with 100
 | source random type=trading seriesCount=3 records=200
 | sort TIME
 | index
@@ -1780,9 +2308,12 @@ ${PRICES_NEW}
 	y = 'index'
 	ymin = null
 	pointradius = 0
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "movavg", query: `# Moving averages of 5 and 30 values
+
+addExample("movavg", `
+# Moving averages of 5 and 30 values
 | source random type=trading seriesCount=1 records=200
 | sort TIME
 | movavg by=NAME field=CLOSE name="SMA-5" period=5 precision=5
@@ -1793,9 +2324,12 @@ ${PRICES_NEW}
 	y = [CLOSE, 'SMA-5', 'SMA-30']
 	ymin = null
 	pointradius = 0
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "movdiff", query: `# Difference in percent to the previous values, shows the direction of the trend
+
+addExample("movdiff", `
+# Difference in percent to the previous values, shows the direction of the trend
 | source random type=trading seriesCount=1 records=200
 | sort TIME
 | movavg by=NAME field=CLOSE name="SMA-10" period=10 precision=5
@@ -1807,9 +2341,12 @@ ${PRICES_NEW}
 	y = 'movdiff'
 	ymin = null
 	pointradius = 0
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "movoutlier", query: `# Outliers compared to the values around them
+
+addExample("movoutlier", `
+# Outliers compared to the values around them
 | source random type=series seriesCount=1 records=200
 | set COUNT = if(random(0, 100) < 95, COUNT, COUNT * 4) # adds some outliers
 | sort TIME
@@ -1826,9 +2363,12 @@ ${PRICES_NEW}
 	ymin = null
 	multichart = true
 	multichartcolumns = 1
-	height = "250px"` }
+	height = "250px"
+`);
 
-		, { name: "movstdev", query: `# Moving standard deviation, shows how much prices change
+
+addExample("movstdev", `
+# Moving standard deviation, shows how much prices change
 | source random type=trading seriesCount=1 records=200
 | sort TIME
 | movstdev by=NAME field=CLOSE name="stdev-10" period=10 precision=5
@@ -1839,9 +2379,12 @@ ${PRICES_NEW}
 	x = TIME
 	y = ['stdev-10', 'stdev-30']
 	pointradius = 0
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "outlier", query: `# Outliers compared to all values
+
+addExample("outlier", `
+# Outliers compared to all values
 | source random type=series seriesCount=1 records=200
 | set COUNT = if(random(0, 100) < 95, COUNT, COUNT * 4) # adds some outliers
 | sort TIME
@@ -1857,9 +2400,12 @@ ${PRICES_NEW}
 	ymin = null
 	multichart = true
 	multichartcolumns = 1
-	height = "250px"` }
+	height = "250px"
+`);
 
-		, { name: "percentiles", query: `# Shows how many percent of the values are lower
+
+addExample("percentiles", `
+# Shows how many percent of the values are lower
 | source random type=series seriesCount=1 records=200
 | percentiles PERCENTILE = PRICE
 | chart
@@ -1870,9 +2416,12 @@ ${PRICES_NEW}
 	xlabel = "Percentile"
 	ylabel = "Price"
 	pointradius = 0
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "psar", query: `# Parabolic SAR (stop and reverse), shows when a trend turns
+
+addExample("psar", `
+# Parabolic SAR (stop and reverse), shows when a trend turns
 | source random type=trading seriesCount=1 records=100
 | sort TIME
 | psar
@@ -1886,9 +2435,12 @@ ${PRICES_NEW}
 	x = TIME
 	y = [CLOSE, PSAR]
 	ymin = null
-	height = "400px"` }
+	height = "400px"
+`);
 
-		, { name: "resultcompare", query: `# Compares prices before and after a random change of up to 20%
+
+addExample("resultcompare", `
+# Compares prices before and after a random change of up to 20%
 | source random type=trading seriesCount=8 records=50
 | stats
 	by = SYMBOL
@@ -1905,9 +2457,12 @@ ${PRICES_NEW}
 	by = SYMBOL
 	labelOld = " (Before)"
 	labelYoung = " (After)"
-| sort "AVG_%" reverse=true` }
+| sort "AVG_%" reverse=true
+`);
 
-		, { name: "rsi", query: `# Relative Strength Index, above 70 is overbought and below 30 oversold
+
+addExample("rsi", `
+# Relative Strength Index, above 70 is overbought and below 30 oversold
 | source random type=trading seriesCount=1 records=150
 | sort TIME
 | rsi by=NAME field=CLOSE period=14 precision=2
@@ -1923,9 +2478,12 @@ ${PRICES_NEW}
 	thresholds = [
 		  [0, 30, "cfw-green", "Oversold"]
 		, [70, 100, "cfw-red", "Overbought"]
-	]` }
+	]
+`);
 
-		, { name: "score", query: `# Rates records with weighted rules: name = [weight, value]
+
+addExample("score", `
+# Rates records with weighted rules: name = [weight, value]
 | source random type=batchjobs seriesCount=10 records=1
 | keep SERVICE, NAME, DURATION, RESULTS, ERRORS
 | score
@@ -1939,8 +2497,5 @@ ${PRICES_NEW}
 | formatfield
 	DURATION = duration
 	SCORE = ['postfix', " %"]
-	DETAILS = ['list', "bullets", "10px", false]` }
-	]
-}
-
-];
+	DETAILS = ['list', "bullets", "10px", false]
+`);

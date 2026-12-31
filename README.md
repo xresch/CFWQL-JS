@@ -14,7 +14,7 @@ let result = new CFWQuery("| source text data = 'This is my text' | display as=t
 |---|---|
 | `dist` | The files for your website |
 | `index.html` | Example page with editor, API examples and manual. Can be opened with a double click, needs internet access for the libraries |
-| `examples.js` | The example queries of `index.html`, grouped by tab. Add your own examples here |
+| `examples.js` | The example queries of `index.html`, grouped by tab. Add your own examples here, the beginning of the file describes how |
 | `docs` | Documentation of the language: `general`, `sources`, `commands` and `functions` |
 | `docs/general/900_query_api.html` | Documentation of the JavaScript API |
 | `docs/PORTING.md` | List of everything that has been ported, and the differences to the Java version |

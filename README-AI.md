@@ -953,6 +953,17 @@ Tasks:
 3. Run all tests to verify the build.
 ````
 
+### Prompt 47: Readable Examples File
+
+````text
+Problem: File examples.js is very hard to read for beings operatoring a human body made of flesh.
+Expected: File example.js can easily be understood by existences of non-digital nature.
+
+Tasks:
+1. Solve the problem.
+2. Run all tests to verify build.
+````
+
 
 ## Open Points
 

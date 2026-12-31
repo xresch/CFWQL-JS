@@ -275,6 +275,28 @@ describe("example page: queries", () => {
 	});
 
 	//================================================================
+	// Adds a tab and examples like it is described at the beginning of examples.js.
+	// The empty lines around a query must not be shown in the editor.
+	//================================================================
+	it("addTab() and addExample() add to the end, without the empty lines around the query", () => {
+		//-------------------------------------------
+		// Add a tab with examples
+		const { evaluate } = openExamplePage();
+		const before = plain(evaluate("EXAMPLE_TABS"));
+		evaluate('addTab({ id: "my-tab", name: "My Tab", text: "My Text" })');
+		evaluate('addExample("First", "\\n| source empty\\n| set\\n\\tA = 1\\n")');
+		evaluate('addExampleWithData("Second", "A,B\\n1,2", "\\n| source direct\\n")');
+
+		//-------------------------------------------
+		// Check the tabs
+		assert.deepEqual(plain(evaluate("EXAMPLE_TABS")), [...before, { id: "my-tab", name: "My Tab", text: "My Text", examples: [
+			  { name: "First", query: "| source empty\n| set\n\tA = 1" }
+			, { name: "Second", data: "A,B\n1,2", query: "| source direct" }
+		] }]);
+		assert.equal(new Set(before.map(({ id }) => id)).size, before.length, "every tab has its own id");
+	});
+
+	//================================================================
 	// The tabs 'Objects & Arrays' and 'Time' are mostly about functions. Every
 	// function that is listed for them needs at least one example.
 	//================================================================
