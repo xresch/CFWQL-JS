@@ -44,6 +44,7 @@ This creates the files in the folder `dist`. Build again after changing somethin
 | `npm run check:code` | Searches for mistakes in the code |
 | `npm run check:gates` | Compares everything with the Java project and evaluates the quality gates. Needs the report of `npm test` |
 | `npm run porting` | Creates `docs/PORTING.md` again. Needs the Java project in the parent folder |
+| `npm run format:lock` | Makes `package-lock.json` readable again, after npm has changed it |
 | `npm run all` | Build, check of the code, tests and quality gates |
 
 

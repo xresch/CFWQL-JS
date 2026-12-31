@@ -964,6 +964,20 @@ Tasks:
 2. Run all tests to verify build.
 ````
 
+### Prompt 48: Readable Scripts and JSON Files
+
+````text
+Improve the readability of the following files.
+Make use of the comment style as already used for test files:
+
+`scripts/test-browser.mjs`
+`scripts/check-gates.mjs`
+`scripts/test-browser-examples.mjs`
+`scripts/bootstrap/make-mapping.mjs`
+`docs/porting.json`
+`package-lock.json`
+````
+
 
 ## Open Points
 

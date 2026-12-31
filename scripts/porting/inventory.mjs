@@ -132,7 +132,15 @@ export const isQuery = text => /(^|\n|;)\s*\|\s*\w/.test(text) || /^\s*source\s/
  **************************************************************************************************************/
 export function createInventory(root) {
 	return {
-		  ...readComponents(root)
+		// JSON has no comments
+		  description: [
+			  "Created by scripts/create-porting.mjs, do not change it by hand. The version for people is PORTING.md."
+			, "sources, commands, functions: the components of the Java project, with the names of all methods."
+			, "notRequestedSources: sources of the Java project that are not part of this version."
+			, "tests: number of assertions and queries of every Java test. The hashes prove that texts are the same."
+			, "testdata: the files that are read by the tests, with the hash of their content."
+		]
+		, ...readComponents(root)
 		, tests: readTests(root).map(({ className, java, methods }) => ({
 			  className, java
 			, methods: methods.map(({ name, assertions, strings }) => ({

@@ -16,6 +16,7 @@
 		"check:code": "node scripts/check-code.mjs",
 		"check:gates": "node scripts/check-gates.mjs",
 		"porting": "node scripts/create-porting.mjs",
+		"format:lock": "node scripts/format-json.mjs package-lock.json",
 		"all": "npm run build && npm run check:code && npm test && npm run check:gates"
 	},
 	"devDependencies": {

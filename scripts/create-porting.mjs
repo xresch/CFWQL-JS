@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { formatJson } from "./format-json.mjs";
 import { createInventory, hasJavaProject } from "./porting/inventory.mjs";
 import { ADAPTED, REMOVED_METHODS } from "./porting/notes.mjs";
 import { readJavaScript } from "./porting/tokens.mjs";
@@ -142,7 +143,7 @@ if(componentsWithoutPage.length > 0) {
 	process.exit(1);
 }
 
-fs.writeFileSync(path.join(root, "docs/porting.json"), JSON.stringify(inventory, null, "\t")+"\n");
+fs.writeFileSync(path.join(root, "docs/porting.json"), formatJson(inventory)+"\n");
 fs.writeFileSync(path.join(root, "docs/PORTING.md"), markdown);
 console.log("docs/PORTING.md and docs/porting.json: "+inventory.sources.length+" sources, "+inventory.commands.length+" commands, "
 			+inventory.functions.length+" functions, "+countMethods+" test methods");
