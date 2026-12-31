@@ -37953,7 +37953,7 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
    *
    ***********************************************************************************************/
   descriptionSyntax() {
-    return _CFWQueryFunctionNow.FUNCTION_NAME + "(format, offsetAmount, offsetUnit)";
+    return _CFWQueryFunctionNow.FUNCTION_NAME + "(format, offsetAmount, offsetUnit, useClientTimezone)";
   }
   /***********************************************************************************************
    *
@@ -37965,7 +37965,7 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
    *
    ***********************************************************************************************/
   descriptionSyntaxDetailsHTML() {
-    return "<ul><li><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</li><li><b>offsetAmount:&nbsp;</b>(Optional)The amount to offset from present time.(Default: 0)</li><li><b>offsetUnit:&nbsp;</b>(Optional)The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li></ul>";
+    return "<ul><li><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</li><li><b>offsetAmount:&nbsp;</b>(Optional)The amount to offset from present time.(Default: 0)</li><li><b>offsetUnit:&nbsp;</b>(Optional)The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li><li><b>useClientTimezone:&nbsp;</b>(Optional). Default is false, UTC format will be used. If set to true, the time zone of the client will be used.</li></ul>";
   }
   /***********************************************************************************************
    *
@@ -37991,6 +37991,7 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
     let dateformat = null;
     let offsetAmount = 0;
     let offsetUnit = "m";
+    let useClientTimezone = false;
     const size = parameters.size();
     let index = 0;
     if (size > index) {
@@ -38014,6 +38015,13 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
           }
           ;
           index++;
+          if (size > index) {
+            const useClientTimezoneValue = parameters.get(index);
+            if (useClientTimezoneValue.isBoolOrBoolString()) {
+              useClientTimezone = useClientTimezoneValue.getAsBoolean();
+            }
+            ;
+          }
         }
       }
     }
@@ -38025,7 +38033,11 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
       return QueryPartValue.newNumber(offsetTime);
     } else {
       const zonedTime = CFW.Time.zonedTimeFromEpoch(offsetTime);
-      const dateFormatted = CFW.Time.formatDate(zonedTime, dateformat, this.context.getTimezoneOffsetMinutes());
+      let offset = 0;
+      if (useClientTimezone) {
+        offset = this.context.getTimezoneOffsetMinutes();
+      }
+      const dateFormatted = CFW.Time.formatDate(zonedTime, dateformat, offset);
       return QueryPartValue.newString(dateFormatted);
     }
   }

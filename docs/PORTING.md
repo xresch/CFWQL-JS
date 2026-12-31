@@ -264,6 +264,7 @@ Everything that is not listed in this chapter works like the Java original.
 
 ### Added for JavaScript
 
+- **Function `now()`, parameter `useClientTimezone`:** the fourth parameter, like in `earliest()`, `latest()` and `timeformat()`. The default is `false`, so a formatted time is in UTC. In the Java project the parameter does not exist and `now()` always formats in the time zone of the client: to get the same result, use for example `now("HH:mm", 0, "m", true)`. Without a format nothing is different.
 - **Source `direct`:** reads the data passed with `.data()`: objects, arrays or a text. The parameter `as` has the same options as the one of the source `web`, and additionally `auto` (default), which detects JSON, CSV and XML. If the format is not clear, the text is parsed as `plain` and a warning is added.
 - **Source `text`, parameter `data`:** second name for `text`, so that the example `| source text data = 'This is my text'` works. If both are defined, `text` is used.
 - **Source `web`, relative URLs:** `/data.json`, `./data.json` and `?a=b` belong to the server of the page.

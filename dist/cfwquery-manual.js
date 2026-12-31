@@ -6104,15 +6104,17 @@ Provide a second parameter to change the metadata property to that value.</p>
 | keep INDEX
 | set
 	epoch=now() # returns epoch milliseconds 
-	formatted=now(globals(format)) # format while the query is executed 
+	formatted=now(globals(format)) # format while the query is executed, uses UTC time zone
+	utcTime=now("HH:mm:ss", 0, 'm', false)   # use UTC as time zone for formatting(default)
+	clientTime=now("HH:mm:ss", 0, 'm', true) # use time zone obtained from client(browser) for formatting
 	LastYearEpoch=now(null, -1, 'y') # return milliseconds when format is null, offset by 1 year into the past
 	LastYearFormatted=now(globals(format), -1, 'y')
-	ThreeMonthsInFuture=now("yyyy-MM-dd", 3, 'm')
-	Yesterday=now("yyyy-MM-dd", -1, 'd')
+	ThreeMonthsInFuture=now("yyyy-MM-dd", 3, 'M')
+	Yesterday=now("yyyy-MM-dd", -1, 'd', true) # the day before today, in the time zone of the client
 	Milliseconds=now("SSS")			# placeholders for milliseconds
 	DayName=now("E / EEEE")         # placeholders for day names >> "Fri / Friday"
 	MonthName=now("MMM / MMMMM")    # placeholders for month names >> "Nov / November"
-	Timezones=now("z / Z / zzzz")   # placeholders for time zones will always return UTC >> "UTC / +0000 / Coordinated Universal Time"
+	Timezones=now("z / Z / ZZZZ", 0, 'm', true)   # placeholders for time zones >> "+01:00 / +0100 / GMT+01:00"
 | formatfield 
 	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript</code></pre>
 `, "functions/function_nullif.html": `<p>The coalesce-function returns the first non-null value given as it's parameters.</p>

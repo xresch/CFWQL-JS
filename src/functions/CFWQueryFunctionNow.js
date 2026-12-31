@@ -41,7 +41,7 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 	 *
 	 ***********************************************************************************************/
 	descriptionSyntax() {
-		return CFWQueryFunctionNow.FUNCTION_NAME+"(format, offsetAmount, offsetUnit)";
+		return CFWQueryFunctionNow.FUNCTION_NAME+"(format, offsetAmount, offsetUnit, useClientTimezone)";
 	}
 
 	/***********************************************************************************************
@@ -61,6 +61,7 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 				  +"<li><b>offsetUnit:&nbsp;</b>(Optional)The unit used to offset the time. One of the following(Default: 'm'):"
 				  + XRTimeUnit.getOptionsHTMLList()
 				  + "</li>"
+				  +"<li><b>useClientTimezone:&nbsp;</b>(Optional). Default is false, UTC format will be used. If set to true, the time zone of the client will be used.</li>"
 			  + "</ul>"
 			;
 	}
@@ -97,6 +98,7 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 		let dateformat = null;
 		let offsetAmount = 0;
 		let offsetUnit = "m";
+		let useClientTimezone = false;
 
 		//----------------------------------
 		// Get Parameters
@@ -118,6 +120,12 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 					const offsetUnitValue = parameters.get(index);
 					if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.getAsString(); };
 					index++;
+					//----------------------------------
+					// Get useClientTimezone
+					if(size > index) {
+						const useClientTimezoneValue = parameters.get(index);
+						if(useClientTimezoneValue.isBoolOrBoolString()) { useClientTimezone = useClientTimezoneValue.getAsBoolean(); };
+					}
 				}
 			}
 		}
@@ -137,7 +145,13 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 			return QueryPartValue.newNumber(offsetTime);
 		}else {
 			const zonedTime = CFW.Time.zonedTimeFromEpoch(offsetTime);
-			const dateFormatted = CFW.Time.formatDate(zonedTime, dateformat, this.context.getTimezoneOffsetMinutes());
+
+			let offset = 0;
+			if(useClientTimezone) {
+				offset = this.context.getTimezoneOffsetMinutes();
+			}
+
+			const dateFormatted = CFW.Time.formatDate(zonedTime, dateformat, offset);
 			return QueryPartValue.newString(dateFormatted);
 		}
 

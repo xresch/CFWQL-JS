@@ -4,7 +4,7 @@
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { CFWQuery } from "../support/cfwquery.js";
 import { getRecord, getRecords } from "../support/queries.js";
 
@@ -162,6 +162,73 @@ describe("functions: special cases", () => {
 		const data = [{ K: "a", a: { n: 1 }, b: { n: 2 } }, { K: "b", a: { n: 3 }, b: { n: 4 } }];
 		const records = getRecords(new CFWQuery("| source direct | set X=value(K).n | keep X").data(data));
 		assert.deepEqual(records, [{ X: 1 }, { X: 4 }]);
+	});
+});
+
+/*****************************************************************************************************
+ * Function now(): the parameter useClientTimezone works the same as in earliest(), latest() and
+ * timeformat(). The clock is stopped, and the client is two hours ahead of UTC.
+ *****************************************************************************************************/
+describe("now(): time zone", () => {
+
+	const NOW = Date.UTC(2026, 0, 15, 23, 30);
+	const HOUR = 60 * 60 * 1000;
+
+	beforeEach(() => mock.timers.enable({ apis: ["Date"], now: NOW }));
+	afterEach(() => mock.timers.reset());
+
+	const evaluate = expression => getRecord(new CFWQuery("| source empty | set X="+expression).timeframe({ earliest: 0, latest: NOW, clientTimezoneOffset: -120 })).X;
+
+	//================================================================
+	// Without the parameter the time is formatted in UTC. Values that are not a
+	// boolean are ignored.
+	//================================================================
+	it("the default is UTC", () => {
+		assert.equal(evaluate("now('yyyy-MM-dd HH:mm')"), "2026-01-15 23:30");
+		assert.equal(evaluate("now('HH:mm', 0, 'm', null)"), "23:30");
+		assert.equal(evaluate("now('HH:mm', 0, 'm', 'text')"), "23:30");
+	});
+
+	//================================================================
+	// The value can be a boolean or a text with a boolean. For the client, the next
+	// day has already started.
+	//================================================================
+	it("false is UTC, true is the time zone of the client", () => {
+		for(const value of ["false", "'false'"]) { assert.equal(evaluate("now('yyyy-MM-dd HH:mm', 0, 'm', "+value+")"), "2026-01-15 23:30"); }
+		for(const value of ["true", "'true'"]) { assert.equal(evaluate("now('yyyy-MM-dd HH:mm', 0, 'm', "+value+")"), "2026-01-16 01:30"); }
+		assert.equal(evaluate("now('Z', 0, 'm', true)"), "+0200");
+	});
+
+	//================================================================
+	// Milliseconds do not have a time zone, so the parameter has no effect.
+	//================================================================
+	it("without a format: milliseconds", () => {
+		assert.equal(evaluate("now()"), NOW);
+		for(const value of ["false", "true"]) {
+			assert.equal(evaluate("now(null, 0, 'm', "+value+")"), NOW);
+			assert.equal(evaluate("now(null, -1, 'h', "+value+")"), NOW - HOUR);
+		}
+	});
+
+	//================================================================
+	// The time is moved by the offset first, and is formatted afterwards.
+	//================================================================
+	it("with an offset", () => {
+		assert.equal(evaluate("now('yyyy-MM-dd HH:mm', -1, 'd')"), "2026-01-14 23:30");
+		assert.equal(evaluate("now('yyyy-MM-dd HH:mm', -1, 'd', true)"), "2026-01-15 01:30");
+		assert.equal(evaluate("now('yyyy-MM-dd HH:mm', 3, 'h', true)"), "2026-01-16 04:30");
+	});
+
+	//================================================================
+	// All functions show the same moment, with the default and with the time zone of
+	// the client.
+	//================================================================
+	it("same result as latest() and timeformat()", () => {
+		for(const value of ["false", "true"]) {
+			const expected = evaluate("now('yyyy-MM-dd HH:mm Z', 0, 'm', "+value+")");
+			assert.equal(evaluate("latest('yyyy-MM-dd HH:mm Z', "+value+")"), expected);
+			assert.equal(evaluate("timeformat('yyyy-MM-dd HH:mm Z', now(), "+value+")"), expected);
+		}
 	});
 });
 
