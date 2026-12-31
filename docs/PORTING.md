@@ -307,7 +307,7 @@ All of them are covered by tests in `test/js`, except the description of the sou
 
 ### Defects of the Original That Are Kept
 
-Changing them would change the results of existing queries. Except the last one, all are covered by the tests "defects of the Java original that are kept" in `test/js/api.test.js`.
+Changing them would change the results of existing queries. Except the last one, all are covered by the tests "defects of the Java original that are kept" in `test/js/querycommands.test.js` and `test/js/queryfunctions.test.js`.
 
 - **`crates type=number`:** there are gaps between the ranges. With a step of 10, the value 10.5 is neither in `0 - 10` nor in `11 - 20`, and ends in the last crate like `>= 9991`.
 - **`crates type=alpha`:** if the step does not divide 26 (also with the default of 10), values that do not start with a letter get the last range like `U - Z`. Otherwise they get `Other`.

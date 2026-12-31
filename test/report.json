@@ -1,9 +1,9 @@
 {
-	"date": "2026-12-31T10:15:22.805Z",
+	"date": "2026-12-31T10:35:45.955Z",
 	"build": "949cd616e023aefeff1ef55ec7a32b87ff7ddb85a7cc70df32899c318485ba54",
-	"tests": "1d1dd69d87df4f5a2c229b0e12274895c93e207ddc47375552233207a5989bd4",
+	"tests": "8695904af1bccfc27f942a81b59f8b1d3b38de142b34ccb2081a248ac19cef99",
 	"counts": {
-		"passed": 637,
+		"passed": 640,
 		"failed": 0,
 		"skipped": 0
 	},
@@ -234,12 +234,12 @@
 			}
 		},
 		"test/js/api.test.js": {
-			"passed": 142,
+			"passed": 48,
 			"failed": 0,
 			"skipped": 0
 		},
 		"test/js/charts.test.js": {
-			"passed": 40,
+			"passed": 38,
 			"failed": 0,
 			"skipped": 0
 		},
@@ -258,18 +258,8 @@
 			"failed": 0,
 			"skipped": 0
 		},
-		"test/js/fieldcommands.test.js": {
-			"passed": 39,
-			"failed": 0,
-			"skipped": 0
-		},
-		"test/js/fieldsmatching.test.js": {
-			"passed": 17,
-			"failed": 0,
-			"skipped": 0
-		},
 		"test/js/formats.test.js": {
-			"passed": 17,
+			"passed": 16,
 			"failed": 0,
 			"skipped": 0
 		},
@@ -278,18 +268,23 @@
 			"failed": 0,
 			"skipped": 0
 		},
+		"test/js/querycommands.test.js": {
+			"passed": 105,
+			"failed": 0,
+			"skipped": 0
+		},
+		"test/js/queryfunctions.test.js": {
+			"passed": 28,
+			"failed": 0,
+			"skipped": 0
+		},
+		"test/js/querysources.test.js": {
+			"passed": 58,
+			"failed": 0,
+			"skipped": 0
+		},
 		"test/js/rendering.test.js": {
 			"passed": 56,
-			"failed": 0,
-			"skipped": 0
-		},
-		"test/js/results.test.js": {
-			"passed": 14,
-			"failed": 0,
-			"skipped": 0
-		},
-		"test/js/web.test.js": {
-			"passed": 21,
 			"failed": 0,
 			"skipped": 0
 		}

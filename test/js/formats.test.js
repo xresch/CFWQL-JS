@@ -169,38 +169,6 @@ describe("formatquery, formatlink and nested results", () => {
 		assert.equal(modal.querySelectorAll("img").length, 0);
 	});
 
-	it("the default label of a button of formatquery is '+'", async () => {
-		const getButtons = parameters => {
-			const page = createPage();
-			const query = "| source empty records=2 | set NAME='x' | formatquery "+parameters+" query=`| source empty records=1 | set ANSWER=42`";
-			const result = new page.CFWQuery(query).execute(page.target);
-			assert.equal(result.messages.length, 0);
-			assert.deepEqual(page.errors, []);
-			const buttons = [...page.target.querySelectorAll("tbody button")];
-			assert.equal(buttons.length, 2);
-			return { page, buttons, record: result.payload[0].records[0] };
-		};
-
-		// default
-		const { page, buttons, record } = getButtons("");
-		assert.equal(record.More.label, "+");
-		for(const button of buttons) {
-			assert.equal(button.textContent, "+");
-			assert.equal(button.getAttribute("aria-label"), "Details");
-		}
-		buttons[0].click();
-		await new Promise(resolve => setTimeout(resolve, 150));
-		assert.match(page.document.querySelector(".cfwq-modal .cfwq-editor-results").textContent, /42/);
-
-		// never an empty button
-		assert.equal(getButtons("label=''").buttons[0].textContent, "+");
-
-		// own labels replace the default
-		const [withLabel] = getButtons("label='Show '+NAME").buttons;
-		assert.equal(withLabel.textContent, "Show x");
-		assert.equal(withLabel.getAttribute("aria-label"), null);
-	});
-
 	it("without CodeMirror only the result is shown", () => {
 		const page = createPage(["jQuery"]);
 		page.CFWQuery.render(page.target, createResult([{ Q: { format: "subquery", query: "| source empty records=1 | set ANSWER=42" } }], { menu: false, fieldFormats: { Q: [["special"]] } }));

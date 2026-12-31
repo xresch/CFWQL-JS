@@ -787,6 +787,20 @@ Tasks:
 3. Run all tests to verify the build.
 ````
 
+### Prompt 36: Files for the Tests of Sources, Commands and Functions
+
+````text
+Rename file: \queryJS\test\js\fieldsmatching.test.js
+to \queryJS\test\js\queryfunctions.test.js
+
+Rename file: \queryJS\test\js\fieldcommands.test.js
+to \queryJS\test\js\querycommands.test.js
+
+Create File: to \queryJS\test\js\querysources.test.js
+
+Restructure: Move tests from other files that are testing query sources, commands and functions to the respective files.
+````
+
 
 ## Open Points
 

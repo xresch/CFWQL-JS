@@ -85,36 +85,6 @@ describe("chart: types and data", () => {
 		assert.equal(chart.data.datasets[0].label, "Z");
 	});
 
-	it("works with a real query", () => {
-		const page = createPage(CHART_LIBRARIES);
-		const result = new page.CFWQuery("| source random records=50 | chart by=[LOCATION] type=bar x=TIME y=VALUE stacked=true ymax=200 legendpos=top").execute(page.target);
-		assert.equal(result.success, true);
-		const chart = page.window.Chart.getChart(page.target.querySelector("canvas"));
-		assert.equal(chart.options.scales.y.stacked, true);
-		assert.equal(chart.options.scales.y.suggestedMax, 200);
-		assert.equal(chart.options.plugins.legend.position, "top");
-		assert.equal(page.target.querySelectorAll(".cfwq-message").length, 0);
-	});
-
-	it("ymin=null: the y-axis adapts to the values, by default it starts at 0", () => {
-		const page = createPage(CHART_LIBRARIES);
-		const data = [980, 1010, 995].map((VALUE, index) => ({ TIME: TIME + index*1000, VALUE }));
-		const getMin = parameters => {
-			new page.CFWQuery("| source direct | chart x=TIME y=VALUE "+parameters).data(data).execute(page.target);
-			const chart = page.window.Chart.getChart(page.target.querySelector("canvas"));
-			chart.attached = true;
-			chart.update();
-			return chart.scales.y.min;
-		};
-		assert.equal(getMin(""), 0);
-		assert.equal(getMin("ymin=0"), 0);
-		assert.ok(getMin("ymin=-500") <= -500);
-		for(const parameters of ["ymin=null", "ymin=null type=area", "settings={ymin: null}"]) {
-			const min = getMin(parameters);
-			assert.ok(min > 0 && min <= 980, parameters+": "+min);
-		}
-	});
-
 	it("aggregation: only real numbers are counted", () => {
 		const records = [null, "", true, "abc", undefined, 4, "6"].map(VALUE => ({ X: 1, VALUE }));
 		for(const [aggregation, expected] of [["sum", 10], ["avg", 5], ["count", 2]]) {

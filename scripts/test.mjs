@@ -3,7 +3,7 @@
  *
  *   npm test                                          all tests
  *   npm test -- test/java                             only the tests taken over from the Java project
- *   npm test -- test/js/direct.test.js --verbose      one file, with the name and duration of every test
+ *   npm test -- test/js/querysources.test.js --verbose  one file, with the name and duration of every test
  *   npm test -- test/js/editor.test.js --each         every test in its own process, to find a test that blocks
  *   npm test -- --name="Ctrl.Enter" --limit=30        tests by name (regular expression), limit in seconds
  *
