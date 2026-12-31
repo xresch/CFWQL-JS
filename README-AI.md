@@ -864,6 +864,16 @@ Tasks:
 * Run all tests to verify the build.
 ````
 
+### Prompt 40: Formats in the Examples of the Time Functions
+
+````text
+Problem: Issues in time function examples.
+Problable Cause: Switch from Java to Javascript based formatters.
+
+1. Fix Issue(found in man page of function now): "MMMMM" does not work, change to "MMMM". Check other manual pages for same issue.
+MonthName=now("MMM / MMMM")    # placeholders for month names >> "Nov / November"
+````
+
 
 ## Open Points
 

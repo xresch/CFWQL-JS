@@ -2216,7 +2216,7 @@ One important thing is to wrap them with the tojson()-function to make it work: 
 <p>Use the details parameters to display the chart details with another renderer. </p>
 <pre><code class="language-cfwquery">| source random records=300 type=series
 | remove TOTAL
-| formatfield TIME=['timestamp', "yyyy-MM-dd HH:mm:ss"]
+| formatfield TIME=['timestamp', "yyyy-MM-DD HH:mm:ss"]
 | formatrecord # formats will be applied to details
 	[(COUNT >= 90), "cfw-red"]  
 	[(COUNT >= 80), "cfw-orange"] 
@@ -5458,7 +5458,7 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 	MonthName=earliest("MMM / MMMM")     # placeholders for month names >> "Nov / November"
 	Timezones=earliest("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
-	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
+	LastYearEpoch=['date', "yyyy-MM-DDTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
 
 
 <p>This command is useful to insert time for filtering in web requests:</p>
@@ -5998,7 +5998,7 @@ Provide a second parameter to change the global property to that value.</p>
 	MonthName=latest("MMM / MMMM")     # placeholders for month names >> "Nov / November"
 	Timezones=latest("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
-	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
+	LastYearEpoch=['date', "yyyy-MM-DDTHH:mm:ss"] # formatted on client-side by javascript </code></pre>
 
 
 <p>This command is useful to insert time for filtering in web requests:</p>
@@ -6123,10 +6123,10 @@ Provide a second parameter to change the metadata property to that value.</p>
 	Yesterday=now("yyyy-MM-dd", -1, 'd') # the day before today
 	Milliseconds=now("SSS")			# placeholders for milliseconds
 	DayName=now("E / EEEE")         # placeholders for day names >> "Fri / Friday"
-	MonthName=now("MMM / MMMMM")    # placeholders for month names >> "Nov / November"
+	MonthName=now("MMM / MMMM")    # placeholders for month names >> "Nov / November"
 	Timezones=now("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
-	LastYearEpoch=['date', "yyyy-MM-ddTHH:mm:ss"] # formatted on client-side by javascript</code></pre>
+	LastYearEpoch=['date', "yyyy-MM-DDTHH:mm:ss"] # formatted on client-side by javascript</code></pre>
 `, "functions/function_nullif.html": `<p>The coalesce-function returns the first non-null value given as it's parameters.</p>
 
 
