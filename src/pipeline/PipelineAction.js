@@ -53,16 +53,10 @@ export class PipelineAction {
 
 	/****************************************************************************
 	 * Override to initialize the action.
-	 * This method is guaranteed to execute before any following action is
-	 * started.
+	 * This method is called after the previous action is done, so functions like
+	 * fields() and fieldsMatching() know all the fields of the previous actions.
 	 ****************************************************************************/
 	initializeAction() {}
-
-	/****************************************************************************
-	 * Is called after all actions are initialized, and before the first action
-	 * gets executed.
-	 ****************************************************************************/
-	prepareExecution() {}
 
 	/****************************************************************************
 	 *
@@ -77,24 +71,16 @@ export class PipelineAction {
 	}
 
 	/****************************************************************************
-	 * Initializes this action. Is called by the pipeline for all actions in
-	 * order, before the first action gets executed.
-	 ****************************************************************************/
-	runInitialize() {
-		try {
-			this.initializeAction();
-			this._isInitialized = true;
-		}catch(e) {
-			this.handleExceptionAndCancel(e);
-		}
-	}
-
-	/****************************************************************************
-	 * Executes this action until it is done. Is called by the pipeline after the
-	 * previous action is done.
+	 * Initializes this action and executes it until it is done. Is called by the
+	 * pipeline after the previous action is done.
 	 ****************************************************************************/
 	*run() {
 		try {
+			//------------------------------
+			// Initialize this
+			this.initializeAction();
+			this._isInitialized = true;
+
 			//------------------------------
 			// RUUUUUUUUNNNN!!!!
 			let standstillCounter = 0;

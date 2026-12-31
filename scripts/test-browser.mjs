@@ -136,7 +136,7 @@ try {
 	const server = await startMockServer();
 	const LONG_QUERIES = {
 		  "a slow web server": "| source web url='"+server.url+"/slow?millis=1500'"
-		, "many records": "| source random records=50000 | set A=VALUE*2 | set B=A+1 | set C=B+1 | set D=C+1 | set E=D+1 | set F=E+1 | stats by=FIRSTNAME avg(C) "
+		, "many records": "| source random records=50000 "+Array.from({ length: 24 }, (value, i) => "| set F"+i+"=VALUE*"+i+" ").join("")+"| stats by=FIRSTNAME avg(F23) "
 	};
 	try {
 		for(const [name, query] of Object.entries(LONG_QUERIES)) {

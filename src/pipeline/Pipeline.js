@@ -7,8 +7,8 @@ import { Steps } from "./Steps.js";
  * A Pipeline executes a list of actions, whereas every action reads the output of the previous action.
  *
  * The Java original starts every action in it's own thread. There are no threads in a browser, therefore this
- * port initializes all the actions in order, and then executes one action after the other. An action gets
- * executed after the previous action is done, what leads to the same order and content of the results.
+ * port initializes and executes one action after the other. An action gets initialized and executed after the
+ * previous action is done, what leads to the same order and content of the results.
  *
  * @author Reto Scheiwiller, (c) Copyright 2022
  * @license MIT-License
@@ -65,15 +65,6 @@ export class Pipeline {
 		if(maxExecTimeSec > 0) {
 			this.deadlineMillis = Date.now() + (maxExecTimeSec * 1000);
 		}
-
-		//-----------------------------------
-		// Initialize Actions
-		for(const action of this.actionArray) {
-			if(this._isCancelled) { break; }
-			action.runInitialize();
-		}
-
-		for(const action of this.actionArray) { action.prepareExecution(); }
 
 		//-----------------------------------
 		// Execute Actions

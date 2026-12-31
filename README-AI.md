@@ -753,6 +753,40 @@ Tasks:
 3. Run all tests to verify the build.
 ````
 
+### Prompt 35: fieldsMatching() with Commands like Remove and Move
+
+````text
+Bug: function fieldsMatching() does not work everywhere, for example it does not work in combination with commands remove or move
+Expected: fieldsMatching() works as in original Project.
+
+Example Query With Problem:
+| source random records=10000	# create random records
+| keep FIRSTNAME, VALUE			# keep only specified fields
+| stats	by=FIRSTNAME			# Create Statistics
+		COUNT=count(VALUE)
+		AVG=avg(VALUE)
+		SUM=sum(VALUE)
+; # ==== Start Second Query =====
+# copies the commands from the first query to create another result
+| mimic
+; # ==== Start Third Query =====
+| resultcompare 				# compare the two previous results
+	by=FIRSTNAME
+| sort "VALUE_%" reverse=true
+| remove fieldsMatching("_Diff")
+| move
+	after="SUM_B"
+	fieldsMatching("_%")
+| fieldformat
+	fieldsMatching("_A") = ['css', "background-color", "purple"]
+
+Tasks:
+1. Inspect the original Project for differences, find a fix for the problem.
+2. Implement a fix.
+2. Add tests to check the fieldsMatching() is working with other commands like remove, move, keep, hide and unhide.
+3. Run all tests to verify the build.
+````
+
 
 ## Open Points
 

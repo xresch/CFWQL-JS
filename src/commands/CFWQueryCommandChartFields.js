@@ -234,9 +234,8 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 					specialObject.add("queryResults", result.toJson());
 
 					//-------------------------------------
-					// Add format here as well, functions like
-					// fields() do not know the fields of
-					// previous commands in initializeAction()
+					// Add format here as well, for fields that
+					// did not get it in initializeAction()
 					if(!this.formattedFields.has(fieldname)) {
 						this.formattedFields.add(fieldname);
 						CFWQueryCommandFormatField.addSpecialFormatterAsLast(this.getQueryContext(), fieldname);

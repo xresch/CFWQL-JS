@@ -3229,22 +3229,6 @@ var CFWQueryFieldnameManager = class {
     this.modifications.add(new FieldModification(ModificationType.CLEAR, null, null));
     return this;
   }
-  /***********************************************************************************************
-   * Adds modifications that have been made earlier or by another manager
-   ***********************************************************************************************/
-  addModifications(modifications) {
-    this.modifications.addAll(modifications);
-    return this;
-  }
-  /***********************************************************************************************
-   * Undo the given modifications
-   ***********************************************************************************************/
-  removeModifications(modifications) {
-    if (modifications.length > 0) {
-      this.modifications = new ArrayList([...this.modifications].filter((current) => !modifications.includes(current)));
-    }
-    return this;
-  }
 };
 
 // src/core/CFWQueryResultList.js
@@ -14436,15 +14420,6 @@ var Pipeline = class _Pipeline {
       if (this._isCancelled) {
         break;
       }
-      action.runInitialize();
-    }
-    for (const action of this.actionArray) {
-      action.prepareExecution();
-    }
-    for (const action of this.actionArray) {
-      if (this._isCancelled) {
-        break;
-      }
       yield* action.run();
       if (Steps.isPauseNeeded()) {
         yield;
@@ -14735,16 +14710,10 @@ var PipelineAction = class _PipelineAction {
   }
   /****************************************************************************
    * Override to initialize the action.
-   * This method is guaranteed to execute before any following action is
-   * started.
+   * This method is called after the previous action is done, so functions like
+   * fields() and fieldsMatching() know all the fields of the previous actions.
    ****************************************************************************/
   initializeAction() {
-  }
-  /****************************************************************************
-   * Is called after all actions are initialized, and before the first action
-   * gets executed.
-   ****************************************************************************/
-  prepareExecution() {
   }
   /****************************************************************************
    *
@@ -14758,23 +14727,13 @@ var PipelineAction = class _PipelineAction {
     new CFWLog(_PipelineAction.logger).severe(e.message, e);
   }
   /****************************************************************************
-   * Initializes this action. Is called by the pipeline for all actions in
-   * order, before the first action gets executed.
-   ****************************************************************************/
-  runInitialize() {
-    try {
-      this.initializeAction();
-      this._isInitialized = true;
-    } catch (e) {
-      this.handleExceptionAndCancel(e);
-    }
-  }
-  /****************************************************************************
-   * Executes this action until it is done. Is called by the pipeline after the
-   * previous action is done.
+   * Initializes this action and executes it until it is done. Is called by the
+   * pipeline after the previous action is done.
    ****************************************************************************/
   *run() {
     try {
+      this.initializeAction();
+      this._isInitialized = true;
       let standstillCounter = 0;
       while (!this.done && !this.isInterrupted()) {
         const sizesBefore = this.getQueueSizes();
@@ -15009,41 +14968,16 @@ var CFWQueryCommand = class _CFWQueryCommand extends PipelineAction {
   isPreviousSourceInitialized = false;
   queryParts = null;
   parent = null;
-  // changes of fieldnames made by initializeAction(), and the manager that got them
-  initialModifications = [];
-  initialFieldmanager = null;
   isExecuting = false;
   constructor(parent) {
     super();
     this.parent = parent;
   }
   /***********************************************************************************************
-   * The fieldnames have to be changed in the order of the commands. Some commands change them in
-   * initializeAction(), others while they are executed. Without the following methods, the changes
-   * of "keep" would be done before the ones of the commands "set" or "mimic" in front of it, and
-   * the result would have columns that do not exist in the records.
-   *
-   * The changes of initializeAction() are only temporary, and are done again when it is the turn
-   * of this command.
-   ***********************************************************************************************/
-  runInitialize() {
-    this.initialFieldmanager = this.getSourceFieldmanager();
-    const count = this.initialFieldmanager.modifications.size();
-    super.runInitialize();
-    this.initialModifications = [...this.initialFieldmanager.modifications].slice(count);
-  }
-  /***********************************************************************************************
-   *
-   ***********************************************************************************************/
-  prepareExecution() {
-    this.initialFieldmanager?.removeModifications(this.initialModifications);
-  }
-  /***********************************************************************************************
    *
    ***********************************************************************************************/
   *run() {
     this.isExecuting = true;
-    this.getSourceFieldmanager().addModifications(this.initialModifications);
     yield* super.run();
   }
   /***********************************************************************************************

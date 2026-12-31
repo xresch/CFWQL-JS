@@ -20,9 +20,6 @@ export class CFWQueryCommand extends PipelineAction {
 	queryParts = null;
 	parent = null;
 
-	// changes of fieldnames made by initializeAction(), and the manager that got them
-	initialModifications = [];
-	initialFieldmanager = null;
 	isExecuting = false;
 
 	constructor(parent) {
@@ -31,34 +28,10 @@ export class CFWQueryCommand extends PipelineAction {
 	}
 
 	/***********************************************************************************************
-	 * The fieldnames have to be changed in the order of the commands. Some commands change them in
-	 * initializeAction(), others while they are executed. Without the following methods, the changes
-	 * of "keep" would be done before the ones of the commands "set" or "mimic" in front of it, and
-	 * the result would have columns that do not exist in the records.
-	 *
-	 * The changes of initializeAction() are only temporary, and are done again when it is the turn
-	 * of this command.
-	 ***********************************************************************************************/
-	runInitialize() {
-		this.initialFieldmanager = this.getSourceFieldmanager();
-		const count = this.initialFieldmanager.modifications.size();
-		super.runInitialize();
-		this.initialModifications = [...this.initialFieldmanager.modifications].slice(count);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	prepareExecution() {
-		this.initialFieldmanager?.removeModifications(this.initialModifications);
-	}
-
-	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	*run() {
 		this.isExecuting = true;
-		this.getSourceFieldmanager().addModifications(this.initialModifications);
 		yield* super.run();
 	}
 

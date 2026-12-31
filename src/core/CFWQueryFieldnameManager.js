@@ -190,22 +190,4 @@ export class CFWQueryFieldnameManager {
 		return this;
 	}
 
-	/***********************************************************************************************
-	 * Adds modifications that have been made earlier or by another manager
-	 ***********************************************************************************************/
-	addModifications(modifications) {
-		this.modifications.addAll(modifications);
-		return this;
-	}
-
-	/***********************************************************************************************
-	 * Undo the given modifications
-	 ***********************************************************************************************/
-	removeModifications(modifications) {
-		if(modifications.length > 0) {
-			this.modifications = new ArrayList([...this.modifications].filter(current => !modifications.includes(current)));
-		}
-		return this;
-	}
-
 }
