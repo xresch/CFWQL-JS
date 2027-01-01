@@ -41,6 +41,15 @@ if(IS_SERVER) {
 			}else if(url.pathname === "/page") {
 				const page = Number(url.searchParams.get("nr"));
 				send(200, "application/json", JSON.stringify([{ PAGE: page, NEXT: (page < 3) ? page + 1 : null }]));
+			}else if(url.pathname === "/api/episode") {
+				// same structure as https://rickandmortyapi.com/api/episode, but with 2 episodes per page
+				const page = Number(url.searchParams.get("page"));
+				const getAddress = number => (number >= 1 && number <= 3) ? "http://"+request.headers.host+"/api/episode?page="+number : null;
+				if(getAddress(page) === null) { send(404, "application/json", '{"error":"There is nothing here"}'); return; }
+				send(200, "application/json", JSON.stringify({
+					  info: { count: 6, pages: 3, next: getAddress(page + 1), prev: getAddress(page - 1) }
+					, results: [page * 2 - 1, page * 2].map(id => ({ id, name: "Name "+id, air_date: "December 2, 2013", episode: "S01E0"+id, url: "http://"+request.headers.host+"/api/episode/"+id }))
+				}));
 			}else if(url.pathname === "/slow") {
 				setTimeout(() => send(200, "application/json", '[{"A": "slow"}]', { "Access-Control-Allow-Origin": "*" }), Number(url.searchParams.get("millis")));
 			}else if(url.pathname === "/missing") {

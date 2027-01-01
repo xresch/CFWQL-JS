@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { after, before, describe, it } from "node:test";
 import { CFWQuery } from "../support/cfwquery.js";
 import { startMockServer } from "../support/mockServer.js";
-import { createPage } from "../support/page.js";
+import { createPage, openExamplePage } from "../support/page.js";
 import { getRecord, getRecords, PEOPLE } from "../support/queries.js";
 
 /*****************************************************************************************************
@@ -655,6 +655,37 @@ describe("source web", () => {
 	it("sourceWebResponse() has the status of the last request", () => {
 		const records = getRecords("| source web url='/page?nr='+sourcepage() pagination=true pageinitial=1 page=sourcepage()+1 pageend=(sourceWebResponse().status == 200) pagemax=5");
 		assert.equal(records.length, 1);
+	});
+
+	//================================================================
+	// The example of the manual and of the tab 'Web', with the server of the tests. The
+	// next page is read from the response, until the last page does not contain one.
+	//================================================================
+	it("example 'Pagination check Response': sourcepage() and sourceWebResponse() load all pages", () => {
+		//-------------------------------------------
+		// Get the example
+		const { examples } = openExamplePage().evaluate("EXAMPLE_TABS").find(({ name }) => name === "Web");
+		const { query } = examples.find(({ name }) => name === "Pagination check Response");
+		const local = query.replace("https://rickandmortyapi.com/", server.url+"/");
+		assert.notEqual(local, query);
+
+		//-------------------------------------------
+		// All Pages
+		const records = getRecords(local);
+		assert.deepEqual(records.map(({ id }) => id), [1, 2, 3, 4, 5, 6]);
+		assert.deepEqual(records[0], { id: 1, episode: "S01E01", name: "Name 1", air_date: "December 2, 2013" });
+
+		//-------------------------------------------
+		// Start with another page, or with one that does not exist
+		assert.deepEqual(getRecords(local.replace("pageinitial = 1", "pageinitial = 3")).map(({ id }) => id), [5, 6]);
+		assert.deepEqual(getRecords(local.replace("pageinitial = 1", "pageinitial = 4").replace(/\| unbox[\s\S]*/, "")), [{ error: "There is nothing here" }]);
+
+		//-------------------------------------------
+		// The manual contains the same query
+		for(const file of ["functions/function_sourceWebResponse.html", "sources/source_web.html"]) {
+			const manual = fs.readFileSync(new URL("../../docs/"+file, import.meta.url), "utf8").replaceAll("\r\n", "\n");
+			assert.ok(manual.includes(query.substring(query.indexOf("| source"))), file);
+		}
 	});
 
 	//================================================================

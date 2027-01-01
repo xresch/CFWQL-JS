@@ -35,6 +35,7 @@ const FUNCTIONS = {
 							, "arrayReverse", "arraySplit", "arrayStringify", "split", "distinct", "length", "contains", "indexof"]
 	, "Time": ["now", "earliest", "latest", "earliestSet", "latestSet", "timeformat", "timeparse", "timeoffset", "timeround", "timetruncate"
 				, "timeframeDuration", "timeframeOffset", "interval", "intervalpoints", "intervalunit"]
+	, "Web": ["sourceEach", "sourcepage", "sourceWebResponse"]
 	, "Debugging": ["message", "type", "isundef", "isnull", "isnullorempty", "countnulls", "length", "trim", "literal", "split"]
 };
 

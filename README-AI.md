@@ -1118,6 +1118,30 @@ Project Structure: Too many files.
 - Remove "src/render/PageAddress.js" and add these function to an existing javascript utility library, or move them to "src/editor/CFWQueryEditor.js"
 ````
 
+### Prompt 59: Example for sourceWebResponse()
+
+````text
+Problem: sourceWebResponse() example not working because of CORS.
+Expected: Uses an example where also
+
+Tasks:
+1. Fix manual Example for sourceWebResponse() with a working example that also uses pagination and sourcepage().
+2. Use the new example as a test case.
+3. Use the new example for examples Category Web with title "Pagination check Response"
+
+Query with Error:
+| source web
+	as = "http"
+	method = "GET"
+	url = "https://www.xresch.com/page/"+sourcepage()
+	pagination = true
+	pageinitial = 1
+	page = message( extractBounds(sourceWebResponse().body, 'page/', '/" >Older Posts') ) # extract next page, stop if not found(null)
+	pagemax = 10
+	pageend = (sourceWebResponse().status >= 400  # stop pagination if status is bad
+			OR contains(sourceWebResponse().body, "blog-post-title") == false ) # stop pagination if body does not contains the string
+````
+
 
 ## Open Points
 

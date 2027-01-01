@@ -1995,6 +1995,22 @@ addExample("Pagination", `
 `);
 
 
+addExample("Pagination check Response", `
+# Loads all pages, the response of every page contains the address of the next one
+| source web
+	url = "https://rickandmortyapi.com/api/episode?page="+sourcepage()
+	pagination = true
+	pageinitial = 1
+	page = extractBounds(sourceWebResponse().body, 'page=', '","prev"') # extract next page, stop if not found(null)
+	pagemax = 10
+	pageend = (sourceWebResponse().status >= 400 # stop pagination if status is bad
+			OR contains(sourceWebResponse().body, '"results"') == false ) # stop pagination if body does not contain the string
+| unbox results replace=true # one record for every episode
+| unbox results replace=true # one column for every value
+| keep id, episode, name, air_date
+`);
+
+
 addExample("Join", `
 # Combines the answers of two requests
 | source web url="https://jsonplaceholder.typicode.com/users"

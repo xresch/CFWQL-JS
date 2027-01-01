@@ -2079,17 +2079,19 @@ The following query uses the unbox command to keep some of the original fields(f
 <h2>Pagination</h2>
 <p>You can also handle cases where you need pagination, using the pagination capabilities of the source-command.
 A helper function called sourceWebResponse() was created so you can extract values needed to fetch the next page(e.g. 'pageKey') and check if the last page has been reached. 
-For a demo, the following loads pages of the developers rarely updated blog and uses the sourceWebResponse()-function in the extracting the page value and the pageend-condition:</p>
-<pre><code class="language-cfwquery">| source web 
-	as = "http"
-	method = "GET"
-	url = "https://www.xresch.com/page/"+sourcepage()
-	pagination = true 
-	pageinitial = 1 
-	page = message( extractBounds(sourceWebResponse().body, 'page/', '/" >Older Posts') ) # extract next page, stop if not found(null)
+For a demo, the following loads all pages of a public test API. It uses the function sourcepage() to create the URL, and the function sourceWebResponse() to extract the next page and for the pageend-condition:</p>
+<p>The response of this server contains the address of the next page, for example <code>"next":"https://rickandmortyapi.com/api/episode?page=2","prev":null</code>. On the last page, "next" is null. The function extractBounds() does then not find anything, and the pagination stops.</p>
+<pre><code class="language-cfwquery">| source web
+	url = "https://rickandmortyapi.com/api/episode?page="+sourcepage()
+	pagination = true
+	pageinitial = 1
+	page = extractBounds(sourceWebResponse().body, 'page=', '","prev"') # extract next page, stop if not found(null)
 	pagemax = 10
-	pageend = (sourceWebResponse().status >= 400  # stop pagination if status is bad
-			OR contains(sourceWebResponse().body, "blog-post-title") == false ) # stop pagination if body does not contains the string</code></pre>
+	pageend = (sourceWebResponse().status >= 400 # stop pagination if status is bad
+			OR contains(sourceWebResponse().body, '"results"') == false ) # stop pagination if body does not contain the string
+| unbox results replace=true # one record for every episode
+| unbox results replace=true # one column for every value
+| keep id, episode, name, air_date</code></pre>
 			
 		
 		
@@ -6600,17 +6602,19 @@ It will return an object containing the same data you would get if you would set
 	<li>body</li>
 </ul>
 
-<p>The following loads pages of the developers rarely updated blog and uses the sourceWebResponse()-function in the extracting the page value and the pageend-condition:</p>
-<pre><code class="language-cfwquery">| source web 
-	as = "http"
-	method = "GET"
-	url = "https://www.xresch.com/page/"+sourcepage()
-	pagination = true 
-	pageinitial = 1 
-	page = message( extractBounds(sourceWebResponse().body, 'page/', '/" >Older Posts') ) # extract next page, stop if not found(null)
+<p>The following loads all pages of a public test API. It uses the function sourcepage() to create the URL, and the function sourceWebResponse() to extract the next page and for the pageend-condition:</p>
+<p>The response of this server contains the address of the next page, for example <code>"next":"https://rickandmortyapi.com/api/episode?page=2","prev":null</code>. On the last page, "next" is null. The function extractBounds() does then not find anything, and the pagination stops.</p>
+<pre><code class="language-cfwquery">| source web
+	url = "https://rickandmortyapi.com/api/episode?page="+sourcepage()
+	pagination = true
+	pageinitial = 1
+	page = extractBounds(sourceWebResponse().body, 'page=', '","prev"') # extract next page, stop if not found(null)
 	pagemax = 10
-	pageend = (sourceWebResponse().status >= 400  # stop pagination if status is bad
-			OR contains(sourceWebResponse().body, "blog-post-title") == false ) # stop pagination if body does not contains the string</code></pre>
+	pageend = (sourceWebResponse().status >= 400 # stop pagination if status is bad
+			OR contains(sourceWebResponse().body, '"results"') == false ) # stop pagination if body does not contain the string
+| unbox results replace=true # one record for every episode
+| unbox results replace=true # one column for every value
+| keep id, episode, name, air_date</code></pre>
 `, "functions/function_sourcepage.html": '<p>This function can be used in the source-command to retrieve the current page value for pagination.</p>\n\n<p>The following example sets the various pagination parameters and uses the page-value acquired with the sourcepage()-function to execute the random source several times:</p>\n<pre><code class="language-cfwquery">| source random \n	records = sourcepage() # for demonstration, take page value as number of records\n	pagination = true # enable pagination\n	pageinitial = 1 # initial page value \n	page = sourcepage() + 1 # adjust the initial value every time\n	pageend = ( sourcepage() >= 5 ) # return true when end condition has been reached\n	pagemax = 20 # the max number of pages to fetch, prevents endless loops</code></pre>\n', "functions/function_split.html": '<p>This function splits values as a string with a regex delimiter. If there is nothing between two delimiters, an empty string will be added to the resulting array.</p>\n\n<p>Following query creates example records and does various sample split-operations:</p>\n\n<pre><code class="language-cfwquery">| source random \n| keep VALUE, LOCATION, URL, LIKES_TIRAMISU\n| set VALUE = round( VALUE * randomFloat(), 3)\n| set \n	# no parameters will result in null\n	DEFAULT = split()\n	# will return the value wrapped in an array\n	SPLIT_NONE = split(LOCATION)\n	# Split by blanks\n	SPLIT_LOC = split(LOCATION, " ")\n	# Splits by regular expression, in this case by dots "." and slashes "/"\n	SPLIT_URL = split(URL, "[./]")\n	# booleans and number inputs will be treated as string\n	BOOL = split(LIKES_TIRAMISU, "u")\n	NUMBER = split(VALUE, "[.]")</code></pre>\n', "functions/function_startsWith.html": '<p>This function checks if a string starts with a specific prefix.</p>\n\n<p>Following query creates example records and uses the startsWith function:</p>\n\n<pre><code class="language-cfwquery">| source random \n| keep VALUE, FIRSTNAME, LASTNAME\n| set\n	EVAL = startsWith(LASTNAME, "B") # matches if LASTNAME starts with "B"</code></pre>\n', "functions/function_stdev.html": `<p>This function is used to calculate standar deviations. It supports aggregation and can be used in aggregation commands.</p>
 
 <p>Following query uses some json example data to demonstrate the stdev-function:</p>

@@ -9,14 +9,16 @@ It will return an object containing the same data you would get if you would set
 	<li>body</li>
 </ul>
 
-<p>The following loads pages of the developers rarely updated blog and uses the sourceWebResponse()-function in the extracting the page value and the pageend-condition:</p>
-<pre><code class="language-cfwquery">| source web 
-	as = "http"
-	method = "GET"
-	url = "https://www.xresch.com/page/"+sourcepage()
-	pagination = true 
-	pageinitial = 1 
-	page = message( extractBounds(sourceWebResponse().body, 'page/', '/" >Older Posts') ) # extract next page, stop if not found(null)
+<p>The following loads all pages of a public test API. It uses the function sourcepage() to create the URL, and the function sourceWebResponse() to extract the next page and for the pageend-condition:</p>
+<p>The response of this server contains the address of the next page, for example <code>"next":"https://rickandmortyapi.com/api/episode?page=2","prev":null</code>. On the last page, "next" is null. The function extractBounds() does then not find anything, and the pagination stops.</p>
+<pre><code class="language-cfwquery">| source web
+	url = "https://rickandmortyapi.com/api/episode?page="+sourcepage()
+	pagination = true
+	pageinitial = 1
+	page = extractBounds(sourceWebResponse().body, 'page=', '","prev"') # extract next page, stop if not found(null)
 	pagemax = 10
-	pageend = (sourceWebResponse().status >= 400  # stop pagination if status is bad
-			OR contains(sourceWebResponse().body, "blog-post-title") == false ) # stop pagination if body does not contains the string</code></pre>
+	pageend = (sourceWebResponse().status >= 400 # stop pagination if status is bad
+			OR contains(sourceWebResponse().body, '"results"') == false ) # stop pagination if body does not contain the string
+| unbox results replace=true # one record for every episode
+| unbox results replace=true # one column for every value
+| keep id, episode, name, air_date</code></pre>
