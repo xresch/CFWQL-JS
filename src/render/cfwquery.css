@@ -41,6 +41,14 @@
 .cfwq .cfwq-btn:hover { filter: brightness(1.15); }
 .cfwq .cfwq-btn:disabled { opacity: 0.5; cursor: default; filter: none; }
 .cfwq .cfwq-btn.cfwq-highlight { background: var(--cfwq-yellow); color: #000; }
+/* buttons with an icon instead of a text, in the color of the text */
+.cfwq .cfwq-btn-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 3px 8px; }
+.cfwq .cfwq-btn-icon::before { content: ""; width: 17px; height: 17px; background: currentColor; mask: var(--cfwq-icon) center / contain no-repeat; }
+.cfwq .cfwq-btn-icon[data-icon=link] { --cfwq-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 7H7a5 5 0 0 0 0 10h3M14 7h3a5 5 0 0 1 0 10h-3M8 12h8'/%3E%3C/svg%3E"); }
+.cfwq .cfwq-btn-icon[data-icon=book] { --cfwq-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.5C9.5 4.7 6 4 2.5 4.5V18.5C6 18 9.5 18.7 12 20.5C14.5 18.7 18 18 21.5 18.5V4.5C18 4 14.5 4.7 12 6.5V20.5'/%3E%3C/svg%3E"); }
+.cfwq .cfwq-btn-icon[data-icon=history] { --cfwq-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 2.34-5.66L4 8.7M4 4v4.7h4.7M12 8v4.5l3 2'/%3E%3C/svg%3E"); }
+.cfwq .cfwq-btn-icon[data-icon=fullscreen] { --cfwq-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E"); }
+.cfwq .cfwq-btn-icon[data-icon=fullscreen-exit] { --cfwq-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'/%3E%3C/svg%3E"); }
 .cfwq .cfwq-message-remove { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; padding: 0; background: transparent; color: inherit; font-size: 20px; line-height: 1; opacity: 0.75; }
 .cfwq .cfwq-message-remove::before { content: "\d7"; }
 .cfwq .cfwq-message-remove:hover { background: var(--cfwq-line); opacity: 1; }
@@ -184,6 +192,8 @@
 .cfwq .cfwq-modal-header h3 { margin: 0; font-size: 1.2em; }
 .cfwq .cfwq-modal-close { background: transparent; color: inherit; font-size: 22px; line-height: 1; }
 .cfwq .cfwq-modal-body { padding: 14px; overflow: auto; }
+/* a short text that disappears by itself. Does not prevent clicks on what is below */
+.cfwq.cfwq-info { position: fixed; top: 20px; left: 50%; z-index: 100040; max-width: 90vw; padding: 8px 18px; border-radius: 4px; background: #1e7e34; color: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); font-size: 15px; transform: translateX(-50%); pointer-events: none; }
 /* the same place as the description of the editor. The order in the page defines if it is above or below a window */
 .cfwq.cfwq-lower-half { position: fixed; right: 0; bottom: 0; left: 0; z-index: 100000; display: flex; flex-direction: column; box-sizing: border-box; height: 50vh; border: 2px solid; background: var(--cfwq-surface); color: var(--cfwq-text); box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5); }
 .cfwq.cfwq-lower-half > .cfwq-modal-body { flex: 1; min-height: 0; overscroll-behavior: contain; }

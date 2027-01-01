@@ -10,6 +10,7 @@ import { RenderUtils } from "./RenderUtils.js";
 export class Overlays {
 
 	static POPOVER_DELAY = 200;
+	static INFO_DURATION = 2500;
 
 	static popover = null;
 	static popoverTimer = null;
@@ -63,6 +64,16 @@ export class Overlays {
 		if(Overlays.popover !== null) { RenderUtils.clear(Overlays.popover).remove(); }
 		Overlays.popover = null;
 		Overlays.popoverOwner = null;
+	}
+
+	/******************************************************************************************************
+	 * Shows a short text at the top of the window, above everything else. It disappears by itself.
+	 ******************************************************************************************************/
+	static showInfo(text) {
+		$(".cfwq-info").remove();
+		const info = RenderUtils.createRoot().addClass("cfwq-info").attr("role", "status").text(text);
+		$(document.body).append(info);
+		setTimeout(() => info.remove(), Overlays.INFO_DURATION);
 	}
 
 	/******************************************************************************************************

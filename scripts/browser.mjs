@@ -180,7 +180,10 @@ export async function startBrowser(seconds = 90) {
 	/** Opens index.html or another example page and waits for the result of the first query. Search is for example "?a=1". */
 	const openExamplePage = async (search = "", file = "index.html") => {
 		await send("Page.navigate", { url: pathToFileURL(path.join(root, file)).href+search });
-		await waitFor("first result", () => run(() => document.readyState === "complete" && document.querySelector("#editor .cfwq-result") !== null));
+		// the query of a link is not executed
+		const first = search.includes("cfwquery=") ? "#editor .CodeMirror" : "#editor .cfwq-result";
+		await waitFor("first result", () => run((address, selector) => window.location.search === address && document.readyState === "complete"
+				&& document.querySelector(selector) !== null, search, first));
 		await addCountColored();
 	};
 

@@ -32,6 +32,7 @@ Everything that is not listed in this chapter works like the Java original.
 - **Source `text`, parameter `data`:** second name for `text`, so that the example `| source text data = 'This is my text'` works. If both are defined, `text` is used.
 - **Source `web`, relative URLs:** `/data.json`, `./data.json` and `?a=b` belong to the server of the page.
 - **Links to the manual:** as long as the manual is visible, the address of the browser has the parameter `cfwqueryPage`, for example `?cfwqueryPage=command|sort`. Opening the address shows the page. Without `cfwquery-manual.js`, the page is opened on the website of the project.
+- **Links to queries:** the editor has a button to copy a link with the parameter `cfwquery`. The first editor of the page that is opened with it contains the query, without executing it.
 
 ### Limits of the Browser
 

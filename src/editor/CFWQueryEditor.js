@@ -32,6 +32,12 @@ export class CFWQueryEditor {
 
 	static idCounter = 0;
 
+	/** parameter of an address that contains a query, see createLink() */
+	static LINK_PARAMETER = "cfwquery";
+
+	/** the query of the link that was used to open this website, or an empty string if there is none */
+	static requestedQuery = RenderUtils.getParameter(globalThis.location?.href ?? "", CFWQueryEditor.LINK_PARAMETER);
+
 	isExecuting = false;
 	isDestroyed = false;
 
@@ -209,12 +215,22 @@ export class CFWQueryEditor {
 	}
 
 	/******************************************************************************************************
+	 * Copies a link to the clipboard that opens this page with the current query, see createLink().
+	 ******************************************************************************************************/
+	async copyLink() {
+		const isCopied = await CFWQueryEditor.copyText(CFWQueryEditor.createLink(window.location.href, this.getQuery()));
+		Overlays.showInfo(isCopied ? "Link Copied to Clipboard" : "The browser does not permit to copy the link");
+	}
+
+	/******************************************************************************************************
 	 * Shows the editor and the results on the whole page: the editor is as high as its content, up to 66% of
 	 * the height, and the results use the rest.
 	 ******************************************************************************************************/
 	toggleFullscreen(isFullscreen = !this.isFullscreen()) {
 		this.root.toggleClass("cfwq-fullscreen", isFullscreen);
-		this.fullscreenButton.attr("aria-pressed", String(isFullscreen)).text(isFullscreen ? "Exit Fullscreen" : "Fullscreen");
+		this.fullscreenButton.attr("aria-pressed", String(isFullscreen));
+		if(isFullscreen) { RenderUtils.setIcon(this.fullscreenButton, "fullscreen-exit", "Exit Fullscreen"); }
+		else { RenderUtils.setIcon(this.fullscreenButton, "fullscreen", "Fullscreen"); }
 		this.moveResultElement(isFullscreen);
 		this.codeMirror.refresh();
 		this.codeMirror.focus();
@@ -277,10 +293,11 @@ export class CFWQueryEditor {
 		const hintID = "cfwq-editor-hint-"+(++CFWQueryEditor.idCounter);
 
 		this.executeButton = RenderUtils.createButton("Execute", () => this.execute()).addClass("cfwq-execute").attr("title", "Ctrl + Enter");
-		this.fullscreenButton = RenderUtils.createButton("Fullscreen", () => this.toggleFullscreen()).attr("aria-pressed", "false");
-		const manualButton = RenderUtils.createButton("Manual", () => this.openManual());
+		this.fullscreenButton = RenderUtils.createIconButton("fullscreen", "Fullscreen", () => this.toggleFullscreen()).attr("aria-pressed", "false");
+		const manualButton = RenderUtils.createIconButton("book", "Manual", () => this.openManual());
+		const linkButton = RenderUtils.createIconButton("link", "Copy Link", () => this.copyLink());
 		this.hasHistory = (this.options.history !== false);
-		const historyButton = this.hasHistory ? RenderUtils.createButton("History", () => this.openHistory()) : null;
+		const historyButton = this.hasHistory ? RenderUtils.createIconButton("history", "History", () => this.openHistory()) : null;
 
 		this.hint = $("<span>").addClass("cfwq-editor-hint").attr("id", hintID)
 				.text("Ctrl+Space: content assist. Ctrl+Enter: execute. Ctrl+Alt+Up/Down: duplicate lines. Alt+Up/Down: move lines. Esc, then Tab: leave the editor.");
@@ -303,7 +320,7 @@ export class CFWQueryEditor {
 		}
 
 		this.root = RenderUtils.createRoot().addClass("cfwq-editor").append(
-			  menu.append(this.executeButton, this.fullscreenButton, historyButton, manualButton)
+			  menu.append(this.executeButton, this.fullscreenButton, historyButton, manualButton, linkButton)
 			, this.field, this.help, this.hint, this.results);
 
 		$(this.element).append(this.root);
@@ -416,6 +433,55 @@ export class CFWQueryEditor {
 			if(this.isDestroyed || !Number.isFinite(earliest) || !Number.isFinite(latest)) { return; }
 			this.timeframePicker.choose({ earliest: Math.floor(earliest), latest: Math.floor(latest) });
 		});
+	}
+
+	//#####################################################################################################
+	// Links to Queries
+	//#####################################################################################################
+
+	/******************************************************************************************************
+	 * Returns a link that opens a page with a query in the first editor: ?cfwquery={query}
+	 *
+	 * @param address of the page, other parameters are kept
+	 ******************************************************************************************************/
+	static createLink(address, query) {
+		// also encodes signs like ")", programs often do not recognize them as a part of a link
+		const encoded = new URLSearchParams({ q: query }).toString().substring("q=".length);
+		return RenderUtils.setParameter(address, CFWQueryEditor.LINK_PARAMETER, (query === "") ? null : encoded);
+	}
+
+	/******************************************************************************************************
+	 * Returns the query of the link for the first call, and an empty string for all others.
+	 ******************************************************************************************************/
+	static takeRequestedQuery() {
+		const query = CFWQueryEditor.requestedQuery;
+		CFWQueryEditor.requestedQuery = "";
+		return query;
+	}
+
+	/******************************************************************************************************
+	 * Copies a text to the clipboard.
+	 * @return promise with true, or with false if the browser does not permit it
+	 ******************************************************************************************************/
+	static async copyText(text) {
+		try {
+			await navigator.clipboard.writeText(text);
+			return true;
+		}catch { /* only exists for https and localhost, try the old way */ }
+
+		const previousFocus = document.activeElement;
+		const field = document.createElement("textarea");
+		field.value = text;
+		field.style.cssText = "position: fixed; top: 0; opacity: 0;";
+		document.body.append(field);
+		field.focus();
+		field.select();
+		try { return document.execCommand("copy"); }
+		catch { return false; }
+		finally {
+			field.remove();
+			previousFocus?.focus?.();
+		}
 	}
 
 	//#####################################################################################################

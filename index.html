@@ -386,7 +386,7 @@ for(const { id, name, text, examples } of EXAMPLE_TABS) {
 	for(const example of examples) {
 		const button = createElement(samples, "button", example.name);
 		button.type = "button";
-		button.setAttribute("aria-pressed", String(example === START));
+		button.setAttribute("aria-pressed", String(example === START && editor.getQuery() === START.query));
 		button.addEventListener("click", () => loadExample(button, example));
 	}
 	if(id === "your-data") { page.append(dataArea); }

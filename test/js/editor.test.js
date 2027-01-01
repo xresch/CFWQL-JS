@@ -9,7 +9,8 @@ import { describe, it } from "node:test";
 import { ALL_LIBRARIES, createPage, EVIL, openExamplePage, simulateVisibility } from "../support/page.js";
 
 const wait = (millis = 80) => new Promise(resolve => setTimeout(resolve, millis));
-const findButton = (parent, text) => [...parent.querySelectorAll("button")].find(button => button.textContent === text);
+/** Finds a button by its text, or by the name of its icon. */
+const findButton = (parent, name) => [...parent.querySelectorAll("button")].find(button => (button.textContent || button.getAttribute("aria-label")) === name);
 
 function create(options = {}, libraries = ALL_LIBRARIES) {
 	const page = createPage(libraries);
@@ -700,6 +701,233 @@ describe("time frame picker", () => {
 });
 
 /*****************************************************************************************************
+ * The buttons with icons, and the links to queries: ?cfwquery={query}
+ *****************************************************************************************************/
+describe("query links", () => {
+
+	const ADDRESS = "https://example.test/page";
+	const POPUP_TEXT = "Link Copied to Clipboard";
+
+	/** Opens a page of a website. Everything that is copied is added to the array "copied". */
+	function open(address = ADDRESS, beforeLoad = () => {}) {
+		const copied = [];
+		const page = createPage(ALL_LIBRARIES, { url: address, beforeLoad: window => {
+			window.navigator.clipboard = { writeText: async text => { copied.push(text); } };
+			beforeLoad(window);
+		} });
+		const getPopups = () => [...page.document.querySelectorAll(".cfwq-info")].map(element => element.textContent);
+		return { ...page, copied, getPopups };
+	}
+
+	/** Clicks on the button and returns the link. */
+	async function copyLink(page) {
+		findButton(page.target, "Copy Link").click();
+		await wait(10);
+		return page.copied.at(-1);
+	}
+
+	/*****************************************************************************************************
+	 * Expected A1: the link opens the same page, with the query in the first editor.
+	 *****************************************************************************************************/
+	describe("link", () => {
+
+		//================================================================
+		// Copies the link of a query and opens it, like another user would do it.
+		//================================================================
+		it("opens the same page with exactly the same query", async () => {
+			const queries = [
+				  "| source random records=5"
+				, "# Comment: 100% & more? a+b = c; #2\n| source random records=5\n| set\n\tTEXT = \"a \\\\ b\"\n\n"
+				, "| source text data='äöü 漢字 🍰' | filter A == `x` OR (B != 'y')"
+				, EVIL
+			];
+			for(const query of queries) {
+				const page = open();
+				page.CFWQuery.createEditor(page.target, { query });
+				const link = await copyLink(page);
+				assert.ok(link.startsWith(ADDRESS+"?cfwquery="), link);
+				assert.match(link, /^[\w:/.?=%+*-]+$/, "programs recognize all of it as a link");
+
+				const linked = open(link);
+				const editor = linked.CFWQuery.createEditor(linked.target, { query: "| source empty" });
+				assert.equal(editor.getQuery(), query);
+				assert.equal(linked.window.isHacked, undefined);
+				assert.deepEqual(linked.errors, []);
+			}
+		});
+
+		//================================================================
+		// The link contains the text that is in the editor, not the one that was executed.
+		//================================================================
+		it("keeps the other parameters, and replaces the query of a previous link", async () => {
+			//-------------------------------------------
+			// Add to other parameters
+			const page = open(ADDRESS+"?a=1+2%20&cfwqueryPage=command|sort&b#part|x");
+			const editor = page.CFWQuery.createEditor(page.target, { query: "| source empty" });
+			assert.equal(await copyLink(page), ADDRESS+"?a=1+2%20&cfwqueryPage=command|sort&b&cfwquery=%7C+source+empty#part|x");
+
+			//-------------------------------------------
+			// Open the link, change the query and copy it again
+			const linked = open(page.copied[0]);
+			const linkedEditor = linked.CFWQuery.createEditor(linked.target);
+			assert.equal(linkedEditor.getQuery(), editor.getQuery());
+			linkedEditor.setQuery("other");
+			assert.equal(await copyLink(linked), ADDRESS+"?a=1+2%20&cfwqueryPage=command|sort&b&cfwquery=other#part|x");
+
+			//-------------------------------------------
+			// Without a query
+			linkedEditor.setQuery("");
+			assert.equal(await copyLink(linked), ADDRESS+"?a=1+2%20&cfwqueryPage=command|sort&b#part|x");
+		});
+
+		//================================================================
+		// A link can come from anybody. Therefore the query is only executed by the
+		// user, also if the website executes its own query.
+		//================================================================
+		it("only the first editor gets the query, and does not execute it", async () => {
+			//-------------------------------------------
+			// Create two editors
+			const page = open(ADDRESS+"?cfwquery=%7C+source+random+records%3D3");
+			const results = [];
+			const create = () => {
+				const container = page.document.createElement("div");
+				page.target.append(container);
+				return page.CFWQuery.createEditor(container, { query: "| source empty", execute: true, onResult: result => results.push(result) });
+			};
+			const [first, second] = [create(), create()];
+			await wait();
+			assert.equal(first.getQuery(), "| source random records=3");
+			assert.equal(second.getQuery(), "| source empty");
+			assert.equal(results.length, 1, "only the query of the website was executed");
+
+			//-------------------------------------------
+			// The button shows that the query has to be executed
+			assert.ok(page.target.querySelector(".cfwq-execute").classList.contains("cfwq-highlight"));
+			assert.equal((await first.execute()).payload[0].records.length, 3);
+		});
+
+		//================================================================
+		// Addresses without a query do not change anything.
+		//================================================================
+		it("without a query, the editor contains the one of the website", () => {
+			for(const search of ["", "?cfwquery", "?cfwquery=", "?a=1", "?cfwqueryPage=command|sort", "#?cfwquery=x"]) {
+				const page = open(ADDRESS+search);
+				assert.equal(page.CFWQuery.createEditor(page.target, { query: "| source empty" }).getQuery(), "| source empty", search);
+			}
+		});
+
+		//================================================================
+		// The pages of this project: copies a link, opens the page with it and executes
+		// the query.
+		//================================================================
+		it("works with index.html and index-noManual.html", async () => {
+			for(const file of ["index.html", "index-noManual.html"]) {
+				//-------------------------------------------
+				// Copy Link
+				const copied = [];
+				const page = openExamplePage({ file, beforeLoad: window => { window.navigator.clipboard = { writeText: async text => { copied.push(text); } }; } });
+				page.evaluate("editor").setQuery("| source random records=4\n| keep FIRSTNAME");
+				findButton(page.document.getElementById("editor"), "Copy Link").click();
+				await wait();
+
+				//-------------------------------------------
+				// Open Link
+				const linked = openExamplePage({ file, search: new URL(copied[0]).search });
+				await wait();
+				const editor = linked.evaluate("editor");
+				assert.equal(editor.getQuery(), "| source random records=4\n| keep FIRSTNAME");
+				assert.equal(linked.document.querySelector("#editor .cfwq-results"), null, "is not executed");
+				assert.equal(linked.document.querySelector(".samples button[aria-pressed=true]"), null, "no example is marked");
+
+				//-------------------------------------------
+				// Execute
+				findButton(linked.document.getElementById("editor"), "Execute").click();
+				await wait(200);
+				assert.equal(linked.document.querySelectorAll("#editor tbody tr").length, 4);
+				assert.deepEqual(linked.errors, []);
+			}
+		});
+	});
+
+	/*****************************************************************************************************
+	 * Expected A2: a short text tells that the link was copied.
+	 *****************************************************************************************************/
+	describe("popup", () => {
+
+		//================================================================
+		// Clicks twice: there is only one popup, and it disappears by itself.
+		//================================================================
+		it("is shown after a click, and disappears by itself", async () => {
+			// the popup disappears after a much shorter time than normal
+			const page = open(ADDRESS, window => {
+				const setTimeout = window.setTimeout;
+				window.setTimeout = (callback, millis, ...others) => setTimeout(callback, Math.min(millis, 200), ...others);
+			});
+			page.CFWQuery.createEditor(page.target, { query: "| source empty" });
+			assert.deepEqual(page.getPopups(), []);
+
+			await copyLink(page);
+			await copyLink(page);
+			assert.deepEqual(page.getPopups(), [POPUP_TEXT]);
+			assert.equal(page.document.querySelector(".cfwq-info").getAttribute("role"), "status");
+
+			await wait(400);
+			assert.deepEqual(page.getPopups(), []);
+		});
+
+		//================================================================
+		// Browsers only have the clipboard for https and localhost. Otherwise the text
+		// is copied from a field, if this is permitted.
+		//================================================================
+		it("copies without the clipboard of the browser, and tells if it is not possible", async () => {
+			for(const isPermitted of [true, false]) {
+				const selected = [];
+				const page = open(ADDRESS, window => {
+					window.navigator.clipboard = undefined;
+					window.document.execCommand = name => {
+						selected.push([name, window.document.activeElement.value]);
+						return isPermitted;
+					};
+				});
+				page.CFWQuery.createEditor(page.target, { query: "x" });
+				const button = findButton(page.target, "Copy Link");
+				button.focus();
+				button.click();
+				await wait(10);
+
+				assert.deepEqual(selected, [["copy", ADDRESS+"?cfwquery=x"]]);
+				assert.deepEqual(page.getPopups(), [isPermitted ? POPUP_TEXT : "The browser does not permit to copy the link"]);
+				assert.equal(page.document.activeElement, button, "the focus stays on the button");
+				assert.equal(page.document.querySelector("body > textarea"), null);
+			}
+		});
+	});
+
+	//================================================================
+	// The buttons have an icon and a name, but no text. The one for the fullscreen
+	// shows what the next click does.
+	//================================================================
+	it("buttons with icons", () => {
+		const { page, editor } = create({ query: "| source empty" });
+		const getButtons = () => [...page.target.querySelectorAll(".cfwq-btn-icon")];
+		const getIcons = () => getButtons().map(button => [button.dataset.icon, button.title, button.getAttribute("aria-label"), button.textContent]);
+		const others = [["history", "History", "History", ""], ["book", "Manual", "Manual", ""], ["link", "Copy Link", "Copy Link", ""]];
+		assert.deepEqual(getIcons(), [["fullscreen", "Fullscreen", "Fullscreen", ""], ...others]);
+
+		for(const button of getButtons()) {
+			assert.match(page.window.getComputedStyle(button).getPropertyValue("--cfwq-icon"), /^url\("data:image\/svg\+xml,/, button.title);
+		}
+
+		findButton(page.target, "Fullscreen").click();
+		assert.equal(editor.isFullscreen(), true);
+		assert.deepEqual(getIcons(), [["fullscreen-exit", "Exit Fullscreen", "Exit Fullscreen", ""], ...others]);
+		findButton(page.target, "Exit Fullscreen").click();
+		assert.equal(editor.isFullscreen(), false);
+		assert.deepEqual(getIcons(), [["fullscreen", "Fullscreen", "Fullscreen", ""], ...others]);
+	});
+});
+
+/*****************************************************************************************************
  * The last queries of the user, which are saved in the browser and shown with the button 'History'.
  *****************************************************************************************************/
 describe("history", () => {
@@ -1348,7 +1576,7 @@ describe("content assist", () => {
 			for(const isFullscreen of [false, true]) {
 				for(const name of ["Manual", "Manual: random"]) {
 					const opened = openHelp(isFullscreen);
-					[...opened.page.target.querySelectorAll("button")].find(button => button.textContent === name).click();
+					findButton(opened.page.target, name).click();
 					assert.ok(opened.page.document.querySelector(".cfwq-modal .cfwq-manual") !== null);
 					assert.equal(isVisible(opened), false);
 				}

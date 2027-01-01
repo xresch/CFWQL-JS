@@ -1094,6 +1094,30 @@ Tasks:
 * Add the example
 ````
 
+### Prompt 57: Links to Queries
+
+````text
+Problem: Links to website with queries cannot be shared, plus buttons start to take too much space.
+Expected A1: There is a editor button svg CSS icon link symbol that copies a link to clipboard with the current url plus parameter cfwquery={Query} that opens the same page and puts the query from the link into the first editor found on the page.
+Expected A2: There is a short info popup that says "Link Copied to Clipboard" when the button is clicked.
+Expected B: Change the editor button Manual to have a csv css icon Book symbol.
+Expected C: Change the editor button History to have a csv css icon History symbol.
+Expected D: Change the editor button Fullscreen to have a csv css icon Fullscreen/Exit Fullscreen symbol, depending on which mode is active.
+
+Tasks:
+1. Implement the changes.
+2. Implement tests for Expected A1 and A2. Make sure to test that links are working.
+3. Run all tests to verify build.
+````
+
+### Prompt 58: Fewer Files for Links
+
+````text
+Project Structure: Too many files.
+- Remove "src/editor/QueryLink.js" and add the code to "src/editor/CFWQueryEditor.js" instead.
+- Remove "src/render/PageAddress.js" and add these function to an existing javascript utility library, or move them to "src/editor/CFWQueryEditor.js"
+````
+
 
 ## Open Points
 

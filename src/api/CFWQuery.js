@@ -177,6 +177,10 @@ export class CFWQuery {
 	 * the methods of the returned object.
 	 *
 	 *   CFWQuery.createEditor("#container", { query: "| source random", execute: true });
+	 *
+	 * If the page was opened with a link to a query (?cfwquery=...), then the first editor contains this query
+	 * instead of the one in the options. It is not executed until the user does it: a link can come from anybody,
+	 * and a query can read the data of the website and send requests to other servers.
 	 ******************************************************************************************************/
 	static createEditor(container, options = {}) {
 		const settings = { ...options };
@@ -186,7 +190,13 @@ export class CFWQuery {
 			if(settings.timeframe !== undefined) { query.timeframe(settings.timeframe); }
 			return query;
 		};
-		return new CFWQueryEditor(container, settings);
+
+		const linkedQuery = CFWQueryEditor.takeRequestedQuery();
+		if(linkedQuery === "") { return new CFWQueryEditor(container, settings); }
+
+		const editor = new CFWQueryEditor(container, { ...settings, execute: false });
+		editor.setQuery(linkedQuery);
+		return editor;
 	}
 
 	/******************************************************************************************************

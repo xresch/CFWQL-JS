@@ -60,7 +60,7 @@ async function clickAt(x, y) {
 async function click(selector, text = "") {
 	const { x, y, isOnTop } = await run((elements, content) => {
 		const element = [...document.querySelectorAll(elements)]
-				.find(candidate => candidate.textContent.includes(content) && candidate.offsetHeight > 0);
+				.find(candidate => (candidate.textContent || candidate.title).includes(content) && candidate.offsetHeight > 0);
 		const box = element.getBoundingClientRect();
 		const center = { x: box.left+box.width/2, y: box.top+box.height/2 };
 		return { ...center, isOnTop: element.contains(document.elementFromPoint(center.x, center.y)) };
@@ -1343,6 +1343,61 @@ async function checkManualLinks() {
 }
 
 /*****************************************************************************************************
+ * The button that copies a link to the query, and the page that is opened with this link.
+ *****************************************************************************************************/
+async function checkQueryLinks() {
+	const QUERY = "# 100% & more\n| source random records=6\n| set TEXT = \"a+b äöü\"";
+	await openExamplePage();
+
+	//-------------------------------------------
+	// Icons
+	for(const isFullscreen of [false, true]) {
+		await toggleFullscreen(isFullscreen);
+		const icons = await run(() => [...document.querySelectorAll("#editor .cfwq-btn-icon")].map(button => {
+			const { width, height } = button.getBoundingClientRect();
+			const { maskImage } = getComputedStyle(button, "::before");
+			return { name: button.title, width, height, hasIcon: maskImage.startsWith("url(") };
+		}));
+		const isOk = icons.length === 4 && icons.every(({ width, height, hasIcon }) => hasIcon && width < 40 && height > 20 && height < 32);
+		checkState("the buttons have small icons"+(isFullscreen ? " in fullscreen" : ""), isOk, icons);
+		await takePicture("icons"+(isFullscreen ? "-fullscreen" : ""));
+	}
+	await toggleFullscreen(false);
+
+	//-------------------------------------------
+	// Copy Link
+	await run(query => {
+		window.copiedTexts = [];
+		const clipboard = navigator.clipboard;
+		const writeText = clipboard.writeText.bind(clipboard);
+		clipboard.writeText = async text => { await writeText(text); window.copiedTexts.push(text); };
+		editor.setQuery(query);
+	}, QUERY);
+	await click("#editor .cfwq-editor-menu .cfwq-btn", "Copy Link");
+	const popup = await waitFor("the popup", () => run(() => {
+		const element = document.querySelector(".cfwq-info");
+		if(element === null) { return null; }
+		const { top, left, right, height } = element.getBoundingClientRect();
+		return { text: element.textContent, isVisible: top >= 0 && left >= 0 && right <= window.innerWidth && height > 20 };
+	}));
+	checkState("the popup is shown", popup.text === "Link Copied to Clipboard" && popup.isVisible, popup);
+	await takePicture("link-copied");
+	const [link] = await run(() => window.copiedTexts);
+	const address = await run(() => window.location.href);
+	checkState("the link was written to the clipboard", link?.startsWith(address+"?cfwquery="), { link, address });
+	await waitFor("the popup disappears", () => run(() => document.querySelector(".cfwq-info") === null));
+
+	//-------------------------------------------
+	// Open Link
+	await openExamplePage(new URL(link).search);
+	const linked = await run(() => ({ query: editor.getQuery(), results: document.querySelectorAll("#editor .cfwq-results").length }));
+	checkState("the link opens the query, without executing it", linked.query === QUERY && linked.results === 0, linked);
+	await takePicture("link-opened");
+	await click("#editor .cfwq-editor-menu .cfwq-btn", "Execute");
+	await waitFor("the result of the linked query", () => run(() => document.querySelectorAll("#editor tbody tr").length === 6));
+}
+
+/*****************************************************************************************************
  * index-noManual.html does not load the manual, the pages are opened on the website of the project.
  *****************************************************************************************************/
 async function checkPageWithoutManual() {
@@ -1756,6 +1811,7 @@ try {
 	await checkPhone();
 
 	await checkManualLinks();
+	await checkQueryLinks();
 	await checkPageWithoutManual();
 	await checkBundle();
 	await checkCore();

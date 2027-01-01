@@ -232,11 +232,19 @@ The description of the suggestions covers the lower half of the page. If the lin
 
 The time frame picker next to the button "Execute" sets the earliest and the latest time for the query. It starts with the last hour, or with the option `timeframe`, for example `timeframe: { offset: "7-d" }` or an instance of `CFWQuery.CFWTimeframe`. To hide it, use `timeframePicker: false`.
 
+The buttons next to "Execute" have icons, their name is shown when the mouse is over them.
+
 The button "Fullscreen" shows the editor and the results on the whole page. The editor is as high as the query, up to 66% of the height, and the results use the rest.
 
 The button "History" shows the last 500 executed queries, the latest one first. "Execute" shows the results of a query above the lower half of the page: the history stays open, and the editor and its results stay as they are. A click outside or Escape closes the results. "Edit" copies the query to the editor. The history is saved in the browser (`localStorage`), separately for every domain, and stays there until the user deletes the data of the website. A warning above the table tells the user to keep important queries saved in another place. If the queries are very long, fewer of them are kept. To turn the history off, use `history: false`.
 
 The button "Manual" above the editor opens the whole manual in a window. If `cfwquery-manual.js` is not loaded, it opens the website [xresch.github.io/CFWQL-JS](https://xresch.github.io/CFWQL-JS/) in a new tab. The buttons in the suggestions open their page there, for example [?cfwqueryPage=command|sort](https://xresch.github.io/CFWQL-JS/?cfwqueryPage=command%7Csort).
+
+The button "Copy Link" copies a link to the clipboard: the address of the page with the parameter `cfwquery`, which contains the query. Everybody who opens the link gets the same page, with this query in the first editor that is created on it.
+
+- The query of a link replaces the option `query`, and is not executed until the user does it, even with `execute: true`. A link can come from anybody, and a query can read the data of your website and send requests to other servers.
+- The link contains the query, but not the data of the option `data`, and not the selected time frame.
+- Servers limit the length of an address, often to about 8000 characters. Links with very long queries might not work.
 
 ### 5. Add the Manual
 

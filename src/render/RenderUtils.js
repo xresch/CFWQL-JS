@@ -140,6 +140,21 @@ export class RenderUtils {
 	}
 
 	/******************************************************************************************************
+	 * Button with an icon instead of a text, see setIcon().
+	 ******************************************************************************************************/
+	static createIconButton(icon, label, onClick) {
+		return RenderUtils.setIcon(RenderUtils.createButton("", onClick).addClass("cfwq-btn-icon"), icon, label);
+	}
+
+	/******************************************************************************************************
+	 * @param icon the name of an icon that is defined in cfwquery.css as "cfwq-icon-{name}"
+	 * @param label is shown when the mouse is over the button, and is read by screen readers
+	 ******************************************************************************************************/
+	static setIcon(button, icon, label) {
+		return button.attr({ "data-icon": icon, title: label, "aria-label": label });
+	}
+
+	/******************************************************************************************************
 	 * Message with the type INFO, SUCCESS, WARNING or ERROR, and with a button "x" to remove it.
 	 ******************************************************************************************************/
 	static createMessage(type, message) {
@@ -204,5 +219,27 @@ export class RenderUtils {
 		link.click();
 		link.remove();
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+
+	/******************************************************************************************************
+	 * Adds a parameter to the end of an address like "https://example.com/page?a=1#part", and removes the
+	 * previous one with the same name. Everything else stays exactly as it is.
+	 *
+	 * @param value the encoded value, or null to only remove the parameter
+	 ******************************************************************************************************/
+	static setParameter(address, name, value) {
+		const [, start, query, hash] = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/s.exec(address);
+
+		const parameters = (query ?? "") === "" ? [] : query.split("&").filter(other => other.split("=")[0] !== name);
+		if(value !== null) { parameters.push(name+"="+value); }
+		return start + ((parameters.length > 0) ? "?"+parameters.join("&") : "") + (hash ?? "");
+	}
+
+	/******************************************************************************************************
+	 * Returns the decoded value of a parameter, or an empty string if the address does not contain it.
+	 ******************************************************************************************************/
+	static getParameter(address, name) {
+		const query = /^[^?#]*\?([^#]*)/.exec(address)?.[1] ?? "";
+		return new URLSearchParams(query).get(name) ?? "";
 	}
 }

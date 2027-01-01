@@ -75,7 +75,7 @@ CFWQuery.render("#target", result);</code></pre>
 	, resultElement: "#anotherElement"
 	, onResult: result =&gt; console.log(result)
 });</code></pre>
-<p>All options can be left away. The returned object has the methods execute(), getQuery(), setQuery(query), setOptions(options), getTimeframe(), toggleFullscreen(), openHistory(), focus() and destroy().</p>
+<p>All options can be left away. The returned object has the methods execute(), getQuery(), setQuery(query), setOptions(options), getTimeframe(), toggleFullscreen(), openHistory(), copyLink(), focus() and destroy().</p>
 <ul>
 	<li><b>Ctrl + Space:&nbsp;</b> Content assist</li>
 	<li><b>Ctrl + Enter:&nbsp;</b> Execute the query</li>
@@ -93,6 +93,8 @@ CFWQuery.render("#target", result);</code></pre>
 <ul>
 	<li><b>history: false:&nbsp;</b> Hides the button and does not save any queries. Use this if your users write passwords into queries, everything is saved as readable text.</li>
 </ul>
+
+<p>The button "Copy Link" copies the address of the page with the additional parameter <code>cfwquery</code>, which contains the query. When somebody opens this link, the first editor that is created on the page contains the query, instead of the one in the option query. It is not executed until the user does it, because a link can come from anybody. The link does not contain the option data and the selected time frame.</p>
 
 
 <h2>Manual</h2>

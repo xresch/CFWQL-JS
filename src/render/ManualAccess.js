@@ -1,4 +1,5 @@
 import { Libraries } from "./Libraries.js";
+import { RenderUtils } from "./RenderUtils.js";
 
 /**************************************************************************************************************
  * Connects the core with the manual. The manual has its own file, cfwquery-manual.js, and the website decides
@@ -30,24 +31,19 @@ export class ManualAccess {
 	 * @param page { type, name }, or null to remove the page from the address
 	 ******************************************************************************************************/
 	static createLink(address, page) {
-		const [, start, query, hash] = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/s.exec(address);
+		if(page === null) { return RenderUtils.setParameter(address, ManualAccess.PARAMETER, null); }
 
-		const parameters = (query ?? "") === "" ? [] : query.split("&").filter(other => other.split("=")[0] !== ManualAccess.PARAMETER);
-		if(page !== null) {
-			const type = String(page.type).toLowerCase();
-			// general pages have the name of their file
-			const name = String(page.name).toLowerCase().replace(/\.html$/, "");
-			parameters.push(ManualAccess.PARAMETER+"="+encodeURIComponent(type)+"|"+encodeURIComponent(name));
-		}
-		return start + ((parameters.length > 0) ? "?"+parameters.join("&") : "") + (hash ?? "");
+		const type = String(page.type).toLowerCase();
+		// general pages have the name of their file
+		const name = String(page.name).toLowerCase().replace(/\.html$/, "");
+		return RenderUtils.setParameter(address, ManualAccess.PARAMETER, encodeURIComponent(type)+"|"+encodeURIComponent(name));
 	}
 
 	/******************************************************************************************************
 	 * Returns the page of a link as { type, name }, or null if the address does not contain one.
 	 ******************************************************************************************************/
 	static readLink(address) {
-		const query = /^[^?#]*\?([^#]*)/.exec(address)?.[1] ?? "";
-		const [, type, name] = /^([^|]+)\|(.+)$/s.exec(new URLSearchParams(query).get(ManualAccess.PARAMETER) ?? "") ?? [];
+		const [, type, name] = /^([^|]+)\|(.+)$/s.exec(RenderUtils.getParameter(address, ManualAccess.PARAMETER)) ?? [];
 		return (name === undefined) ? null : { type: type.toUpperCase(), name };
 	}
 

@@ -44241,6 +44241,19 @@ var RenderUtils = class _RenderUtils {
     return $("<button>").attr("type", "button").addClass("cfwq-btn").text(label).on("click", onClick);
   }
   /******************************************************************************************************
+   * Button with an icon instead of a text, see setIcon().
+   ******************************************************************************************************/
+  static createIconButton(icon, label, onClick) {
+    return _RenderUtils.setIcon(_RenderUtils.createButton("", onClick).addClass("cfwq-btn-icon"), icon, label);
+  }
+  /******************************************************************************************************
+   * @param icon the name of an icon that is defined in cfwquery.css as "cfwq-icon-{name}"
+   * @param label is shown when the mouse is over the button, and is read by screen readers
+   ******************************************************************************************************/
+  static setIcon(button, icon, label) {
+    return button.attr({ "data-icon": icon, title: label, "aria-label": label });
+  }
+  /******************************************************************************************************
    * Message with the type INFO, SUCCESS, WARNING or ERROR, and with a button "x" to remove it.
    ******************************************************************************************************/
   static createMessage(type, message) {
@@ -44300,6 +44313,27 @@ var RenderUtils = class _RenderUtils {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }
+  /******************************************************************************************************
+   * Adds a parameter to the end of an address like "https://example.com/page?a=1#part", and removes the
+   * previous one with the same name. Everything else stays exactly as it is.
+   *
+   * @param value the encoded value, or null to only remove the parameter
+   ******************************************************************************************************/
+  static setParameter(address, name, value) {
+    const [, start, query, hash] = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/s.exec(address);
+    const parameters = (query ?? "") === "" ? [] : query.split("&").filter((other) => other.split("=")[0] !== name);
+    if (value !== null) {
+      parameters.push(name + "=" + value);
+    }
+    return start + (parameters.length > 0 ? "?" + parameters.join("&") : "") + (hash ?? "");
+  }
+  /******************************************************************************************************
+   * Returns the decoded value of a parameter, or an empty string if the address does not contain it.
+   ******************************************************************************************************/
+  static getParameter(address, name) {
+    const query = /^[^?#]*\?([^#]*)/.exec(address)?.[1] ?? "";
+    return new URLSearchParams(query).get(name) ?? "";
   }
 };
 
@@ -44522,6 +44556,7 @@ var Overlays = class _Overlays {
     __name(this, "Overlays");
   }
   static POPOVER_DELAY = 200;
+  static INFO_DURATION = 2500;
   static popover = null;
   static popoverTimer = null;
   static popoverOwner = null;
@@ -44572,6 +44607,15 @@ var Overlays = class _Overlays {
     }
     _Overlays.popover = null;
     _Overlays.popoverOwner = null;
+  }
+  /******************************************************************************************************
+   * Shows a short text at the top of the window, above everything else. It disappears by itself.
+   ******************************************************************************************************/
+  static showInfo(text) {
+    $(".cfwq-info").remove();
+    const info = RenderUtils.createRoot().addClass("cfwq-info").attr("role", "status").text(text);
+    $(document.body).append(info);
+    setTimeout(() => info.remove(), _Overlays.INFO_DURATION);
   }
   /******************************************************************************************************
    * Shows a window above the page. It is closed with the button, with Escape or with a click next to it.
@@ -47720,21 +47764,18 @@ var ManualAccess = class _ManualAccess {
    * @param page { type, name }, or null to remove the page from the address
    ******************************************************************************************************/
   static createLink(address, page) {
-    const [, start, query, hash] = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/s.exec(address);
-    const parameters = (query ?? "") === "" ? [] : query.split("&").filter((other) => other.split("=")[0] !== _ManualAccess.PARAMETER);
-    if (page !== null) {
-      const type = String(page.type).toLowerCase();
-      const name = String(page.name).toLowerCase().replace(/\.html$/, "");
-      parameters.push(_ManualAccess.PARAMETER + "=" + encodeURIComponent(type) + "|" + encodeURIComponent(name));
+    if (page === null) {
+      return RenderUtils.setParameter(address, _ManualAccess.PARAMETER, null);
     }
-    return start + (parameters.length > 0 ? "?" + parameters.join("&") : "") + (hash ?? "");
+    const type = String(page.type).toLowerCase();
+    const name = String(page.name).toLowerCase().replace(/\.html$/, "");
+    return RenderUtils.setParameter(address, _ManualAccess.PARAMETER, encodeURIComponent(type) + "|" + encodeURIComponent(name));
   }
   /******************************************************************************************************
    * Returns the page of a link as { type, name }, or null if the address does not contain one.
    ******************************************************************************************************/
   static readLink(address) {
-    const query = /^[^?#]*\?([^#]*)/.exec(address)?.[1] ?? "";
-    const [, type, name] = /^([^|]+)\|(.+)$/s.exec(new URLSearchParams(query).get(_ManualAccess.PARAMETER) ?? "") ?? [];
+    const [, type, name] = /^([^|]+)\|(.+)$/s.exec(RenderUtils.getParameter(address, _ManualAccess.PARAMETER)) ?? [];
     return name === void 0 ? null : { type: type.toUpperCase(), name };
   }
   /******************************************************************************************************
@@ -48406,6 +48447,10 @@ var CFWQueryEditor = class _CFWQueryEditor {
     __name(this, "CFWQueryEditor");
   }
   static idCounter = 0;
+  /** parameter of an address that contains a query, see createLink() */
+  static LINK_PARAMETER = "cfwquery";
+  /** the query of the link that was used to open this website, or an empty string if there is none */
+  static requestedQuery = RenderUtils.getParameter(globalThis.location?.href ?? "", _CFWQueryEditor.LINK_PARAMETER);
   isExecuting = false;
   isDestroyed = false;
   /** true after Esc: the next Tab moves the focus out of the editor */
@@ -48569,12 +48614,24 @@ var CFWQueryEditor = class _CFWQueryEditor {
     }
   }
   /******************************************************************************************************
+   * Copies a link to the clipboard that opens this page with the current query, see createLink().
+   ******************************************************************************************************/
+  async copyLink() {
+    const isCopied = await _CFWQueryEditor.copyText(_CFWQueryEditor.createLink(window.location.href, this.getQuery()));
+    Overlays.showInfo(isCopied ? "Link Copied to Clipboard" : "The browser does not permit to copy the link");
+  }
+  /******************************************************************************************************
    * Shows the editor and the results on the whole page: the editor is as high as its content, up to 66% of
    * the height, and the results use the rest.
    ******************************************************************************************************/
   toggleFullscreen(isFullscreen = !this.isFullscreen()) {
     this.root.toggleClass("cfwq-fullscreen", isFullscreen);
-    this.fullscreenButton.attr("aria-pressed", String(isFullscreen)).text(isFullscreen ? "Exit Fullscreen" : "Fullscreen");
+    this.fullscreenButton.attr("aria-pressed", String(isFullscreen));
+    if (isFullscreen) {
+      RenderUtils.setIcon(this.fullscreenButton, "fullscreen-exit", "Exit Fullscreen");
+    } else {
+      RenderUtils.setIcon(this.fullscreenButton, "fullscreen", "Fullscreen");
+    }
     this.moveResultElement(isFullscreen);
     this.codeMirror.refresh();
     this.codeMirror.focus();
@@ -48636,10 +48693,11 @@ var CFWQueryEditor = class _CFWQueryEditor {
   createElements() {
     const hintID = "cfwq-editor-hint-" + ++_CFWQueryEditor.idCounter;
     this.executeButton = RenderUtils.createButton("Execute", () => this.execute()).addClass("cfwq-execute").attr("title", "Ctrl + Enter");
-    this.fullscreenButton = RenderUtils.createButton("Fullscreen", () => this.toggleFullscreen()).attr("aria-pressed", "false");
-    const manualButton = RenderUtils.createButton("Manual", () => this.openManual());
+    this.fullscreenButton = RenderUtils.createIconButton("fullscreen", "Fullscreen", () => this.toggleFullscreen()).attr("aria-pressed", "false");
+    const manualButton = RenderUtils.createIconButton("book", "Manual", () => this.openManual());
+    const linkButton = RenderUtils.createIconButton("link", "Copy Link", () => this.copyLink());
     this.hasHistory = this.options.history !== false;
-    const historyButton = this.hasHistory ? RenderUtils.createButton("History", () => this.openHistory()) : null;
+    const historyButton = this.hasHistory ? RenderUtils.createIconButton("history", "History", () => this.openHistory()) : null;
     this.hint = $("<span>").addClass("cfwq-editor-hint").attr("id", hintID).text("Ctrl+Space: content assist. Ctrl+Enter: execute. Ctrl+Alt+Up/Down: duplicate lines. Alt+Up/Down: move lines. Esc, then Tab: leave the editor.");
     this.field = $("<div>").addClass("cfwq-editor-field");
     this.help = $("<div>").addClass("cfwq-editor-help").attr("aria-live", "polite").hide();
@@ -48657,7 +48715,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
       menu.append(this.timeframePicker.element);
     }
     this.root = RenderUtils.createRoot().addClass("cfwq-editor").append(
-      menu.append(this.executeButton, this.fullscreenButton, historyButton, manualButton),
+      menu.append(this.executeButton, this.fullscreenButton, historyButton, manualButton, linkButton),
       this.field,
       this.help,
       this.hint,
@@ -48790,6 +48848,52 @@ var CFWQueryEditor = class _CFWQueryEditor {
       }
       this.timeframePicker.choose({ earliest: Math.floor(earliest), latest: Math.floor(latest) });
     });
+  }
+  //#####################################################################################################
+  // Links to Queries
+  //#####################################################################################################
+  /******************************************************************************************************
+   * Returns a link that opens a page with a query in the first editor: ?cfwquery={query}
+   *
+   * @param address of the page, other parameters are kept
+   ******************************************************************************************************/
+  static createLink(address, query) {
+    const encoded = new URLSearchParams({ q: query }).toString().substring("q=".length);
+    return RenderUtils.setParameter(address, _CFWQueryEditor.LINK_PARAMETER, query === "" ? null : encoded);
+  }
+  /******************************************************************************************************
+   * Returns the query of the link for the first call, and an empty string for all others.
+   ******************************************************************************************************/
+  static takeRequestedQuery() {
+    const query = _CFWQueryEditor.requestedQuery;
+    _CFWQueryEditor.requestedQuery = "";
+    return query;
+  }
+  /******************************************************************************************************
+   * Copies a text to the clipboard.
+   * @return promise with true, or with false if the browser does not permit it
+   ******************************************************************************************************/
+  static async copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+    }
+    const previousFocus = document.activeElement;
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.style.cssText = "position: fixed; top: 0; opacity: 0;";
+    document.body.append(field);
+    field.focus();
+    field.select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      field.remove();
+      previousFocus?.focus?.();
+    }
   }
   //#####################################################################################################
   // Edit Lines
@@ -49165,6 +49269,10 @@ var CFWQuery = class _CFWQuery {
    * the methods of the returned object.
    *
    *   CFWQuery.createEditor("#container", { query: "| source random", execute: true });
+   *
+   * If the page was opened with a link to a query (?cfwquery=...), then the first editor contains this query
+   * instead of the one in the options. It is not executed until the user does it: a link can come from anybody,
+   * and a query can read the data of the website and send requests to other servers.
    ******************************************************************************************************/
   static createEditor(container, options = {}) {
     const settings = { ...options };
@@ -49178,7 +49286,13 @@ var CFWQuery = class _CFWQuery {
       }
       return query;
     };
-    return new CFWQueryEditor(container, settings);
+    const linkedQuery = CFWQueryEditor.takeRequestedQuery();
+    if (linkedQuery === "") {
+      return new CFWQueryEditor(container, settings);
+    }
+    const editor = new CFWQueryEditor(container, { ...settings, execute: false });
+    editor.setQuery(linkedQuery);
+    return editor;
   }
   /******************************************************************************************************
    * Shows the manual of the query language in an element: a list of all pages, a search field and the
