@@ -1053,6 +1053,18 @@ Example query:
 ```
 ````
 
+### Prompt 55: Manual Page of max()
+
+````text
+Problem: function max() manual example Wrong comment:
+	# returns the average of all numbers of all fields
+	MAX_OBJECT=max(object)
+
+Expected: comment is explaihing what max does.
+
+Task: Change the comment.
+````
+
 
 ## Open Points
 
