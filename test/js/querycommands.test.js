@@ -24,6 +24,67 @@ describe("bollbands", () => {
 		assert.deepEqual(records, getRecords("| source empty records=25 | set V=count() T=count() | bollbands field=V period=20"));
 		assert.ok(records[24]["boll-lower"] < records[24]["boll-movavg"] && records[24]["boll-movavg"] < records[24]["boll-upper"], JSON.stringify(records[24]));
 	});
+
+	//================================================================
+	// The distance of the bands is a multiple of the standard deviation. It must not
+	// drop after a period of 20, and must not grow without a limit.
+	//================================================================
+	it("the width of the bands fits to the period", () => {
+		/** Returns how many standard deviations are between the average and the upper band. */
+		function getFactor(period) {
+			const values = Array.from({ length: period }, (_, i) => i % 7);
+			const average = values.reduce((sum, value) => sum + value, 0) / period;
+			const stdev = Math.sqrt(values.reduce((sum, value) => sum + (value - average) ** 2, 0) / (period - 1));
+			const query = new CFWQuery("| source direct | bollbands field=V period="+period).data(values.map(V => ({ V })));
+			const last = getRecords(query).at(-1);
+			return (last["boll-upper"] - last["boll-movavg"]) / stdev;
+		}
+
+		for(const [period, factor] of [[10, 1.5], [20, 2], [21, 2.017], [35, 2.25], [50, 2.5], [51, 2.5], [100, 2.5]]) {
+			assert.ok(Math.abs(getFactor(period) - factor) < 0.001, "period "+period+": "+getFactor(period));
+		}
+	});
+});
+
+/*****************************************************************************************************
+ * Command psar: adds the parabolic SAR. The expected values have been calculated by hand.
+ *****************************************************************************************************/
+describe("psar", () => {
+
+	const RISING = [[20, 15], [21, 16], [22, 17], [23, 18], [24, 19]];
+	const FALLING = [[24, 19], [23, 18], [22, 17], [21, 16], [20, 15]];
+
+	/** Returns the values of psar for a list of [high, low]. */
+	function calculate(prices, parameters = "") {
+		const query = new CFWQuery("| source direct | psar high=HIGH low=LOW "+parameters);
+		return getRecords(query.data(prices.map(([HIGH, LOW]) => ({ HIGH, LOW })))).map(({ psar }) => psar);
+	}
+
+	//================================================================
+	// A rising trend starts at the first low value, a falling trend at the first
+	// high value.
+	//================================================================
+	it("starts at the low or at the high value", () => {
+		assert.deepEqual(calculate(RISING), [null, null, 15, 15.42, 16.0264]);
+		assert.deepEqual(calculate(FALLING), [null, null, 24, 23.58, 22.9736]);
+
+		//-------------------------------------------
+		// Higher low: rising, although the high is lower
+		assert.equal(calculate([[20, 10], [19, 12], [19, 13]])[2], 10);
+	});
+
+	//================================================================
+	// The precision is for the prices. The acceleration of 0.02 must not be rounded
+	// to zero.
+	//================================================================
+	it("a low precision does not stop the acceleration", () => {
+		const exact = calculate(RISING);
+		for(const precision of [0, 1, 2]) {
+			calculate(RISING, "precision="+precision).forEach((value, index) => {
+				assert.ok(Math.abs(value - exact[index]) < 0.1, "precision "+precision+": "+value+" instead of "+exact[index]);
+			});
+		}
+	});
 });
 
 /*****************************************************************************************************

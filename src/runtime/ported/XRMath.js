@@ -326,8 +326,9 @@ export class XRMathParabolicSAR {
 		this.acceleration = acceleration;
 		this.accelerationMax = accelerationMax;
 
-		this.bigAcceleration = new BigDecimal(acceleration).setScale(precision, XRMath.ROUND_UP);
-		this.bigAccelerationMax = new BigDecimal(accelerationMax).setScale(precision, XRMath.ROUND_UP);
+		// not rounded: the precision is for the prices, and 0.02 would be 0 with a precision of 1
+		this.bigAcceleration = BigDecimal.valueOf(acceleration);
+		this.bigAccelerationMax = BigDecimal.valueOf(accelerationMax);
 		this.accelerationFactor = this.bigAcceleration;
 
 		this.precision = precision;
@@ -386,8 +387,8 @@ export class XRMathParabolicSAR {
 		if(this.psarHighs.size() === 2) {
 			const firstHigh = this.psarHighs.get(0);
 			const secondHigh = this.psarHighs.get(1);
-			const firstLow = this.psarHighs.get(0);
-			const secondLow = this.psarHighs.get(1);
+			const firstLow = this.psarLows.get(0);
+			const secondLow = this.psarLows.get(1);
 
 			//int trend = (high[1] >= high[0] || low[0] <= low[1]) ? +1 : -1;
 			const trend = (secondHigh.compareTo(firstHigh) >= 0

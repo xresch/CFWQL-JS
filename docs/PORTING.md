@@ -39,7 +39,7 @@ The other sources of the Java project are not part of this version: CFWQuerySour
 | `source` | `src` | CFWQueryCommandSource.js | [command_source.html](commands/command_source.html) | Adapted: No separate thread for the source, the records are read before the next command starts |
 | `aggregate` | - | CFWQueryCommandAggregate.js | [command_aggregate.html](commands/command_aggregate.html) | Ported |
 | `await` | - | CFWQueryCommandAwait.js | [command_await.html](commands/command_await.html) | Adapted: Queries are executed one after another, so earlier queries are always completed |
-| `bollbands` | - | CFWQueryCommandBollBands.js | [command_bollbands.html](commands/command_bollbands.html) | Adapted: The documented default of `period` works |
+| `bollbands` | - | CFWQueryCommandBollBands.js | [command_bollbands.html](commands/command_bollbands.html) | Adapted: The documented default of `period` works, and the bands have the right width for a `period` above 20 |
 | `changepoint` | - | CFWQueryCommandChangepoint.js | [command_changepoint.html](commands/command_changepoint.html) | Ported |
 | `chart` | - | CFWQueryCommandChart.js | [command_chart.html](commands/command_chart.html) | Ported |
 | `chartfields` | `formatchart` | CFWQueryCommandChartFields.js | [command_chartfields.html](commands/command_chartfields.html) | Adapted: Fields given by functions like `fields()` are displayed as charts as well |
@@ -301,6 +301,9 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `parsecsv` with multiple fields | Removes one record for every field that has a header, so the first records with data are lost | Only removes the record with the headers |
 | `parsecsv` without a header for a field | NullPointerException | Error message |
 | `bollbands` without `period` | NullPointerException, documented is a default of 20 | Uses 20 |
+| `bollbands` with a `period` above 20 | The factor for the width of the bands drops from 2 to 1.05 and then grows without a limit, 5 for a period of 100 | Grows evenly from 2 to 2.5 for a period of 50, and stays there. Up to 20 it is the same as in Java |
+| `psar`, start | Uses the high values as low values, so a rising trend starts at the high value | Starts at the low value |
+| `psar` with a low `precision` | Rounds the acceleration too, with `precision=1` the default of 0.02 is 0 and the value never moves | The acceleration is not rounded |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |
 | `median()` with an even count of values | Rounded to the decimals of the values, `median([1,2])` is 2 | Exact, 1.5. Also used by `movoutlier` and `source random type=stats` |

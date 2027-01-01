@@ -151,14 +151,14 @@ export class CFWQueryCommandBollBands extends CFWQueryCommand {
 		// Set before the multiplier is calculated from it
 		if(this.period == null ) { this.period = 20;}
 
+		// Width of the bands, grows evenly between these periods:
 		// 10 = 1.5
 		// 20 = 2
-		// 50 = 2.5
-		// etc...
+		// 50 and more = 2.5
 		if(this.period <= 20) {
 			this.stdevMultiplier = Math.fround( 1.0 + Math.fround(this.period / 20.0) );
 		}else {
-			this.stdevMultiplier = Math.fround(this.period / 20.0);
+			this.stdevMultiplier = Math.min(2.5, 2.0 + (this.period - 20) / 60.0);
 		}
 
 		//------------------------------------------

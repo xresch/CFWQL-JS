@@ -4633,8 +4633,8 @@ var XRMathParabolicSAR = class {
   constructor(acceleration, accelerationMax, precision) {
     this.acceleration = acceleration;
     this.accelerationMax = accelerationMax;
-    this.bigAcceleration = new BigDecimal(acceleration).setScale(precision, XRMath.ROUND_UP);
-    this.bigAccelerationMax = new BigDecimal(accelerationMax).setScale(precision, XRMath.ROUND_UP);
+    this.bigAcceleration = BigDecimal.valueOf(acceleration);
+    this.bigAccelerationMax = BigDecimal.valueOf(accelerationMax);
     this.accelerationFactor = this.bigAcceleration;
     this.precision = precision;
   }
@@ -4687,8 +4687,8 @@ var XRMathParabolicSAR = class {
     if (this.psarHighs.size() === 2) {
       const firstHigh = this.psarHighs.get(0);
       const secondHigh = this.psarHighs.get(1);
-      const firstLow = this.psarHighs.get(0);
-      const secondLow = this.psarHighs.get(1);
+      const firstLow = this.psarLows.get(0);
+      const secondLow = this.psarLows.get(1);
       const trend = secondHigh.compareTo(firstHigh) >= 0 || firstLow.compareTo(secondLow) <= 0 ? 1 : -1;
       const parabolicSar = trend > 0 ? firstLow : firstHigh;
       this.extremePoint = trend > 0 ? firstHigh : firstLow;
@@ -19504,7 +19504,7 @@ var CFWQueryCommandBollBands = class _CFWQueryCommandBollBands extends CFWQueryC
     if (this.period <= 20) {
       this.stdevMultiplier = Math.fround(1 + Math.fround(this.period / 20));
     } else {
-      this.stdevMultiplier = Math.fround(this.period / 20);
+      this.stdevMultiplier = Math.min(2.5, 2 + (this.period - 20) / 60);
     }
     if (this.prefix == null) {
       this.prefix = "boll-";

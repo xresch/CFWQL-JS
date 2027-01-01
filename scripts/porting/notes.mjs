@@ -16,7 +16,7 @@ export const ADAPTED = {
 	// Commands
 	, CFWQueryCommandSource: "No separate thread for the source, the records are read before the next command starts"
 	, CFWQueryCommandAwait: "Queries are executed one after another, so earlier queries are always completed"
-	, CFWQueryCommandBollBands: "The documented default of `period` works"
+	, CFWQueryCommandBollBands: "The documented default of `period` works, and the bands have the right width for a `period` above 20"
 	, CFWQueryCommandChartFields: "Fields given by functions like `fields()` are displayed as charts as well"
 	, CFWQueryCommandCrates: "Error message for `type=alpha` with a step below 1"
 	, CFWQueryCommandDisplay: "`store` is accepted but has no effect"

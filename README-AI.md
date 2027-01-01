@@ -1154,6 +1154,15 @@ fix  the following:
 | 6 | / | Keeps only 3 more decimals than the input | 1/3000 = 0 |
 ````
 
+### Prompt 61: Fix bollbands and psar
+
+````text
+Fix the following:
+| 7 | `bollbands` | Band width drops suddenly after period 20, then keeps growing | Factor 2.0 at 20, 1.05 at 21, 5.0 at 100; usual is about 2 |
+| 8 | `psar` | The starting trend reads the high values as low values | Starts at 20 instead of 15 |
+| 9 | `psar` with `precision=1` | The acceleration 0.02 is rounded to 0 | PSAR never moves |
+````
+
 
 ## Open Points
 
