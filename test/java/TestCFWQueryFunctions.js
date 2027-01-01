@@ -2782,7 +2782,7 @@ NUMBER= isNullOrEmpty(123) 					 # returns false
 		Assertions.assertEquals(1, queryResults.getRecordCount());
 
 		const record = queryResults.getRecordAsObject(0);
-		Assertions.assertEquals("3", record.get("MEDIAN_ARRAY").toString());
+		Assertions.assertEquals("2.5", record.get("MEDIAN_ARRAY").toString());
 		Assertions.assertEquals(2, record.get("MEDIAN_ARRAY_NULLS").getAsInt());
 		Assertions.assertEquals("3", record.get("MEDIAN_OBJECT").toString());
 		Assertions.assertEquals(2, record.get("MEDIAN_OBJECT_NULLS").getAsInt());
@@ -2830,9 +2830,9 @@ NUMBER= isNullOrEmpty(123) 					 # returns false
 
 		const record = queryResults.getRecordAsObject(0);
 		Assertions.assertEquals("3", record.get("MEDIAN").toString());
-		Assertions.assertEquals("8", record.get("MEDIAN_NONULL").toString());
-		Assertions.assertEquals("7", record.get("MEDIAN_NULLS").toString());
-		Assertions.assertEquals("3.98", record.get("MEDIAN_FLOAT").getAsString());
+		Assertions.assertEquals("7.5", record.get("MEDIAN_NONULL").toString());
+		Assertions.assertEquals("6.5", record.get("MEDIAN_NULLS").toString());
+		Assertions.assertEquals("3.975", record.get("MEDIAN_FLOAT").getAsString());
 	}
 
 	/****************************************************************

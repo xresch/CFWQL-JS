@@ -4,7 +4,7 @@
  *   Gate A  Code:       all sources, commands and functions, and the source direct
  *   Gate B  Structure:  comments, every component in its own file, current build
  *   Gate C  Tests:      all Java tests with unchanged queries and assertions, except for the changes listed in
- *                       CHANGED_QUERIES (porting/notes.mjs)
+ *                       CHANGED_QUERIES and CHANGED_VALUES (porting/notes.mjs)
  *   Gate D  Results:    every test passes with the current build
  *
  *   npm run check:gates
@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { BUILD_FILES, hashBuild, hashTests } from "./hash.mjs";
 import { createInventory, describeTests, hash, hasJavaProject, REQUESTED_SOURCES } from "./porting/inventory.mjs";
-import { CHANGED_QUERIES, REMOVED_METHODS } from "./porting/notes.mjs";
+import { CHANGED_QUERIES, CHANGED_VALUES, REMOVED_METHODS } from "./porting/notes.mjs";
 import { readJava, readJavaScript, readMethods } from "./porting/tokens.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -466,6 +466,29 @@ function undoChanges(name, strings, problems) {
 }
 
 /*****************************************************************************************************
+ * Returns the assertions with the values of the Java test, for the changes that are listed in
+ * CHANGED_VALUES. Adds a problem if a listed change does not exist.
+ *****************************************************************************************************/
+function undoValues(name, assertions, problems) {
+	const result = assertions.map(assertion => ({ ...assertion, literals: [...assertion.literals] }));
+	for(const [field, java, javaScript] of CHANGED_VALUES[name] ?? []) {
+		const found = result.filter(({ literals }) => literals.join("\n") === javaScript+"\n"+field);
+		if(found.length !== 1) { problems.push(name+": found "+found.length+" times instead of once: "+field+" is "+javaScript); }
+		for(const { literals } of found) { literals[0] = java; }
+	}
+	return result;
+}
+
+/*****************************************************************************************************
+ * Same as undoValues(), for the list of all strings of a test: the value is in front of the field.
+ *****************************************************************************************************/
+function undoValueStrings(name, strings) {
+	const changes = CHANGED_VALUES[name] ?? [];
+	return strings.map((string, index) =>
+		changes.find(([field, , javaScript]) => string === javaScript && strings[index+1] === field)?.[1] ?? string);
+}
+
+/*****************************************************************************************************
  * Every Java test exists in JavaScript, with the same strings and assertions in the same order. No
  * test is skipped.
  *****************************************************************************************************/
@@ -506,14 +529,14 @@ function checkJavaTests() {
 
 			//-------------------------------------------
 			// Compare the strings
-			const stringHashes = undoChanges(name, actual.strings, strings).map(hash);
+			const stringHashes = undoChanges(name, undoValueStrings(name, actual.strings), strings).map(hash);
 			if(stringHashes.join() !== method.stringHashes.join()) {
 				strings.push(name+": the strings are different");
 			}
 
 			//-------------------------------------------
 			// Compare the assertions
-			const assertionHashes = actual.assertions.map(assertion => hash(JSON.stringify(assertion)));
+			const assertionHashes = undoValues(name, actual.assertions, assertions).map(assertion => hash(JSON.stringify(assertion)));
 			if(assertionHashes.length !== method.assertions) {
 				assertions.push(name+": "+assertionHashes.length+" instead of "+method.assertions+" assertions");
 			}else if(assertionHashes.join() !== method.assertionHashes.join()) {
@@ -529,11 +552,12 @@ function checkJavaTests() {
 	const countQueries = sumOfTests(method => method.queries);
 	const countAssertions = sumOfTests(method => method.assertions);
 	const countChanged = Object.keys(CHANGED_QUERIES).length;
+	const countValues = Object.values(CHANGED_VALUES).flat().length;
 
 	check(countTests+" test methods of "+expected.tests.length+" classes exist", missing);
 	check(countStrings+" strings in the tests are the same, in the same order. "
 			+countQueries+" of them are queries. "+countChanged+" tests have documented changes", strings);
-	check(countAssertions+" assertions are the same: name, texts, numbers and order", assertions);
+	check(countAssertions+" assertions are the same: name, texts, numbers and order. "+countValues+" values have documented changes", assertions);
 	check("No test is marked to be skipped", skipped);
 }
 

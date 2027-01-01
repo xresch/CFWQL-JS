@@ -166,6 +166,126 @@ describe("functions: special cases", () => {
 });
 
 /*****************************************************************************************************
+ * Results of calculations, compared with the values that are mathematically correct.
+ *****************************************************************************************************/
+describe("calculations: correct results", () => {
+
+	/** Returns the value of an expression. */
+	const calculate = expression => getRecord("| source empty | set X="+expression).X;
+
+	/** Checks a list of expressions and their results. */
+	function checkAll(expected) {
+		for(const [expression, result] of Object.entries(expected)) { assert.equal(calculate(expression), result, expression); }
+	}
+
+	//================================================================
+	// With an even count, the median is the average of the two values in the middle.
+	// It must not be rounded to the decimals of the values.
+	//================================================================
+	it("median: even count of values", () => {
+		//-------------------------------------------
+		// Arrays
+		checkAll({
+			  "median([1,2])": 1.5
+			, "median([4,1,3,2])": 2.5
+			, "median([-1,-2])": -1.5
+			, "median([0.1,0.2])": 0.15
+			, "median([2,4])": 3
+			, "median([1,2,4])": 2
+		});
+
+		//-------------------------------------------
+		// Aggregation
+		const query = new CFWQuery("| source direct | stats M=median(V)").data([{ V: 10 }, { V: 1 }, { V: 2 }, { V: 0 }]);
+		assert.deepEqual(getRecords(query), [{ M: 1.5 }]);
+	});
+
+	//================================================================
+	// Times have 13 digits but only differ in the last ones. Rounding before the end
+	// of the calculation would lose the differences.
+	//================================================================
+	it("corr: large numbers", () => {
+		const time = Date.UTC(2026, 0, 1);
+		const data = Array.from({ length: 50 }, (_, i) => ({ TIME: time + i * 60000, UP: i, DOWN: 1000000 - i * 0.5 }));
+		const query = new CFWQuery("| source direct | stats A=corr(TIME, UP) B=corr(TIME, DOWN) C=corr(TIME, TIME)").data(data);
+		assert.deepEqual(getRecords(query), [{ A: 1, B: -1, C: 1 }]);
+	});
+
+	//================================================================
+	// Every record has its own arrays. Values of the records before must not have an
+	// influence.
+	//================================================================
+	it("corr: arrays of multiple records", () => {
+		const data = [{ A: [1,2,3], B: [1,2,3] }, { A: [1,2,3], B: [3,2,1] }, { A: [1,2,3], B: [2,4,6] }, { A: [1,2,3], B: [1,2,4] }];
+		const records = getRecords(new CFWQuery("| source direct | set X=corr(A, B) | keep X").data(data));
+		assert.deepEqual(records, [{ X: 1 }, { X: -1 }, { X: 1 }, { X: 0.981981 }]);
+	});
+
+	//================================================================
+	// A pair is skipped if one of its values is missing. Without any pair, there is
+	// no correlation.
+	//================================================================
+	it("corr: values that are not numbers", () => {
+		//-------------------------------------------
+		// Arrays
+		checkAll({
+			  "corr([1,2,null,4], [1,2,3,4])": 1
+			, "corr([1,2,3,4], [2,4,'text',8])": 1
+			, "corr([null,null], [1,2])": null
+			, "corr([2,2,2], [1,2,3])": 0
+		});
+
+		//-------------------------------------------
+		// Aggregation
+		const data = [{ A: 1, B: 10 }, { A: null, B: 20 }, { A: 3, B: 30 }, { A: 4, B: null }, { A: 5, B: 50 }];
+		assert.deepEqual(getRecords(new CFWQuery("| source direct | stats X=corr(A, B)").data(data)), [{ X: 1 }]);
+	});
+
+	//================================================================
+	// Exponents can have decimals, or be negative. The result is null if there is no
+	// such number, like for a division by zero.
+	//================================================================
+	it("operator ^", () => {
+		checkAll({
+			  "4 ^ 0.5": 2
+			, "2 ^ 0.5": Math.SQRT2
+			, "9 ^ 1.5": 27
+			, "4 ^ -0.5": 0.5
+			, "2 ^ -1": 0.5
+			, "10 ^ -3": 0.001
+			, "3 ^ -1": 1/3
+			, "2 ^ 10": 1024
+			, "1.5 ^ 2": 2.25
+			, "5 ^ 0": 1
+			, "0 ^ -1": null
+			, "(-4) ^ 0.5": null
+			, "(-2) ^ 3": -8
+		});
+	});
+
+	//================================================================
+	// Small results must not be rounded to zero. Large results keep all digits in
+	// front of the decimal point.
+	//================================================================
+	it("operator /", () => {
+		checkAll({
+			  "1 / 3000": 1/3000
+			, "1 / 3": 1/3
+			, "2 / 3": 2/3
+			, "1 / 1000000": 0.000001
+			, "0.001 / 7": 0.001/7
+			, "-1 / 8": -0.125
+			, "6 / 2": 3
+			, "1 / 3 * 3": 1
+			, "2 / 3 * 3": 2
+			, "0 / 5": 0
+			, "1 / 0": null
+			, "100000000000000000000 / 3 + ''": "33333333333333333333.333"
+		});
+	});
+});
+
+/*****************************************************************************************************
  * Functions earliest(), latest(), now() and timeformat(): a formatted time is in the time zone of the
  * browser, or in UTC if the parameter useUTC is true. The clock is stopped, and the client is two hours
  * ahead of UTC if nothing else is defined.

@@ -90,3 +90,20 @@ export const CHANGED_QUERIES = {
 		, ["YEAR, false)", "YEAR, true)"]
 	]
 };
+
+/**************************************************************************************************************
+ * Expected values of the Java tests that had to be changed: test >> list of [field, value in Java, value in
+ * JavaScript].
+ *
+ * The function median() does not round anymore, see deviations.md. These values contain the rounding.
+ **************************************************************************************************************/
+export const CHANGED_VALUES = {
+	  "TestCFWQueryFunctions.testMedian": [
+		  ["MEDIAN_ARRAY", "3", "2.5"]
+	]
+	, "TestCFWQueryFunctions.testMedian_Aggr": [
+		  ["MEDIAN_NONULL", "8", "7.5"]
+		, ["MEDIAN_NULLS", "7", "6.5"]
+		, ["MEDIAN_FLOAT", "3.98", "3.975"]
+	]
+};

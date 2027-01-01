@@ -1142,6 +1142,18 @@ Query with Error:
 			OR contains(sourceWebResponse().body, "blog-post-title") == false ) # stop pagination if body does not contains the string
 ````
 
+### Prompt 60: Fix calculations
+
+````text
+fix  the following:
+| 1 | median() | With an even count, the middle value is rounded to the decimals of the data | median([1,2]) = 2, should be 1.5 |
+| 2 | corr() | Rounds in between to 6 digits, so large numbers (e.g. times) give nonsense | 0.0004 instead of 1; even 1.118, which is impossible |
+| 3 | corr() with arrays | Values of earlier records are included in later ones | 1, 0, 0.33 instead of 1, -1, 1 |
+| 4 | corr() with nulls | A null counts as 0 instead of the pair being skipped | 0.53 instead of 1 |
+| 5 | ^ | Decimals of the exponent are cut off, negative exponents give an error | 4 ^ 0.5 = 1, should be 2 |
+| 6 | / | Keeps only 3 more decimals than the input | 1/3000 = 0 |
+````
+
 
 ## Open Points
 

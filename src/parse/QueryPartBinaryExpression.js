@@ -4,7 +4,7 @@ import { QueryPart } from "./QueryPart.js";
 import { QueryPartValue } from "./QueryPartValue.js";
 import { MessageType } from "../runtime/cfw/CFWMessages.js";
 import { JsonNull, JsonObject, JsonPrimitive } from "../runtime/gson/Gson.js";
-import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
+import { BigDecimal, MathContext, RoundingMode } from "../runtime/java/BigDecimal.js";
 import { Pattern } from "../runtime/java/JavaRegex.js";
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
@@ -20,6 +20,13 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 	rightside = null;
 
 	static BIG_ZERO = new BigDecimal(0);
+
+	/** Digits of a division that has no exact result. More than the 17 digits of a double, so that the
+	 * rounding is not visible in results like 1 / 3 * 3. */
+	static DIVISION_CONTEXT = new MathContext(20, RoundingMode.HALF_UP);
+
+	/** The highest exponent that is supported by BigDecimal.pow(). */
+	static MAX_EXPONENT = 999999999;
 
 	context = null;
 
@@ -451,14 +458,7 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 				}else {
 					if(this.bothNumbers(leftValue, rightValue)) {
 						try {
-							let biggerScale = leftDeci.scale();
-
-							// this is needed to support very small numbers
-							if(biggerScale < rightDeci.scale()) { biggerScale = rightDeci.scale(); }
-							// this is needed to get actual precision when dividing numbers
-							biggerScale += 3;
-
-							evalResult = new JsonPrimitive(leftDeci.divide(rightDeci, biggerScale, RoundingMode.HALF_UP));
+							evalResult = new JsonPrimitive(QueryPartBinaryExpression.divide(leftDeci, rightDeci));
 						}catch(e) {
 							context.addMessage(MessageType.ERROR, e.message);
 						}
@@ -487,7 +487,8 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 			case CFWQueryTokenType.OPERATOR_POWER:
 				this.nullToZero(leftValue, rightValue);
 				if(this.bothNumbers(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(leftValue.getAsBigDecimal().pow(rightValue.getAsInteger()));
+					const power = QueryPartBinaryExpression.power(leftValue.getAsBigDecimal(), rightValue.getAsBigDecimal());
+					evalResult = (power != null) ? new JsonPrimitive(power) : JsonNull.INSTANCE;
 				}
 			break;
 
@@ -504,6 +505,44 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 		}
 	}
 
+	/******************************************************************************************************
+	 * Divides two numbers. The result has at least 20 digits if it is not exact, and always at least 3
+	 * decimals more than the numbers.
+	 ******************************************************************************************************/
+	static divide(dividend, divisor) {
+
+		const result = dividend.divide(divisor, QueryPartBinaryExpression.DIVISION_CONTEXT);
+
+		const minimalScale = Math.max(dividend.scale(), divisor.scale()) + 3;
+
+		return (result.scale() >= minimalScale) ? result : dividend.divide(divisor, minimalScale, RoundingMode.HALF_UP);
+	}
+
+	/******************************************************************************************************
+	 * Calculates base ^ exponent. Whole exponents are calculated exactly.
+	 *
+	 * @return BigDecimal, or null if there is no such number, for example 0 ^ -1 or (-4) ^ 0.5
+	 ******************************************************************************************************/
+	static power(base, exponent) {
+
+		const exponentNumber = exponent.doubleValue();
+
+		//----------------------------
+		// Whole Exponents
+		if(Number.isInteger(exponentNumber) && Math.abs(exponentNumber) <= QueryPartBinaryExpression.MAX_EXPONENT) {
+
+			if(exponentNumber >= 0) { return base.pow(exponentNumber); }
+			if(base.signum() === 0) { return null; }
+
+			return QueryPartBinaryExpression.divide(BigDecimal.ONE, base.pow(-exponentNumber));
+		}
+
+		//----------------------------
+		// Exponents with Decimals
+		const result = Math.pow(base.doubleValue(), exponentNumber);
+
+		return Number.isFinite(result) ? BigDecimal.valueOf(result) : null;
+	}
 
 	/******************************************************************************************************
 	 *

@@ -4892,7 +4892,7 @@ var XRMath = class _XRMath {
     if (percentilePosition > 0) {
       const resultValue = values.get(percentilePosition - 1);
       if (isEvenCount) {
-        return resultValue.add(values.get(percentilePosition)).divide(_XRMath.TWO, _XRMath.ROUND_UP);
+        return resultValue.add(values.get(percentilePosition)).divide(_XRMath.TWO);
       } else {
         return resultValue;
       }
@@ -15598,6 +15598,11 @@ var QueryPartBinaryExpression = class _QueryPartBinaryExpression extends QueryPa
   type = null;
   rightside = null;
   static BIG_ZERO = new BigDecimal(0);
+  /** Digits of a division that has no exact result. More than the 17 digits of a double, so that the
+   * rounding is not visible in results like 1 / 3 * 3. */
+  static DIVISION_CONTEXT = new MathContext(20, RoundingMode.HALF_UP);
+  /** The highest exponent that is supported by BigDecimal.pow(). */
+  static MAX_EXPONENT = 999999999;
   context = null;
   /******************************************************************************************************
    * Creates a clone of the QueryPart.
@@ -15923,12 +15928,7 @@ var QueryPartBinaryExpression = class _QueryPartBinaryExpression extends QueryPa
         } else {
           if (this.bothNumbers(leftValue, rightValue)) {
             try {
-              let biggerScale = leftDeci.scale();
-              if (biggerScale < rightDeci.scale()) {
-                biggerScale = rightDeci.scale();
-              }
-              biggerScale += 3;
-              evalResult = new JsonPrimitive(leftDeci.divide(rightDeci, biggerScale, RoundingMode.HALF_UP));
+              evalResult = new JsonPrimitive(_QueryPartBinaryExpression.divide(leftDeci, rightDeci));
             } catch (e) {
               context.addMessage(MessageType.ERROR, e.message);
             }
@@ -15954,7 +15954,8 @@ var QueryPartBinaryExpression = class _QueryPartBinaryExpression extends QueryPa
       case CFWQueryTokenType.OPERATOR_POWER:
         this.nullToZero(leftValue, rightValue);
         if (this.bothNumbers(leftValue, rightValue)) {
-          evalResult = new JsonPrimitive(leftValue.getAsBigDecimal().pow(rightValue.getAsInteger()));
+          const power = _QueryPartBinaryExpression.power(leftValue.getAsBigDecimal(), rightValue.getAsBigDecimal());
+          evalResult = power != null ? new JsonPrimitive(power) : JsonNull.INSTANCE;
         }
         break;
       default:
@@ -15965,6 +15966,34 @@ var QueryPartBinaryExpression = class _QueryPartBinaryExpression extends QueryPa
     } else {
       return QueryPartValue.newNull();
     }
+  }
+  /******************************************************************************************************
+   * Divides two numbers. The result has at least 20 digits if it is not exact, and always at least 3
+   * decimals more than the numbers.
+   ******************************************************************************************************/
+  static divide(dividend, divisor) {
+    const result = dividend.divide(divisor, _QueryPartBinaryExpression.DIVISION_CONTEXT);
+    const minimalScale = Math.max(dividend.scale(), divisor.scale()) + 3;
+    return result.scale() >= minimalScale ? result : dividend.divide(divisor, minimalScale, RoundingMode.HALF_UP);
+  }
+  /******************************************************************************************************
+   * Calculates base ^ exponent. Whole exponents are calculated exactly.
+   *
+   * @return BigDecimal, or null if there is no such number, for example 0 ^ -1 or (-4) ^ 0.5
+   ******************************************************************************************************/
+  static power(base, exponent) {
+    const exponentNumber = exponent.doubleValue();
+    if (Number.isInteger(exponentNumber) && Math.abs(exponentNumber) <= _QueryPartBinaryExpression.MAX_EXPONENT) {
+      if (exponentNumber >= 0) {
+        return base.pow(exponentNumber);
+      }
+      if (base.signum() === 0) {
+        return null;
+      }
+      return _QueryPartBinaryExpression.divide(BigDecimal.ONE, base.pow(-exponentNumber));
+    }
+    const result = Math.pow(base.doubleValue(), exponentNumber);
+    return Number.isFinite(result) ? BigDecimal.valueOf(result) : null;
   }
   /******************************************************************************************************
    *
@@ -32765,10 +32794,10 @@ var CFWQueryFunctionCorr = class _CFWQueryFunctionCorr extends CFWQueryFunction 
       sumX2 = sumX2.add(x.multiply(x));
       sumY2 = sumY2.add(y.multiply(y));
     }
-    const numerator = sumXY.subtract(sumX.multiply(sumY).divide(bigSize, CFW.Math.MATHCONTEXT_HALF_UP));
-    const denominatorX = sumX2.subtract(sumX.multiply(sumX).divide(bigSize, CFW.Math.MATHCONTEXT_HALF_UP));
-    const denominatorY = sumY2.subtract(sumY.multiply(sumY).divide(bigSize, CFW.Math.MATHCONTEXT_HALF_UP));
-    const denominator = denominatorX.multiply(denominatorY).sqrt(CFW.Math.MATHCONTEXT_HALF_UP);
+    const numerator = bigSize.multiply(sumXY).subtract(sumX.multiply(sumY));
+    const denominatorX = bigSize.multiply(sumX2).subtract(sumX.multiply(sumX));
+    const denominatorY = bigSize.multiply(sumY2).subtract(sumY.multiply(sumY));
+    const denominator = denominatorX.multiply(denominatorY).sqrt(MathContext.DECIMAL128);
     if (denominator.compareTo(BigDecimal.ZERO) === 0) {
       return QueryPartValue.newNumber(0);
     }
@@ -32777,7 +32806,7 @@ var CFWQueryFunctionCorr = class _CFWQueryFunctionCorr extends CFWQueryFunction 
     );
   }
   /***********************************************************************************************
-   *
+   * Adds a pair of values. The pair is skipped if one of the values is not a number.
    ***********************************************************************************************/
   addValueToAggregation(valueX, valueY) {
     if (valueX instanceof JsonElement) {
@@ -32786,15 +32815,9 @@ var CFWQueryFunctionCorr = class _CFWQueryFunctionCorr extends CFWQueryFunction 
     if (valueY instanceof JsonElement) {
       valueY = QueryPartValue.newFromJsonElement(valueY);
     }
-    if (valueX.isNumberOrNumberString()) {
+    if (valueX.isNumberOrNumberString() && valueY.isNumberOrNumberString()) {
       this.valuesX.add(valueX.getAsBigDecimal());
-    } else {
-      this.valuesX.add(BigDecimal.ZERO);
-    }
-    if (valueY.isNumberOrNumberString()) {
       this.valuesY.add(valueY.getAsBigDecimal());
-    } else {
-      this.valuesY.add(BigDecimal.ZERO);
     }
   }
   /***********************************************************************************************
@@ -32820,6 +32843,8 @@ var CFWQueryFunctionCorr = class _CFWQueryFunctionCorr extends CFWQueryFunction 
       }
       const valueX = parameters.get(0);
       const valueY = parameters.get(1);
+      this.valuesX.clear();
+      this.valuesY.clear();
       if (valueX.isJsonArray() && valueY.isJsonArray()) {
         const arrayX = valueX.getAsJsonArray();
         const arrayY = valueY.getAsJsonArray();

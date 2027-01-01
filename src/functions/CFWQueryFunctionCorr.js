@@ -4,7 +4,7 @@ import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonElement } from "../runtime/gson/Gson.js";
-import { BigDecimal } from "../runtime/java/BigDecimal.js";
+import { BigDecimal, MathContext } from "../runtime/java/BigDecimal.js";
 import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
 
 /************************************************************************************************************
@@ -110,13 +110,14 @@ export class CFWQueryFunctionCorr extends CFWQueryFunction {
             sumY2 = sumY2.add(y.multiply(y));
         }
 
-        // Compute standard deviation components
-        const numerator = sumXY.subtract( sumX.multiply(sumY).divide(bigSize, CFW.Math.MATHCONTEXT_HALF_UP) );
-        const denominatorX = sumX2.subtract( sumX.multiply(sumX).divide(bigSize, CFW.Math.MATHCONTEXT_HALF_UP) );
-        const denominatorY = sumY2.subtract( sumY.multiply(sumY).divide(bigSize, CFW.Math.MATHCONTEXT_HALF_UP) );
+        // Compute standard deviation components, multiplied by the size.
+        // This needs no division and is exact: rounding here gives wrong results for large numbers.
+        const numerator = bigSize.multiply(sumXY).subtract( sumX.multiply(sumY) );
+        const denominatorX = bigSize.multiply(sumX2).subtract( sumX.multiply(sumX) );
+        const denominatorY = bigSize.multiply(sumY2).subtract( sumY.multiply(sumY) );
 
-        // Compute correlation
-        const denominator = (denominatorX.multiply(denominatorY)).sqrt(CFW.Math.MATHCONTEXT_HALF_UP);
+        // Compute correlation, only the result is rounded
+        const denominator = (denominatorX.multiply(denominatorY)).sqrt(MathContext.DECIMAL128);
         if (denominator.compareTo(BigDecimal.ZERO) === 0) {
             return QueryPartValue.newNumber(0); // Avoid division by zero
         }
@@ -127,23 +128,16 @@ export class CFWQueryFunctionCorr extends CFWQueryFunction {
 	}
 
 	/***********************************************************************************************
-	 *
+	 * Adds a pair of values. The pair is skipped if one of the values is not a number.
 	 ***********************************************************************************************/
 	addValueToAggregation(valueX, valueY) {
 
 		if(valueX instanceof JsonElement) { valueX = QueryPartValue.newFromJsonElement(valueX); }
 		if(valueY instanceof JsonElement) { valueY = QueryPartValue.newFromJsonElement(valueY); }
 
-		if(valueX.isNumberOrNumberString()) {
+		if(valueX.isNumberOrNumberString() && valueY.isNumberOrNumberString()) {
 			this.valuesX.add(valueX.getAsBigDecimal());
-		}else {
-			this.valuesX.add(BigDecimal.ZERO);
-		}
-
-		if(valueY.isNumberOrNumberString()) {
 			this.valuesY.add(valueY.getAsBigDecimal());
-		}else {
-			this.valuesY.add(BigDecimal.ZERO);
 		}
 	}
 
@@ -182,6 +176,11 @@ export class CFWQueryFunctionCorr extends CFWQueryFunction {
 
 			const valueX = parameters.get(0);
 			const valueY = parameters.get(1);
+
+			//---------------------
+			// Remove Values of previous Record
+			this.valuesX.clear();
+			this.valuesY.clear();
 
 			//---------------------
 			// ValueX

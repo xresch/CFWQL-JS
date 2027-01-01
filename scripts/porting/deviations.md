@@ -65,6 +65,12 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `bollbands` without `period` | NullPointerException, documented is a default of 20 | Uses 20 |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |
+| `median()` with an even count of values | Rounded to the decimals of the values, `median([1,2])` is 2 | Exact, 1.5. Also used by `movoutlier` and `source random type=stats` |
+| `corr()` with large numbers like times | Rounds to 6 digits while calculating, the result can even be above 1 | Only the result is rounded |
+| `corr()` with arrays | Includes the values of earlier records | Only uses the values of the record |
+| `corr()` with values that are not numbers | Used as 0 | The pair is skipped, null if there is no pair |
+| Operator `^` | Cuts off the decimals of the exponent, a negative exponent is an error | Supported, null if there is no such number, like `(-4) ^ 0.5` |
+| Operator `/` | Only 3 decimals more than the numbers, `1 / 3000` is 0 | At least 20 digits if the result is not exact |
 | Mistake in the first command | NullPointerException while creating the details about the mistake | Details are part of the result |
 | Text of a query in the content assist | Added to the page as HTML | Escaped |
 | Description of source `web`, `as=plain` | Says that the field is named `response` | Says `result`, which is the name in both versions |
@@ -107,9 +113,10 @@ The time frame picker of the editor has been rewritten without Bootstrap (`src/e
 
 ### Tests
 
-- The queries and assertions of the Java tests are unchanged, with two exceptions. `npm run check:gates` compares them with the Java files.
+- The queries and assertions of the Java tests are unchanged, with three exceptions. `npm run check:gates` compares them with the Java files.
 - The first exception is the parameter `useUTC`: in `testEarliest_and_EarliestSet`, `testLatest_and_LatestSet`, `testTimeformat`, `testTimeround` and `testTimetruncate` of `TestCFWQueryFunctions`, the parameter has been adapted in the queries. The assertions and the expected values are the same as in Java. Every change is listed in `CHANGED_QUERIES` in `scripts/porting/notes.mjs`, any other difference is still reported.
 - The second exception is `TestCFWQueryGeneral.testParameterPlaceholderSubstitution`: the query keeps values `>= 20`, but the Java test expects more than 20, so it fails by chance if one of the random values is exactly 20. The assertion has been corrected from `20 < VALUE` to `20 <= VALUE`. `npm run check:gates` does not report this, because it compares the names, texts and numbers of the assertions, but not the operators.
+- The third exception are four expected values in `testMedian` and `testMedian_Aggr` of `TestCFWQueryFunctions`. They contain the rounding of `median()` that has been fixed, for example 3 for the values 1 to 4, while the comment in the same Java test says 2.5. The values are listed in `CHANGED_VALUES` in `scripts/porting/notes.mjs`, any other difference is still reported.
 - Tests use real random numbers. To repeat a run with the same ones, set the environment variable `CFWQUERY_SEED` to a number, which applies to every test.
 - Files and users of the Java tests are provided with the public hooks.
 

@@ -780,7 +780,8 @@ export class XRMath {
 		if(percentilePosition > 0) {
 			const resultValue = values.get(percentilePosition-1);
 			if(isEvenCount) {
-				return resultValue.add(values.get(percentilePosition)).divide(XRMath.TWO, XRMath.ROUND_UP);
+				// exact, half of a number never needs more than one additional decimal
+				return resultValue.add(values.get(percentilePosition)).divide(XRMath.TWO);
 			}else {
 				return resultValue;
 			}
