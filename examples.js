@@ -2499,3 +2499,219 @@ addExample("score", `
 	SCORE = ['postfix', " %"]
 	DETAILS = ['list', "bullets", "10px", false]
 `);
+
+
+
+/*##################################################################################################
+ # TAB: Debugging
+ # Some of these examples show messages on purpose, they are listed in test/support/exampleMessages.js
+ #################################################################################################*/
+addTab({
+	id: "debugging",
+	name: "Debugging",
+	text: "Ways to find out why a query does not return what you expect: show values while the query is running, turn off parts of the query, and check the data."
+});
+
+
+addExample("Error: Typing Mistake", `
+# The command "filter" is written wrong. The message shows what the problem is, and the table
+# below it how the query was read until there. Correct the command and execute the query again.
+| source random records=10
+| keep FIRSTNAME, VALUE
+| filtr VALUE > 50
+`);
+
+
+addExample("set: Show Values per Record", `
+# Write every step of a formula into its own field, to see where it goes wrong.
+# Remove the fields again when the formula works.
+| record
+	[PRODUCT, TAGS]
+	["Tiramisu", "dessert,coffee,cold"]
+	["Espresso", "drink,coffee,hot"]
+	["Lasagna", "main,warm"]
+| set
+	TEST_SPLIT = split(TAGS, ",")
+	TEST_LENGTH = length(TEST_SPLIT)
+	TEST_SECOND = TEST_SPLIT[1]
+	IS_COFFEE = (TEST_SECOND == "coffee")
+`);
+
+
+addExample("message(): Show Values", `
+# The function shows a value above the result and returns the same value.
+# So you can put it around any part of a formula, without changing the result.
+| record
+	[PRODUCT, PRICE, SOLD]
+	["Tiramisu", 6.5, 120]
+	["Espresso", 3.2, 310]
+| set
+	TOTAL = message(PRICE * SOLD, "INFO")
+	WITH_TAX = round( message(TOTAL * 1.08, "SUCCESS") )
+`);
+
+
+addExample("message: Show Problems in the Data", `
+# The command shows a message for every record that matches a condition
+| record
+	[PRODUCT, PRICE]
+	["Tiramisu", 6.5]
+	["Espresso", -3.2]
+	["Lasagna", null]
+	["Panna Cotta", 5.8]
+| message
+	mode = 'all'
+	[(PRICE == null), "ERROR", "No price: "+PRODUCT]
+	[(PRICE < 0), "WARNING", "Negative price: "+PRODUCT+" ("+PRICE+")"]
+`);
+
+
+addExample("off: Turn Off Commands", `
+# A command with "off" in front of it is ignored. Remove "off" to use the command again.
+# With "#" you can turn off a single line.
+| source random records=100
+| off filter VALUE > 90
+| keep
+	FIRSTNAME
+	# LASTNAME
+	LOCATION
+	VALUE
+| sort VALUE reverse=true
+`);
+
+
+addExample("Comment /*", `
+# To check what a query is doing up to a certain point, you can disable a whole section using "/* */" comment style.
+# The ending "*/" is not mandatory if you want to comment everything until the end of the query.
+# Tip: place cursor on the "/*" line and use Alt + Up/Down to move it around
+| source random
+| set INDEX = INDEX * 5
+/*
+| filter LIKES_TIRAMISU == true
+| stats	by=[FIRSTNAME] count()
+| display as=csv
+`);
+
+
+addExample("Count Records after Every Step", `
+# Shows which filter removes too many records
+| source random records=1000
+| aggregate ALL = count()
+| filter VALUE >= 50
+| aggregate AFTER_VALUE = count()
+| filter LIKES_TIRAMISU == true
+| aggregate AFTER_TIRAMISU = count()
+| keep ALL, AFTER_VALUE, AFTER_TIRAMISU
+| top 1
+`);
+
+
+addExample("Inspect JSON", `
+# All fields of the first record, with the values as they are without any format
+| source random records=1000
+| top 1
+| display as=json
+`);
+
+
+addExample("type(): Check the Type", `
+# Every value has a type. "+" adds numbers, everything else is joined to a text.
+| source json data=\`[
+	  {"NAME": "Number", "VALUE": 42}
+	, {"NAME": "Text with digits", "VALUE": "42"}
+	, {"NAME": "Text with unit", "VALUE": "42 CHF"}
+	, {"NAME": "Boolean", "VALUE": true}
+	, {"NAME": "Array", "VALUE": [4, 2]}
+	, {"NAME": "Object", "VALUE": {"a": 42}}
+	, {"NAME": "Null", "VALUE": null}
+]\`
+| set
+	TYPE = type(VALUE)
+	PLUS_ONE = VALUE + 1
+`);
+
+
+addExample("Null, Undefined or Empty?", `
+# There are three kinds of "no value", and every function handles them differently
+| record
+	[NAME, VALUE]
+	["Text", "Tiramisu"]
+	["Empty Text", ""]
+	["Null", null]
+	["Undefined"] # has no field VALUE
+| set
+	IS_UNDEFINED = isundef(VALUE)
+	IS_NULL = isnull(VALUE)
+	IS_NULL_OR_EMPTY = isnullorempty(VALUE)
+`);
+
+
+addExample("countnulls: Find Missing Values", `
+# How many values are missing in each field
+| source random records=500
+| stats
+	RECORDS = count()
+	FIRSTNAME = countnulls(FIRSTNAME)
+	LOCATION = countnulls(LOCATION)
+	LIKES_TIRAMISU = countnulls(LIKES_TIRAMISU)
+	VALUE = countnulls(VALUE)
+| display as=properties
+`);
+
+
+addExample("Find Invisible Characters", `
+# Only one of these names is equal to "Aurora", the others contain blanks or a tab
+| source json data=\`[
+	  {"NAME": "Aurora"}
+	, {"NAME": "Aurora  "}
+	, {"NAME": "  Aurora"}
+	, {"NAME": "Aurora\\t"}
+]\`
+| set
+	VISIBLE = "["+NAME+"]"
+	LENGTH = length(NAME)
+	IS_EQUAL = (NAME == "Aurora")
+	IS_EQUAL_TRIMMED = (trim(NAME) == "Aurora")
+| formatfield VISIBLE = ['whitespace']
+`);
+
+
+addExample("literal(): Text or Field?", `
+# If a text is the name of a field, it is replaced with the value of this field
+| source random records=5
+| keep FIRSTNAME
+| set
+	FIELD = FIRSTNAME
+	ALSO_FIELD = "FIRSTNAME"
+	TEXT = literal("FIRSTNAME")
+`);
+
+
+addExample("Execution Time", `
+# The title contains the duration of every query, to find the slow one
+| globals multidisplay=2
+| metadata name="Few Records" title=true titleduration=true
+| source random records=100
+| stats
+	by = LIKES_TIRAMISU
+	COUNT = count()
+;
+| metadata name="Many Records" title=true titleduration=true
+| source random records=20000
+| stats
+	by = LIKES_TIRAMISU
+	COUNT = count()
+`);
+
+
+addExample("Parser Details", `
+#TRACE #PARTS #TOKENS
+# Shows how the query is read, in tables above the result. Use one or more of these words,
+# they have to be in the first line:
+#   TRACE:  every step of reading the query
+#   PARTS:  the commands with their parameters
+#   TOKENS: the single words, numbers and signs
+| source random records=5
+| keep FIRSTNAME
+| set TEST = [1, 2, 3]
+`);

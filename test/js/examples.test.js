@@ -7,6 +7,7 @@
  **************************************************************************************************************/
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { getExpectedMessages } from "../support/exampleMessages.js";
 import { openExamplePage } from "../support/page.js";
 
 /** Name of the tab, and the commands that need at least one example. */
@@ -24,6 +25,7 @@ const TABS = {
 	, "Multi Queries & Results": ["resultcompare", "resultconcat", "resultcopy", "resultjoin", "resultremove"]
 	, "Data Analytics & Finance": ["bollbands", "changepoint", "crates", "decompose", "forwardfill", "index", "movavg", "movdiff", "movoutlier"
 									, "movstdev", "outlier", "percentiles", "psar", "resultcompare", "rsi", "score"]
+	, "Debugging": ["message", "set", "off", "metadata", "aggregate", "top"]
 };
 const NAMES = Object.keys(TABS);
 
@@ -33,6 +35,7 @@ const FUNCTIONS = {
 							, "arrayReverse", "arraySplit", "arrayStringify", "split", "distinct", "length", "contains", "indexof"]
 	, "Time": ["now", "earliest", "latest", "earliestSet", "latestSet", "timeformat", "timeparse", "timeoffset", "timeround", "timetruncate"
 				, "timeframeDuration", "timeframeOffset", "interval", "intervalpoints", "intervalunit"]
+	, "Debugging": ["message", "type", "isundef", "isnull", "isnullorempty", "countnulls", "length", "trim", "literal", "split"]
 };
 
 /** Objects of the page have other prototypes than the ones of the test. */
@@ -297,8 +300,8 @@ describe("example page: queries", () => {
 	});
 
 	//================================================================
-	// The tabs 'Objects & Arrays' and 'Time' are mostly about functions. Every
-	// function that is listed for them needs at least one example.
+	// Some tabs are mostly about functions. Every function that is listed for them
+	// needs at least one example.
 	//================================================================
 	it("there are examples for all functions of a tab", () => {
 		const tabs = openExamplePage().evaluate("EXAMPLE_TABS");
@@ -313,18 +316,19 @@ describe("example page: queries", () => {
 	for(const name of NAMES.filter(tab => tab !== "Web")) {
 		//================================================================
 		// Clicks on every example of the tab. Each one needs records, and must not show
-		// a message.
+		// a message. Some examples of the tab 'Debugging' have to show messages.
 		//================================================================
-		it("all examples return records without any message: "+name, async () => {
+		it("all examples return records without an unexpected message: "+name, async () => {
 			const { document, errors, getTab, getButtons, getResult } = await open();
 			getTab(name).click();
 			for(const button of getButtons(getTab(name))) {
 				const title = name+" / "+button.textContent;
 				const { success, messages, payload } = await getResult(() => button.click());
-				assert.equal(success, true, title);
-				assert.deepEqual(messages, [], title);
+				const expected = getExpectedMessages(name, button.textContent);
+				assert.equal(success, !button.textContent.startsWith("Error:"), title);
+				assert.deepEqual(messages.map(({ type }) => type), expected, title);
 				assert.ok(payload.length > 0 && payload.every(({ records }) => records.length > 0), title+": there is an empty result");
-				assert.equal(document.querySelectorAll("#editor .cfwq-message").length, 0, title+": message while rendering");
+				assert.equal(document.querySelectorAll("#editor .cfwq-message").length, expected.length, title+": message while rendering");
 			}
 			assert.deepEqual(errors, []);
 		});
@@ -885,5 +889,153 @@ describe("example page: Your Data", () => {
 		assert.equal(document.querySelector("#editor tbody td").textContent, evil);
 		assert.equal(document.querySelector("main img"), null);
 		assert.equal(window.isHacked, undefined);
+	});
+});
+
+/*****************************************************************************************************
+ * The tab 'Debugging': the examples have to find the problems that they describe.
+ *****************************************************************************************************/
+describe("example page: Debugging", () => {
+
+	//================================================================
+	// A mistake in the query shows an error and a table with debug information. The
+	// query works after the user has corrected the mistake.
+	//================================================================
+	it("error: shows the unknown command, and works after the correction", async () => {
+		//-------------------------------------------
+		// Query with the mistake
+		const { editor, getTab, getExample, getResult } = await open();
+		getTab("Debugging").click();
+		const wrong = await getResult(() => getExample("Debugging", "Error: Typing Mistake").click());
+		assert.match(wrong.messages[0].message, /Unknown command 'filtr'/);
+		assert.equal(wrong.payload[0].records.find(({ KEY }) => KEY === "Query After Issue").VALUE, "filtr VALUE > 50");
+
+		//-------------------------------------------
+		// Corrected query
+		const query = editor.getQuery();
+		const corrected = await getResult(() => { editor.setQuery(query.replace("filtr ", "filter ")); return editor.execute(); });
+		assert.equal(corrected.success, true);
+		assert.ok(corrected.payload[0].records.every(({ VALUE }) => VALUE > 50));
+	});
+
+	//================================================================
+	// The function shows its parameter and does not change the result. The command
+	// shows a message for the two records with a problem.
+	//================================================================
+	it("messages: show values and problems in the data", async () => {
+		const { getExample, getResult } = await open();
+		const run = name => getResult(() => getExample("Debugging", name).click());
+
+		const values = await run("message(): Show Values");
+		assert.deepEqual(values.messages.map(({ message }) => message), ["780", "842.4", "992", "1071.36"]);
+		assert.deepEqual(values.payload[0].records.map(({ TOTAL, WITH_TAX }) => [TOTAL, WITH_TAX]), [[780, 842], [992, 1071]]);
+
+		const problems = await run("message: Show Problems in the Data");
+		assert.deepEqual(problems.messages.map(({ message }) => message), ["Negative price: Espresso (-3.2)", "No price: Lasagna"]);
+	});
+
+	//================================================================
+	// The records are random, therefore the steps are compared with each other.
+	//================================================================
+	it("steps: commands that are turned off, number of records and duration", async () => {
+		//-------------------------------------------
+		// Command that is turned off
+		const { document, editor, getExample, getRecords } = await open();
+		const run = name => getRecords(() => getExample("Debugging", name).click());
+
+		const unfiltered = await run("off: Turn Off Commands");
+		assert.equal(unfiltered.length, 100);
+		assert.deepEqual(Object.keys(unfiltered[0]), ["FIRSTNAME", "LOCATION", "VALUE"]);
+		const query = editor.getQuery();
+		const filtered = await getRecords(() => { editor.setQuery(query.replace("| off ", "| ")); return editor.execute(); });
+		assert.ok(filtered.every(({ VALUE }) => VALUE > 90));
+
+		//-------------------------------------------
+		// Everything after the start of the comment is turned off
+		const commented = await run("Comment /*");
+		assert.deepEqual(commented.map(({ INDEX }) => INDEX), commented.map((record, index) => index * 5));
+		assert.ok(commented.some(({ LIKES_TIRAMISU }) => LIKES_TIRAMISU !== true));
+
+		//-------------------------------------------
+		// Comment is moved down by one line, like with Alt + Down
+		const section = editor.getQuery();
+		const line = section.split("\n").indexOf("/*");
+		editor.codeMirror.setCursor(line, 0);
+		const moved = await getRecords(() => { editor.moveLines("down"); return editor.execute(); });
+		assert.equal(editor.getQuery().split("\n").indexOf("/*"), line + 1);
+		assert.ok(moved.length > 0 && moved.every(({ LIKES_TIRAMISU }) => LIKES_TIRAMISU === true));
+
+		//-------------------------------------------
+		// Number of records
+		const [counts] = await run("Count Records after Every Step");
+		assert.equal(counts.ALL, 1000);
+		assert.ok(counts.ALL > counts.AFTER_VALUE && counts.AFTER_VALUE > counts.AFTER_TIRAMISU, JSON.stringify(counts));
+
+		//-------------------------------------------
+		// Duration in the titles
+		await run("Execution Time");
+		const titles = [...document.querySelectorAll("#editor .cfwq-title")].map(title => title.textContent.replace(/\d+\.\d{3}s/, "TIME"));
+		assert.deepEqual(titles, ["Few Records (TIME)", "Many Records (TIME)"]);
+	});
+
+	//================================================================
+	// Examples that find out what a value really is.
+	//================================================================
+	it("values: steps of a formula, types, missing values, invisible characters and names of fields", async () => {
+		//-------------------------------------------
+		// Steps of a formula
+		const { getExample, getRecords } = await open();
+		const run = name => getRecords(() => getExample("Debugging", name).click());
+
+		const steps = await run("set: Show Values per Record");
+		assert.deepEqual(steps.map(({ TEST_SPLIT, TEST_LENGTH, IS_COFFEE }) => [TEST_SPLIT, TEST_LENGTH, IS_COFFEE]), [
+			[["dessert", "coffee", "cold"], 3, true], [["drink", "coffee", "hot"], 3, true], [["main", "warm"], 2, false]
+		]);
+
+		//-------------------------------------------
+		// Types
+		assert.deepEqual((await run("type(): Check the Type")).map(({ TYPE, PLUS_ONE }) => [TYPE, PLUS_ONE]), [
+			["number", 43], ["string", 43], ["string", "42 CHF1"], ["boolean", "true1"], ["array", "[4,2]1"], ["object", "{\"a\":42}1"], ["null", 1]
+		]);
+
+		//-------------------------------------------
+		// Missing values
+		const missing = await run("Null, Undefined or Empty?");
+		assert.deepEqual(missing.map(record => [record.NAME, record.IS_UNDEFINED, record.IS_NULL, record.IS_NULL_OR_EMPTY]), [
+			["Text", false, false, false], ["Empty Text", false, false, true], ["Null", false, true, true], ["Undefined", true, false, false]
+		]);
+		const [nulls] = await run("countnulls: Find Missing Values");
+		assert.deepEqual([nulls.RECORDS, nulls.FIRSTNAME], [500, 0]);
+		assert.ok(nulls.LIKES_TIRAMISU > 0);
+
+		//-------------------------------------------
+		// Invisible characters
+		const names = await run("Find Invisible Characters");
+		assert.deepEqual(names.map(({ VISIBLE }) => VISIBLE), ["[Aurora]", "[Aurora  ]", "[  Aurora]", "[Aurora\t]"]);
+		assert.deepEqual(names.map(({ LENGTH }) => LENGTH), [6, 8, 8, 7]);
+		assert.deepEqual(names.map(({ IS_EQUAL }) => IS_EQUAL), [true, false, false, false]);
+		assert.ok(names.every(({ IS_EQUAL_TRIMMED }) => IS_EQUAL_TRIMMED === true));
+
+		//-------------------------------------------
+		// Names of fields
+		for(const { FIRSTNAME, FIELD, ALSO_FIELD, TEXT } of await run("literal(): Text or Field?")) {
+			assert.deepEqual([FIELD, ALSO_FIELD, TEXT], [FIRSTNAME, FIRSTNAME, "FIRSTNAME"]);
+		}
+	});
+
+	//================================================================
+	// The words in the first line add one table each above the result of the query.
+	//================================================================
+	it("parser: shows the steps, parts and tokens of the query", async () => {
+		const { editor, getExample, getResult } = await open();
+		const { payload } = await getResult(() => getExample("Debugging", "Parser Details").click());
+		const names = payload.map(({ metadata }) => metadata.name ?? "");
+		assert.deepEqual(names.map(name => name.split(" ")[0]), ["[#TRACE]", "[#PARTS]", "[#TOKENS]", ""]);
+		assert.deepEqual(payload[1].records.filter(({ partType }) => partType === "command").map(({ value }) => value), ["source", "keep", "set"]);
+		assert.equal(payload[3].records.length, 5);
+
+		const query = editor.getQuery();
+		const single = await getResult(() => { editor.setQuery(query.replace("#TRACE #PARTS #TOKENS", "#PARTS")); return editor.execute(); });
+		assert.equal(single.payload.length, 2);
 	});
 });

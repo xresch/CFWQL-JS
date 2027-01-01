@@ -1014,6 +1014,45 @@ Tasks:
 * Move tests in history.test.js to editor.test.js
 ````
 
+### Prompt 52: Examples for Debugging
+
+````text
+New Examples: Add a new Example Category "Debugging" with examples.
+
+Tasks:
+* Add the new Category with examples.
+* Run all test to verify build.
+````
+
+### Prompt 53: Change Examples for Debugging
+
+````text
+Change Examples for Debugging:
+- Remove "Result of Every Step"
+- "Remove "fields(): List all Fields"
+- Rename "Look at One Record" to "Inspect JSON"
+- Check manual page "Cheat Sheet" section "Debugging and troubleshooting" and add missing examples
+````
+
+### Prompt 54: Example "Comment /*"
+
+````text
+Change Example "/* */ Turn Off a section" to "Comment /*"
+
+Example query:
+```
+# To check what a query is doing up to a certain point, you can disable a whole section using "/* */" comment style.
+#The ending "*/" is not mandatory if you want to comment everything until the end of the query.
+# Tip place cursor on the "/*" line and use Alt + Up/Down to move it around
+| source random
+| set INDEX = INDEX * 5
+/*
+| filter LIKES_TIRAMISU == true
+| stats	by=[TIME, FIRSTNAME] count()
+| display as=csv
+```
+````
+
 
 ## Open Points
 

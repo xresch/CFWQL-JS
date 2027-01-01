@@ -14,6 +14,7 @@
  **************************************************************************************************************/
 import fs from "node:fs";
 import path from "node:path";
+import { getExpectedMessages } from "../test/support/exampleMessages.js";
 import { createChecks, MIN_COLORED, output, startBrowser, wait, waitFor } from "./browser.mjs";
 
 const BROWSER_COUNT = 4;
@@ -91,8 +92,8 @@ async function readDrawnResults(run) {
 }
 
 /*****************************************************************************************************
- * Clicks on all examples of one tab. Every example must show something, must not show a message,
- * and must fit into the page.
+ * Clicks on all examples of one tab. Every example must show something, must not show an unexpected
+ * message, and must fit into the page.
  *****************************************************************************************************/
 async function checkTab({ run, takePicture, errors }, tab) {
 
@@ -126,7 +127,7 @@ async function checkTab({ run, takePicture, errors }, tab) {
 		const newErrors = errors.slice(countErrors);
 
 		const hasContent = state.text > 0 || state.colored.length > 0 || state.tiles > 1;
-		const isOk = state.messages.length === 0
+		const isOk = state.messages.length === getExpectedMessages(tab, name).length
 				&& state.height > 20
 				&& hasContent
 				&& state.isDrawn
