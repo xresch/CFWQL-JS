@@ -548,6 +548,9 @@ const showPage = createTabs(document.querySelector(".tabs"), tab => {
 		window.scrollTo(0, 0);
 	} });
 });
+
+// the page was opened with a link to the manual: renderManual() shows the page of the link
+if(new URLSearchParams(location.search).has("cfwqueryPage")) { showPage(document.getElementById("tab-manual")); }
 </script>
 </body>
 </html>

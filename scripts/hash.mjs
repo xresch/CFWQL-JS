@@ -30,7 +30,7 @@ export function hashBuild(root) { return hashFiles(root, BUILD_FILES); }
 
 /**************************************************************************************************************
  * One hash for everything that decides about the result of the tests: the tests, their data, the runner and
- * the page with the examples.
+ * the example pages.
  *
  * @param root the folder queryJS
  **************************************************************************************************************/
@@ -39,5 +39,5 @@ export function hashTests(root) {
 			.flatMap(folder => fs.readdirSync(path.join(root, folder), { recursive: true, withFileTypes: true })
 					.filter(entry => entry.isFile()).map(entry => path.join(entry.parentPath, entry.name)))
 			.map(name => path.relative(root, name).replaceAll("\\", "/"));
-	return hashFiles(root, [...files, "scripts/test.mjs", "scripts/test-events.mjs", "index.html", "examples.js"]);
+	return hashFiles(root, [...files, "scripts/test.mjs", "scripts/test-events.mjs", "index.html", "index-noManual.html", "examples.js"]);
 }

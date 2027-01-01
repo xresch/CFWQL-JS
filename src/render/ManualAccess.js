@@ -14,6 +14,53 @@ export class ManualAccess {
 	/** the class CFWQueryManual, or null if the file cfwquery-manual.js is not loaded */
 	static manual = null;
 
+	/** parameter of an address that links to a page of the manual: ?cfwqueryPage={type}|{name} */
+	static PARAMETER = "cfwqueryPage";
+
+	/** the page of the link that was used to open this website, or null if there is none or it was already shown */
+	static requestedPage = ManualAccess.readLink(globalThis.location?.href ?? "");
+
+	/** the first editor of a website that was opened with such a link, its manual is used to show the page */
+	static editor = null;
+
+	/******************************************************************************************************
+	 * Creates a link to a page of the manual. Everything else in the address stays as it is.
+	 *
+	 * @param address of a website that contains the manual
+	 * @param page { type, name }, or null to remove the page from the address
+	 ******************************************************************************************************/
+	static createLink(address, page) {
+		const [, start, query, hash] = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/s.exec(address);
+
+		const parameters = (query ?? "") === "" ? [] : query.split("&").filter(other => other.split("=")[0] !== ManualAccess.PARAMETER);
+		if(page !== null) {
+			const type = String(page.type).toLowerCase();
+			// general pages have the name of their file
+			const name = String(page.name).toLowerCase().replace(/\.html$/, "");
+			parameters.push(ManualAccess.PARAMETER+"="+encodeURIComponent(type)+"|"+encodeURIComponent(name));
+		}
+		return start + ((parameters.length > 0) ? "?"+parameters.join("&") : "") + (hash ?? "");
+	}
+
+	/******************************************************************************************************
+	 * Returns the page of a link as { type, name }, or null if the address does not contain one.
+	 ******************************************************************************************************/
+	static readLink(address) {
+		const query = /^[^?#]*\?([^#]*)/.exec(address)?.[1] ?? "";
+		const [, type, name] = /^([^|]+)\|(.+)$/s.exec(new URLSearchParams(query).get(ManualAccess.PARAMETER) ?? "") ?? [];
+		return (name === undefined) ? null : { type: type.toUpperCase(), name };
+	}
+
+	/******************************************************************************************************
+	 * Returns the page of the link for a manual that is shown in an element of the website, or null. If the
+	 * element is hidden, the page is also shown in a window, see ManualLink.openRequestedPage().
+	 ******************************************************************************************************/
+	static takeRequestedPage(element) {
+		const page = ManualAccess.requestedPage;
+		if(element.getClientRects().length > 0) { ManualAccess.requestedPage = null; }
+		return page;
+	}
+
 	/******************************************************************************************************
 	 * Returns the class CFWQueryManual, throws an error if something is missing.
 	 ******************************************************************************************************/
@@ -26,8 +73,8 @@ export class ManualAccess {
 	}
 
 	/******************************************************************************************************
-	 * Shows the manual in a window above the page. If the manual is not loaded, the website of the project is
-	 * opened in a new tab.
+	 * Shows the manual in a window above the page. If the manual is not loaded, the same page is opened on the
+	 * website of the project, in a new tab.
 	 *
 	 * @param type (optional) type of the page to start with, like "COMMAND"
 	 * @param name (optional) name of the page to start with, like "sort"
@@ -36,9 +83,13 @@ export class ManualAccess {
 	 ******************************************************************************************************/
 	static open(type = null, name = null, onTry = null) {
 		if(ManualAccess.manual === null) {
-			window.open(ManualAccess.WEBSITE, "_blank", "noopener");
+			window.open(ManualAccess.createLink(ManualAccess.WEBSITE, (name === null) ? null : { type, name }), "_blank", "noopener");
 			return () => {};
 		}
-		return ManualAccess.require().openPage(type, name, onTry);
+
+		const manual = ManualAccess.require();
+		if(name === null && ManualAccess.requestedPage !== null) { ({ type, name } = ManualAccess.requestedPage); }
+		ManualAccess.requestedPage = null;
+		return manual.openPage(type, name, onTry);
 	}
 }

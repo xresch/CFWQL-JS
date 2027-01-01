@@ -47707,6 +47707,47 @@ var ManualAccess = class _ManualAccess {
   static WEBSITE = "https://xresch.github.io/CFWQL-JS/";
   /** the class CFWQueryManual, or null if the file cfwquery-manual.js is not loaded */
   static manual = null;
+  /** parameter of an address that links to a page of the manual: ?cfwqueryPage={type}|{name} */
+  static PARAMETER = "cfwqueryPage";
+  /** the page of the link that was used to open this website, or null if there is none or it was already shown */
+  static requestedPage = _ManualAccess.readLink(globalThis.location?.href ?? "");
+  /** the first editor of a website that was opened with such a link, its manual is used to show the page */
+  static editor = null;
+  /******************************************************************************************************
+   * Creates a link to a page of the manual. Everything else in the address stays as it is.
+   *
+   * @param address of a website that contains the manual
+   * @param page { type, name }, or null to remove the page from the address
+   ******************************************************************************************************/
+  static createLink(address, page) {
+    const [, start, query, hash] = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/s.exec(address);
+    const parameters = (query ?? "") === "" ? [] : query.split("&").filter((other) => other.split("=")[0] !== _ManualAccess.PARAMETER);
+    if (page !== null) {
+      const type = String(page.type).toLowerCase();
+      const name = String(page.name).toLowerCase().replace(/\.html$/, "");
+      parameters.push(_ManualAccess.PARAMETER + "=" + encodeURIComponent(type) + "|" + encodeURIComponent(name));
+    }
+    return start + (parameters.length > 0 ? "?" + parameters.join("&") : "") + (hash ?? "");
+  }
+  /******************************************************************************************************
+   * Returns the page of a link as { type, name }, or null if the address does not contain one.
+   ******************************************************************************************************/
+  static readLink(address) {
+    const query = /^[^?#]*\?([^#]*)/.exec(address)?.[1] ?? "";
+    const [, type, name] = /^([^|]+)\|(.+)$/s.exec(new URLSearchParams(query).get(_ManualAccess.PARAMETER) ?? "") ?? [];
+    return name === void 0 ? null : { type: type.toUpperCase(), name };
+  }
+  /******************************************************************************************************
+   * Returns the page of the link for a manual that is shown in an element of the website, or null. If the
+   * element is hidden, the page is also shown in a window, see ManualLink.openRequestedPage().
+   ******************************************************************************************************/
+  static takeRequestedPage(element) {
+    const page = _ManualAccess.requestedPage;
+    if (element.getClientRects().length > 0) {
+      _ManualAccess.requestedPage = null;
+    }
+    return page;
+  }
   /******************************************************************************************************
    * Returns the class CFWQueryManual, throws an error if something is missing.
    ******************************************************************************************************/
@@ -47718,8 +47759,8 @@ var ManualAccess = class _ManualAccess {
     return _ManualAccess.manual;
   }
   /******************************************************************************************************
-   * Shows the manual in a window above the page. If the manual is not loaded, the website of the project is
-   * opened in a new tab.
+   * Shows the manual in a window above the page. If the manual is not loaded, the same page is opened on the
+   * website of the project, in a new tab.
    *
    * @param type (optional) type of the page to start with, like "COMMAND"
    * @param name (optional) name of the page to start with, like "sort"
@@ -47728,11 +47769,16 @@ var ManualAccess = class _ManualAccess {
    ******************************************************************************************************/
   static open(type = null, name = null, onTry = null) {
     if (_ManualAccess.manual === null) {
-      window.open(_ManualAccess.WEBSITE, "_blank", "noopener");
+      window.open(_ManualAccess.createLink(_ManualAccess.WEBSITE, name === null ? null : { type, name }), "_blank", "noopener");
       return () => {
       };
     }
-    return _ManualAccess.require().openPage(type, name, onTry);
+    const manual = _ManualAccess.require();
+    if (name === null && _ManualAccess.requestedPage !== null) {
+      ({ type, name } = _ManualAccess.requestedPage);
+    }
+    _ManualAccess.requestedPage = null;
+    return manual.openPage(type, name, onTry);
   }
 };
 
@@ -48406,6 +48452,9 @@ var CFWQueryEditor = class _CFWQueryEditor {
     RenderUtils.clear($(this.element));
     this.createElements();
     this.createCodeMirror(CodeMirror);
+    if (ManualAccess.requestedPage !== null) {
+      ManualAccess.editor ??= this;
+    }
     if (options.execute === true) {
       this.executeQuery(false);
     }
@@ -48948,7 +48997,7 @@ var CFWQueryEditor = class _CFWQueryEditor {
   }, "onHelpEvent");
   /******************************************************************************************************
    * Shows the manual in a window, the examples can be tried in this editor. If the manual is not loaded, the
-   * website of the project is opened in a new tab.
+   * same page is opened on the website of the project in a new tab.
    * @param type (optional) type of the page to start with, like "COMMAND"
    * @param name (optional) name of the page to start with, like "sort"
    ******************************************************************************************************/
@@ -49142,7 +49191,8 @@ var CFWQuery = class _CFWQuery {
    * @param options all of them are optional:
    *		onTry		function(query), adds a button "Try it" to every example
    *		type, name	the page to start with, for example { type: "COMMAND", name: "sort" }. The types are
-   *					"GENERAL", "SOURCE", "COMMAND" and "FUNCTION"
+   *					"GENERAL", "SOURCE", "COMMAND" and "FUNCTION". If the website was opened with a link to
+   *					a page of the manual (?cfwqueryPage=command|sort), then this page is used instead
    ******************************************************************************************************/
   static renderManual(container, options = {}) {
     const element = CFWQueryRendering.getElement(container);
@@ -49153,12 +49203,13 @@ var CFWQuery = class _CFWQuery {
       element.textContent = e.message;
       throw e;
     }
-    manual.render(element, options.onTry ?? null, options.type ?? null, options.name ?? null);
+    const { type = null, name = null } = ManualAccess.takeRequestedPage(element) ?? options;
+    manual.render(element, options.onTry ?? null, type, name);
   }
   /******************************************************************************************************
    * Shows the same manual in a window above the page, for example for a button. The window is also closed
-   * when the user tries an example. If the file cfwquery-manual.js is not loaded, the website of the project
-   * is opened in a new tab instead.
+   * when the user tries an example. If the file cfwquery-manual.js is not loaded, the same page
+   * is opened on the website of the project in a new tab instead.
    *
    * @param options see renderManual()
    * @return function that closes the window

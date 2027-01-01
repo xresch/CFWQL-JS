@@ -91,6 +91,8 @@ export class CFWQueryEditor {
 		this.createElements();
 		this.createCodeMirror(CodeMirror);
 
+		if(ManualAccess.requestedPage !== null) { ManualAccess.editor ??= this; }
+
 		// is defined by the website, it is not a query of the user that belongs to the history
 		if(options.execute === true) { this.executeQuery(false); }
 	}
@@ -637,7 +639,7 @@ export class CFWQueryEditor {
 
 	/******************************************************************************************************
 	 * Shows the manual in a window, the examples can be tried in this editor. If the manual is not loaded, the
-	 * website of the project is opened in a new tab.
+	 * same page is opened on the website of the project in a new tab.
 	 * @param type (optional) type of the page to start with, like "COMMAND"
 	 * @param name (optional) name of the page to start with, like "sort"
 	 ******************************************************************************************************/

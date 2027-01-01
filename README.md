@@ -14,6 +14,7 @@ let result = new CFWQuery("| source text data = 'This is my text' | display as=t
 |---|---|
 | `dist` | The files for your website |
 | `index.html` | Example page with editor, API examples and manual. Can be opened with a double click, needs internet access for the libraries |
+| `index-noManual.html` | Example page that does not load the manual, to test the links to the manual on the website of the project |
 | `examples.js` | The example queries of `index.html`, grouped by tab. Add your own examples here, the beginning of the file describes how |
 | `docs` | Documentation of the language: `general`, `sources`, `commands` and `functions` |
 | `docs/general/900_query_api.html` | Documentation of the JavaScript API |
@@ -235,7 +236,7 @@ The button "Fullscreen" shows the editor and the results on the whole page. The 
 
 The button "History" shows the last 500 executed queries, the latest one first. "Execute" shows the results of a query above the lower half of the page: the history stays open, and the editor and its results stay as they are. A click outside or Escape closes the results. "Edit" copies the query to the editor. The history is saved in the browser (`localStorage`), separately for every domain, and stays there until the user deletes the data of the website. A warning above the table tells the user to keep important queries saved in another place. If the queries are very long, fewer of them are kept. To turn the history off, use `history: false`.
 
-The button "Manual" above the editor opens the whole manual in a window. If `cfwquery-manual.js` is not loaded, it opens the website [xresch.github.io/CFWQL-JS](https://xresch.github.io/CFWQL-JS/) in a new tab.
+The button "Manual" above the editor opens the whole manual in a window. If `cfwquery-manual.js` is not loaded, it opens the website [xresch.github.io/CFWQL-JS](https://xresch.github.io/CFWQL-JS/) in a new tab. The buttons in the suggestions open their page there, for example [?cfwqueryPage=command|sort](https://xresch.github.io/CFWQL-JS/?cfwqueryPage=command%7Csort).
 
 ### 5. Add the Manual
 
@@ -275,6 +276,10 @@ CFWQuery.renderManual("#manual", {
 	}
 });
 ```
+
+As long as the manual is visible, the address of the browser is a link to the page that is shown: `?cfwqueryPage={type}|{name}`, for example `?cfwqueryPage=command|sort`. The parameter is removed when the manual is closed, hidden (`display: none`) or removed from the page. All other parameters of your website stay as they are, and no entries are added to the history of the browser.
+
+When somebody opens your website with such a link, `renderManual()` shows the page of the link instead of the one in the options. If no manual is visible after your website has been loaded, the page is shown in a window.
 
 ### 6. Provide Data for Files, Users and Stored Queries
 

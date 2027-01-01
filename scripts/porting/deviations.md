@@ -31,6 +31,7 @@ Everything that is not listed in this chapter works like the Java original.
 - **Source `direct`:** reads the data passed with `.data()`: objects, arrays or a text. The parameter `as` has the same options as the one of the source `web`, and additionally `auto` (default), which detects JSON, CSV and XML. If the format is not clear, the text is parsed as `plain` and a warning is added.
 - **Source `text`, parameter `data`:** second name for `text`, so that the example `| source text data = 'This is my text'` works. If both are defined, `text` is used.
 - **Source `web`, relative URLs:** `/data.json`, `./data.json` and `?a=b` belong to the server of the page.
+- **Links to the manual:** as long as the manual is visible, the address of the browser has the parameter `cfwqueryPage`, for example `?cfwqueryPage=command|sort`. Opening the address shows the page. Without `cfwquery-manual.js`, the page is opened on the website of the project.
 
 ### Limits of the Browser
 

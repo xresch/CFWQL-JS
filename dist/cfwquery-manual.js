@@ -17,6 +17,82 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 var CFWQuery = core;
 var { CFWInternalQuery, CFWQueryAutocompleteHandler, CFWQueryCommand, CFWQueryComponentType, CFWQueryContext, CFWQueryExecutor, CFWQueryFunction, CFWQueryRegistry, CFWQuerySource, EnhancedJsonObject, FeatureQuery, Steps, CFWQueryParser, CFWQueryTokenType, CFWQueryTokenizer, QueryPartArray, QueryPartAssignment, QueryPartBinaryExpression, QueryPartGroup, QueryPartJsonMemberAccess, QueryPartValue, QuoteSensitiveTokenizer, CFW, CFWContextRequest, CFWLog, CFWField, CFWObject, FormFieldType, User, fromPlainValue, JsonArray, JsonNull, JsonObject, JsonPrimitive, toPlainValue, BigDecimal, ArrayList, JavaDouble, ParseException, JavaRegex, Pattern, Calendar, Instant, JavaDate, setWeekDefinition, SimpleDateFormat, JavaUtils, System, XRTimeUnit, FeatureWebExtensions, CFWQueryMode, HTMLSanitizer, $, Libraries, ManualAccess, Overlays, RenderUtils, CFWFiles, CFWSecurity } = core.internals;
 
+// src/manual/ManualLink.js
+var ManualLink = class _ManualLink {
+  static {
+    __name(this, "ManualLink");
+  }
+  /** All manuals that are visible. The address is the one of the last manual, a window is above the others. */
+  static visibleManuals = [];
+  /** the page that is shown: { type, name }, or null if it is something without a link, like a search */
+  page = null;
+  /******************************************************************************************************
+   * @param element the DOM element of the manual
+   ******************************************************************************************************/
+  constructor(element) {
+    new ResizeObserver((entries) => this.setVisible(entries.at(-1).contentRect.width > 0)).observe(element);
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  setPage(page) {
+    this.page = page;
+    if (_ManualLink.visibleManuals.includes(this)) {
+      _ManualLink.updateAddress();
+    }
+  }
+  /******************************************************************************************************
+   *
+   ******************************************************************************************************/
+  setVisible(isVisible) {
+    if (isVisible === _ManualLink.visibleManuals.includes(this)) {
+      return;
+    }
+    const others = _ManualLink.visibleManuals.filter((other) => other !== this);
+    _ManualLink.visibleManuals = isVisible ? [...others, this] : others;
+    _ManualLink.updateAddress();
+  }
+  /******************************************************************************************************
+   * Replaces the address without a new entry in the history of the browser: the button "Back" leaves the
+   * website, like before.
+   ******************************************************************************************************/
+  static updateAddress() {
+    const page = _ManualLink.visibleManuals.at(-1)?.page ?? null;
+    const address = ManualAccess.createLink(window.location.href, page);
+    if (address === window.location.href) {
+      return;
+    }
+    try {
+      window.history.replaceState(window.history.state, "", address);
+    } catch {
+    }
+  }
+  /******************************************************************************************************
+   * Shows the page of the link that was used to open the website. Waits until the website is loaded. If it has
+   * not shown the page by itself until then, for example with renderManual(), the page is shown in a window.
+   ******************************************************************************************************/
+  static openRequestedPage() {
+    if (ManualAccess.requestedPage === null) {
+      return;
+    }
+    const open = /* @__PURE__ */ __name(() => {
+      if (ManualAccess.requestedPage === null) {
+        return;
+      }
+      if (ManualAccess.editor !== null) {
+        ManualAccess.editor.openManual();
+      } else {
+        ManualAccess.open();
+      }
+    }, "open");
+    if (document.readyState === "complete") {
+      setTimeout(open);
+    } else {
+      window.addEventListener("load", open, { once: true });
+    }
+  }
+};
+
 // src/manual/ManualSearch.js
 var ManualSearch = class _ManualSearch {
   static {
@@ -1579,7 +1655,8 @@ CFWQuery.openManual();</code></pre>
 	, onTry: query =&gt; editor.setQuery(query)
 });</code></pre>
 <p>The method openManual() returns a function that closes the window.</p>
-<p>Without the file cfwquery-manual.js, openManual() and the button "Manual" of the editor open the website of the project in a new tab, and renderManual() throws an error.</p>
+<p>As long as the manual is visible, the address of the browser is a link to the page that is shown, for example <code>?cfwqueryPage=command|sort</code>. The parameter is removed when the manual is closed, hidden or removed from the page. A website that is opened with such a link shows the page with renderManual(), or in a window if it has no visible manual.</p>
+<p>Without the file cfwquery-manual.js, openManual() and the buttons of the editor open the same page on the website of the project in a new tab, and renderManual() throws an error.</p>
 
 
 <h2>Hooks</h2>
@@ -7006,6 +7083,8 @@ var CFWQueryManual = class _CFWQueryManual {
    *   - Search Manual: searches in the content of the pages and shows the results instead of a page
    *   - Filter Menu: only shows the pages in the list which have the text in their title
    *
+   * As long as the manual is visible, the address of the browser is a link to the page, see ManualLink.
+   *
    * @param onTry (optional) function(query): shows a button "Try it" for every example
    * @param startType (optional) "GENERAL", "SOURCE", "COMMAND" or "FUNCTION", the default is the first page
    * @param startName (optional) name of the page to start with, like "sort"
@@ -7016,6 +7095,8 @@ var CFWQueryManual = class _CFWQueryManual {
     const content = $("<div>").addClass("cfwq-manual-content");
     const search = $("<input>").attr({ type: "search", placeholder: "Search Manual...", "aria-label": "Search Manual", title: "Searches in the content of all pages, press Enter to start" });
     const filter = $("<input>").attr({ type: "search", placeholder: "Filter Menu...", "aria-label": "Filter Menu", title: "Filters the titles in the list" });
+    const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, filter, list), content);
+    const link = new ManualLink(manual[0]);
     const labels = { GENERAL: "General", SOURCE: "Sources", COMMAND: "Commands", FUNCTION: "Functions" };
     const allPages = _CFWQueryManual.getPages();
     const groups = [];
@@ -7035,6 +7116,7 @@ var CFWQueryManual = class _CFWQueryManual {
       for (const other of allPages) {
         other.button.attr("aria-current", other === page ? "page" : null);
       }
+      link.setPage(page);
       const box = list[0].getBoundingClientRect();
       const { top, bottom } = page.button[0].getBoundingClientRect();
       if (top < box.top || bottom > box.bottom) {
@@ -7066,6 +7148,7 @@ var CFWQueryManual = class _CFWQueryManual {
       for (const page of allPages) {
         page.button.attr("aria-current", null);
       }
+      link.setPage(null);
     });
     filter.on("input", () => {
       const parts = String(filter.val()).trim().split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
@@ -7082,7 +7165,6 @@ var CFWQueryManual = class _CFWQueryManual {
         group.toggle(count > 0);
       }
     });
-    const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, filter, list), content);
     $(element).append(manual);
     const startPage = startName === null ? allPages[0] : findPage(startType, startName);
     if (startPage !== void 0) {
@@ -7108,6 +7190,7 @@ __name(registerManualPages, "registerManualPages");
 // src/manual/index.js
 registerManualPages();
 ManualAccess.manual = CFWQueryManual;
+ManualLink.openRequestedPage();
 CFWQuery.CFWQueryManual = CFWQueryManual;
 return core;
 });

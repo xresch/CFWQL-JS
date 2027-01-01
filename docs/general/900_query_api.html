@@ -108,7 +108,8 @@ CFWQuery.openManual();</code></pre>
 	, onTry: query =&gt; editor.setQuery(query)
 });</code></pre>
 <p>The method openManual() returns a function that closes the window.</p>
-<p>Without the file cfwquery-manual.js, openManual() and the button "Manual" of the editor open the website of the project in a new tab, and renderManual() throws an error.</p>
+<p>As long as the manual is visible, the address of the browser is a link to the page that is shown, for example <code>?cfwqueryPage=command|sort</code>. The parameter is removed when the manual is closed, hidden or removed from the page. A website that is opened with such a link shows the page with renderManual(), or in a window if it has no visible manual.</p>
+<p>Without the file cfwquery-manual.js, openManual() and the buttons of the editor open the same page on the website of the project in a new tab, and renderManual() throws an error.</p>
 
 
 <h2>Hooks</h2>

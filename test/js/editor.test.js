@@ -1657,7 +1657,7 @@ describe("files", () => {
 
 	//================================================================
 	// Without the file of the manual, the editor still has its descriptions. Its
-	// buttons open the manual on the website of the project.
+	// buttons open the same page on the website of the project.
 	//================================================================
 	it("without cfwquery-manual.js: suggestions have descriptions, the buttons open the website in a new tab", async () => {
 		//-------------------------------------------
@@ -1682,7 +1682,7 @@ describe("files", () => {
 		const help = page.target.querySelector(".cfwq-editor-help");
 		assert.match(help.textContent, /Sorts the values based on the specified fields/);
 		findButton(help, "Manual: sort").click();
-		assert.deepEqual(opened, [website, website]);
+		assert.deepEqual(opened, [website, [website[0]+"?cfwqueryPage=command|sort", ...website.slice(1)]]);
 
 		//-------------------------------------------
 		// Methods of CFWQuery

@@ -989,6 +989,21 @@ Tasks:
 2. Run all tests to verify build.
 ````
 
+### Prompt 50: Links to the Pages of the Manual
+
+````text
+Problem: Manual pages cannot be linked.
+Expected A: Parameter( e.g. cfwqueryPage={category}|{page}) are added to url to link to manual pages.
+Expected B: When manual is closed, hidden or removed from HTML, parameters are removed.
+Expected C: When cfwquery-manual.js is not loaded, link to the manual page on https://xresch.github.io/CFWQL-JS/
+
+Tasks:
+* Add manual page to url to be able to open specific pages with link.
+* Add an index-noManual.html for testing the linking to the online version.
+* Add tests to check Expected A to C.
+* Run all tests to verify build.
+````
+
 
 ## Open Points
 

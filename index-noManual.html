@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>CFWQuery - Without the Manual</title>
+	<link rel="icon" href="data:,">
+
+	<!-- ================================================================ -->
+	<!-- Libraries, loaded from a CDN -->
+	<!-- ================================================================ -->
+
+	<!-- needed to show results -->
+	<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/min/moment.min.js" integrity="sha384-2xoILS8hBHw+Atyv/qJLEdk8dFdW1hbGjfeQ3G0GU3pGNPlqck0chRqjMTZ5blGf" crossorigin="anonymous"></script>
+
+	<!-- needed for charts -->
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-moment@1.0.1/dist/chartjs-adapter-moment.min.js" integrity="sha384-s5cwu7c1MxOfC90RGRDWeB53/7VpDTxXi0YxKJF5y9oKA99+UYxMk0qvlqso188s" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js" integrity="sha384-3N9GHhCtN3CQef6tNfqgZlv7sQLYIkcChN+uaTZ7xVdzKYp/SjBNPxa92+hM7EAY" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js" integrity="sha384-y49Zu59jZHJL/PLKgZPv3k2WI9c0Yp3pWB76V8OBVCb0QBKS8l4Ff3YslzHVX76Y" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js" integrity="sha384-dwwI6ICEN/0ZQlS5owhUa/6ZzvwUPmjH45bFVCAcjgjTulbHJvlE+TGU3g1k0N3R" crossorigin="anonymous"></script>
+
+	<!-- needed for the editor -->
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.css" integrity="sha384-bsaAhvdduZPAwUb7RRLRvDgtEtOsggrgjkr/EjPO1i/vdoi+DmdLaG79UOt6M5hD" crossorigin="anonymous">
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.css" integrity="sha384-kRjsHewXHC/tDWR5ARIYrr4L9IxbrrwQK6SDeJhyeC1zxtq7P9RYvyBp/H8lah6U" crossorigin="anonymous">
+	<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.js" integrity="sha384-MXj9uwqM5IjRpa3ixv/M8o0m/8gSvaL+hHZpZHORSxspire26syVC5uex4NWUwTL" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/hint/show-hint.js" integrity="sha384-7YF+32K7pxqySLbkmnglX0UYFsJDpzOk3QbnCTHWIdd5/LjRxlGUzq8/yyf4qntj" crossorigin="anonymous"></script>
+
+	<!-- ================================================================ -->
+	<!-- CFWQuery, without the file cfwquery-manual.js -->
+	<!-- ================================================================ -->
+	<link rel="stylesheet" href="dist/cfwquery.css">
+	<script src="dist/cfwquery-core.js"></script>
+
+	<style>
+		:root { color-scheme: dark; }
+		body { max-width: 1400px; margin: 0 auto; padding: 20px 24px 60px; background: #16191d; color: #e4e6e8; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+		h1 { margin: 0; font-size: 22px; }
+		h2 { margin: 24px 0 6px; font-size: 18px; }
+		p { margin: 0 0 12px; }
+		a { color: #58a6e8; }
+		#manual-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+		#manual-buttons button { padding: 5px 12px; border: 1px solid #4d5762; border-radius: 16px; background: #2c3238; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+		#manual-buttons button:hover { border-color: #58a6e8; }
+	</style>
+</head>
+<body>
+
+<h1>CFWQuery Without the Manual</h1>
+<p>This page tests a website that does not load the file <b>cfwquery-manual.js</b>. Everything that opens the manual has to open the same page on <a href="https://xresch.github.io/CFWQL-JS/" target="_blank" rel="noopener">xresch.github.io/CFWQL-JS</a>, in a new tab. The page with the manual is <a href="index.html">index.html</a>.</p>
+
+<h2>Pages of the Manual</h2>
+<p>Every button opens another page.</p>
+<div id="manual-buttons"></div>
+
+<h2>Editor</h2>
+<p>The button <b>Manual</b> opens the first page. Press <b>Ctrl + Space</b> to show suggestions, their descriptions have buttons for single pages.</p>
+<div id="editor"></div>
+
+<script>
+//##########################################################################
+// Pages of the Manual
+//##########################################################################
+const PAGES = [
+	  { label: "First Page" }
+	, { label: "General: Time", type: "GENERAL", name: "300_query_time" }
+	, { label: "Source: random", type: "SOURCE", name: "random" }
+	, { label: "Command: sort", type: "COMMAND", name: "sort" }
+	, { label: "Function: round()", type: "FUNCTION", name: "round" }
+];
+
+for(const { label, type, name } of PAGES) {
+	const button = document.createElement("button");
+	button.type = "button";
+	button.textContent = label;
+	button.addEventListener("click", () => CFWQuery.openManual({ type, name }));
+	document.getElementById("manual-buttons").append(button);
+}
+
+//##########################################################################
+// Editor
+//##########################################################################
+const editor = CFWQuery.createEditor("#editor", {
+	  query: "| source random records=10\n| sort VALUE"
+	, execute: true
+});
+</script>
+</body>
+</html>

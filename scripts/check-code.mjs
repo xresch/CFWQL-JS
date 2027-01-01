@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const names = (...list) => Object.fromEntries(list.map(name => [name, "readonly"]));
 
-const universal = names("console", "setTimeout", "clearTimeout", "performance", "TextEncoder", "TextDecoder", "btoa", "atob", "crypto", "URL");
+const universal = names("console", "setTimeout", "clearTimeout", "performance", "TextEncoder", "TextDecoder", "btoa", "atob", "crypto", "URL", "URLSearchParams");
 const browser = names("window", "document", "DOMParser", "XMLHttpRequest", "Blob", "navigator", "Node", "Element"
 					, "HTMLElement", "Event", "MouseEvent", "requestAnimationFrame", "getComputedStyle", "ResizeObserver", "CustomEvent", "CFWQUERY_VERSION");
 const node = names("process", "Buffer", "structuredClone", "setInterval", "clearInterval");

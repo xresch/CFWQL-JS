@@ -7,6 +7,7 @@ import { $, Libraries } from "../render/Libraries.js";
 import { Overlays } from "../render/Overlays.js";
 import { RenderUtils } from "../render/RenderUtils.js";
 import { CFWSecurity } from "../runtime/cfw/CFWSecurity.js";
+import { ManualLink } from "./ManualLink.js";
 import { ManualSearch } from "./ManualSearch.js";
 import pages from "virtual:manual-pages";
 
@@ -189,6 +190,8 @@ export class CFWQueryManual {
 	 *   - Search Manual: searches in the content of the pages and shows the results instead of a page
 	 *   - Filter Menu: only shows the pages in the list which have the text in their title
 	 *
+	 * As long as the manual is visible, the address of the browser is a link to the page, see ManualLink.
+	 *
 	 * @param onTry (optional) function(query): shows a button "Try it" for every example
 	 * @param startType (optional) "GENERAL", "SOURCE", "COMMAND" or "FUNCTION", the default is the first page
 	 * @param startName (optional) name of the page to start with, like "sort"
@@ -201,6 +204,9 @@ export class CFWQueryManual {
 		const content = $("<div>").addClass("cfwq-manual-content");
 		const search = $("<input>").attr({ type: "search", placeholder: "Search Manual...", "aria-label": "Search Manual", title: "Searches in the content of all pages, press Enter to start" });
 		const filter = $("<input>").attr({ type: "search", placeholder: "Filter Menu...", "aria-label": "Filter Menu", title: "Filters the titles in the list" });
+
+		const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, filter, list), content);
+		const link = new ManualLink(manual[0]);
 
 		//---------------------------------
 		// Create List
@@ -221,6 +227,7 @@ export class CFWQueryManual {
 		const show = page => {
 			content.empty().append(CFWQueryManual.createPage(page.type, page.name, onTry, showByName)).scrollTop(0);
 			for(const other of allPages) { other.button.attr("aria-current", (other === page) ? "page" : null); }
+			link.setPage(page);
 
 			// scroll the list to the page. Not with scrollIntoView(), this would also scroll the website
 			const box = list[0].getBoundingClientRect();
@@ -253,6 +260,7 @@ export class CFWQueryManual {
 			const results = manualSearch.search(query);
 			content.empty().append(CFWQueryManual.createSearchResults(results, page => labels[page.type]+" >> "+page.title, show)).scrollTop(0);
 			for(const page of allPages) { page.button.attr("aria-current", null); }
+			link.setPage(null);
 		});
 
 		//---------------------------------
@@ -271,7 +279,6 @@ export class CFWQueryManual {
 			}
 		});
 
-		const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, filter, list), content);
 		$(element).append(manual);
 
 		//---------------------------------

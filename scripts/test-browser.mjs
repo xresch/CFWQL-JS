@@ -1287,6 +1287,81 @@ async function checkManualTab() {
 	check("examples of the manual can be opened in the editor", await run(() => editor.getQuery().includes("| crates")));
 }
 
+/** Waits until the address of the page has these parameters. They are changed after the page was drawn. */
+const waitForSearch = search => waitFor("the address "+search, () => run(expected => window.location.search === expected, search));
+
+/*****************************************************************************************************
+ * The address is a link to the page of the manual, as long as the manual is visible.
+ *****************************************************************************************************/
+async function checkManualLinks() {
+	const SORT = "?cfwqueryPage=command|sort";
+	const ROUND = "?cfwqueryPage=function|round";
+
+	//-------------------------------------------
+	// Open a link
+	await openExamplePage(SORT);
+	const linked = await run(() => ({
+		  title: document.querySelector("#manual .cfwq-manual-content h1").textContent
+		, isVisible: document.getElementById("manual").offsetHeight > 200
+		, windows: document.querySelectorAll(".cfwq-modal").length
+	}));
+	checkState("a link opens the page in the tab 'Manual'", linked.title === "Command: sort" && linked.isVisible && linked.windows === 0, linked);
+	await takePicture("manual-link");
+
+	//-------------------------------------------
+	// Other pages and tabs
+	await openManualPage("round()");
+	await waitForSearch(ROUND);
+	await openTab("editor");
+	await waitForSearch("");
+	check("the editor is shown correctly after a link was opened", await run(readEditorHeight) >= 130);
+	await openTab("manual");
+	await waitForSearch(ROUND);
+	check("the address changes with the page and with the tab", true);
+
+	//-------------------------------------------
+	// Window
+	await openTab("editor");
+	await waitForSearch("");
+	await run(() => editor.openManual("COMMAND", "sort"));
+	await waitForSearch(SORT);
+	await pressEscape();
+	await waitForSearch("");
+	check("the address changes with the window of the manual", true);
+
+	//-------------------------------------------
+	// Styles of the website, and removing the element
+	await openTab("manual");
+	await waitForSearch(ROUND);
+	await run(() => { document.getElementById("manual").style.display = "none"; });
+	await waitForSearch("");
+	await run(() => { document.getElementById("manual").style.display = ""; });
+	await waitForSearch(ROUND);
+	await run(() => document.getElementById("manual").remove());
+	await waitForSearch("");
+	check("the address changes when the manual is hidden or removed", true);
+}
+
+/*****************************************************************************************************
+ * index-noManual.html does not load the manual, the pages are opened on the website of the project.
+ *****************************************************************************************************/
+async function checkPageWithoutManual() {
+	await openExamplePage("", "index-noManual.html");
+	await run(() => {
+		window.openedAddresses = [];
+		window.open = address => { window.openedAddresses.push(address); return null; };
+	});
+	await click("#manual-buttons button", "First Page");
+	await click("#manual-buttons button", "Command: sort");
+	await click("#editor .cfwq-editor-menu .cfwq-btn", "Manual");
+	const opened = await run(() => window.openedAddresses);
+
+	const WEBSITE = "https://xresch.github.io/CFWQL-JS/";
+	const isOk = opened.join() === [WEBSITE, WEBSITE+"?cfwqueryPage=command|sort", WEBSITE].join();
+	checkState("index-noManual.html opens the pages on the website", isOk, opened);
+	await takePicture("no-manual");
+}
+
 //#############################################################################################################
 // Results in the Cells of a Table
 //#############################################################################################################
@@ -1680,6 +1755,8 @@ try {
 	await checkThemes();
 	await checkPhone();
 
+	await checkManualLinks();
+	await checkPageWithoutManual();
 	await checkBundle();
 	await checkCore();
 

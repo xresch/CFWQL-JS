@@ -370,26 +370,29 @@ function checkBuild() {
 }
 
 /*****************************************************************************************************
- * index.html loads the same versions of the libraries that are used by the tests. The source code
+ * The example pages load the same versions of the libraries that are used by the tests. The source code
  * does not import any library, because they would become a part of the build.
  *****************************************************************************************************/
 function checkLibraries() {
 	//-------------------------------------------
-	// Versions in index.html
+	// Versions in the example pages
 	const problems = [];
 	const versions = JSON.parse(read("package.json")).devDependencies;
-	const html = read("index.html");
-	const libraries = [...html.matchAll(/(?:src|href)="https:\/\/cdn\.jsdelivr\.net\/npm\/([\w.-]+)@([\w.-]+)\//g)]
+	const readLibraries = page => [...read(page).matchAll(/(?:src|href)="https:\/\/cdn\.jsdelivr\.net\/npm\/([\w.-]+)@([\w.-]+)\//g)]
 			.map(([, name, version]) => ({ name, version }));
 
-	for(const { name, version } of libraries) {
-		if(versions[name] !== version) {
-			problems.push("index.html uses "+name+" "+version+", tested is "+versions[name]);
+	for(const page of ["index.html", "index-noManual.html"]) {
+		for(const { name, version } of readLibraries(page)) {
+			if(versions[name] !== version) {
+				problems.push(page+" uses "+name+" "+version+", tested is "+versions[name]);
+			}
 		}
 	}
 
 	//-------------------------------------------
 	// Files that are needed by index.html
+	const html = read("index.html");
+	const libraries = readLibraries("index.html");
 	for(const name of ["jquery", "moment", "chart.js", "codemirror"]) {
 		if(!libraries.some(library => library.name === name)) { problems.push("index.html does not load "+name); }
 	}
@@ -431,7 +434,7 @@ function checkTextAsCode() {
  * The files that are needed by the users of the project.
  *****************************************************************************************************/
 function checkRequiredFiles() {
-	const files = ["index.html", "examples.js", "README.md", "LICENSE", "docs/PORTING.md", ...BUILD_FILES];
+	const files = ["index.html", "index-noManual.html", "examples.js", "README.md", "LICENSE", "docs/PORTING.md", ...BUILD_FILES];
 	const missing = files.filter(file => !exists(file));
 
 	check("Files exist: "+files.join(", "), missing.map(file => "missing: "+file));

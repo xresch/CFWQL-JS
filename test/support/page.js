@@ -52,6 +52,8 @@ function createContext(canvas) {
  **************************************************************************************************************/
 function prepareWindow(window) {
 	Object.assign(window, { TextEncoder, TextDecoder, structuredClone });
+	// does not exist in jsdom, is used by Chart.js and the manual. Sizes never change, see simulateVisibility()
+	window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
 	const contexts = new WeakMap();
 	window.HTMLCanvasElement.prototype.getContext = function() {
 		if(!contexts.has(this)) { contexts.set(this, createContext(this)); }
@@ -67,6 +69,35 @@ function prepareWindow(window) {
 		range.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 });
 		range.getClientRects = () => [];
 		return range;
+	};
+}
+
+/**************************************************************************************************************
+ * Elements get a size, which is 0 if they are hidden (attribute "hidden" or style "display: none") or not part of
+ * the page. ResizeObserver reports the changes, like in a browser. Use it for the parameter beforeLoad.
+ **************************************************************************************************************/
+export function simulateVisibility(window) {
+	const isVisible = element => element.isConnected && element.closest("[hidden], [style*='display: none']") === null;
+	window.Element.prototype.getClientRects = function() { return isVisible(this) ? [this.getBoundingClientRect()] : []; };
+
+	window.ResizeObserver = class {
+		widths = new Map();
+		constructor(callback) {
+			this.callback = callback;
+			new window.MutationObserver(() => this.report()).observe(window.document, { attributes: true, childList: true, subtree: true });
+		}
+		observe(element) { this.widths.set(element, 0); window.queueMicrotask(() => this.report()); }
+		unobserve(element) { this.widths.delete(element); }
+		disconnect() { this.widths.clear(); }
+		report() {
+			const entries = [];
+			for(const [target, oldWidth] of this.widths) {
+				const width = isVisible(target) ? 600 : 0;
+				this.widths.set(target, width);
+				if(width !== oldWidth) { entries.push({ target, contentRect: { width, height: width/2 } }); }
+			}
+			if(entries.length > 0) { this.callback(entries, this); }
+		}
 	};
 }
 
@@ -105,29 +136,31 @@ export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https
 }
 
 /**************************************************************************************************************
- * Opens index.html. The libraries are the ones of the folder node_modules instead of the ones of the CDN, all
- * other scripts are loaded in the order of the page.
+ * Opens index.html or another page of the project. The libraries are the ones of the folder node_modules instead
+ * of the ones of the CDN, all other scripts are loaded in the order of the page.
  *
+ * @param file name of the page
+ * @param search the part of the address with the parameters, like "?a=1"
+ * @param beforeLoad function(window) that is called before the scripts are loaded
  * @return object: { window, document, errors, evaluate }, evaluate(code) returns the value of a constant of the page
  **************************************************************************************************************/
-export function openExamplePage() {
+export function openExamplePage({ file: pageFile = "index.html", search = "", beforeLoad } = {}) {
 
 	const errors = [];
 	const virtualConsole = new VirtualConsole();
 	virtualConsole.on("jsdomError", error => errors.push(error));
 
 	const scripts = [];
-	const html = read("index.html").replace(/<script(?: src="([^"]+)"[^>]*)?>([\s\S]*?)<\/script>/g, (all, file, code) => {
+	const html = read(pageFile).replace(/<script(?: src="([^"]+)"[^>]*)?>([\s\S]*?)<\/script>/g, (all, file, code) => {
 		if(file === undefined) { scripts.push(code); }
 		else if(!file.startsWith("https:")) { scripts.push(source(file)); }
 		return "";
 	});
 
-	const { window } = new JSDOM(html, { url: "https://example.test/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole });
+	const { window } = new JSDOM(html, { url: "https://example.test/"+search, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole });
 	openWindows.push(window);
 	prepareWindow(window);
-	// is used by Chart.js, sizes never change in jsdom
-	window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+	beforeLoad?.(window);
 
 	// as elements: constants can be used by the scripts that follow, like in a browser
 	const execute = code => {

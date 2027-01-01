@@ -177,9 +177,9 @@ export async function startBrowser(seconds = 90) {
 	/** Makes window.countColored() available in the current page. */
 	const addCountColored = () => send("Runtime.evaluate", { expression: "window.countColored = "+countColored });
 
-	/** Opens index.html and waits for the result of the first query. */
-	const openExamplePage = async () => {
-		await send("Page.navigate", { url: pathToFileURL(path.join(root, "index.html")).href });
+	/** Opens index.html or another example page and waits for the result of the first query. Search is for example "?a=1". */
+	const openExamplePage = async (search = "", file = "index.html") => {
+		await send("Page.navigate", { url: pathToFileURL(path.join(root, file)).href+search });
 		await waitFor("first result", () => run(() => document.readyState === "complete" && document.querySelector("#editor .cfwq-result") !== null));
 		await addCountColored();
 	};

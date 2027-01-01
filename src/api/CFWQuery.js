@@ -200,7 +200,8 @@ export class CFWQuery {
 	 * @param options all of them are optional:
 	 *		onTry		function(query), adds a button "Try it" to every example
 	 *		type, name	the page to start with, for example { type: "COMMAND", name: "sort" }. The types are
-	 *					"GENERAL", "SOURCE", "COMMAND" and "FUNCTION"
+	 *					"GENERAL", "SOURCE", "COMMAND" and "FUNCTION". If the website was opened with a link to
+	 *					a page of the manual (?cfwqueryPage=command|sort), then this page is used instead
 	 ******************************************************************************************************/
 	static renderManual(container, options = {}) {
 		const element = CFWQueryRendering.getElement(container);
@@ -212,13 +213,14 @@ export class CFWQuery {
 			element.textContent = e.message;
 			throw e;
 		}
-		manual.render(element, options.onTry ?? null, options.type ?? null, options.name ?? null);
+		const { type = null, name = null } = ManualAccess.takeRequestedPage(element) ?? options;
+		manual.render(element, options.onTry ?? null, type, name);
 	}
 
 	/******************************************************************************************************
 	 * Shows the same manual in a window above the page, for example for a button. The window is also closed
-	 * when the user tries an example. If the file cfwquery-manual.js is not loaded, the website of the project
-	 * is opened in a new tab instead.
+	 * when the user tries an example. If the file cfwquery-manual.js is not loaded, the same page
+	 * is opened on the website of the project in a new tab instead.
 	 *
 	 * @param options see renderManual()
 	 * @return function that closes the window
