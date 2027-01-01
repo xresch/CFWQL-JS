@@ -1004,6 +1004,16 @@ Tasks:
 * Run all tests to verify build.
 ````
 
+### Prompt 51: Fewer Test Files
+
+````text
+Improvements: Project structure
+
+Tasks:
+* Move test in manuallinks.test.js to test file that contains the other tests for the manual.
+* Move tests in history.test.js to editor.test.js
+````
+
 
 ## Open Points
 
