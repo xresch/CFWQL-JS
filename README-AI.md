@@ -1065,6 +1065,35 @@ Expected: comment is explaihing what max does.
 Task: Change the comment.
 ````
 
+### Prompt 56: Example "Auto Interval"
+
+````text
+New Example: Tab: Charts - Example "Auto Interval"
+
+Example Query:
+| source random records = 3000
+| execute intervalpoints(200) # set max number of datapoints
+| crates
+	name=CRATE
+	by=TIME
+	type=time
+	step=interval() # interval calculated based on selected timeframe and intervalpoints
+	timeunit=intervalunit() # unit calculated based on selected timeframe and intervalpoints
+| stats
+	by=[CRATE, LIKES_TIRAMISU]
+	SUM=SUM(VALUE)
+| nullto value="undecided" fields=LIKES_TIRAMISU
+| chart
+	by=[LIKES_TIRAMISU]
+	type=bar
+	x=CRATE
+	y=SUM
+	multichart=true
+
+Tasks:
+* Add the example
+````
+
 
 ## Open Points
 

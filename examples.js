@@ -702,6 +702,28 @@ addExample("Multiple Charts", `
 `);
 
 
+addExample("Auto Interval", `
+| source random records = 3000
+| execute intervalpoints(200) # set max number of datapoints
+| crates
+	name=CRATE
+	by=TIME
+	type=time
+	step=interval() # interval calculated based on selected timeframe and intervalpoints
+	timeunit=intervalunit() # unit calculated based on selected timeframe and intervalpoints
+| stats
+	by=[CRATE, LIKES_TIRAMISU]
+	SUM=SUM(VALUE)
+| nullto value="undecided" fields=LIKES_TIRAMISU
+| chart
+	by=[LIKES_TIRAMISU]
+	type=bar
+	x=CRATE
+	y=SUM
+	multichart=true
+`);
+
+
 addExample("Zoom", `
 # Select a part of the chart with the mouse
 | source random type=stats seriesCount=1 records=200

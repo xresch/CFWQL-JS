@@ -618,6 +618,32 @@ describe("example page: Time", () => {
 });
 
 /*****************************************************************************************************
+ * The tab 'Charts': the steps of the time have to fit to the selected time frame.
+ *****************************************************************************************************/
+describe("example page: Charts", () => {
+
+	//================================================================
+	// Executes the example with a short and a long time frame. The size of the steps
+	// is different, but there are never more than 200 of them.
+	//================================================================
+	it("auto interval: the steps fit to the selected time frame", async () => {
+		const { editor, getExample, getRecords } = await open();
+		const HOUR = 60 * 60 * 1000;
+		const now = Date.now();
+		await getRecords(() => getExample("Charts", "Auto Interval").click());
+
+		for(const [hours, size] of [[1, 30 * 1000], [24 * 7, HOUR]]) {
+			const records = await getRecords(() => editor.timeframePicker.choose({ earliest: now - hours * HOUR, latest: now }));
+			assert.deepEqual(new Set(records.map(({ LIKES_TIRAMISU }) => LIKES_TIRAMISU)), new Set([true, false, "undecided"]));
+
+			const crates = [...new Set(records.map(({ CRATE }) => CRATE))].sort((a, b) => a - b);
+			assert.ok(crates.length > 2 && crates.length <= 200, "steps: "+crates.length);
+			assert.equal(Math.min(...crates.slice(1).map((time, index) => time - crates[index])), size);
+		}
+	});
+});
+
+/*****************************************************************************************************
  * The tab 'Your Data': pasting, typing, uploading and dropping data, and restoring data that was
  * replaced.
  *****************************************************************************************************/
