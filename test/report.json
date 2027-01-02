@@ -1,9 +1,9 @@
 {
-	"date": "2027-01-02T11:34:41.977Z",
-	"build": "dc2e335624900a0b3aac9c6a42d6a090f64bc84afd51127ce8b63fa69dcece67",
-	"tests": "f4476eb7e4886085c54b3ef32a70eaf24fc03fa7a0f121e561fe1b78a33b37b8",
+	"date": "2027-01-02T13:25:00.922Z",
+	"build": "fb01e94e279682ed2468d7c4c8f9117532b1254ed86233ad4beb5b5bc504d763",
+	"tests": "e0e629997f56d9af4d847c0c2a2f898945d84a7a15a6506770927ebd2e9c44cd",
 	"counts": {
-		"passed": 735,
+		"passed": 736,
 		"failed": 0,
 		"skipped": 0
 	},
@@ -274,7 +274,7 @@
 			"skipped": 0
 		},
 		"test/js/querysources.test.js": {
-			"passed": 59,
+			"passed": 60,
 			"failed": 0,
 			"skipped": 0
 		},

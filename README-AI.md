@@ -1270,6 +1270,16 @@ Implement the following improvement:
 Remove "Copyright (c) 2020 xresch" from the dist file headers.
 ````
 
+### Prompt 73: Less random data
+
+````text
+Do the following:
+
+1. Remove the 15 unused lists: about 32 KB. No query changes. Only someone's own extension could miss them. Also remove accociated methods that would return this data to avoid confusion, except where the data can be replaces by e.g. the country data list.
+2. Store the field names of the country data only once: about 17 KB. Today "CapitalLatitude" and the other names are repeated 244 times. All countries stay; rounding the coordinates to 2 decimals (about 1 km) saves another 2.5 KB.
+3. Shorten the seven long RPG lists (titles and name parts) to 100 entries each: about 17 KB. There are still plenty of combinations, but names repeat a bit more often.
+````
+
 
 ## Open Points
 

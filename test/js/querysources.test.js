@@ -843,6 +843,20 @@ describe("source random", () => {
 	});
 
 	//================================================================
+	// The countries are stored as text, the coordinates have to be numbers anyway.
+	//================================================================
+	it("type=countries: every country once, with all fields", () => {
+		const records = getRecords("| source random type=countries");
+		assert.equal(new Set(records.map(({ Country }) => Country)).size, records.length);
+		assert.deepEqual(records.find(({ CountryCode }) => CountryCode === "CH"), {
+			Country: "Switzerland", Capital: "Bern", CapitalLatitude: 46.92, CapitalLongitude: 7.47, CountryCode: "CH", Continent: "Europe"
+		});
+		for(const record of records) {
+			assert.deepEqual(Object.values(record).map(value => typeof value), ["string", "string", "number", "number", "string", "string"], record.Country);
+		}
+	});
+
+	//================================================================
 	// Checks the names of the fields for all types. Names that contain other
 	// characters than letters and numbers could be values.
 	//================================================================
