@@ -4902,7 +4902,7 @@ var XRMath = class _XRMath {
   }
   /***********************************************************************************************
    *
-   * @percentile a value between 0 and 100
+   * @percentile a value between 0 and 100, a number or a BigDecimal. Can have decimals, like 99.9
    ***********************************************************************************************/
   static bigPercentile(percentile, values) {
     while (values.remove(null)) ;
@@ -4910,7 +4910,7 @@ var XRMath = class _XRMath {
     if (count === 0) {
       return null;
     }
-    const percentilePosition = Math.ceil(Math.fround(count * Math.fround(percentile / 100)));
+    const percentilePosition = new BigDecimal(count).multiply(BigDecimal.valueOf(percentile)).divide(_XRMath.BIG_100, 0, RoundingMode.CEILING).intValue();
     values.sort(null);
     if (percentilePosition > 0) {
       return values.get(percentilePosition - 1);
@@ -5085,37 +5085,42 @@ var XRMath = class _XRMath {
    * Extract Seasonality plus Residual from time series.
    *
    * @param timeseries the list of numbers in the time series
-   * @param trend the underlying trend in the times series, for example.
+   * @param trend the underlying trend in the times series, null if there is no trend for a number.
    *
-   * @return BigDecimal the autocorrelation value
+   * @return list of numbers, null if there is no trend, or if the number can't be divided by it
    ***********************************************************************************************/
   static decomposeSeasonalityResidual(timeseries, trend, useMultiplicative) {
     const seasonalityResidual = new ArrayList();
     for (let i = 0; i < timeseries.size(); i++) {
-      if (trend.get(i).compareTo(_XRMath.ZERO) === 0) {
-        seasonalityResidual.add(useMultiplicative ? BigDecimal.ONE : _XRMath.ZERO);
+      if (!_XRMath.decomposeIsTrendUsable(trend.get(i), useMultiplicative)) {
+        seasonalityResidual.add(null);
+      } else if (useMultiplicative) {
+        seasonalityResidual.add(timeseries.get(i).divide(trend.get(i), _XRMath.GLOBAL_SCALE, RoundingMode.HALF_UP));
       } else {
-        if (useMultiplicative) {
-          seasonalityResidual.add(timeseries.get(i).divide(trend.get(i), _XRMath.GLOBAL_SCALE, RoundingMode.HALF_UP));
-        } else {
-          seasonalityResidual.add(timeseries.get(i).subtract(trend.get(i)));
-        }
+        seasonalityResidual.add(timeseries.get(i).subtract(trend.get(i)));
       }
     }
     return seasonalityResidual;
   }
   /***********************************************************************************************
+   * Returns false if there is no trend. A trend of zero is a normal value for the additive model, but
+   * the multiplicative model can't divide by it.
+   ***********************************************************************************************/
+  static decomposeIsTrendUsable(trendValue, useMultiplicative) {
+    return trendValue != null && !(useMultiplicative && trendValue.compareTo(_XRMath.ZERO) === 0);
+  }
+  /***********************************************************************************************
    * Extract Residual component from (seasonality + residual).
    *
    * @param timeseries the list of numbers in the time series
-   * @param trend the underlying trend in the times series, for example.
+   * @param trend the underlying trend in the times series, null if there is no trend for a number.
    *
    * @return BigDecimal the autocorrelation value
    ***********************************************************************************************/
   static decomposeResidual(timeseries, trend, seasonality, useMultiplicative) {
     const residual = new ArrayList();
     for (let i = 0; i < timeseries.size(); i++) {
-      if (trend.get(i).compareTo(BigDecimal.ZERO) === 0) {
+      if (!_XRMath.decomposeIsTrendUsable(trend.get(i), useMultiplicative)) {
         residual.add(useMultiplicative ? BigDecimal.ONE : BigDecimal.ZERO);
       } else {
         if (useMultiplicative) {
@@ -5131,23 +5136,27 @@ var XRMath = class _XRMath {
   /***********************************************************************************************
    * Estimate Seasonality by Averaging Over Cycles.
    * @param minLag TODO
-   * @param seasonalityResidual time series without trend
+   * @param seasonalityResidual time series without trend, nulls are not part of the averages
    * @param minLag the minimum lag for the calculations
    *
    * @return BigDecimal the autocorrelation value
    ***********************************************************************************************/
   static decomposeSeasonality(series, seasonalityResidual, minLag, maxLag, useMultiplicative) {
     const seasonLength = _XRMath.decomposeEstimateSeasonalityLag(seasonalityResidual, minLag, maxLag);
+    const noSeasonality = useMultiplicative ? _XRMath.ONE : _XRMath.ZERO;
     const seasonAverages = new ArrayList();
     for (let i = 0; i < seasonLength; i++) {
       let sum = _XRMath.ZERO;
       let count = 0;
       for (let j = i; j < seasonalityResidual.size(); j += seasonLength) {
         const current = seasonalityResidual.get(j);
+        if (current == null) {
+          continue;
+        }
         sum = sum.add(current);
         count++;
       }
-      seasonAverages.add(count > 0 ? sum.divide(BigDecimal.valueOf(count), _XRMath.GLOBAL_SCALE, RoundingMode.HALF_UP) : _XRMath.ZERO);
+      seasonAverages.add(count > 0 ? sum.divide(BigDecimal.valueOf(count), _XRMath.GLOBAL_SCALE, RoundingMode.HALF_UP) : noSeasonality);
     }
     const seasonality = new ArrayList(seasonalityResidual);
     for (let i = 0; i < seasonalityResidual.size(); i++) {
@@ -5188,36 +5197,36 @@ var XRMath = class _XRMath {
   /***********************************************************************************************
    * Compute autocorrelation for a given lag.
    *
-   * @param series the list of numbers in the time series
+   * @param series the list of numbers in the time series, nulls are ignored
    * @param precision the precision of digits for the resulting values.
    *
    * @return BigDecimal the autocorrelation value
    ***********************************************************************************************/
   static computeAutocorrelation(series, lag) {
     if (series.size() < lag) return BigDecimal.ZERO;
-    const mean = _XRMath.bigAvg(series, _XRMath.GLOBAL_SCALE, false);
+    const numbers = new ArrayList();
+    for (const value of series) {
+      if (value != null) {
+        numbers.add(value);
+      }
+    }
+    const mean = _XRMath.bigAvg(numbers, _XRMath.GLOBAL_SCALE, false);
     if (mean == null) {
       return _XRMath.ZERO;
     }
     let numerator = _XRMath.ZERO;
     let denominator = _XRMath.ZERO;
     for (let i = 0; i < series.size() - lag; i++) {
-      let value = series.get(i);
-      if (value == null) {
-        value = _XRMath.ZERO;
-      }
-      let valueLag = series.get(i + lag);
-      if (valueLag == null) {
-        valueLag = _XRMath.ZERO;
+      const value = series.get(i);
+      const valueLag = series.get(i + lag);
+      if (value == null || valueLag == null) {
+        continue;
       }
       const diff1 = value.subtract(mean);
       const diff2 = valueLag.subtract(mean);
       numerator = numerator.add(diff1.multiply(diff2));
     }
-    for (let value of series) {
-      if (value == null) {
-        value = _XRMath.ZERO;
-      }
+    for (const value of numbers) {
       const diff = value.subtract(mean);
       denominator = denominator.add(diff.multiply(diff));
     }
@@ -20765,13 +20774,13 @@ var CFWQueryCommandDecompose = class _CFWQueryCommandDecompose extends CFWQueryC
           }
         }
         CFW.Math.forwardFill(currentValues);
-        const trend = CFW.Math.bigMovAvgArray(currentValues, this.period, this.precision, BigDecimal.ZERO);
+        const trend = CFW.Math.bigMovAvgArray(currentValues, this.period, this.precision, null);
         const seasonalityResidual = CFW.Math.decomposeSeasonalityResidual(currentValues, trend, this.multiplicative);
         const seasonality = CFW.Math.decomposeSeasonality(currentValues, seasonalityResidual, this.minLag, this.maxLag, this.multiplicative);
         const residual = CFW.Math.decomposeResidual(currentValues, trend, seasonality, this.multiplicative);
         for (let r = 0; r < currentRecords.size(); r++) {
           const record = currentRecords.get(r);
-          record.addProperty(this.nameTrend, trend.get(r));
+          record.addProperty(this.nameTrend, trend.get(r) ?? BigDecimal.ZERO);
           record.addProperty(this.nameSeason, seasonality.get(r));
           record.addProperty(this.nameResidual, residual.get(r));
           this.outQueue.add(record);
@@ -26257,7 +26266,7 @@ var CFWQueryCommandMovStdev = class _CFWQueryCommandMovStdev extends CFWQueryCom
       }
       const mathPeriodic = this.periodicMap.get(groupID);
       const big = value.getAsBigDecimal();
-      const movavg = mathPeriodic.calcMovStdev(big, false);
+      const movavg = mathPeriodic.calcMovStdev(big, this.population);
       record.addProperty(this.name, movavg);
       this.outQueue.add(record);
     }
@@ -30793,7 +30802,7 @@ var CFWQueryCommandTopN = class _CFWQueryCommandTopN extends CFWQueryCommand {
       }
       if (this.others && this.objectListToSort.size() > this.N) {
         let sum = CFW.Math.ZERO;
-        for (let i = this.N; i < this.objectListToSort.size() - 1; i++) {
+        for (let i = this.N; i < this.objectListToSort.size(); i++) {
           const current = this.objectListToSort.get(i);
           const value = QueryPartValue.newFromJsonElement(current.get(this.valueField));
           if (value.isNumberOrNumberString()) {
@@ -37620,12 +37629,7 @@ var CFWQueryFunctionPerc = class extends CFWQueryFunction {
   resolvePercentile(parameters) {
     if (this.percentile == null && parameters.size() > 1) {
       if (parameters.get(1).isNumberOrNumberString()) {
-        this.percentile = parameters.get(1).getAsInteger();
-        if (this.percentile < 0) {
-          this.percentile = 0;
-        } else if (this.percentile > 100) {
-          this.percentile = 100;
-        }
+        this.percentile = parameters.get(1).getAsBigDecimal().max(CFW.Math.ZERO).min(CFW.Math.BIG_100);
       }
     }
   }

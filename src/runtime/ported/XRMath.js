@@ -794,7 +794,7 @@ export class XRMath {
 
 	/***********************************************************************************************
 	 *
-	 * @percentile a value between 0 and 100
+	 * @percentile a value between 0 and 100, a number or a BigDecimal. Can have decimals, like 99.9
 	 ***********************************************************************************************/
 	static bigPercentile(percentile, values) {
 
@@ -806,7 +806,11 @@ export class XRMath {
 			return null;
 		}
 
-		const percentilePosition = Math.ceil( Math.fround(count * Math.fround(percentile / 100)) );
+		// calculated exactly, with rounding errors the next higher position could be used
+		const percentilePosition = new BigDecimal(count)
+										.multiply(BigDecimal.valueOf(percentile))
+										.divide(XRMath.BIG_100, 0, RoundingMode.CEILING)
+										.intValue();
 
 		//---------------------------
 		// Retrieve number
@@ -1062,22 +1066,20 @@ export class XRMath {
 	 * Extract Seasonality plus Residual from time series.
 	 *
 	 * @param timeseries the list of numbers in the time series
-	 * @param trend the underlying trend in the times series, for example.
+	 * @param trend the underlying trend in the times series, null if there is no trend for a number.
 	 *
-	 * @return BigDecimal the autocorrelation value
+	 * @return list of numbers, null if there is no trend, or if the number can't be divided by it
 	 ***********************************************************************************************/
     static decomposeSeasonalityResidual(timeseries, trend, useMultiplicative) {
     	const seasonalityResidual = new ArrayList();
 
         for (let i = 0; i < timeseries.size(); i++) {
-            if (trend.get(i).compareTo(XRMath.ZERO) === 0) {
-                seasonalityResidual.add(useMultiplicative ? BigDecimal.ONE : XRMath.ZERO);
+            if (!XRMath.decomposeIsTrendUsable(trend.get(i), useMultiplicative)) {
+                seasonalityResidual.add(null);
+            } else if (useMultiplicative) {
+                seasonalityResidual.add(timeseries.get(i).divide(trend.get(i), XRMath.GLOBAL_SCALE, RoundingMode.HALF_UP));
             } else {
-                if (useMultiplicative) {
-                    seasonalityResidual.add(timeseries.get(i).divide(trend.get(i), XRMath.GLOBAL_SCALE, RoundingMode.HALF_UP));
-                } else {
-                    seasonalityResidual.add(timeseries.get(i).subtract(trend.get(i)));
-                }
+                seasonalityResidual.add(timeseries.get(i).subtract(trend.get(i)));
             }
         }
 
@@ -1085,10 +1087,18 @@ export class XRMath {
     }
 
 	/***********************************************************************************************
+	 * Returns false if there is no trend. A trend of zero is a normal value for the additive model, but
+	 * the multiplicative model can't divide by it.
+	 ***********************************************************************************************/
+    static decomposeIsTrendUsable(trendValue, useMultiplicative) {
+    	return trendValue != null && !(useMultiplicative && trendValue.compareTo(XRMath.ZERO) === 0);
+    }
+
+	/***********************************************************************************************
 	 * Extract Residual component from (seasonality + residual).
 	 *
 	 * @param timeseries the list of numbers in the time series
-	 * @param trend the underlying trend in the times series, for example.
+	 * @param trend the underlying trend in the times series, null if there is no trend for a number.
 	 *
 	 * @return BigDecimal the autocorrelation value
 	 ***********************************************************************************************/
@@ -1096,7 +1106,7 @@ export class XRMath {
     	const residual = new ArrayList();
 
         for (let i = 0; i < timeseries.size(); i++) {
-            if (trend.get(i).compareTo(BigDecimal.ZERO) === 0) {
+            if (!XRMath.decomposeIsTrendUsable(trend.get(i), useMultiplicative)) {
                 residual.add(useMultiplicative ? BigDecimal.ONE : BigDecimal.ZERO);
             } else {
                 if (useMultiplicative) {
@@ -1115,7 +1125,7 @@ export class XRMath {
 	/***********************************************************************************************
 	 * Estimate Seasonality by Averaging Over Cycles.
 	 * @param minLag TODO
-	 * @param seasonalityResidual time series without trend
+	 * @param seasonalityResidual time series without trend, nulls are not part of the averages
 	 * @param minLag the minimum lag for the calculations
 	 *
 	 * @return BigDecimal the autocorrelation value
@@ -1125,6 +1135,7 @@ export class XRMath {
 
         //-------------------------------------------------
         // Step 1: Compute Averaged Seasonal Components
+        const noSeasonality = useMultiplicative ? XRMath.ONE : XRMath.ZERO;
         const seasonAverages = new ArrayList();
         for (let i = 0; i < seasonLength; i++) {
             let sum = XRMath.ZERO;
@@ -1132,11 +1143,12 @@ export class XRMath {
 
             for (let j = i; j < seasonalityResidual.size(); j += seasonLength) {
                 const current = seasonalityResidual.get(j);
+                if (current == null) { continue; }
                 sum = sum.add(current);
                 count++;
             }
 
-            seasonAverages.add(count > 0 ? sum.divide(BigDecimal.valueOf(count), XRMath.GLOBAL_SCALE, RoundingMode.HALF_UP) : XRMath.ZERO);
+            seasonAverages.add(count > 0 ? sum.divide(BigDecimal.valueOf(count), XRMath.GLOBAL_SCALE, RoundingMode.HALF_UP) : noSeasonality);
         }
 
         // Step 2: Apply Averaged Seasonality to Full Time Series
@@ -1192,7 +1204,7 @@ export class XRMath {
 	/***********************************************************************************************
 	 * Compute autocorrelation for a given lag.
 	 *
-	 * @param series the list of numbers in the time series
+	 * @param series the list of numbers in the time series, nulls are ignored
 	 * @param precision the precision of digits for the resulting values.
 	 *
 	 * @return BigDecimal the autocorrelation value
@@ -1200,7 +1212,12 @@ export class XRMath {
     static computeAutocorrelation(series, lag) {
         if (series.size() < lag) return BigDecimal.ZERO;
 
-        const mean = XRMath.bigAvg(series, XRMath.GLOBAL_SCALE, false);
+        const numbers = new ArrayList();
+        for(const value of series) {
+        	if(value != null) { numbers.add(value); }
+        }
+
+        const mean = XRMath.bigAvg(numbers, XRMath.GLOBAL_SCALE, false);
         if(mean == null) { return XRMath.ZERO; }
 
         let numerator = XRMath.ZERO;
@@ -1208,16 +1225,16 @@ export class XRMath {
 
         for (let i = 0; i < (series.size() - lag) ; i++) {
 
-        	let value = series.get(i); 		 if(value == null) 		{ value = XRMath.ZERO;}
-        	let valueLag = series.get(i+lag); if(valueLag == null) 	{ valueLag = XRMath.ZERO;}
+        	const value = series.get(i);
+        	const valueLag = series.get(i+lag);
+        	if(value == null || valueLag == null) { continue; }
 
             const diff1 = value.subtract(mean);
             const diff2 = valueLag.subtract(mean);
             numerator = numerator.add(diff1.multiply(diff2));
         }
 
-        for(let value of series) {
-        	if(value == null) { value = XRMath.ZERO; }
+        for(const value of numbers) {
             const diff = value.subtract(mean);
             denominator = denominator.add(diff.multiply(diff));
         }

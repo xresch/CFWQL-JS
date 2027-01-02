@@ -1163,6 +1163,16 @@ Fix the following:
 | 9 | `psar` with `precision=1` | The acceleration 0.02 is rounded to 0 | PSAR never moves |
 ````
 
+### Prompt 62: Fix decompose, perc(), movstdev and topn
+
+````text
+Fix the following:
+| 10 | `decompose` | The first records without a trend count as 0 in the seasonal average; a trend of exactly 0 sets everything to 0 | 6.125 instead of 7 |
+| 11 | `perc()` | Rounding error picks the next higher value for some counts; decimals like 99.9 are cut to 99 | 60% of 1 to 25 = 16, should be 15 |
+| 12 | `movstdev population=true` | Has no effect (already known) | |
+| 13 | `topn others=true` | The last record is missing in "Others" (already known) | 3 instead of 5 |
+````
+
 
 ## Open Points
 

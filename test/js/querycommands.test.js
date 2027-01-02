@@ -88,6 +88,84 @@ describe("psar", () => {
 });
 
 /*****************************************************************************************************
+ * Command decompose: splits the values into trend, seasonality and residual.
+ *****************************************************************************************************/
+describe("decompose", () => {
+
+	const SEASON = [7, -1, -1, -1, -1, -1, -1, -1];
+
+	/** Decomposes 64 values that repeat after 8 records: base + season. */
+	function decompose(base, multiplicative) {
+		const data = Array.from({ length: 64 }, (_, i) => ({ V: base + SEASON[i % 8] }));
+		return getRecords(new CFWQuery("| source direct | decompose field=V period=8 multiplicative="+multiplicative).data(data));
+	}
+
+	//================================================================
+	// The first seven records have no trend, because the average needs eight values.
+	// They must not have an influence on the seasonality.
+	//================================================================
+	it("records without a trend are not part of the seasonality", () => {
+		//-------------------------------------------
+		// Additive
+		const additive = decompose(100, false);
+		assert.deepEqual(additive.map(({ seasonal }) => seasonal), additive.map((_, i) => SEASON[i % 8]));
+		assert.deepEqual(additive[20], { V: 99, trend: 100, seasonal: -1, residual: 0 });
+
+		//-------------------------------------------
+		// Multiplicative
+		const multiplicative = decompose(100, true);
+		assert.deepEqual(multiplicative.map(({ seasonal }) => seasonal), multiplicative.map((_, i) => (100 + SEASON[i % 8]) / 100));
+		assert.deepEqual(multiplicative[20], { V: 99, trend: 100, seasonal: 0.99, residual: 1 });
+	});
+
+	//================================================================
+	// A trend of zero is a normal value if the components are added. It is only not
+	// possible to divide by it.
+	//================================================================
+	it("a trend of exactly zero", () => {
+		const additive = decompose(0, false);
+		assert.deepEqual(additive.map(({ seasonal }) => seasonal), additive.map((_, i) => SEASON[i % 8]));
+		assert.deepEqual(additive[16], { V: 7, trend: 0, seasonal: 7, residual: 0 });
+
+		assert.deepEqual(decompose(0, true)[16], { V: 7, trend: 0, seasonal: 1, residual: 1 });
+	});
+});
+
+/*****************************************************************************************************
+ * Command movstdev: adds a moving standard deviation.
+ *****************************************************************************************************/
+describe("movstdev", () => {
+
+	//================================================================
+	// The population divides by the number of values, the sample by one less.
+	//================================================================
+	it("population and sample", () => {
+		const run = parameter => getRecords(new CFWQuery("| source direct | movstdev field=V name=S period=2 "+parameter).data([{ V: 1 }, { V: 5 }, { V: 7 }])).map(({ S }) => S);
+		assert.deepEqual(run("population=true"), [null, 2, 1]);
+		assert.deepEqual(run("population=false"), [null, 2.82843, 1.41421]);
+		assert.deepEqual(run(""), run("population=false"));
+	});
+});
+
+/*****************************************************************************************************
+ * Command topn: keeps the highest values, and summarizes the others.
+ *****************************************************************************************************/
+describe("topn", () => {
+
+	//================================================================
+	// The record 'Others' has the sum of all records that are not in the result,
+	// also if there is only one.
+	//================================================================
+	it("'Others' is the sum of all other records", () => {
+		const data = [{ N: "a", V: 100 }, { N: "b", V: 50 }, { N: "c", V: 7 }, { N: "d", V: 1 }];
+		const run = n => getRecords(new CFWQuery("| source direct | topn value=V label=N others=true n="+n).data(data)).map(({ N, V }) => [N, V]);
+		assert.deepEqual(run(1), [["a", 100], ["Others", 58]]);
+		assert.deepEqual(run(3), [["a", 100], ["b", 50], ["c", 7], ["Others", 1]]);
+		assert.deepEqual(run(4), [["a", 100], ["b", 50], ["c", 7], ["d", 1]]);
+	});
+});
+
+/*****************************************************************************************************
  * Command crates: puts the values into ranges.
  *****************************************************************************************************/
 describe("crates", () => {
@@ -1030,16 +1108,6 @@ describe("defects of the Java original that are kept: commands", () => {
 	});
 
 	//================================================================
-	// The record 'Others' should have the sum of all other records, but the last one
-	// is missing.
-	//================================================================
-	it("topn: the last record is not part of the sum of 'Others'", () => {
-		const data = [{ N: "a", V: 100 }, { N: "b", V: 50 }, { N: "c", V: 7 }, { N: "d", V: 1 }];
-		const records = getRecords(new CFWQuery("| source direct | topn n=1 value=V label=N others=true").data(data));
-		assert.deepEqual(records.map(record => [record.N, record.V]), [["a", 100], ["Others", 57]]);
-	});
-
-	//================================================================
 	// If a group has no values at all, its records are in the result twice.
 	//================================================================
 	it("changepoint and decompose: records of a group that only has null values are returned twice", () => {
@@ -1047,13 +1115,5 @@ describe("defects of the Java original that are kept: commands", () => {
 		for(const command of ["changepoint", "decompose"]) {
 			assert.deepEqual(getRecords(new CFWQuery("| source direct | "+command+" field=V").data(data)).map(record => record.N), [1, 2, 1, 2], command);
 		}
-	});
-
-	//================================================================
-	// The result is the same, whatever the parameter population is.
-	//================================================================
-	it("movstdev: population has no effect", () => {
-		const run = population => getRecords(new CFWQuery("| source direct | movstdev field=V period=2 population="+population).data([{ V: 1 }, { V: 5 }, { V: 7 }]));
-		assert.deepEqual(run(true), run(false));
 	});
 });

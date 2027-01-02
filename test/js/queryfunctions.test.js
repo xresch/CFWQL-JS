@@ -201,6 +201,31 @@ describe("calculations: correct results", () => {
 	});
 
 	//================================================================
+	// The percentile is the value at the position count * percentile / 100, rounded
+	// up. Rounding errors must not move it to the next value.
+	//================================================================
+	it("perc: position of the value", () => {
+		const getPercentile = (count, percentile) => getRecords(new CFWQuery("| source direct | stats P=perc(V, "+percentile+")")
+				.data(Array.from({ length: count }, (_, i) => ({ V: i + 1 }))))[0].P;
+
+		//-------------------------------------------
+		// All whole percentiles, calculated with whole numbers
+		for(const count of [1, 7, 10, 25, 100]) {
+			for(let percentile = 0; percentile <= 100; percentile++) {
+				const position = Math.max(1, Math.floor((count * percentile + 99) / 100));
+				assert.equal(getPercentile(count, percentile), position, percentile+"% of "+count);
+			}
+		}
+
+		//-------------------------------------------
+		// Percentiles with decimals, or out of range
+		for(const [count, percentile, expected] of [[1000, 99.9, 999], [1000, 99.99, 1000], [1000, 99, 990], [200, 0.5, 1], [200, 2.5, 5], [10, 150, 10], [10, -5, 1]]) {
+			assert.equal(getPercentile(count, percentile), expected, percentile+"% of "+count);
+		}
+		assert.equal(calculate("perc([1,2,3,4,5,6,7,8,9,10], 90.1)"), 10);
+	});
+
+	//================================================================
 	// Times have 13 digits but only differ in the last ones. Rounding before the end
 	// of the calculation would lose the differences.
 	//================================================================

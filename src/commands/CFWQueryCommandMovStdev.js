@@ -202,7 +202,7 @@ export class CFWQueryCommandMovStdev extends CFWQueryCommand {
 			const mathPeriodic = this.periodicMap.get(groupID);
 			const big = value.getAsBigDecimal();
 
-			const movavg = mathPeriodic.calcMovStdev(big, false);
+			const movavg = mathPeriodic.calcMovStdev(big, this.population);
 
 			record.addProperty(this.name, movavg);
 

@@ -304,6 +304,11 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `bollbands` with a `period` above 20 | The factor for the width of the bands drops from 2 to 1.05 and then grows without a limit, 5 for a period of 100 | Grows evenly from 2 to 2.5 for a period of 50, and stays there. Up to 20 it is the same as in Java |
 | `psar`, start | Uses the high values as low values, so a rising trend starts at the high value | Starts at the low value |
 | `psar` with a low `precision` | Rounds the acceleration too, with `precision=1` the default of 0.02 is 0 and the value never moves | The acceleration is not rounded |
+| `decompose`, first records | They have no trend, but are used as 0 (or 1 if multiplicative) for the seasonality, so it is too small | Not used for the seasonality |
+| `decompose` with a trend of exactly 0 | Seasonality and residual are 0 if `multiplicative=false` | Calculated like for every other trend |
+| `perc()` | Rounding errors can pick the next higher value, 60% of 1 to 25 is 16. Decimals of the percentile are cut off | Calculated exactly, 15. Supports decimals like 99.9 |
+| `movstdev population=true` | Has no effect | Calculates the population standard deviation |
+| `topn others=true` | The last record is missing in the sum of "Others" | Sum of all other records |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |
 | `median()` with an even count of values | Rounded to the decimals of the values, `median([1,2])` is 2 | Exact, 1.5. Also used by `movoutlier` and `source random type=stats` |
@@ -324,9 +329,7 @@ Changing them would change the results of existing queries. Except the last one,
 
 - **`crates type=number`:** there are gaps between the ranges. With a step of 10, the value 10.5 is neither in `0 - 10` nor in `11 - 20`, and ends in the last crate like `>= 9991`.
 - **`crates type=alpha`:** if the step does not divide 26 (also with the default of 10), values that do not start with a letter get the last range like `U - Z`. Otherwise they get `Other`.
-- **`topn others=true`:** the last record is not part of the sum of "Others".
 - **`changepoint` and `decompose`:** if all values of a group are null, every record of the group is returned twice.
-- **`movstdev population=true`:** has no effect.
 - **`round()`:** a precision that is not a number creates an error, because the check looks at the value and not at the precision.
 - **`timetruncate()` with the units `M` and `y`:** returns the last day of the previous month or year instead of the first day.
 - **`nullif()` (`QueryPartValue.equalsIgnoreType()`, a `return` is missing):** values with different types are never the same, for example `nullif('5', 5)` returns `'5'`.

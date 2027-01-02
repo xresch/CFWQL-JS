@@ -186,7 +186,7 @@ export class CFWQueryCommandTopN extends CFWQueryCommand {
 			&& this.objectListToSort.size() > this.N) {
 
 				let sum = CFW.Math.ZERO;
-				for(let i = this.N; i < this.objectListToSort.size()-1; i++) {
+				for(let i = this.N; i < this.objectListToSort.size(); i++) {
 					const current = this.objectListToSort.get(i);
 					const value = QueryPartValue.newFromJsonElement(current.get(this.valueField));
 

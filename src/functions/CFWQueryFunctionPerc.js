@@ -147,12 +147,10 @@ export class CFWQueryFunctionPerc extends CFWQueryFunction {
 		// Resolve Percentile
 		if(this.percentile == null && parameters.size() > 1) {
 			if(parameters.get(1).isNumberOrNumberString()) {
-				this.percentile = parameters.get(1).getAsInteger();
-				if(this.percentile < 0) {
-					this.percentile = 0;
-				}else if(this.percentile > 100) {
-					this.percentile = 100;
-				}
+				// can have decimals, like 99.9
+				this.percentile = parameters.get(1).getAsBigDecimal()
+										.max(CFW.Math.ZERO)
+										.min(CFW.Math.BIG_100);
 			}
 		}
 	}

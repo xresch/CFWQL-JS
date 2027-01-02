@@ -264,7 +264,7 @@ export class CFWQueryCommandDecompose extends CFWQueryCommand {
 				// Calculate Components
 
 				CFW.Math.forwardFill(currentValues);
-				const trend = CFW.Math.bigMovAvgArray(currentValues, this.period, this.precision, BigDecimal.ZERO);
+				const trend = CFW.Math.bigMovAvgArray(currentValues, this.period, this.precision, null);
 				const seasonalityResidual = CFW.Math.decomposeSeasonalityResidual(currentValues, trend, this.multiplicative);
 				const seasonality = CFW.Math.decomposeSeasonality(currentValues, seasonalityResidual, this.minLag, this.maxLag, this.multiplicative);
 				const residual = CFW.Math.decomposeResidual(currentValues, trend, seasonality, this.multiplicative);
@@ -274,7 +274,8 @@ export class CFWQueryCommandDecompose extends CFWQueryCommand {
 				for(let r = 0 ; r < currentRecords.size(); r++) {
 
 					const record = currentRecords.get(r);
-					record.addProperty(this.nameTrend, trend.get(r));
+					// the first records have no trend, because the average needs more values
+					record.addProperty(this.nameTrend, trend.get(r) ?? BigDecimal.ZERO);
 					record.addProperty(this.nameSeason, seasonality.get(r));
 					record.addProperty(this.nameResidual, residual.get(r));
 
