@@ -148,10 +148,9 @@ describe("movstdev", () => {
 });
 
 /*****************************************************************************************************
- * The parameter precision is the number of digits after the decimal point. Large numbers must not lose
- * the digits in front of it.
+ * The parameter precision is the number of digits after the decimal point. Only the result is rounded.
  *****************************************************************************************************/
-describe("precision of large numbers", () => {
+describe("precision", () => {
 
 	const VALUES = [1000, 2, 24, 493.13];
 
@@ -185,6 +184,40 @@ describe("precision of large numbers", () => {
 		assert.deepEqual(run(command, "Bmovavg"), [null, null, 342, 173.043]);
 		assert.deepEqual(run(command, "Bupper"), [null, null, 997.444, 492.077]);
 		assert.deepEqual(run(command, "Blower"), [null, null, -313.444, -145.991]);
+	});
+
+	//================================================================
+	// Gains and losses of the periods: 5 and 2, then 1 and 2.
+	//================================================================
+	it("rsi", () => {
+		const values = [1, 5, 3, 4, 4];
+		assert.deepEqual(run("rsi field=V name=R period=4 precision=3", "R", values), [null, null, null, 71.429, 33.333]);
+		assert.deepEqual(run("rsi field=V name=R period=4 precision=0", "R", values), [null, null, null, 71, 33]);
+
+		//-------------------------------------------
+		// Small values, only gains, only losses
+		assert.deepEqual(run("rsi field=V name=R period=4 precision=1", "R", values.map(value => value / 1000)), [null, null, null, 71.4, 33.3]);
+		assert.deepEqual(run("rsi field=V name=R period=3 precision=2", "R", [1, 2, 3]), [null, null, 100]);
+		assert.deepEqual(run("rsi field=V name=R period=3 precision=2", "R", [3, 2, 1]), [null, null, 0]);
+	});
+
+	//================================================================
+	// Difference to the first value in percent, or the value compared to the base.
+	//================================================================
+	it("index", () => {
+		const values = [3, 4, 3.001];
+		assert.deepEqual(run("index field=V name=R", "R", values), [0, 33.333333, 0.033333]);
+		assert.deepEqual(run("index field=V name=R precision=2", "R", values), [0, 33.33, 0.03]);
+		assert.deepEqual(run("index field=V name=R precision=2 base=100", "R", values), [100, 133.33, 100.03]);
+		assert.deepEqual(run("index field=V name=R precision=0 base=1000", "R", values), [1000, 1333, 1000]);
+	});
+
+	//================================================================
+	// The score has no parameter for the precision, and is rounded to six decimals.
+	//================================================================
+	it("score", () => {
+		assert.deepEqual(run("score 'a'=[1, V] 'b'=[2, 0]", "score", [1, 2, 3]), [0.333333, 0.666667, 1]);
+		assert.deepEqual(run("score 'a'=[1.0, 10] 'b'=[4.0, 100]", "score", [1]), [82]);
 	});
 });
 

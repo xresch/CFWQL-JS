@@ -152,6 +152,11 @@ export class CFWQueryFunctionAvg extends CFWQueryFunction {
 				countNulls = parameters.get(1).getAsBoolean();
 			}
 
+			if(parameters.size() > 2
+			&& parameters.get(2).isNumberOrNumberString()) {
+				this.precision = parameters.get(2).getAsInteger();
+			}
+
 			if(param.isJsonArray()) {
 
 				const array = param.getAsJsonArray();

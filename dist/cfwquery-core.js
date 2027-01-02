@@ -4586,18 +4586,10 @@ var XRMathPeriodic = class {
       ;
       rsiPreviousValue = currentValue;
     }
-    const rsiAvgGains = sumGains.divide(this.bigPeriod, XRMath.ROUND_UP);
-    const rsiAvgLosses = sumLosses.divide(this.bigPeriod, XRMath.ROUND_UP);
-    const sumAvgUpDown = rsiAvgGains.add(rsiAvgLosses);
-    let rsi;
-    if (rsiAvgLosses.compareTo(XRMath.ZERO) === 0) {
-      rsi = XRMath.BIG_100;
-    } else if (rsiAvgGains.compareTo(XRMath.ZERO) === 0) {
-      rsi = XRMath.ZERO;
-    } else {
-      rsi = rsiAvgGains.divide(sumAvgUpDown, XRMath.ROUND_UP).multiply(XRMath.BIG_100);
+    if (sumLosses.compareTo(XRMath.ZERO) === 0) {
+      return XRMath.BIG_100.setScale(this.precision, XRMath.ROUND_UP);
     }
-    return rsi.setScale(this.precision, XRMath.ROUND_UP);
+    return sumGains.multiply(XRMath.BIG_100).divide(sumGains.add(sumLosses), this.precision, XRMath.ROUND_UP);
   }
 };
 var XRMathParabolicSAR = class {
@@ -23192,10 +23184,10 @@ var CFWQueryCommandIndex = class _CFWQueryCommandIndex extends CFWQueryCommand {
         record.add(this.name, JsonNull.INSTANCE);
       } else {
         if (this.base == null) {
-          const percentageIndex = currentValue.divide(firstValue, this.precision, CFW.Math.ROUND_UP).subtract(CFW.Math.ONE).multiply(CFW.Math.BIG_100);
+          const percentageIndex = currentValue.subtract(firstValue).multiply(CFW.Math.BIG_100).divide(firstValue, this.precision, CFW.Math.ROUND_UP);
           record.addProperty(this.name, percentageIndex);
         } else {
-          const percentageIndex = currentValue.divide(firstValue, this.precision, CFW.Math.ROUND_UP).multiply(this.base);
+          const percentageIndex = currentValue.multiply(this.base).divide(firstValue, this.precision, CFW.Math.ROUND_UP);
           record.addProperty(this.name, percentageIndex);
         }
       }
@@ -29684,7 +29676,8 @@ var CFWQueryCommandScore = class _CFWQueryCommandScore extends CFWQueryCommand {
         sumWeights = sumWeights.add(scoreWeight);
         sumWeightedScores = sumWeightedScores.add(scoreValue.multiply(scoreWeight));
       }
-      const score = sumWeightedScores.divide(sumWeights, RoundingMode.HALF_UP);
+      const scale = Math.max(CFW.Math.GLOBAL_SCALE, sumWeightedScores.scale());
+      const score = sumWeightedScores.divide(sumWeights, scale, RoundingMode.HALF_UP);
       scoreDetails.addProperty("_sumWeights", sumWeights);
       scoreDetails.addProperty("_sumWeightedScores", sumWeightedScores);
       scoreDetails.addProperty("_score", score);
@@ -32267,6 +32260,9 @@ var CFWQueryFunctionAvg = class _CFWQueryFunctionAvg extends CFWQueryFunction {
       let countNulls = false;
       if (parameters.size() > 1) {
         countNulls = parameters.get(1).getAsBoolean();
+      }
+      if (parameters.size() > 2 && parameters.get(2).isNumberOrNumberString()) {
+        this.precision = parameters.get(2).getAsInteger();
       }
       if (param.isJsonArray()) {
         const array = param.getAsJsonArray();

@@ -1180,6 +1180,15 @@ Fix if not already fixed:
 - **14. `movstdev`, `movdiff`, `bollbands`, `stdev()`:** it counts all digits, e.g. 570 instead of 569.848.
 ````
 
+### Prompt 64: Fix decimals of rsi, index, avg() and score
+
+````text
+Fix the following:
+- **15. `rsi`, `index`:** two decimals are lost, e.g. RSI 70.5 instead of 70.464. With `precision=0`, RSI is only 0 or 100.
+- **16. `avg()` on arrays:** `precision` is ignored, it always uses 3 decimals.
+- **17. `score`:** always rounds to 2 decimals.
+````
+
 
 ## Open Points
 

@@ -207,15 +207,15 @@ export class CFWQueryCommandIndex extends CFWQueryCommand {
 				if(this.base == null) {
 					// Return Percentages
 					const percentageIndex =
-							currentValue.divide(firstValue, this.precision, CFW.Math.ROUND_UP)
-									  .subtract(CFW.Math.ONE)
-									  .multiply(CFW.Math.BIG_100);
+							currentValue.subtract(firstValue)
+									  .multiply(CFW.Math.BIG_100)
+									  .divide(firstValue, this.precision, CFW.Math.ROUND_UP);
 					record.addProperty(this.name, percentageIndex);
 				}else {
 					// Return index
 					const percentageIndex =
-							currentValue.divide(firstValue, this.precision, CFW.Math.ROUND_UP)
-									  .multiply(this.base);
+							currentValue.multiply(this.base)
+									  .divide(firstValue, this.precision, CFW.Math.ROUND_UP);
 					record.addProperty(this.name, percentageIndex);
 				}
 			}

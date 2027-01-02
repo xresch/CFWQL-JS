@@ -260,25 +260,14 @@ export class XRMathPeriodic {
 
 		}
 		//------------------------------------
-		// STEP 2: Averages of Ups & Downs
-		const rsiAvgGains = sumGains.divide(this.bigPeriod, XRMath.ROUND_UP);
-		const rsiAvgLosses = sumLosses.divide(this.bigPeriod, XRMath.ROUND_UP);
-
-		//------------------------------------
-		// STEP 3: Calculate RSI
+		// STEP 2: Calculate RSI
 		// RSI = ( avgUps / (avgUps + avgDowns) ) * 100
-		const sumAvgUpDown = rsiAvgGains.add(rsiAvgLosses);
-
-		let rsi;
-		if(rsiAvgLosses.compareTo(XRMath.ZERO) === 0) {
-			rsi = XRMath.BIG_100;
-		}else if(rsiAvgGains.compareTo(XRMath.ZERO) === 0) {
-			rsi = XRMath.ZERO;
-		}else {
-			rsi = rsiAvgGains.divide(sumAvgUpDown, XRMath.ROUND_UP).multiply(XRMath.BIG_100);
+		// The sums give the same result as the averages, and only the result has to be rounded.
+		if(sumLosses.compareTo(XRMath.ZERO) === 0) {
+			return XRMath.BIG_100.setScale(this.precision, XRMath.ROUND_UP);
 		}
 
-		return rsi.setScale(this.precision, XRMath.ROUND_UP);
+		return sumGains.multiply(XRMath.BIG_100).divide(sumGains.add(sumLosses), this.precision, XRMath.ROUND_UP);
 
 	}
 

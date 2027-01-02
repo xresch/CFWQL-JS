@@ -242,7 +242,8 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 
 			//----------------------------
 			// Add Result to Record
-			const score = sumWeightedScores.divide(sumWeights, RoundingMode.HALF_UP);
+			const scale = Math.max(CFW.Math.GLOBAL_SCALE, sumWeightedScores.scale());
+			const score = sumWeightedScores.divide(sumWeights, scale, RoundingMode.HALF_UP);
 			scoreDetails.addProperty("_sumWeights",sumWeights);
 			scoreDetails.addProperty("_sumWeightedScores",sumWeightedScores);
 			scoreDetails.addProperty("_score", score);

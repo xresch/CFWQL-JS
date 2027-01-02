@@ -201,6 +201,25 @@ describe("calculations: correct results", () => {
 	});
 
 	//================================================================
+	// The precision is also used without an aggregation, for arrays, objects and
+	// numbers.
+	//================================================================
+	it("avg: precision", () => {
+		checkAll({
+			  "avg([1,1,2])": 1.333
+			, "avg([1,1,2], false, 6)": 1.333333
+			, "avg([1,1,2], false, 1)": 1.3
+			, "avg([1,2], false, 0)": 2
+			, "avg([0.0001,0.0002], false, 5)": 0.00015
+			, "avg([1,null,1], true, 5)": 0.66667
+			, "avg(1.23456, false, 4)": 1.2346
+		});
+
+		const query = new CFWQuery("| source direct | set X=avg(O, false, 5) | keep X").data([{ O: { a: 1, b: 1, c: 2 } }, { O: { a: 2 } }]);
+		assert.deepEqual(getRecords(query), [{ X: 1.33333 }, { X: 2 }]);
+	});
+
+	//================================================================
 	// The precision is the number of digits after the decimal point, for large and
 	// for very small numbers.
 	//================================================================

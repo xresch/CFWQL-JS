@@ -71,6 +71,9 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `perc()` | Rounding errors can pick the next higher value, 60% of 1 to 25 is 16. Decimals of the percentile are cut off | Calculated exactly, 15. Supports decimals like 99.9 |
 | `movstdev population=true` | Has no effect | Calculates the population standard deviation |
 | `movstdev`, `movdiff`, `bollbands`, `stdev()` | The precision is the number of all digits, 569.848 is 570 with a precision of 3. `stdev()` has never more than 6 digits | The precision is the number of decimals, like documented. `changepoint` and `source random type=stats` use the same calculation |
+| `rsi`, `index` | Rounded before the multiplication with 100, so two decimals are lost. With `precision=0` an RSI is only 0 or 100 | Only the result is rounded |
+| `avg()` on arrays, objects and numbers | Ignores the parameter `precision`, and always uses 3 decimals | Uses the precision |
+| `score` | Rounded to 2 decimals, or to the decimals of the values | At least 6 decimals |
 | `topn others=true` | The last record is missing in the sum of "Others" | Sum of all other records |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |
