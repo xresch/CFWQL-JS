@@ -29,6 +29,7 @@ import { BUILD_FILES, EXAMPLE_PAGES, hashBuild, hashTests } from "./hash.mjs";
 import { createInventory, describeTests, hash, hasJavaProject, REQUESTED_SOURCES } from "./porting/inventory.mjs";
 import { CHANGED_QUERIES, CHANGED_VALUES, REMOVED_METHODS, RENAMED } from "./porting/notes.mjs";
 import { readJava, readJavaScript, readMethods } from "./porting/tokens.mjs";
+import { addVersion } from "./version.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const project = path.resolve(root, "..");
@@ -96,7 +97,7 @@ if(expected === null || !BUILD_FILES.every(exists)) {
 // The build is loaded like in a browser. The registry says what
 // is really available.
 //================================================================
-for(const file of ["dist/cfwquery-core.js", "dist/cfwquery-manual.js"]) {
+for(const file of ["dist/cfwquery-core.js", "dist/cfwquery-manual.js"].map(addVersion)) {
 	vm.runInThisContext(read(file), { filename: file });
 }
 const { CFWQueryManual, internals } = globalThis.CFWQuery;
@@ -444,9 +445,8 @@ function checkLibraries() {
 	for(const name of ["jquery", "moment", "chart.js", "codemirror"]) {
 		if(!libraries.some(library => library.name === name)) { problems.push("index.html does not load "+name); }
 	}
-	if(!html.includes("<script src=\"dist/cfwquery-core.min.js\">")) {
-		problems.push("index.html does not load dist/cfwquery-core.min.js");
-	}
+	const coreFile = addVersion("dist/cfwquery-core.min.js");
+	if(!html.includes("<script src=\""+coreFile+"\">")) { problems.push("index.html does not load "+coreFile); }
 	if(readLibraries("index-bundle.html").length > 0) {
 		problems.push("index-bundle.html loads libraries, but the bundle already contains them");
 	}

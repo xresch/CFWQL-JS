@@ -10,13 +10,14 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { addVersion } from "./version.mjs";
 
 /** Everything that is created by scripts/build.mjs. */
 export const BUILD_FILES = [
 	  ...["core", "manual", "bundle"].flatMap(name => [".js", ".min.js", ".min.js.map"].map(ending => "dist/cfwquery-"+name+ending))
 	, "dist/cfwquery.css"
 	, "dist/cfwquery.min.css"
-];
+].map(addVersion);
 
 /** The pages that show how to use the files. */
 export const EXAMPLE_PAGES = ["index.html", "index-noManual.html", "index-bundle.html"];

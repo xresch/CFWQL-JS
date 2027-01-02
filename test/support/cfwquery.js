@@ -9,8 +9,9 @@
  **************************************************************************************************************/
 import fs from "node:fs";
 import vm from "node:vm";
+import { addVersion } from "../../scripts/version.mjs";
 
-for(const file of ["dist/cfwquery-core.js", "dist/cfwquery-manual.js"]) {
+for(const file of ["dist/cfwquery-core.js", "dist/cfwquery-manual.js"].map(addVersion)) {
 	vm.runInThisContext(fs.readFileSync(new URL("../../"+file, import.meta.url), "utf8"), { filename: file });
 }
 

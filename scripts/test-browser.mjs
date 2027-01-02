@@ -24,6 +24,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { startMockServer } from "../test/support/mockServer.js";
 import { createChecks, MIN_COLORED, output, root, startBrowser, wait, waitFor } from "./browser.mjs";
+import { addVersion } from "./version.mjs";
 
 const checks = createChecks();
 const { check, problems } = checks;
@@ -1442,7 +1443,7 @@ async function checkPageWithBundle() {
 	const isOk = state.coloredPixels > MIN_COLORED
 			&& state.messages.length === 0
 			&& state.hasAllPages
-			&& state.files.join() === "cfwquery-bundle.min.js";
+			&& state.files.join() === addVersion("cfwquery-bundle.min.js");
 	checkState("index-bundle.html only needs the minified bundle", isOk, state);
 	await takePicture("index-bundle");
 }
@@ -1720,7 +1721,7 @@ async function openPageWithFile(name, file) {
 	// Create the page
 	const page = path.join(output, name+".html");
 	// relative to the folder with the pictures
-	const address = path.relative(output, path.join(root, "dist", file)).replaceAll("\\", "/");
+	const address = path.relative(output, path.join(root, "dist", addVersion(file))).replaceAll("\\", "/");
 	fs.writeFileSync(page, `<!DOCTYPE html>
 <html>
 <head>

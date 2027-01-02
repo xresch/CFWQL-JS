@@ -136,7 +136,11 @@ This creates the files in the folder `dist`. Build again after changing somethin
 | `cfwquery-manual.js` | 0.3 MB | 0.3 MB | The manual. Optional, needs `cfwquery-core.js` |
 | `cfwquery.css` | 32 KB | 27 KB | The styles for results, the editor and the manual |
 
-Every file exists in two versions that do the same:
+The names of the files also contain the version, for example `cfwquery-core-1.0.0.js`. It is left out in the texts of this document, but not in the examples. A new version has new names, so browsers never use an old file that they have saved.
+
+To change the version, edit `version` in `package.json` and execute `npm run build`. This also updates the names in the example pages and in this document. Files of earlier versions stay in the folder `dist` until you delete them.
+
+Every file exists in two forms that do the same:
 
 - **Minified:** `.min.js` and `.min.css`, for example `cfwquery-core.min.js`. Use these on your website, they load faster. The example pages use them too.
 - **Readable:** `.js` and `.css`, without the comments of the source code. Only the external libraries in the bundle are minified.
@@ -161,7 +165,7 @@ The examples use the readable files. Replace `.js` with `.min.js` and `.css` wit
 #### Option A: One File
 
 ```html
-<script src="cfwquery-bundle.js"></script>
+<script src="cfwquery-bundle-1.0.0.js"></script>
 ```
 
 Load it in the `<head>`, before the styles of your website, so that you can override the styles of CFWQuery. Do not load any of the other files.
@@ -171,11 +175,11 @@ The libraries in the bundle are only used by CFWQuery. They do not create global
 #### Option B: Separate Files
 
 ```html
-<link rel="stylesheet" href="cfwquery.css">
-<script src="cfwquery-core.js"></script>
+<link rel="stylesheet" href="cfwquery-1.0.0.css">
+<script src="cfwquery-core-1.0.0.js"></script>
 
 <!-- the manual, can be left away -->
-<script src="cfwquery-manual.js"></script>
+<script src="cfwquery-manual-1.0.0.js"></script>
 ```
 
 - **`cfwquery-core.js`** is always needed.
@@ -340,10 +344,10 @@ The manual with all of its pages is in the file `cfwquery-manual.js`, there are 
 ```html
 <div id="manual"></div>
 
-<link rel="stylesheet" href="cfwquery.css">
+<link rel="stylesheet" href="cfwquery-1.0.0.css">
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
-<script src="cfwquery-core.js"></script>
-<script src="cfwquery-manual.js"></script>
+<script src="cfwquery-core-1.0.0.js"></script>
+<script src="cfwquery-manual-1.0.0.js"></script>
 <script>
 	CFWQuery.renderManual("#manual");
 </script>

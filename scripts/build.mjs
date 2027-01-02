@@ -8,6 +8,9 @@
  * Every file is also created minified: *.min.js and *.min.css. The files *.min.js.map tell the developer tools of
  * the browser which line of the source code belongs to the minified code.
  *
+ * The names also contain the version of package.json, like cfwquery-core-1.0.0.js. If it has changed, the build also
+ * updates the names in the example pages, in README.md and in package.json. Files of other versions are not removed.
+ *
  *   npm run build
  *   npm run build -- --check      only checks if the files are up to date
  *
@@ -27,11 +30,12 @@ import esbuild from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { EXAMPLE_PAGES } from "./hash.mjs";
+import { addVersion, updateVersion, VERSION } from "./version.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const isCheck = process.argv.includes("--check");
 const read = file => fs.readFileSync(path.join(root, file), "utf8").replaceAll("\r\n", "\n");
-const version = JSON.parse(read("package.json")).version;
 
 //--------------------------------------------------
 // Folders of docs whose pages are part of the manual
@@ -115,7 +119,7 @@ const withoutHammer = createVirtual("hammerjs", "js", () => "export default unde
 //--------------------------------------------------
 // Start and end of the files
 const createTitle = (text = "") => `/*!
- * CFWQuery v${version} - query language of the Core Framework in pure JavaScript${text}
+ * CFWQuery v${VERSION} - query language of the Core Framework in pure JavaScript${text}
  *
  * @ai-provider Anthropic
  * @ai-model Claude Opus 5.6
@@ -211,7 +215,7 @@ async function build(name, entry, getOptions) {
 	const create = (suffix, minifyOptions) => esbuild.build({
 		  ...COMMON_OPTIONS
 		, entryPoints: [path.join(root, entry)]
-		, outfile: path.join(root, "dist", name+suffix+".js")
+		, outfile: path.join(root, "dist", addVersion(name+suffix+".js"))
 		, format: "cjs"
 		, keepNames: true			// messages contain names of classes
 		// things that are always a mistake stop the build
@@ -222,13 +226,13 @@ async function build(name, entry, getOptions) {
 			, "duplicate-case": "error"
 			, "import-is-undefined": "error"
 		}
-		, define: { "CFWQUERY_VERSION": JSON.stringify(version) }
+		, define: { "CFWQUERY_VERSION": JSON.stringify(VERSION) }
 		, ...minifyOptions
 		, ...getOptions(suffix)
 	});
 	const [readable, minified] = await Promise.all([create("", {}), create(".min", { minify: true, sourcemap: "linked" })]);
 
-	files[name+".js"] = useTabs(removeComments(readable.outputFiles[0].text));
+	files[addVersion(name+".js")] = useTabs(removeComments(readable.outputFiles[0].text));
 	for(const { path: file, text } of minified.outputFiles) {
 		files[path.basename(file)] = file.endsWith(".map") ? normalizeMap(text) : text;
 	}
@@ -246,6 +250,7 @@ async function minifyCSS(css) {
 	return code;
 }
 
+/** Returns the content of cfwquery.css. */
 async function buildCSS() {
 	const { outputFiles } = await esbuild.build({
 		  ...COMMON_OPTIONS
@@ -253,8 +258,10 @@ async function buildCSS() {
 		, outfile: path.join(root, "dist/cfwquery.css")
 		, banner: { css: createTitle() }
 	});
-	files["cfwquery.css"] = outputFiles[0].text;
-	files["cfwquery.min.css"] = await minifyCSS(outputFiles[0].text);
+	const css = outputFiles[0].text;
+	files[addVersion("cfwquery.css")] = css;
+	files[addVersion("cfwquery.min.css")] = await minifyCSS(css);
+	return css;
 }
 
 /** Returns the minified code that defines the variable "minifiedLibraries", and the files it was created of. */
@@ -273,9 +280,9 @@ async function buildLibraries() {
 	return { code: outputFiles[0].text, inputs: Object.keys(metafile.inputs) };
 }
 
-const [libraries] = await Promise.all([buildLibraries(), buildCSS()]);
+const [libraries, css] = await Promise.all([buildLibraries(), buildCSS()]);
 
-const styles = [read("node_modules/codemirror/lib/codemirror.css"), read("node_modules/codemirror/addon/hint/show-hint.css"), files["cfwquery.css"]].join("\n");
+const styles = [read("node_modules/codemirror/lib/codemirror.css"), read("node_modules/codemirror/addon/hint/show-hint.css"), css].join("\n");
 const minifiedStyles = await minifyCSS(styles);
 
 await Promise.all([
@@ -285,7 +292,7 @@ await Promise.all([
 	}))
 	, build("cfwquery-manual", "src/manual/index.js", suffix => ({
 		  plugins: [manualPages, useCore]
-		, banner: { js: createTitle(", manual")+extendCFWQuery("cfwquery-core"+suffix+".js") }
+		, banner: { js: createTitle(", manual")+extendCFWQuery(addVersion("cfwquery-core"+suffix+".js")) }
 		, footer: { js: "return core;\n});" }
 	}))
 	, build("cfwquery-bundle", "src/bundle.js", suffix => ({
@@ -307,6 +314,23 @@ for(const [name, text] of Object.entries(files).sort()) {
 	}else {
 		fs.writeFileSync(file, text);
 		console.log("dist/"+name+": "+Math.round(Buffer.byteLength(text) / 1024)+" KB");
+	}
+}
+
+//--------------------------------------------------
+// Files that contain the names with the version
+for(const name of [...EXAMPLE_PAGES, "README.md", "package.json"]) {
+	const file = path.join(root, name);
+	const text = fs.readFileSync(file, "utf8");
+	const updated = updateVersion(text);
+	if(text === updated) { continue; }
+
+	if(isCheck) {
+		console.log(name+" does not use the version "+VERSION);
+		isEverythingCurrent = false;
+	}else {
+		fs.writeFileSync(file, updated);
+		console.log(name+": changed to version "+VERSION);
 	}
 }
 process.exitCode = isEverythingCurrent ? 0 : 1;

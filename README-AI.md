@@ -1436,6 +1436,18 @@ Tasks:
 4. Run all tests to verify the build.
 ````
 
+### Prompt 77: Version in the names of the files
+
+````text
+Improvement: dist files should have version numbers.
+Expected: Version number starting with 1.0.0 should be added to the dist files.
+
+Tasks:
+1. Make the version number configurable.
+2. Change the build to add the version to the dist files.
+3. Run all existings tests to verify build.
+````
+
 
 ## Open Points
 

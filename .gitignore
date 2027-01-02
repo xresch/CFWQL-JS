@@ -1,2 +1,9 @@
 node_modules/
 .tools/
+/dist/cfwquery-1.0.0.css
+/dist/cfwquery-bundle-1.0.0.js
+/dist/cfwquery-bundle-1.0.0.min.js.map
+/dist/cfwquery-core-1.0.0.js
+/dist/cfwquery-core-1.0.0.min.js.map
+/dist/cfwquery-manual-1.0.0.js
+/dist/cfwquery-manual-1.0.0.min.js.map

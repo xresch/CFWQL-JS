@@ -12,6 +12,7 @@
 import { JSDOM, VirtualConsole } from "jsdom";
 import fs from "node:fs";
 import { afterEach } from "node:test";
+import { addVersion } from "../../scripts/version.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = path => fs.readFileSync(new URL(path, root), "utf8");
@@ -109,7 +110,7 @@ export function simulateVisibility(window) {
  * @param libraries names of the libraries that should be loaded
  * @param beforeLoad function(window) that is called before the libraries are loaded
  * @param url address of the page, requests to other servers are only possible if they permit it
- * @param files the files of the folder dist that should be loaded
+ * @param files the files of the folder dist that should be loaded, without the version
  * @return object: { window, document, CFWQuery, $, errors }, errors contains everything that was not caught
  **************************************************************************************************************/
 export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https://example.test/page", files = ["cfwquery-core.js", "cfwquery-manual.js"] } = {}) {
@@ -129,12 +130,12 @@ export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https
 	// jsdom does not load files of a <link>
 	if(!files.some(file => file.startsWith("cfwquery-bundle"))) {
 		const style = window.document.createElement("style");
-		style.textContent = source("dist/cfwquery.css");
+		style.textContent = source(addVersion("dist/cfwquery.css"));
 		window.document.head.append(style);
 	}
 
 	for(const name of libraries) { window.eval(source(FILES[name])); }
-	for(const file of files) { window.eval(source("dist/"+file)); }
+	for(const file of files) { window.eval(source(addVersion("dist/"+file))); }
 
 	return { window, document: window.document, CFWQuery: window.CFWQuery, $: window.jQuery, errors, target: window.document.getElementById("target") };
 }

@@ -10,6 +10,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { describe, it } from "node:test";
+import { addVersion } from "../../scripts/version.mjs";
 import { ALL_LIBRARIES, createPage, EVIL, openExamplePage, simulateVisibility } from "../support/page.js";
 
 const wait = (millis = 80) => new Promise(resolve => setTimeout(resolve, millis));
@@ -2112,7 +2113,7 @@ describe("manual", () => {
 		const chapter = /### 5\. Add the Manual[\s\S]*?(?=\n### 6)/.exec(readme)[0];
 		const [html, button, script] = [...chapter.matchAll(/```(?:html|js)\r?\n([\s\S]*?)```/g)].map(match => match[1]);
 		const libraries = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
-		assert.deepEqual(libraries, ["https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js", "cfwquery-core.js", "cfwquery-manual.js"]);
+		assert.deepEqual(libraries, ["https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js", addVersion("cfwquery-core.js"), addVersion("cfwquery-manual.js")]);
 
 		//-------------------------------------------
 		// Show the manual in the page
@@ -2808,7 +2809,7 @@ describe("files", () => {
 	// for the manual and in the bundle.
 	//================================================================
 	it("cfwquery-core.js does not contain the pages of the manual", () => {
-		const read = name => fs.readFileSync(new URL("../../dist/"+name, import.meta.url), "utf8");
+		const read = name => fs.readFileSync(new URL("../../dist/"+addVersion(name), import.meta.url), "utf8");
 		const [, title] = /<h1>([^<]+)<\/h1>/.exec(fs.readFileSync(new URL("../../docs/general/900_query_api.html", import.meta.url), "utf8"));
 		for(const name of ["cfwquery-core.js", "cfwquery-core.min.js"]) { assert.equal(read(name).includes("<h1>"+title), false, name); }
 		for(const name of ["cfwquery-manual.js", "cfwquery-manual.min.js", "cfwquery-bundle.js", "cfwquery-bundle.min.js"]) { assert.ok(read(name).includes("<h1>"+title), name); }
@@ -2827,10 +2828,10 @@ describe("files", () => {
 	// classes are part of messages, and must not be shortened.
 	//================================================================
 	it("the minified files have a map of the source code, and keep the names of classes", () => {
-		const read = name => fs.readFileSync(new URL("../../dist/"+name, import.meta.url), "utf8");
+		const read = name => fs.readFileSync(new URL("../../dist/"+addVersion(name), import.meta.url), "utf8");
 		for(const [name, source] of [["core", "src/index.js"], ["manual", "src/manual/index.js"], ["bundle", "src/bundle.js"]]) {
 			const file = "cfwquery-"+name+".min.js";
-			assert.ok(read(file).trimEnd().endsWith("//# sourceMappingURL="+file+".map"), file);
+			assert.ok(read(file).trimEnd().endsWith("//# sourceMappingURL="+addVersion(file)+".map"), file);
 			assert.ok(read(file).length < read("cfwquery-"+name+".js").length, file);
 			const map = JSON.parse(read(file+".map"));
 			assert.ok(map.sources.includes("../"+source), file);
