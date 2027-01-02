@@ -184,7 +184,8 @@ export class XRMathPeriodic {
 	 * @param bigAcceleration number of points that should be used for calculating the moving average
 	 * @param precision the precision of digits for the resulting values.
 	 *
-	 * @return moving average value , null if list size is smaller than datapoints
+	 * @return RSI value, null if there are not enough values. The period is the number of changes, so one
+	 * value more is needed.
 	 ***********************************************************************************************/
 	calcRSI(value) {
 
@@ -201,7 +202,7 @@ export class XRMathPeriodic {
 		// Add Value
 		this.rsiValues.add(value);
 
-		if(this.rsiValues.size() < this.period ) {
+		if(this.rsiValues.size() <= this.period ) {
 			return null;
 		}
 
@@ -238,7 +239,7 @@ export class XRMathPeriodic {
 
 		//------------------------------------
 		// STEP 1: Sums of Ups & Downs
-		let i = this.rsiValues.size() - this.period;
+		let i = this.rsiValues.size() - this.period - 1;
 		let rsiPreviousValue = this.rsiValues.get(i);
 		let sumGains = XRMath.ZERO.setScale(this.precision);
 		let sumLosses = XRMath.ZERO.setScale(this.precision);
@@ -261,11 +262,12 @@ export class XRMathPeriodic {
 		// STEP 2: Calculate RSI
 		// RSI = ( avgUps / (avgUps + avgDowns) ) * 100
 		// The sums give the same result as the averages, and only the result has to be rounded.
-		if(sumLosses.compareTo(XRMath.ZERO) === 0) {
-			return XRMath.BIG_100.setScale(this.precision, XRMath.ROUND_UP);
-		}
+		const sumChanges = sumGains.add(sumLosses);
 
-		return sumGains.multiply(XRMath.BIG_100).divide(sumGains.add(sumLosses), this.precision, XRMath.ROUND_UP);
+		// neither strong nor weak if there are no changes at all
+		if(sumChanges.signum() === 0) { return new BigDecimal(50); }
+
+		return sumGains.multiply(XRMath.BIG_100).divide(sumChanges, this.precision, XRMath.ROUND_UP);
 
 	}
 

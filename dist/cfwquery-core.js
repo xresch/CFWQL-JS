@@ -4554,7 +4554,8 @@ var XRMathPeriodic = class {
    * @param bigAcceleration number of points that should be used for calculating the moving average
    * @param precision the precision of digits for the resulting values.
    *
-   * @return moving average value , null if list size is smaller than datapoints
+   * @return RSI value, null if there are not enough values. The period is the number of changes, so one
+   * value more is needed.
    ***********************************************************************************************/
   calcRSI(value) {
     if (value == null) {
@@ -4567,10 +4568,10 @@ var XRMathPeriodic = class {
       this.nonNullFound = true;
     }
     this.rsiValues.add(value);
-    if (this.rsiValues.size() < this.period) {
+    if (this.rsiValues.size() <= this.period) {
       return null;
     }
-    let i = this.rsiValues.size() - this.period;
+    let i = this.rsiValues.size() - this.period - 1;
     let rsiPreviousValue = this.rsiValues.get(i);
     let sumGains = XRMath.ZERO.setScale(this.precision);
     let sumLosses = XRMath.ZERO.setScale(this.precision);
@@ -4585,10 +4586,11 @@ var XRMathPeriodic = class {
       ;
       rsiPreviousValue = currentValue;
     }
-    if (sumLosses.compareTo(XRMath.ZERO) === 0) {
-      return XRMath.BIG_100.setScale(this.precision, XRMath.ROUND_UP);
+    const sumChanges = sumGains.add(sumLosses);
+    if (sumChanges.signum() === 0) {
+      return new BigDecimal(50);
     }
-    return sumGains.multiply(XRMath.BIG_100).divide(sumGains.add(sumLosses), this.precision, XRMath.ROUND_UP);
+    return sumGains.multiply(XRMath.BIG_100).divide(sumChanges, this.precision, XRMath.ROUND_UP);
   }
 };
 var XRMathParabolicSAR = class {
@@ -19554,6 +19556,9 @@ var CFWQueryCommandChangepoint = class _CFWQueryCommandChangepoint extends CFWQu
   }
   static COMMAND_NAME = "changepoint";
   static MINUS_ONE = new BigDecimal(-1);
+  /** The deviation inside of the windows is smaller than the deviation of the whole period. With this
+   * factor, the default sensitivity finds about the same changes as with the whole period. */
+  static WINDOW_FACTOR = new BigDecimal(1.5);
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
   groupedRecords = new LinkedHashMap();
@@ -19671,6 +19676,7 @@ var CFWQueryCommandChangepoint = class _CFWQueryCommandChangepoint extends CFWQu
       this.period = 4;
     }
     this.windowSize = Math.trunc(this.period / 2);
+    this.precision = Math.max(this.precision, CFW.Math.GLOBAL_SCALE);
     this.fieldnameAdd(this.name);
   }
   /***********************************************************************************************
@@ -19702,7 +19708,7 @@ var CFWQueryCommandChangepoint = class _CFWQueryCommandChangepoint extends CFWQu
           }
         }
         const values = new ArrayList();
-        let lastResult = false;
+        let strongest = null;
         for (let k = 0; k < group.size(); k++) {
           const record = group.get(k);
           const valuePart = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
@@ -19719,26 +19725,27 @@ var CFWQueryCommandChangepoint = class _CFWQueryCommandChangepoint extends CFWQu
           const windowCenter = periodEnd - this.windowSize;
           const pastWindow = values.subList(periodStart, windowCenter);
           const futureWindow = values.subList(windowCenter, periodEnd);
-          const fullWindow = values.subList(periodStart, periodEnd);
           const meanPast = CFW.Math.bigAvg(pastWindow, this.precision, true);
           const meanFuture = CFW.Math.bigAvg(futureWindow, this.precision, true);
-          const meanDiffAbs = meanPast.subtract(meanFuture).abs();
-          const stdDev = CFW.Math.bigStdev(fullWindow, false, this.precision);
-          const stdDevFactor = stdDev.multiply(this.sensitivity);
-          let isChangepoint = false;
-          if (meanDiffAbs.compareTo(stdDevFactor) > 0) {
-            if (lastResult === false) {
-              lastResult = true;
-              isChangepoint = lastResult;
-            } else {
-              isChangepoint = false;
-            }
-          } else {
-            lastResult = false;
-            isChangepoint = lastResult;
-          }
+          const meanDiff = meanFuture.subtract(meanPast);
+          const limit = this.calculateDeviation(pastWindow, futureWindow).multiply(_CFWQueryCommandChangepoint.WINDOW_FACTOR).multiply(this.sensitivity);
           const recordAtCenter = group.get(windowCenter);
-          recordAtCenter.addProperty(this.name, isChangepoint);
+          recordAtCenter.addProperty(this.name, false);
+          const isNear = strongest != null && windowCenter - strongest.index < this.windowSize;
+          if (meanDiff.abs().compareTo(limit) <= 0) {
+            if (!isNear) {
+              strongest = null;
+            }
+            continue;
+          }
+          if (strongest != null && strongest.meanDiff.signum() === meanDiff.signum()) {
+            if (meanDiff.abs().compareTo(strongest.meanDiff.abs()) <= 0) {
+              continue;
+            }
+            strongest.record.addProperty(this.name, false);
+          }
+          recordAtCenter.addProperty(this.name, true);
+          strongest = { record: recordAtCenter, index: windowCenter, meanDiff };
         }
         for (let k = 0; k < group.size(); k++) {
           this.outQueue.add(group.get(k));
@@ -19746,6 +19753,15 @@ var CFWQueryCommandChangepoint = class _CFWQueryCommandChangepoint extends CFWQu
       }
       this.setDone();
     }
+  }
+  /***********************************************************************************************
+   * Returns the standard deviation of the values inside of the two windows, without the difference
+   * between the windows.
+   ***********************************************************************************************/
+  calculateDeviation(pastWindow, futureWindow) {
+    const deviationPast = CFW.Math.bigStdev(pastWindow, false, this.precision);
+    const deviationFuture = CFW.Math.bigStdev(futureWindow, false, this.precision);
+    return deviationPast.pow(2).add(deviationFuture.pow(2)).divide(CFW.Math.TWO).sqrt(MathContext.DECIMAL64);
   }
 };
 
@@ -29442,7 +29458,7 @@ var CFWQueryCommandRSI = class _CFWQueryCommandRSI extends CFWQueryCommand {
    *
    ***********************************************************************************************/
   descriptionSyntaxDetailsHTML() {
-    return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value.</li><li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: name+'_SMA').</li><li><b>period:&nbsp;</b>The number of datapoints used for creating the moving average(Default: 10).</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li></ul>";
+    return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value.</li><li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: name+'_SMA').</li><li><b>period:&nbsp;</b>The number of changes used for the calculation. The first result needs one datapoint more(Default: 10).</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li></ul>";
   }
   /***********************************************************************************************
    *
@@ -32229,7 +32245,7 @@ var CFWQueryFunctionAvg = class _CFWQueryFunctionAvg extends CFWQueryFunction {
    ***********************************************************************************************/
   calculateAverage() {
     if (this.count === 0) {
-      return QueryPartValue.newNumber(0);
+      return QueryPartValue.newNull();
     }
     const average = this.sum.divide(new BigDecimal(this.count), this.precision, RoundingMode.HALF_UP);
     this.count = 0;

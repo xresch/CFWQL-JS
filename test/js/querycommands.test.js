@@ -187,18 +187,22 @@ describe("precision", () => {
 	});
 
 	//================================================================
-	// Gains and losses of the periods: 5 and 2, then 1 and 2.
+	// Gains and losses of the last three changes: 5 and 2, then 1 and 2.
 	//================================================================
 	it("rsi", () => {
 		const values = [1, 5, 3, 4, 4];
-		assert.deepEqual(run("rsi field=V name=R period=4 precision=3", "R", values), [null, null, null, 71.429, 33.333]);
-		assert.deepEqual(run("rsi field=V name=R period=4 precision=0", "R", values), [null, null, null, 71, 33]);
+		assert.deepEqual(run("rsi field=V name=R period=3 precision=3", "R", values), [null, null, null, 71.429, 33.333]);
+		assert.deepEqual(run("rsi field=V name=R period=3 precision=0", "R", values), [null, null, null, 71, 33]);
 
 		//-------------------------------------------
 		// Small values, only gains, only losses
-		assert.deepEqual(run("rsi field=V name=R period=4 precision=1", "R", values.map(value => value / 1000)), [null, null, null, 71.4, 33.3]);
-		assert.deepEqual(run("rsi field=V name=R period=3 precision=2", "R", [1, 2, 3]), [null, null, 100]);
-		assert.deepEqual(run("rsi field=V name=R period=3 precision=2", "R", [3, 2, 1]), [null, null, 0]);
+		assert.deepEqual(run("rsi field=V name=R period=3 precision=1", "R", values.map(value => value / 1000)), [null, null, null, 71.4, 33.3]);
+		assert.deepEqual(run("rsi field=V name=R period=2 precision=2", "R", [1, 2, 3]), [null, null, 100]);
+		assert.deepEqual(run("rsi field=V name=R period=2 precision=2", "R", [3, 2, 1]), [null, null, 0]);
+
+		//-------------------------------------------
+		// No changes at all
+		assert.deepEqual(run("rsi field=V name=R period=2 precision=2", "R", [5, 5, 5, 5]), [null, null, 50, 50]);
 	});
 
 	//================================================================
@@ -344,6 +348,51 @@ describe("topn", () => {
 		assert.deepEqual(run(1), [["a", 100], ["Others", 58]]);
 		assert.deepEqual(run(3), [["a", 100], ["b", 50], ["c", 7], ["Others", 1]]);
 		assert.deepEqual(run(4), [["a", 100], ["b", 50], ["c", 7], ["d", 1]]);
+	});
+});
+
+/*****************************************************************************************************
+ * Command changepoint: finds the records where the level of the values changes.
+ *****************************************************************************************************/
+describe("changepoint", () => {
+
+	const LOW = Array(10).fill(0);
+	const HIGH = Array(10).fill(100);
+
+	/** Returns the positions of the records that are a changepoint. */
+	function find(values, parameters = "") {
+		const query = new CFWQuery("| source direct | changepoint field=V name=R period=10 "+parameters).data(values.map(V => ({ V })));
+		return getRecords(query).flatMap(({ R }, index) => R ? [index] : []);
+	}
+
+	//================================================================
+	// The changepoint is the first record with the new level, and not one of the
+	// records before it.
+	//================================================================
+	it("reports the exact record", () => {
+		assert.deepEqual(find([...LOW, ...HIGH]), [10]);
+		assert.deepEqual(find([...HIGH, ...LOW]), [10]);
+		assert.deepEqual(find([...LOW, ...HIGH, ...LOW]), [10, 20]);
+		assert.deepEqual(find([...LOW, ...HIGH, ...HIGH.map(value => value + 50)]), [10, 20]);
+		assert.deepEqual(find([...LOW, ...LOW]), []);
+
+		//-------------------------------------------
+		// With small differences between the values
+		const wave = [...LOW, ...HIGH].map((value, index) => value + [0, 4, -3, 2, -4][index % 5]);
+		assert.deepEqual(find(wave), [10]);
+	});
+
+	//================================================================
+	// A higher sensitivity finds less changes, but a clear change is always found.
+	//================================================================
+	it("sensitivity of 2 and more", () => {
+		for(const sensitivity of [0.5, 1, 1.5, 2, 3, 10]) {
+			assert.deepEqual(find([...LOW, ...HIGH], "sensitivity="+sensitivity), [10], "sensitivity "+sensitivity);
+		}
+
+		const wave = [...LOW, ...LOW.map(() => 10)].map((value, index) => value + [0, 4, -3, 2, -4][index % 5]);
+		assert.deepEqual(find(wave, "sensitivity=1.5"), [10]);
+		assert.deepEqual(find(wave, "sensitivity=3"), []);
 	});
 });
 

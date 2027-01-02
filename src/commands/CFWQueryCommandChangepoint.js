@@ -5,7 +5,7 @@ import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonNull } from "../runtime/gson/Gson.js";
-import { BigDecimal } from "../runtime/java/BigDecimal.js";
+import { BigDecimal, MathContext } from "../runtime/java/BigDecimal.js";
 import { ArrayList, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
@@ -18,6 +18,10 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 
 	static COMMAND_NAME = "changepoint";
 	static MINUS_ONE = new BigDecimal(-1);
+
+	/** The deviation inside of the windows is smaller than the deviation of the whole period. With this
+	 * factor, the default sensitivity finds about the same changes as with the whole period. */
+	static WINDOW_FACTOR = new BigDecimal(1.5);
 
 	assignmentParts = new ArrayList();
 
@@ -171,6 +175,9 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 
 		this.windowSize = Math.trunc(this.period / 2);
 
+		// only used for the calculation, as the result is true or false
+		this.precision = Math.max(this.precision, CFW.Math.GLOBAL_SCALE);
+
 		//------------------------------------------
 		// Add Detected Fields
 		this.fieldnameAdd(this.name);
@@ -234,7 +241,7 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 				//------------------------------------
 				// Iterate Values in Group
 				const values = new ArrayList();
-				let lastResult = false;
+				let strongest = null; // record, index and difference of the last changepoint
 				for(let k = 0 ; k < group.size(); k++) {
 
 					const record = group.get(k);
@@ -265,35 +272,39 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 
 					const pastWindow = values.subList(periodStart, windowCenter);
 					const futureWindow = values.subList(windowCenter, periodEnd);
-					const fullWindow = values.subList(periodStart, periodEnd);
 
 					const meanPast = CFW.Math.bigAvg(pastWindow, this.precision, true);
 					const meanFuture = CFW.Math.bigAvg(futureWindow, this.precision, true);
-					const meanDiffAbs = meanPast.subtract(meanFuture).abs();
+					const meanDiff = meanFuture.subtract(meanPast);
 
-					const stdDev = CFW.Math.bigStdev(fullWindow, false, this.precision);
-					const stdDevFactor = stdDev.multiply(this.sensitivity);
-
-					let isChangepoint = false;
-					if (meanDiffAbs.compareTo(stdDevFactor) > 0) {
-						if(lastResult === false) {
-							lastResult = true;
-							isChangepoint = lastResult;
-						}else {
-							// only return true once for every changepoint.
-							isChangepoint = false;
-						}
-					}else {
-						lastResult = false;
-						isChangepoint = lastResult;
-					}
+					// The change itself must not be part of the deviation. Otherwise a bigger change also makes the
+					// limit higher, and it could never be reached with a sensitivity of 2.
+					const limit = this.calculateDeviation(pastWindow, futureWindow)
+										.multiply(CFWQueryCommandChangepoint.WINDOW_FACTOR)
+										.multiply(this.sensitivity);
 
 					//---------------------------
 					// Evaluate
 					const recordAtCenter = group.get(windowCenter);
-					recordAtCenter.addProperty(this.name, isChangepoint );
+					recordAtCenter.addProperty(this.name, false);
 
+					const isNear = strongest != null && windowCenter - strongest.index < this.windowSize;
 
+					if(meanDiff.abs().compareTo(limit) <= 0) {
+						if(!isNear) { strongest = null; }
+						continue;
+					}
+
+					//---------------------------
+					// The records around a change exceed the limit too. Only keep the one with the biggest
+					// difference, which is the first record after the change.
+					if(strongest != null && strongest.meanDiff.signum() === meanDiff.signum()) {
+						if(meanDiff.abs().compareTo(strongest.meanDiff.abs()) <= 0) { continue; }
+						strongest.record.addProperty(this.name, false);
+					}
+
+					recordAtCenter.addProperty(this.name, true);
+					strongest = { record: recordAtCenter, index: windowCenter, meanDiff: meanDiff };
 				}
 
 				//------------------------------------
@@ -310,5 +321,19 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 
 	}
 
+	/***********************************************************************************************
+	 * Returns the standard deviation of the values inside of the two windows, without the difference
+	 * between the windows.
+	 ***********************************************************************************************/
+	calculateDeviation(pastWindow, futureWindow) {
+
+		const deviationPast = CFW.Math.bigStdev(pastWindow, false, this.precision);
+		const deviationFuture = CFW.Math.bigStdev(futureWindow, false, this.precision);
+
+		return deviationPast.pow(2)
+					.add(deviationFuture.pow(2))
+					.divide(CFW.Math.TWO)
+					.sqrt(MathContext.DECIMAL64);
+	}
 
 }

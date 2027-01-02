@@ -76,7 +76,7 @@ export class CFWQueryCommandRSI extends CFWQueryCommand {
 			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
 			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value.</li>"
 			  +"<li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: name+'_SMA').</li>"
-			  +"<li><b>period:&nbsp;</b>The number of datapoints used for creating the moving average(Default: 10).</li>"
+			  +"<li><b>period:&nbsp;</b>The number of changes used for the calculation. The first result needs one datapoint more(Default: 10).</li>"
 			  +"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
 			  +"</ul>"
 				;

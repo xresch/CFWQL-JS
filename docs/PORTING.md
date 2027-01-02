@@ -320,6 +320,11 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `decompose` with two null values in a row | NullPointerException, only the first one is replaced with the previous value | All are replaced with the previous value |
 | `movdiff` and `resultcompare` with a negative old value | The sign of the percentage is wrong, from -10 to -5 is -50% | Positive if the value is rising, 50% |
 | `movdiff`, a value drops to 0 | The result is null | -100%. Still null if the value is missing |
+| `rsi` without any change of the values | 100, the strongest value | 50, neither rising nor falling |
+| `rsi`, `period` | Uses one change less than the period | The period is the number of changes, so the first result is one record later |
+| `avg()` without any numbers | 0 | null, like `min()`, `max()` and `median()` |
+| `changepoint`, position | The first record that exceeds the limit, which can be some records before the change | The record with the biggest difference, which is the first one after the change |
+| `changepoint`, `sensitivity` of 2 or more | Never finds a change, because the change itself makes the limit higher | The change is not part of the limit. The default of 1.5 finds about the same changes as before |
 | `topn others=true` | The last record is missing in the sum of "Others" | Sum of all other records |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |

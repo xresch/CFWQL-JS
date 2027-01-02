@@ -201,6 +201,25 @@ describe("calculations: correct results", () => {
 	});
 
 	//================================================================
+	// There is no average without any number. This is not the same as an average of
+	// zero.
+	//================================================================
+	it("avg: no numbers", () => {
+		checkAll({
+			  "avg([])": null
+			, "avg([null,null])": null
+			, "avg(['a',true])": null
+			, "avg([null,null], true)": 0
+			, "avg([0,0])": 0
+		});
+
+		//-------------------------------------------
+		// Aggregation, with one group that has no numbers
+		const data = [{ G: "a", V: null }, { G: "b", V: 4 }, { G: "b", V: null }];
+		assert.deepEqual(getRecords(new CFWQuery("| source direct | stats by=G X=avg(V) | sort G").data(data)), [{ G: "a", X: null }, { G: "b", X: 4 }]);
+	});
+
+	//================================================================
 	// The precision is also used without an aggregation, for arrays, objects and
 	// numbers.
 	//================================================================

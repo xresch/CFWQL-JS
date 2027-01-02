@@ -100,7 +100,7 @@ export class CFWQueryFunctionAvg extends CFWQueryFunction {
 	calculateAverage() {
 
 		if(this.count === 0) {
-			return QueryPartValue.newNumber(0);
+			return QueryPartValue.newNull();
 		}
 
 		const average = this.sum.divide(new BigDecimal(this.count), this.precision, RoundingMode.HALF_UP);

@@ -1208,6 +1208,15 @@ Fix these:
 - `movdiff` returns null instead of -100% when a value drops to 0.
 ````
 
+### Prompt 67: Improve rsi, avg() and changepoint
+
+````text
+Fix or improve the following:
+- `rsi` returns 100 for constant values (often 50), and uses one change less than the period.
+- `avg()` without any numbers returns 0 instead of null.
+- `changepoint` can report a change a few records too early, and never finds one with a sensitivity of 2 or more.
+````
+
 
 ## Open Points
 
