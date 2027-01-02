@@ -308,6 +308,7 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `decompose` with a trend of exactly 0 | Seasonality and residual are 0 if `multiplicative=false` | Calculated like for every other trend |
 | `perc()` | Rounding errors can pick the next higher value, 60% of 1 to 25 is 16. Decimals of the percentile are cut off | Calculated exactly, 15. Supports decimals like 99.9 |
 | `movstdev population=true` | Has no effect | Calculates the population standard deviation |
+| `movstdev`, `movdiff`, `bollbands`, `stdev()` | The precision is the number of all digits, 569.848 is 570 with a precision of 3. `stdev()` has never more than 6 digits | The precision is the number of decimals, like documented. `changepoint` and `source random type=stats` use the same calculation |
 | `topn others=true` | The last record is missing in the sum of "Others" | Sum of all other records |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |

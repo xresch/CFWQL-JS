@@ -4,7 +4,7 @@ import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { BigDecimal } from "../runtime/java/BigDecimal.js";
+import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
 import { ArrayList, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
@@ -205,8 +205,8 @@ export class CFWQueryCommandBollBands extends CFWQueryCommand {
 
 			if(movstdev != null) {
 				const offset = movstdev.multiply(new BigDecimal(this.stdevMultiplier));
-				bollUpper = movavg.add(offset);
-				bollLower = movavg.subtract(offset);
+				bollUpper = movavg.add(offset).setScale(this.precision, RoundingMode.HALF_UP);
+				bollLower = movavg.subtract(offset).setScale(this.precision, RoundingMode.HALF_UP);
 			}
 
 			record.addProperty(this.prefix+"upper", bollUpper);

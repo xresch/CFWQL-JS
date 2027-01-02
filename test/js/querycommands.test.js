@@ -142,8 +142,49 @@ describe("movstdev", () => {
 	it("population and sample", () => {
 		const run = parameter => getRecords(new CFWQuery("| source direct | movstdev field=V name=S period=2 "+parameter).data([{ V: 1 }, { V: 5 }, { V: 7 }])).map(({ S }) => S);
 		assert.deepEqual(run("population=true"), [null, 2, 1]);
-		assert.deepEqual(run("population=false"), [null, 2.82843, 1.41421]);
+		assert.deepEqual(run("population=false"), [null, 2.828427, 1.414214]);
 		assert.deepEqual(run(""), run("population=false"));
+	});
+});
+
+/*****************************************************************************************************
+ * The parameter precision is the number of digits after the decimal point. Large numbers must not lose
+ * the digits in front of it.
+ *****************************************************************************************************/
+describe("precision of large numbers", () => {
+
+	const VALUES = [1000, 2, 24, 493.13];
+
+	/** Returns the values of a field after executing the command. */
+	function run(command, field, values = VALUES) {
+		return getRecords(new CFWQuery("| source direct | "+command).data(values.map(V => ({ V })))).map(record => record[field]);
+	}
+
+	//================================================================
+	// Standard deviation of (1000, 2, 24) and (2, 24, 493.13).
+	//================================================================
+	it("movstdev", () => {
+		assert.deepEqual(run("movstdev field=V name=R period=3 precision=3", "R"), [null, null, 569.951, 277.421]);
+		assert.deepEqual(run("movstdev field=V name=R period=3 precision=0", "R"), [null, null, 570, 277]);
+		assert.deepEqual(run("movstdev field=V name=R period=2 precision=2", "R", [1000000, 1000001]), [null, 0.71]);
+	});
+
+	//================================================================
+	// Difference in percent, with the defined number of decimals.
+	//================================================================
+	it("movdiff", () => {
+		assert.deepEqual(run("movdiff field=V name=R period=2 precision=3", "R", [3, 740.74, 1]), [null, 24591.333, -99.865]);
+		assert.deepEqual(run("movdiff field=V name=R period=2", "R", [3, 1000000]), [null, 33333233.333333]);
+	});
+
+	//================================================================
+	// The bands are average +/- 1.15 * standard deviation for a period of 3.
+	//================================================================
+	it("bollbands", () => {
+		const command = "bollbands field=V prefix='B' period=3 precision=3";
+		assert.deepEqual(run(command, "Bmovavg"), [null, null, 342, 173.043]);
+		assert.deepEqual(run(command, "Bupper"), [null, null, 997.444, 492.077]);
+		assert.deepEqual(run(command, "Blower"), [null, null, -313.444, -145.991]);
 	});
 });
 

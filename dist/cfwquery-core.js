@@ -4512,12 +4512,7 @@ var XRMathPeriodic = class {
     } else if (olderValue.compareTo(XRMath.ZERO) === 0) {
       return null;
     }
-    const mc = new MathContext(this.precision, XRMath.ROUND_UP);
-    let diffPercent = youngerValue.subtract(olderValue).divide(olderValue, mc).multiply(XRMath.BIG_100, mc);
-    if (diffPercent == null) {
-      return null;
-    }
-    diffPercent = diffPercent.setScale(this.precision, XRMath.ROUND_UP);
+    const diffPercent = youngerValue.subtract(olderValue).multiply(XRMath.BIG_100).divide(olderValue, this.precision, XRMath.ROUND_UP);
     return diffPercent;
   }
   /***********************************************************************************************
@@ -5048,24 +5043,27 @@ var XRMath = class _XRMath {
     return _XRMath.bigStdev(partialValues, usePopulation, precision);
   }
   /***********************************************************************************************
+   * Returns the standard deviation.
    *
+   * @param values the list of values, must not contain null
+   * @param usePopulation true to divide by the number of values, false to divide by one less
+   * @param precision decimal precision, number of digits after the decimal point
    ***********************************************************************************************/
   static bigStdev(values, usePopulation, precision) {
     if (values.size() <= 1) {
       return _XRMath.ZERO;
     }
     const count = new BigDecimal(values.size());
-    const average = _XRMath.bigAvg(values, precision, true);
-    let sumDistanceSquared = _XRMath.ZERO;
+    let sum = _XRMath.ZERO;
+    let sumOfSquares = _XRMath.ZERO;
     for (const value of values) {
-      const distance = value.subtract(average);
-      sumDistanceSquared = sumDistanceSquared.add(distance.pow(2));
+      sum = sum.add(value);
+      sumOfSquares = sumOfSquares.add(value.multiply(value));
     }
+    const sumDistanceSquared = count.multiply(sumOfSquares).subtract(sum.multiply(sum));
     const divisor = usePopulation ? count : count.subtract(BigDecimal.ONE);
-    const divided = sumDistanceSquared.divide(divisor, _XRMath.ROUND_UP);
-    const mc = new MathContext(precision, _XRMath.ROUND_UP);
-    const standardDeviation = divided.sqrt(mc);
-    return standardDeviation;
+    const divided = sumDistanceSquared.divide(count.multiply(divisor), MathContext.DECIMAL128);
+    return divided.sqrt(MathContext.DECIMAL128).setScale(precision, _XRMath.ROUND_UP);
   }
   /***********************************************************************************************
    *
@@ -19544,8 +19542,8 @@ var CFWQueryCommandBollBands = class _CFWQueryCommandBollBands extends CFWQueryC
       let bollLower = null;
       if (movstdev != null) {
         const offset = movstdev.multiply(new BigDecimal(this.stdevMultiplier));
-        bollUpper = movavg.add(offset);
-        bollLower = movavg.subtract(offset);
+        bollUpper = movavg.add(offset).setScale(this.precision, RoundingMode.HALF_UP);
+        bollLower = movavg.subtract(offset).setScale(this.precision, RoundingMode.HALF_UP);
       }
       record.addProperty(this.prefix + "upper", bollUpper);
       record.addProperty(this.prefix + "movavg", movavg);
@@ -40176,7 +40174,7 @@ var CFWQueryFunctionStdev = class _CFWQueryFunctionStdev extends CFWQueryFunctio
    *
    ***********************************************************************************************/
   calculateStandardDeviation(usePopulation) {
-    const standardDeviation = CFW.Math.bigStdev(this.values, usePopulation, CFW.Math.GLOBAL_SCALE);
+    const standardDeviation = CFW.Math.bigStdev(this.values, usePopulation, this.precision);
     this.values.clear();
     this.sum = BigDecimal.ZERO.setScale(6);
     return standardDeviation;
@@ -40197,6 +40195,9 @@ var CFWQueryFunctionStdev = class _CFWQueryFunctionStdev extends CFWQueryFunctio
    * Returns the current count and increases it by 1;
    ***********************************************************************************************/
   execute(object, parameters, unevalParams) {
+    if (parameters.size() > 2 && parameters.get(2).isNumberOrNumberString()) {
+      this.precision = parameters.get(2).getAsInteger();
+    }
     let usePopulation = true;
     if (parameters.size() > 3 && parameters.get(3).isBoolOrBoolString()) {
       usePopulation = parameters.get(3).getAsBoolean();
@@ -40229,9 +40230,6 @@ var CFWQueryFunctionStdev = class _CFWQueryFunctionStdev extends CFWQueryFunctio
         this.addValueToAggregation(param, countNulls);
         result = this.calculateStandardDeviation(usePopulation);
       }
-    }
-    if (parameters.size() > 2 && parameters.get(2).isNumberOrNumberString()) {
-      this.precision = parameters.get(2).getAsInteger();
     }
     if (result == null) {
       return QueryPartValue.newNull();

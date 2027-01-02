@@ -1173,6 +1173,13 @@ Fix the following:
 | 13 | `topn others=true` | The last record is missing in "Others" (already known) | 3 instead of 5 |
 ````
 
+### Prompt 63: Fix precision
+
+````text
+Fix if not already fixed:
+- **14. `movstdev`, `movdiff`, `bollbands`, `stdev()`:** it counts all digits, e.g. 570 instead of 569.848.
+````
+
 
 ## Open Points
 

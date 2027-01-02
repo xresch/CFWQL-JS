@@ -201,6 +201,22 @@ describe("calculations: correct results", () => {
 	});
 
 	//================================================================
+	// The precision is the number of digits after the decimal point, for large and
+	// for very small numbers.
+	//================================================================
+	it("stdev: precision", () => {
+		checkAll({
+			  "stdev([1000000,2000000,4000000])": 1247219.129
+			, "stdev([12345678,22345678,42345679], false, 3)": 12472191.735
+			, "stdev([1000000000001,1000000000002,1000000000003])": 0.816
+			, "stdev([0.0000001,0.0000002], false, 10)": 5e-8
+			, "stdev([1,2,3,4], false, 8, false)": 1.29099445
+			, "stdev([1,2,4], false, 0)": 1
+			, "stdev([5,5,5])": 0
+		});
+	});
+
+	//================================================================
 	// The percentile is the value at the position count * percentile / 100, rounded
 	// up. Rounding errors must not move it to the next value.
 	//================================================================

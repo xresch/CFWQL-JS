@@ -100,7 +100,7 @@ export class CFWQueryFunctionStdev extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	calculateStandardDeviation(usePopulation) {
 
-		const standardDeviation = CFW.Math.bigStdev(this.values, usePopulation, CFW.Math.GLOBAL_SCALE);
+		const standardDeviation = CFW.Math.bigStdev(this.values, usePopulation, this.precision);
 
 		//reset values when calculation is done
 		this.values.clear();
@@ -130,6 +130,13 @@ export class CFWQueryFunctionStdev extends CFWQueryFunction {
 	 * Returns the current count and increases it by 1;
 	 ***********************************************************************************************/
 	execute(object, parameters, unevalParams) {
+
+		//----------------------------
+		// Handle Precision
+		if(parameters.size() > 2
+		&& parameters.get(2).isNumberOrNumberString()) {
+			this.precision = parameters.get(2).getAsInteger();
+		}
 
 		//----------------------------
 		// Handle usePopulation
@@ -178,13 +185,6 @@ export class CFWQueryFunctionStdev extends CFWQueryFunction {
 				result = this.calculateStandardDeviation(usePopulation);
 			}
 
-		}
-
-		//----------------------------
-		// Handle Precision
-		if(parameters.size() > 2
-		&& parameters.get(2).isNumberOrNumberString()) {
-			this.precision = parameters.get(2).getAsInteger();
 		}
 
 		//----------------------------

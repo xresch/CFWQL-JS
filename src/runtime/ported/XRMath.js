@@ -129,14 +129,10 @@ export class XRMathPeriodic {
 
 		//---------------------------------
 		// Calculate
-		const mc = new MathContext(this.precision, XRMath.ROUND_UP);
-		let diffPercent = youngerValue
+		const diffPercent = youngerValue
 									.subtract(olderValue)
-									.divide(olderValue, mc)
-									.multiply(XRMath.BIG_100, mc);
-
-		if(diffPercent == null) { return null; }
-		diffPercent = diffPercent.setScale(this.precision, XRMath.ROUND_UP); // won't calculate decimals if not set
+									.multiply(XRMath.BIG_100)
+									.divide(olderValue, this.precision, XRMath.ROUND_UP);
 
 		return diffPercent;
 
@@ -990,11 +986,13 @@ export class XRMath {
 	}
 
 	/***********************************************************************************************
+	 * Returns the standard deviation.
 	 *
+	 * @param values the list of values, must not contain null
+	 * @param usePopulation true to divide by the number of values, false to divide by one less
+	 * @param precision decimal precision, number of digits after the decimal point
 	 ***********************************************************************************************/
 	static bigStdev(values, usePopulation, precision) {
-
-		//while( values.remove(null) );
 
 		// zero or one number will have standard deviation 0
 		if(values.size() <= 1) {
@@ -1002,42 +1000,35 @@ export class XRMath {
 		}
 
 //		How to calculate standard deviation:
-//		Step 1: Find the mean/average.
-//		Step 2: For each data point, find the square of its distance to the mean.
-//		Step 3: Sum the values from Step 2.
-//		Step 4: Divide by the number of data points.
-//		Step 5: Take the square root.
+//		Step 1: Sum the values, and sum the squares of the values.
+//		Step 2: Calculate the sum of the squared distances to the average. Multiplied by the number of
+//		        values no division is needed: count * sumOfSquares - sum * sum
+//		Step 3: Divide by the number of data points, and by the count from Step 2.
+//		Step 4: Take the square root.
+//		Only the result is rounded.
 
 		//-----------------------------------------
-		// STEP 1: Find Average
+		// STEP 1: Calculate Sums
 		const count = new BigDecimal(values.size());
-
-		const average = XRMath.bigAvg(values, precision, true);
-
-		let sumDistanceSquared = XRMath.ZERO;
+		let sum = XRMath.ZERO;
+		let sumOfSquares = XRMath.ZERO;
 
 		for(const value of values) {
-			//-----------------------------------------
-			// STEP 2: For each data point, find the
-			// square of its distance to the mean.
-			const distance = value.subtract(average);
-			//-----------------------------------------
-			// STEP 3: Sum the values from Step 2.
-			sumDistanceSquared = sumDistanceSquared.add(distance.pow(2));
+			sum = sum.add(value);
+			sumOfSquares = sumOfSquares.add(value.multiply(value));
 		}
 
 		//-----------------------------------------
-		// STEP 4 & 5: Divide and take square root
+		// STEP 2: Squared distances
+		const sumDistanceSquared = count.multiply(sumOfSquares).subtract(sum.multiply(sum));
 
+		//-----------------------------------------
+		// STEP 3 & 4: Divide and take square root
 		const divisor = (usePopulation) ? count : count.subtract(BigDecimal.ONE);
 
-		const divided = sumDistanceSquared.divide(divisor, XRMath.ROUND_UP);
+		const divided = sumDistanceSquared.divide(count.multiply(divisor), MathContext.DECIMAL128);
 
-		// TODO JDK8 Migration: should work with JDK 9
-		const mc = new MathContext(precision, XRMath.ROUND_UP);
-		const standardDeviation = divided.sqrt(mc);
-
-		return standardDeviation;
+		return divided.sqrt(MathContext.DECIMAL128).setScale(precision, XRMath.ROUND_UP);
 	}
 
 	/***********************************************************************************************
