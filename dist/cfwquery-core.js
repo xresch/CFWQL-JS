@@ -4766,11 +4766,10 @@ var XRMath = class _XRMath {
   static forwardFill(values) {
     let lastValue = null;
     for (let i = 0; i < values.size(); i++) {
-      const current = values.get(i);
       if (values.get(i) == null) {
         values.set(i, lastValue);
       }
-      lastValue = current;
+      lastValue = values.get(i);
     }
   }
   /***********************************************************************************************
@@ -4974,6 +4973,9 @@ var XRMath = class _XRMath {
     valuesToSort.addAll(values);
     const perc25 = _XRMath.bigPercentile(25, valuesToSort);
     const perc75 = _XRMath.bigPercentile(75, valuesToSort);
+    if (perc25 == null) {
+      return new ArrayList(values);
+    }
     const iqr = perc75.subtract(perc25);
     const lowerBound = perc25.subtract(iqr.multiply(sensitivity));
     const upperBound = perc75.add(iqr.multiply(sensitivity));
@@ -23180,7 +23182,7 @@ var CFWQueryCommandIndex = class _CFWQueryCommandIndex extends CFWQueryCommand {
         this.groupsMap.put(groupID, currentValue);
         firstValue = currentValue;
       }
-      if (currentValue == null) {
+      if (currentValue == null || firstValue.signum() === 0) {
         record.add(this.name, JsonNull.INSTANCE);
       } else {
         if (this.base == null) {
@@ -29669,15 +29671,18 @@ var CFWQueryCommandScore = class _CFWQueryCommandScore extends CFWQueryCommand {
       for (const entry of currentGroup.entrySet()) {
         const scoreName = entry.getKey();
         const scoreParts = entry.getValue().getAsParts();
-        const scoreWeight = scoreParts.get(0).determineValue(record).getAsBigDecimal();
+        const scoreWeight = scoreParts.get(0).determineValue(record).convertFieldnameToFieldvalue(record).getAsBigDecimal();
         const scoreValue = scoreParts.get(1).determineValue(record).convertFieldnameToFieldvalue(record).getAsBigDecimal();
         scoreDetailsScores.addProperty(scoreName, scoreValue);
         scoreDetailsWeights.addProperty(scoreName, scoreWeight);
+        if (scoreWeight == null || scoreValue == null) {
+          continue;
+        }
         sumWeights = sumWeights.add(scoreWeight);
         sumWeightedScores = sumWeightedScores.add(scoreValue.multiply(scoreWeight));
       }
       const scale = Math.max(CFW.Math.GLOBAL_SCALE, sumWeightedScores.scale());
-      const score = sumWeightedScores.divide(sumWeights, scale, RoundingMode.HALF_UP);
+      const score = sumWeights.signum() !== 0 ? sumWeightedScores.divide(sumWeights, scale, RoundingMode.HALF_UP) : null;
       scoreDetails.addProperty("_sumWeights", sumWeights);
       scoreDetails.addProperty("_sumWeightedScores", sumWeightedScores);
       scoreDetails.addProperty("_score", score);

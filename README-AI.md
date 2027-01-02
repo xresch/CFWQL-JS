@@ -1189,6 +1189,17 @@ Fix the following:
 - **17. `score`:** always rounds to 2 decimals.
 ````
 
+### Prompt 65: Results instead of errors
+
+````text
+Fix if not already fixed:
+**Errors instead of a result**
+- `index` if the first value is 0
+- `score` if the weights add up to 0 or a value is null
+- `outlier` if all values are null
+- `decompose` with two nulls in a row
+````
+
 
 ## Open Points
 

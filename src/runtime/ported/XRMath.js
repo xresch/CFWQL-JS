@@ -629,12 +629,11 @@ export class XRMath {
 
 		let lastValue = null;
 		for(let i = 0; i < values.size(); i++) {
-			const current = values.get(i);
 			if(values.get(i) == null) {
 				values.set(i, lastValue);
 			}
 
-			lastValue = current;
+			lastValue = values.get(i);
 		}
 
 	}
@@ -891,6 +890,9 @@ export class XRMath {
     	valuesToSort.addAll(values);
         const perc25 = XRMath.bigPercentile(25, valuesToSort);
         const perc75 =  XRMath.bigPercentile(75, valuesToSort);
+
+        // there are only null values
+        if(perc25 == null) { return new ArrayList(values); }
 
         const iqr = perc75.subtract(perc25);
 

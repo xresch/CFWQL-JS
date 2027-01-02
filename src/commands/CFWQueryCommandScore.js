@@ -227,7 +227,10 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 				const scoreName = entry.getKey();
 				const scoreParts = entry.getValue().getAsParts();
 
-				const scoreWeight = scoreParts.get(0).determineValue(record).getAsBigDecimal();
+				const scoreWeight = scoreParts.get(0)
+												  .determineValue(record)
+												  .convertFieldnameToFieldvalue(record)
+												  .getAsBigDecimal();
 				const scoreValue = scoreParts.get(1)
 												  .determineValue(record)
 												  .convertFieldnameToFieldvalue(record)
@@ -236,6 +239,9 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 				scoreDetailsScores.addProperty(scoreName, scoreValue);
 				scoreDetailsWeights.addProperty(scoreName, scoreWeight);
 
+				// like it would not be defined for this record
+				if(scoreWeight == null || scoreValue == null) { continue; }
+
 				sumWeights = sumWeights.add(scoreWeight);
 				sumWeightedScores = sumWeightedScores.add( scoreValue.multiply(scoreWeight) );
 			}
@@ -243,7 +249,9 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 			//----------------------------
 			// Add Result to Record
 			const scale = Math.max(CFW.Math.GLOBAL_SCALE, sumWeightedScores.scale());
-			const score = sumWeightedScores.divide(sumWeights, scale, RoundingMode.HALF_UP);
+			const score = (sumWeights.signum() !== 0)
+								? sumWeightedScores.divide(sumWeights, scale, RoundingMode.HALF_UP)
+								: null;
 			scoreDetails.addProperty("_sumWeights",sumWeights);
 			scoreDetails.addProperty("_sumWeightedScores",sumWeightedScores);
 			scoreDetails.addProperty("_score", score);

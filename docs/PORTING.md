@@ -312,6 +312,12 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `rsi`, `index` | Rounded before the multiplication with 100, so two decimals are lost. With `precision=0` an RSI is only 0 or 100 | Only the result is rounded |
 | `avg()` on arrays, objects and numbers | Ignores the parameter `precision`, and always uses 3 decimals | Uses the precision |
 | `score` | Rounded to 2 decimals, or to the decimals of the values | At least 6 decimals |
+| `index` with a first value of 0 | ArithmeticException, no result | The index is null |
+| `score`, weights add up to 0 | ArithmeticException, no result | The score is null |
+| `score`, a value or weight is null | NullPointerException, no result | It is ignored, the score is calculated from the others |
+| `score` with a field name as weight | NullPointerException, only the value can be a field name | Uses the value of the field |
+| `outlier`, all values of a group are null | NullPointerException, no result | The result is null for these records |
+| `decompose` with two null values in a row | NullPointerException, only the first one is replaced with the previous value | All are replaced with the previous value |
 | `topn others=true` | The last record is missing in the sum of "Others" | Sum of all other records |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |

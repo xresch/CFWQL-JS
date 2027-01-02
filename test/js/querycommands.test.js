@@ -222,6 +222,69 @@ describe("precision", () => {
 });
 
 /*****************************************************************************************************
+ * Values that are zero or null can make a calculation impossible. There has to be a result for every
+ * record, and not an error for the whole query.
+ *****************************************************************************************************/
+describe("calculations with zero and null", () => {
+
+	/** Executes the command without any message, and returns the values of a field. */
+	function run(command, field, values) {
+		const result = new CFWQuery("| source direct | "+command).data(values.map(V => ({ V }))).execute();
+		assert.deepEqual(result.messages, []);
+		assert.equal(result.payload[0].records.length, values.length);
+		return result.payload[0].records.map(record => record[field]);
+	}
+
+	//================================================================
+	// Nothing can be compared to a first value of zero, so there is no index.
+	//================================================================
+	it("index: the first value is zero", () => {
+		assert.deepEqual(run("index field=V name=R", "R", [0, 4, 0, null]), [null, null, null, null]);
+		assert.deepEqual(run("index field=V name=R base=100", "R", [null, 0, 4]), [null, null, null]);
+
+		//-------------------------------------------
+		// Other groups, and zero at another position
+		const groups = [{ G: "a", V: 0 }, { G: "b", V: 2 }, { G: "a", V: 1 }, { G: "b", V: 3 }];
+		assert.deepEqual(getRecords(new CFWQuery("| source direct | index by=G field=V name=R").data(groups)).map(({ R }) => R), [null, 0, null, 50]);
+		assert.deepEqual(run("index field=V name=R", "R", [4, 0, 5]), [0, -100, 25]);
+	});
+
+	//================================================================
+	// A score without a value or weight is ignored. There is no total score if no
+	// weight is left.
+	//================================================================
+	it("score: weights of zero, and null values", () => {
+		assert.deepEqual(run("score 'a'=[0, 10]", "score", [1]), [null]);
+		assert.deepEqual(run("score 'a'=[1, 10] 'b'=[-1, 20]", "score", [1]), [null]);
+		assert.deepEqual(run("score 'a'=[1, V] 'b'=[3, 10]", "score", [null, 20, 0]), [10, 12.5, 7.5]);
+		assert.deepEqual(run("score 'a'=[V, 20] 'b'=[1, 10]", "score", [null, 1]), [10, 15]);
+		assert.deepEqual(run("score 'a'=[1, V]", "score", [null, 3]), [null, 3]);
+
+		//-------------------------------------------
+		// The details show the value that is missing
+		const [details] = run("score 'a'=[1, V] 'b'=[3, 10]", "scoredetails", [null]);
+		assert.deepEqual([details.scores.a, details.scores.b, details._sumWeights, details._score], [null, 10, 3, 10]);
+	});
+
+	//================================================================
+	// A group that only has null values has no outliers.
+	//================================================================
+	it("outlier: all values are null", () => {
+		assert.deepEqual(run("outlier field=V name=R", "R", [null, null]), [null, null]);
+		assert.deepEqual(run("outlier field=V name=R", "R", [null, 1, 2, 1, 2, 1, 2, 90]), [null, false, false, false, false, false, false, true]);
+	});
+
+	//================================================================
+	// Null values are replaced with the last value, whatever their number is.
+	//================================================================
+	it("decompose: multiple null values in a row", () => {
+		const command = "decompose field=V period=2 multiplicative=false";
+		assert.deepEqual(run(command, "trend", [5, 6, null, null, null, 7, 8, null, null]), [0, 5.5, 6, 6, 6, 6.5, 7.5, 8, 8]);
+		assert.deepEqual(run(command, "trend", [null, null, 5, 6, null, null, 8]), [null, null, 0, 5.5, 6, 6, 7]);
+	});
+});
+
+/*****************************************************************************************************
  * Command topn: keeps the highest values, and summarizes the others.
  *****************************************************************************************************/
 describe("topn", () => {

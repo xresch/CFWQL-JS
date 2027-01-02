@@ -199,7 +199,8 @@ export class CFWQueryCommandIndex extends CFWQueryCommand {
 			//----------------------------
 			// Calculate Index
 
-			if(currentValue == null) {
+			if(currentValue == null || firstValue.signum() === 0) {
+				// no index without a value, or if the first value is zero (division by zero)
 				record.add(this.name, JsonNull.INSTANCE);
 
 			}else {
