@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command formatboxplot: shows values as a box plot.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandFormatCSS } from "./CFWQueryCommandFormatCSS.js";
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
@@ -11,11 +20,6 @@ import { JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList, HashSet, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandFormatBoxplot extends CFWQueryCommand {
 
 	static GROUP_ID = "groupID";

@@ -1,14 +1,18 @@
+/**************************************************************************************************************
+ * The command await: waits until all records have been processed, before the next command gets them.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2025
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandAwait extends CFWQueryCommand {
 
 

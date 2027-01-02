@@ -1,3 +1,18 @@
+/**************************************************************************************************************
+ * QueryPart that will hold the following expressions:
+ *  - A List of Binary expressions. AND is implicitly added between expressions if multiple expressions
+ *  	are given:
+ *    (someValue != anotherValue [implicit AND] ( myfield == "value"  myNumber < 22 ...) [implicit AND] a < b )
+ *
+ *  - An array of various parts, will result in an array when evaluated
+ *  	-
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryTokenType } from "./CFWQueryToken.js";
 import { LeftRightEvaluatable } from "./LeftRightEvaluatable.js";
 import { QueryPart } from "./QueryPart.js";
@@ -8,18 +23,6 @@ import { JsonArray, JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
-/**************************************************************************************************************
- * QueryPart that will hold the following expressions:
- *  - A List of Binary expressions. AND is implicitly added between expressions if multiple expressions
- *  	are given:
- *    (someValue != anotherValue [implicit AND] ( myfield == "value"  myNumber < 22 ...) [implicit AND] a < b )
- *
- *  - An array of various parts, will result in an array when evaluated
- *  	-
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class QueryPartGroup extends QueryPart /* implements LeftRightEvaluatable */ {
 
 	context = null;

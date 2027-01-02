@@ -1,3 +1,13 @@
+/**************************************************************************************************************
+ * The manual: the general pages of the folder docs, and one page for every source, command and function.
+ * See the classes CFWQueryManualPage... in the Java project.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWInternalQuery } from "../core/CFWInternalQuery.js";
 import { CFWQueryContext } from "../core/CFWQueryContext.js";
 import { CFWQueryRegistry } from "../core/CFWQueryRegistry.js";
@@ -11,13 +21,6 @@ import { ManualLink } from "./ManualLink.js";
 import { ManualSearch } from "./ManualSearch.js";
 import pages from "virtual:manual-pages";
 
-/**************************************************************************************************************
- * The manual: the general pages of the folder docs, and one page for every source, command and function.
- * See the classes CFWQueryManualPage... in the Java project.
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryManual {
 
 	/******************************************************************************************************

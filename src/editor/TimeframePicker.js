@@ -1,8 +1,3 @@
-import { $ } from "../render/Libraries.js";
-import { RenderUtils } from "../render/RenderUtils.js";
-import { CFWTimeframe } from "../runtime/ported/CFWTimeframe.js";
-import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
-
 /**************************************************************************************************************
  * Lets the user choose the earliest and the latest time for a query: a preset like "Last 1 hour", any other
  * offset from now, or a custom time. The arrows shift the time by its own duration.
@@ -11,9 +6,17 @@ import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
  * The value has the same format as the settings of CFWQuery.timeframe(). An offset stays an offset, so every
  * execution of a query uses the current time.
  *
- * @author Reto Scheiwiller, (c) Copyright 2022
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { $ } from "../render/Libraries.js";
+import { RenderUtils } from "../render/RenderUtils.js";
+import { CFWTimeframe } from "../runtime/ported/CFWTimeframe.js";
+import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
+
 export class TimeframePicker {
 
 	static DEFAULT_OFFSET = "1-h";

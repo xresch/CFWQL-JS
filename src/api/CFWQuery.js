@@ -1,3 +1,20 @@
+/**************************************************************************************************************
+ * The public class of this library, executes queries in the browser:
+ *
+ *   const result = new CFWQuery("| source direct | filter VALUE > param('min') | display as=table")
+ *			.data([ {"NAME": "Juno", "VALUE": 29}, {"NAME": "Pan", "VALUE": 68} ])
+ *			.param("min", 30)
+ *			.execute("#target");
+ *
+ * execute() replaces the method executeQuery() of ServletQuery in the Java project and returns the same JSON
+ * structure. The port of the Java class CFWQuery is CFWInternalQuery, and is not needed to use this library.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryExecutor } from "../core/CFWQueryExecutor.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { CFWQueryEditor } from "../editor/CFWQueryEditor.js";
@@ -15,19 +32,6 @@ import { ZoneId } from "../runtime/java/JavaTime.js";
 import { CFWTimeframe } from "../runtime/ported/CFWTimeframe.js";
 import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 
-/**************************************************************************************************************
- * The public class of this library, executes queries in the browser:
- *
- *   const result = new CFWQuery("| source direct | filter VALUE > param('min') | display as=table")
- *			.data([ {"NAME": "Juno", "VALUE": 29}, {"NAME": "Pan", "VALUE": 68} ])
- *			.param("min", 30)
- *			.execute("#target");
- *
- * execute() replaces the method executeQuery() of ServletQuery in the Java project and returns the same JSON
- * structure. The port of the Java class CFWQuery is CFWInternalQuery, and is not needed to use this library.
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQuery {
 
 	queryString = "";

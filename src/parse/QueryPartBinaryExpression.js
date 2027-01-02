@@ -1,3 +1,13 @@
+/**************************************************************************************************************
+ * QueryPart that will hold two values with an operator between them, and calculates the result,
+ * e.g: PRICE * 2, VALUE >= 42
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryTokenType } from "./CFWQueryToken.js";
 import { LeftRightEvaluatable } from "./LeftRightEvaluatable.js";
 import { QueryPart } from "./QueryPart.js";
@@ -8,11 +18,6 @@ import { BigDecimal, MathContext, RoundingMode } from "../runtime/java/BigDecima
 import { Pattern } from "../runtime/java/JavaRegex.js";
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class QueryPartBinaryExpression extends QueryPart /* implements LeftRightEvaluatable */ {
 
 	leftside = null;

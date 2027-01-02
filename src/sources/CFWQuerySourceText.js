@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The source text: splits a text into records.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQuerySource } from "../core/CFWQuerySource.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -6,11 +15,6 @@ import { CFWField, CFWObject, FormFieldType, NotNullOrEmptyValidator } from "../
 import { JavaRegex, Pattern } from "../runtime/java/JavaRegex.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQuerySourceText extends CFWQuerySource {
 
 	static FIELDNAME_TEXT = "text";

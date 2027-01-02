@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The source csv: reads the records from a text with CSV data.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQuerySource } from "../core/CFWQuerySource.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -5,11 +14,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWField, CFWObject, FormFieldType, NotNullOrEmptyValidator } from "../runtime/cfw/CFWObject.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2024
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQuerySourceCSV extends CFWQuerySource {
 
 	static SOURCE_NAME = "csv";

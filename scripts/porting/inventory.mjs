@@ -2,6 +2,10 @@
  * Finds everything in the Java project that has to be ported: every registered source, command and function with
  * it's aliases, and every test method with it's assertions and strings. Only reads files.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import crypto from "node:crypto";

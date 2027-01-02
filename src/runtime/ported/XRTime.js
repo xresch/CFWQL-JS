@@ -1,13 +1,16 @@
+/**************************************************************************************************************
+ * Collection of static methods to handle time.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2026
+ *
+ * @license MIT License
+ **************************************************************************************************************/
 import { Calendar, DateTimeFormatter, Duration, Instant, SimpleDateFormat, TimeZone, Timestamp, ZoneId, ZoneOffset } from "../java/JavaTime.js";
 import { System } from "../java/JavaUtils.js";
 import { XRTimeUnit } from "./XRTimeUnit.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2026
- * @license MIT License
- *
- **************************************************************************************************************/
 export class XRTime {
 
 	static FORMAT_TIMESTAMP = "yyyy-MM-dd'T'HH:mm:ss.SSS"; // IMPORTANT: DO NOT CHANGE THIS

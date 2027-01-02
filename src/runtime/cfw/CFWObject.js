@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Counterparts of the classes CFWObject and CFWField of the Java project: the parameters of sources and commands
+ * with their types, default values and validators.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { LinkedHashMap, ArrayList } from "../java/JavaCollections.js";
 import { Integer, JavaBoolean } from "../java/JavaNumbers.js";
 import { CFWContextRequest } from "./CFWContextRequest.js";
@@ -8,8 +17,6 @@ import { CFWSecurity } from "./CFWSecurity.js";
 
 /**************************************************************************************************************
  * Types of form fields. Queries do not have forms, the type is only kept as information.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export const FormFieldType = Object.freeze({ TEXT: "TEXT", TEXTAREA: "TEXTAREA", NUMBER: "NUMBER", BOOLEAN: "BOOLEAN" });
 

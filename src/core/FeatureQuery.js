@@ -1,14 +1,17 @@
-import { CFWQueryRegistry } from "./CFWQueryRegistry.js";
-
-/************************************************************************************************************
+/**************************************************************************************************************
  * Constants of the feature Query, and the registration of all sources, commands and functions.
  *
  * The lists with the components are set by FeatureQueryComponents.js. This file does not import them itself,
  * because all of them need the constants of this class.
  *
- * @author Reto Scheiwiller, (c) Copyright 2023
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
- ************************************************************************************************************/
+ **************************************************************************************************************/
+import { CFWQueryRegistry } from "./CFWQueryRegistry.js";
+
 export class FeatureQuery {
 
 	static PACKAGE_RESOURCES = "com.xresch.cfw.features.query.resources";

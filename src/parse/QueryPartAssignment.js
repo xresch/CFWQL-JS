@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * QueryPart that will hold an assignment, e.g: by=LOCATION
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
 import { QueryPart } from "./QueryPart.js";
 import { QueryPartArray } from "./QueryPartArray.js";
@@ -5,11 +14,6 @@ import { QueryPartJsonMemberAccess } from "./QueryPartJsonMemberAccess.js";
 import { QueryPartValue } from "./QueryPartValue.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class QueryPartAssignment extends QueryPart {
 
 	leftside = null;

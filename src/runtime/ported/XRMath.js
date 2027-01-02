@@ -1,13 +1,15 @@
-import { BigDecimal, MathContext, RoundingMode } from "../java/BigDecimal.js";
-import { ArrayList } from "../java/JavaCollections.js";
-
 /**************************************************************************************************************
  * A math Utility class that helps with bigDecimal calculations.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
  * @author Reto Scheiwiller, (c) Copyright 2026
- * @license MIT License
  *
+ * @license MIT License
  **************************************************************************************************************/
+import { BigDecimal, MathContext, RoundingMode } from "../java/BigDecimal.js";
+import { ArrayList } from "../java/JavaCollections.js";
+
 /***********************************************************************************************
  * A class to do calculations based on periods.
  * This class was introduced to make the calculations more efficient by storing values and reuse them

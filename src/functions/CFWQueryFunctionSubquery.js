@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function subquery(): executes another query and returns its result.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryExecutor } from "../core/CFWQueryExecutor.js";
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -7,11 +16,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonArray } from "../runtime/gson/Gson.js";
 import { TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionSubquery extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "subquery";

@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command distinct: removes duplicated records, compared by the specified fields.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -7,11 +16,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, HashSet, TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandDistinct extends CFWQueryCommand {
 
 	static COMMAND_NAME = "distinct";

@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command stored: inserts the commands of a stored query.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandSet } from "./CFWQueryCommandSet.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryExecutor } from "../core/CFWQueryExecutor.js";
@@ -9,11 +18,6 @@ import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, LinkedBlockingQueue, TreeSet } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException, ParseException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2025
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandStored extends CFWQueryCommand {
 
 	static COMMAND_NAME = "stored";

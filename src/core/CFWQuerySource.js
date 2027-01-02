@@ -1,11 +1,15 @@
+/**************************************************************************************************************
+ * Base class of all sources. A source creates the records for the command source.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { MessageType } from "../runtime/cfw/CFWMessages.js";
 import { StringBuilder } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQuerySource {
 
 	static MESSAGE_LIMIT_REACHED = "One or more sources have reached their fetch limit.";

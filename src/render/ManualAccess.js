@@ -1,12 +1,16 @@
-import { Libraries } from "./Libraries.js";
-import { RenderUtils } from "./RenderUtils.js";
-
 /**************************************************************************************************************
  * Connects the core with the manual. The manual has its own file, cfwquery-manual.js, and the website decides
  * if it loads it or not. The file sets the variable "manual" as soon as it is loaded.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { Libraries } from "./Libraries.js";
+import { RenderUtils } from "./RenderUtils.js";
+
 export class ManualAccess {
 
 	/** is opened if the manual is not loaded */

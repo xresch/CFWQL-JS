@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The source json: reads the records from a text with JSON data.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQuerySource } from "../core/CFWQuerySource.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -5,11 +14,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWField, CFWObject, FormFieldType, NotNullOrEmptyValidator } from "../runtime/cfw/CFWObject.js";
 import { JsonTimerangeChecker } from "../runtime/ported/JsonTimerangeChecker.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQuerySourceJson extends CFWQuerySource {
 
 	static FIELDNAME_DATA = "data";

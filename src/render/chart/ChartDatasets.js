@@ -1,6 +1,3 @@
-import { CFWColors } from "../CFWColors.js";
-import { RenderUtils } from "../RenderUtils.js";
-
 /**************************************************************************************************************
  * Converts the records of a query into the datasets of Chart.js.
  *
@@ -21,9 +18,15 @@ import { RenderUtils } from "../RenderUtils.js";
  *
  * Every method returns an array of datasets.
  *
- * @author Reto Scheiwiller, (c) Copyright 2019
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWColors } from "../CFWColors.js";
+import { RenderUtils } from "../RenderUtils.js";
+
 export class ChartDatasets {
 
 	/******************************************************************************************************

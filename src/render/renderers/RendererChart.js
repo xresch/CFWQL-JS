@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Displays the records as one or multiple charts.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { ChartDatasets } from "../chart/ChartDatasets.js";
 import { ChartOptions } from "../chart/ChartOptions.js";
 import { $, Libraries } from "../Libraries.js";
@@ -107,12 +116,6 @@ const DEFAULT_SETTINGS = {
 const toArray = value => RenderUtils.isNullOrEmpty(value) ? [] : Array.isArray(value) ? value : [value];
 const toSize = value => /^\s*[\d.]+\s*$/.test(String(value)) ? Number(value)+"px" : String(value);
 
-/**************************************************************************************************************
- * Displays the records as one or multiple charts.
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
- * @license MIT-License
- **************************************************************************************************************/
 export function renderChart(renderDef) {
 
 	const Chart = Libraries.require("Chart", "Displaying charts");

@@ -1,14 +1,16 @@
+/**************************************************************************************************************
+ * Generates random Fantasy RPG character names.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2026
+ *
+ * @license MIT License
+ **************************************************************************************************************/
 import { JsonObject } from "../../gson/Gson.js";
 import { StringBuilder, Strings } from "../../java/JavaUtils.js";
 import { XRRandom } from "../XRRandom.js";
 
-/**************************************************************************************************************
- * Generates random Fantasy RPG character names.
- *
- * @author Reto Scheiwiller, (c) Copyright 2026
- * @license MIT License
- *
- **************************************************************************************************************/
 /*******************************************************************
  * Record holding the parts of a name
  *******************************************************************/

@@ -1,6 +1,10 @@
 /**************************************************************************************************************
  * Tests for execute(target) and render(target, result), with the built file in a simulated page.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";

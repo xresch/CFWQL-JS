@@ -1,6 +1,10 @@
 /**************************************************************************************************************
  * Loads the built files the same way as <script> tags do, and exports the classes used by the tests.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import fs from "node:fs";

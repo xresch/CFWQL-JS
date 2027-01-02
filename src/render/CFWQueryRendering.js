@@ -1,3 +1,15 @@
+/**************************************************************************************************************
+ * Displays the results of queries, see cfw_query_rendering.js in the Java project.
+ *
+ * Everything that comes out of a query is added to the page as text. There is no way to create HTML with a
+ * query, and links can only have harmless addresses.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { FieldFormatters } from "./FieldFormatters.js";
 import { $, Libraries, MissingLibraryError } from "./Libraries.js";
 import { Overlays } from "./Overlays.js";
@@ -21,15 +33,6 @@ import "./renderers/RendererDataviewer.js";
 const isNullOrEmpty = RenderUtils.isNullOrEmpty;
 const toArray = value => isNullOrEmpty(value) ? [] : Array.isArray(value) ? value : [value];
 
-/**************************************************************************************************************
- * Displays the results of queries, see cfw_query_rendering.js in the Java project.
- *
- * Everything that comes out of a query is added to the page as text. There is no way to create HTML with a
- * query, and links can only have harmless addresses.
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryRendering {
 
 	/** element >> number of the last call that wants to show something in it */

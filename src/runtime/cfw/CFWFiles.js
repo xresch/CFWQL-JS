@@ -1,10 +1,13 @@
-import { CFWLog } from "./CFWLog.js";
-
 /**************************************************************************************************************
  * Text files that are part of the build, like the pages of the manual.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWLog } from "./CFWLog.js";
+
 export class CFWFiles {
 
 	static logger = CFWLog.getLogger("CFWFiles");

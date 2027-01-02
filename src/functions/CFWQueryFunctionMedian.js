@@ -1,14 +1,18 @@
+/**************************************************************************************************************
+ * The function median(): calculates the median. Can be used for aggregation.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { CFWQueryFunctionPerc } from "./CFWQueryFunctionPerc.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 											//!!!!!!!!!!!!!!!!!!!!!!!
 											//!!!!!!!!!!!!!!!!!!!!!!!
 											// Beware of the mighty

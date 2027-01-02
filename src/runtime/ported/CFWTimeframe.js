@@ -1,3 +1,11 @@
+/**************************************************************************************************************
+ * The time frame of a query: an earliest and a latest time, or an offset from now.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFW } from "../cfw/CFW.js";
 import { JsonNull, JsonObject } from "../gson/Gson.js";
 import { Integer } from "../java/JavaNumbers.js";
@@ -5,11 +13,6 @@ import { JavaRegex } from "../java/JavaRegex.js";
 import { Strings, System } from "../java/JavaUtils.js";
 import { XRTimeUnit } from "./XRTimeUnit.js";
 
-/**************************************************************************************************************
- * Port of the Java class CFWTimeframe of the Core Framework.
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWTimeframe {
 
 	static MEMBER_LATEST = "latest";

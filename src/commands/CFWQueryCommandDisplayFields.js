@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command displayfields: shows the values of fields with the settings of the command display, inside of the cells.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandDisplay } from "./CFWQueryCommandDisplay.js";
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
@@ -10,11 +19,6 @@ import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonArray, JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandDisplayFields extends CFWQueryCommand {
 
 	static COMMAND_NAME = "displayfields";

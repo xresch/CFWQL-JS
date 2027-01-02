@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command skip: ignores a number of records at the beginning or at the end.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandTop } from "./CFWQueryCommandTop.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -8,11 +17,6 @@ import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { LinkedBlockingQueue, TreeSet } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandSkip extends CFWQueryCommand {
 
 	static COMMAND_NAME = "skip";

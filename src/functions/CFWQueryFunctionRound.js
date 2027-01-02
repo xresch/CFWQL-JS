@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function round(): rounds a number.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -7,11 +16,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { RoundingMode } from "../runtime/java/BigDecimal.js";
 import { TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionRound extends CFWQueryFunction {
 
 

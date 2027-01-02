@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Class contains common functions used over multiple classes.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandFormatField } from "../commands/CFWQueryCommandFormatField.js";
 import { EnhancedJsonObject } from "./EnhancedJsonObject.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
@@ -8,16 +17,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonArray } from "../runtime/gson/Gson.js";
 import { JavaBoolean } from "../runtime/java/JavaNumbers.js";
 
-/**************************************************************************************************************
- *
- * Class contains common functions used over multiple classes.
- *
- * @author Reto Scheiwiller
- *
- * (c) Copyright 2024
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class _CFWQueryCommon {
 
 	static TAG_ANALYTICS = "analytics";

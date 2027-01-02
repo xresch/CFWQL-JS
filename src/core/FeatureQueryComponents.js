@@ -1,3 +1,14 @@
+/**************************************************************************************************************
+ * All sources, commands and functions that are part of CFWQuery, in the same order as in the Java project.
+ *
+ * To add a new component, create a file for it and add it to the list.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandSource } from "../commands/CFWQueryCommandSource.js";
 import { CFWQueryCommandAggregate } from "../commands/CFWQueryCommandAggregate.js";
 import { CFWQueryCommandAwait } from "../commands/CFWQueryCommandAwait.js";
@@ -192,14 +203,6 @@ import { CFWQuerySourceDirect } from "../sources/CFWQuerySourceDirect.js";
 import { CFWQuerySourceWeb } from "../sources/CFWQuerySourceWeb.js";
 import { FeatureQuery } from "./FeatureQuery.js";
 
-/************************************************************************************************************
- * All sources, commands and functions that are part of CFWQuery, in the same order as in the Java project.
- *
- * To add a new component, create a file for it and add it to the list.
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 FeatureQuery.components.commands = [
 	  CFWQueryCommandSource
 	, CFWQueryCommandAggregate

@@ -1,5 +1,3 @@
-import { CFWContextRequest } from "../runtime/cfw/CFWContextRequest.js";
-
 /**************************************************************************************************************
  * Executes generator functions. There are no threads in a browser, therefore a query uses "yield" at every place
  * where it can be interrupted:
@@ -8,8 +6,14 @@ import { CFWContextRequest } from "../runtime/cfw/CFWContextRequest.js";
  *   yield isAsync => ...;		something to wait for: returns a promise if isAsync is true, otherwise it has to
  *								be finished when the function returns
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWContextRequest } from "../runtime/cfw/CFWContextRequest.js";
+
 export class Steps {
 
 	/** After this time a query lets the page do something else. Short enough that nobody notices it. */

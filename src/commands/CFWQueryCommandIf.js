@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command if: executes a block of commands only for the records that fulfill a condition.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandEnd } from "./CFWQueryCommandEnd.js";
 import { _CFWQueryCommandFlowControl } from "./_CFWQueryCommandFlowControl.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -7,11 +16,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { Exception } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandIf extends _CFWQueryCommandFlowControl {
 
 	static COMMAND_NAME = "if";

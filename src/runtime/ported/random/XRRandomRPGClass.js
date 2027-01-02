@@ -1,3 +1,11 @@
+/**************************************************************************************************************
+ * Classes for random Fantasy RPG characters, with their descriptions, strengths, weaknesses and stats.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFW } from "../../cfw/CFW.js";
 import { JsonObject } from "../../gson/Gson.js";
 import { LinkedHashMap } from "../../java/JavaCollections.js";

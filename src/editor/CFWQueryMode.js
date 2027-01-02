@@ -11,7 +11,10 @@
  *
  * The parts of a query are colored like in the Java project, the colors are defined in darkarmament.css.
  *
- * @author Reto Scheiwiller, (c) Copyright 2022
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 export class CFWQueryMode {

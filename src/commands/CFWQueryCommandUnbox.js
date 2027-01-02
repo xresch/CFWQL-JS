@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command unbox: converts the objects and arrays inside of fields into columns and records.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -11,11 +20,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandUnbox extends CFWQueryCommand {
 
 	static COMMAND_NAME = "unbox";

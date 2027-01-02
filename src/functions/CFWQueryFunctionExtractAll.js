@@ -1,3 +1,13 @@
+/**************************************************************************************************************
+ * The function extractAll(): extracts all matching values from a text with a regular expression.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Joel Läubin
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -7,14 +17,6 @@ import { MessageType } from "../runtime/cfw/CFWMessages.js";
 import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { Pattern } from "../runtime/java/JavaRegex.js";
 
-/**************************************************************************************************************
- *
- * @author Joel Läubin
- * @author Reto Scheiwiller
- *
- * (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryFunctionExtractAll extends CFWQueryFunction {
 
 

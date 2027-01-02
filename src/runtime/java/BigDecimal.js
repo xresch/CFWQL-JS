@@ -1,3 +1,11 @@
+/**************************************************************************************************************
+ * JavaScript counterparts of the Java classes BigDecimal, MathContext and RoundingMode, for exact calculations.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { ArithmeticException, NumberFormatException } from "./JavaExceptions.js";
 import { JavaDouble, JavaFloat } from "./JavaDouble.js";
 import { JavaEnum } from "./JavaEnum.js";
@@ -19,8 +27,6 @@ function countDigits(bigint) { return absolute(bigint).toString().length; }
 
 /**************************************************************************************************************
  * Counterpart of java.math.RoundingMode.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class RoundingMode extends JavaEnum {
 	static UP = new RoundingMode("UP", 0);
@@ -99,8 +105,6 @@ function integerSqrt(value) {
  * The value is: unscaledValue * 10^-scale
  *
  * There is intentionally no valueOf() that returns a number: '""+bigDecimal' has to give the same text as in Java.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class BigDecimal {
 

@@ -1,13 +1,17 @@
+/**************************************************************************************************************
+ * The suggestions of the editor: one or multiple lists, and a description that is displayed next to them.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { AutocompleteList } from "./AutocompleteList.js";
 import { CFW } from "../../runtime/cfw/CFW.js";
 import { JsonArray, JsonObject } from "../../runtime/gson/Gson.js";
 import { ArrayList } from "../../runtime/java/JavaCollections.js";
 
-/**************************************************************************************************************
- * Port of the Java class AutocompleteResult of the Core Framework.
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class AutocompleteResult {
 
 	listArray = new ArrayList();

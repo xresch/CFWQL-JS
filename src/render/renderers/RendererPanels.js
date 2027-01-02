@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The renderer for panels: displays every record as a panel that can be opened.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWColors } from "../CFWColors.js";
 import { $ } from "../Libraries.js";
 import { RendererRegistry } from "../RendererRegistry.js";
@@ -5,8 +14,6 @@ import { RenderUtils } from "../RenderUtils.js";
 
 /**************************************************************************************************************
  * Creates the list with the values of a record.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export function createFieldList(renderDef, record, fieldnames, rendererName) {
 	const list = $("<ul>");
@@ -57,9 +64,6 @@ export function createPanel({ title, content, cardStyle = null, textStyle = null
 
 /**************************************************************************************************************
  * Displays every record as a panel that can be opened.
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
- * @license MIT-License
  **************************************************************************************************************/
 export function renderPanels(renderDef) {
 

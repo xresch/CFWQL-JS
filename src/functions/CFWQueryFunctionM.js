@@ -1,10 +1,14 @@
+/**************************************************************************************************************
+ * The function m(): short form of the function meta().
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunctionMeta } from "./CFWQueryFunctionMeta.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionM extends CFWQueryFunctionMeta {
 
 

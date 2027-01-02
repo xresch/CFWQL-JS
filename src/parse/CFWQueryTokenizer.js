@@ -1,14 +1,17 @@
+/**************************************************************************************************************
+ * Creates tokens from a string that can be used to parse a language.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryToken, CFWQueryTokenType } from "./CFWQueryToken.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { JavaRegex, Pattern } from "../runtime/java/JavaRegex.js";
 import { JavaString, Strings } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- * Creates tokens from a string that can be used to parse a language.
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryTokenizer {
 
 	/*******************************************************

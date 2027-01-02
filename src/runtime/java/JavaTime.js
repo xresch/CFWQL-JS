@@ -1,6 +1,3 @@
-import { DateTimeException, DateTimeParseException, IllegalArgumentException, ParseException } from "./JavaExceptions.js";
-import { JavaEnum } from "./JavaEnum.js";
-
 /**************************************************************************************************************
  * JavaScript counterparts of the Java classes for dates and times.
  *
@@ -9,8 +6,14 @@ import { JavaEnum } from "./JavaEnum.js";
  *   - The Gregorian calendar is used for all dates, Java uses the Julian calendar for dates before 1582.
  *   - The first day of the week is taken from the language of the browser.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { DateTimeException, DateTimeParseException, IllegalArgumentException, ParseException } from "./JavaExceptions.js";
+import { JavaEnum } from "./JavaEnum.js";
+
 const MILLIS_SECOND = 1000;
 const MILLIS_MINUTE = 60000;
 const MILLIS_HOUR = 3600000;

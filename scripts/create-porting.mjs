@@ -9,6 +9,10 @@
  * Has to be placed in the Java project, because it reads the Java files. Everything is found in the Java files,
  * the descriptions of the differences are in the folder scripts/porting.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import fs from "node:fs";

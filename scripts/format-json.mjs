@@ -5,6 +5,10 @@
  *   npm run format:lock                                    package-lock.json, after it was changed by npm
  *   node scripts/format-json.mjs <file> [<file> ...]       any other files
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import fs from "node:fs";

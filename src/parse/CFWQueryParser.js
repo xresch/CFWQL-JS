@@ -1,29 +1,3 @@
-import { CFWQueryCommandFormatField, FieldFormatterName } from "../commands/CFWQueryCommandFormatField.js";
-import { CFWQueryCommandSource } from "../commands/CFWQueryCommandSource.js";
-import { CFWInternalQuery } from "../core/CFWInternalQuery.js";
-import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { CFWQueryContext } from "../core/CFWQueryContext.js";
-import { CFWQueryResult } from "../core/CFWQueryResult.js";
-import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
-import { CFWQueryTokenType } from "./CFWQueryToken.js";
-import { CFWQueryTokenizer } from "./CFWQueryTokenizer.js";
-import { QueryPart } from "./QueryPart.js";
-import { QueryPartArray } from "./QueryPartArray.js";
-import { QueryPartAssignment } from "./QueryPartAssignment.js";
-import { QueryPartBinaryExpression } from "./QueryPartBinaryExpression.js";
-import { QueryPartFunction } from "./QueryPartFunction.js";
-import { QueryPartGroup } from "./QueryPartGroup.js";
-import { QueryPartJsonMemberAccess } from "./QueryPartJsonMemberAccess.js";
-import { QueryPartValue } from "./QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { JsonArray, JsonNull, JsonObject } from "../runtime/gson/Gson.js";
-import { ArrayList, LinkedHashSet, Stack } from "../runtime/java/JavaCollections.js";
-import { JavaEnum } from "../runtime/java/JavaEnum.js";
-import { ParseException } from "../runtime/java/JavaExceptions.js";
-import { JavaRegex } from "../runtime/java/JavaRegex.js";
-import { JavaString, StringBuilder, Strings } from "../runtime/java/JavaUtils.js";
-
 /**************************************************************************************************************
  * QUERY SYNTAX DOCUMENTATION
  * ==========================
@@ -67,9 +41,37 @@ import { JavaString, StringBuilder, Strings } from "../runtime/java/JavaUtils.js
 	member-access ::= access-identifier "[" value "]" | access-identifier "." access-identifier
 	access-identifier ::= string | string-content | member-access
  *
- * @author Reto Scheiwiller, (c) Copyright 2022
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWQueryCommandFormatField, FieldFormatterName } from "../commands/CFWQueryCommandFormatField.js";
+import { CFWQueryCommandSource } from "../commands/CFWQueryCommandSource.js";
+import { CFWInternalQuery } from "../core/CFWInternalQuery.js";
+import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
+import { CFWQueryContext } from "../core/CFWQueryContext.js";
+import { CFWQueryResult } from "../core/CFWQueryResult.js";
+import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
+import { CFWQueryTokenType } from "./CFWQueryToken.js";
+import { CFWQueryTokenizer } from "./CFWQueryTokenizer.js";
+import { QueryPart } from "./QueryPart.js";
+import { QueryPartArray } from "./QueryPartArray.js";
+import { QueryPartAssignment } from "./QueryPartAssignment.js";
+import { QueryPartBinaryExpression } from "./QueryPartBinaryExpression.js";
+import { QueryPartFunction } from "./QueryPartFunction.js";
+import { QueryPartGroup } from "./QueryPartGroup.js";
+import { QueryPartJsonMemberAccess } from "./QueryPartJsonMemberAccess.js";
+import { QueryPartValue } from "./QueryPartValue.js";
+import { CFW } from "../runtime/cfw/CFW.js";
+import { CFWLog } from "../runtime/cfw/CFWLog.js";
+import { JsonArray, JsonNull, JsonObject } from "../runtime/gson/Gson.js";
+import { ArrayList, LinkedHashSet, Stack } from "../runtime/java/JavaCollections.js";
+import { JavaEnum } from "../runtime/java/JavaEnum.js";
+import { ParseException } from "../runtime/java/JavaExceptions.js";
+import { JavaRegex } from "../runtime/java/JavaRegex.js";
+import { JavaString, StringBuilder, Strings } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryParserContext extends JavaEnum {
 	static DEFAULT = new CFWQueryParserContext("DEFAULT", 0);

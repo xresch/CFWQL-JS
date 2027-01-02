@@ -1,13 +1,17 @@
+/**************************************************************************************************************
+ * Base class of all commands. A command reads records from its input, and passes its results to the next command.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { EnhancedJsonObject } from "./EnhancedJsonObject.js";
 import { PipelineAction } from "../pipeline/PipelineAction.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonElement } from "../runtime/gson/Gson.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryCommand extends PipelineAction {
 
 	static logger = CFWLog.getLogger(CFWQueryCommand.name);

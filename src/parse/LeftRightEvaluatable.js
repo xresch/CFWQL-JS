@@ -4,6 +4,10 @@
  * JavaScript has no interfaces: "part instanceof LeftRightEvaluatable" is true for everything that has the
  * method evaluateLeftRightValues().
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 export class LeftRightEvaluatable {

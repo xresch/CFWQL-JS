@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Utility Class copied and adjusted from the CoreFramework project (Class: com.xresch.cfw.utils.CFWRandom).
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2026
+ *
+ * @license MIT License
+ **************************************************************************************************************/
 import { CFW } from "../cfw/CFW.js";
 import { CFWJson } from "../cfw/CFWJson.js";
 import { JsonArray, JsonNull, JsonObject } from "../gson/Gson.js";
@@ -13,13 +22,6 @@ import { XRRandomRPGName } from "./random/XRRandomRPGName.js";
 import { XRRandomRPGRarity } from "./random/XRRandomRPGRarity.js";
 import { XRRandomRPGStat } from "./random/XRRandomRPGStat.js";
 
-/**************************************************************************************************************
- * Utility Class copied and adjusted from the CoreFramework project (Class: com.xresch.cfw.utils.CFWRandom).
- *
- * @author Reto Scheiwiller, (c) Copyright 2026
- * @license MIT License
- *
- **************************************************************************************************************/
 /******************************************************************************
  * Enum of data types used in the next method.
  *

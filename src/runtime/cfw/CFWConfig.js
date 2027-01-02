@@ -1,13 +1,16 @@
-import { Integer } from "../java/JavaNumbers.js";
-
 /**************************************************************************************************************
  * Limits for queries. In the Java project these are settings stored in the database, the default values are
  * the same.
  *
  * Can be changed with CFWQuery.setConfig("Fetch Limit Default", 1000).
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { Integer } from "../java/JavaNumbers.js";
+
 export class CFWConfig {
 
 	static values = {

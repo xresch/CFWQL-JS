@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Class for Autocompleting Query inputs.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWInternalQuery } from "./CFWInternalQuery.js";
 import { CFWQueryAutocompleteHelper } from "./CFWQueryAutocompleteHelper.js";
 import { CFWQueryComponentType } from "./CFWQueryComponentType.js";
@@ -9,12 +18,6 @@ import { CFWQueryTokenType } from "../parse/CFWQueryToken.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- * Class for Autocompleting Query inputs.
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryAutocompleteHandler extends CFWAutocompleteHandler {
 
 	// Cached for Autocomplete, the keys are all lowercase

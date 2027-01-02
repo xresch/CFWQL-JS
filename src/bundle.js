@@ -5,6 +5,10 @@
  * The libraries are only used by CFWQuery and are not available as global variables. So they do not replace the
  * ones of the website, which can have other versions.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import { _adapters, Chart, registerables } from "chart.js";

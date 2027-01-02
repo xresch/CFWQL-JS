@@ -1,10 +1,14 @@
+/**************************************************************************************************************
+ * Base class of the commands that control which commands are executed for a record: if, else and end.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class _CFWQueryCommandFlowControl extends CFWQueryCommand {
 
 

@@ -11,6 +11,10 @@
  * The code works with a <script> tag (defines the global variable CFWQuery). The core and the manual also work with
  * require() in Node. External libraries are only included in the bundle.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import esbuild from "esbuild";
@@ -93,7 +97,12 @@ const withoutHammer = createVirtual("hammerjs", "js", () => "export default unde
 // Start and end of the files
 const createTitle = (text = "") => `/*!
  * CFWQuery v${version} - query language of the Core Framework in pure JavaScript${text}
- * Copyright (c) 2020 xresch, MIT License
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License, Copyright (c) 2020 xresch
  */`;
 
 const START = `

@@ -1,13 +1,15 @@
-import { EmptyStackException, IndexOutOfBoundsException, NoSuchElementException } from "./JavaExceptions.js";
-import { JavaUtils } from "./JavaUtils.js";
-
 /**************************************************************************************************************
  * JavaScript counterparts of the Java collections used by the query engine. They compare by value(equals and
  * hashCode) instead of by reference, and they keep the order of the Java classes, as the order is visible in
  * query results.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { EmptyStackException, IndexOutOfBoundsException, NoSuchElementException } from "./JavaExceptions.js";
+import { JavaUtils } from "./JavaUtils.js";
 
 //#############################################################################################################
 // Base Class

@@ -1,12 +1,16 @@
-import { $, Libraries } from "./Libraries.js";
-
 /**************************************************************************************************************
  * Helpers for the renderers.
  *
  * Everything that comes out of a query is untrusted: it is always added as text, never as HTML.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { $, Libraries } from "./Libraries.js";
+
 export class RenderUtils {
 
 	/** Schemes a link is allowed to have. Everything else, like "javascript:", is shown as text. */

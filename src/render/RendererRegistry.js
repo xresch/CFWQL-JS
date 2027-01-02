@@ -3,6 +3,10 @@
  *
  * A renderer is a function that gets a RenderDefinition and returns a jQuery object.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 export class RendererRegistry {

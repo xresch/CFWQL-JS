@@ -1,5 +1,3 @@
-import { CFWMessages } from "./CFWMessages.js";
-
 /**************************************************************************************************************
  * Counterpart of the class CFWLog of the Java project.
  *
@@ -7,8 +5,13 @@ import { CFWMessages } from "./CFWMessages.js";
  * file in a browser. Set CFWLog.isConsoleEnabled = true to see everything in the console, including the
  * exceptions.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWMessages } from "./CFWMessages.js";
+
 export class CFWLog {
 
 	static isConsoleEnabled = false;

@@ -1,14 +1,17 @@
+/**************************************************************************************************************
+ * Contains everything a renderer needs to display records. See the class CFWRenderer in the Java project.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWColors } from "./CFWColors.js";
 import { FieldFormatters } from "./FieldFormatters.js";
 import { $ } from "./Libraries.js";
 import { RenderUtils } from "./RenderUtils.js";
 
-/**************************************************************************************************************
- * Contains everything a renderer needs to display records. See the class CFWRenderer in the Java project.
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
- * @license MIT-License
- **************************************************************************************************************/
 export class RenderDefinition {
 
 	// the records that should be rendered

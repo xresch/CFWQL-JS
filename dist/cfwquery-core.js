@@ -1,6 +1,11 @@
 /*!
  * CFWQuery v1.0.0 - query language of the Core Framework in pure JavaScript
- * Copyright (c) 2020 xresch, MIT License
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License, Copyright (c) 2020 xresch
  */
 (function(root, factory) {
 	if(typeof module === "object" && module.exports) { module.exports = factory(); }

@@ -4,6 +4,9 @@
  * The classes keep the Java class name in "javaName", so that messages created out of an exception look the
  * same as in the original.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
 export class Exception extends Error {

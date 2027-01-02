@@ -1,10 +1,13 @@
-import { CFWJson } from "./CFWJson.js";
-
 /**************************************************************************************************************
  * Counterpart of the class CFWParameter of the Java project, limited to the substitution of parameters.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWJson } from "./CFWJson.js";
+
 export class CFWParameter {
 
 	/******************************************************************************************************

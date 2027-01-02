@@ -1,5 +1,3 @@
-import { JsonSyntaxException } from "../java/JavaExceptions.js";
-
 /**************************************************************************************************************
  * Reads JSON the same tolerant way as the library Gson does in lenient mode. In addition to the standard it
  * accepts:
@@ -10,8 +8,13 @@ import { JsonSyntaxException } from "../java/JavaExceptions.js";
  *
  * Numbers keep the text as it was written, so that no digits are lost.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { JsonSyntaxException } from "../java/JavaExceptions.js";
+
 export class JsonReader {
 
 	pos = 0;

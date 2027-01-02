@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command formatlink: shows the values of fields as links.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -8,11 +17,6 @@ import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList, HashSet, TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandFormatLink extends CFWQueryCommand {
 
 	static COMMAND_NAME = "formatlink";

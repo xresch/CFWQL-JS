@@ -1,3 +1,13 @@
+/**************************************************************************************************************
+ * Everything that is known while queries are executed: time frame, parameters, metadata, globals, field names and
+ * the results of the previous queries.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFieldnameManager } from "./CFWQueryFieldnameManager.js";
 import { CFWQueryResultList } from "./CFWQueryResultList.js";
 import { CFW } from "../runtime/cfw/CFW.js";
@@ -7,11 +17,6 @@ import { JsonElement, JsonObject } from "../runtime/gson/Gson.js";
 import { Properties } from "../runtime/java/JavaCollections.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryContext {
 	// used for history, fully query string, all queries
 	fullQueryString = "";

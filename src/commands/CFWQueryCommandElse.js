@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command else: starts the block that is used if the condition of the command if is not true.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandEnd } from "./CFWQueryCommandEnd.js";
 import { CFWQueryCommandIf } from "./CFWQueryCommandIf.js";
 import { _CFWQueryCommandFlowControl } from "./_CFWQueryCommandFlowControl.js";
@@ -8,11 +17,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { LinkedBlockingQueue, TreeSet } from "../runtime/java/JavaCollections.js";
 import { Exception } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 
 	static COMMAND_NAME = "else";

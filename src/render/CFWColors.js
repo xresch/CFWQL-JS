@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Contains the various color functions of CFW, see cfw_colors.js in the Java project.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { $ } from "./Libraries.js";
 import { RenderUtils } from "./RenderUtils.js";
 
@@ -13,12 +22,6 @@ export const CFWStyle = {
 	, none: "cfw-none"
 };
 
-/**************************************************************************************************************
- * Contains the various color functions of CFW, see cfw_colors.js in the Java project.
- *
- * @author Reto Scheiwiller, (c) Copyright 2025
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWColors {
 
 	/** Same values as in cfwquery.css, as [light, dark]. Needed for charts, they cannot use css classes. */

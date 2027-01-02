@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The renderers statuslist and statusmap: display every record as a small colored tile.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { $ } from "../Libraries.js";
 import { RendererRegistry } from "../RendererRegistry.js";
 import { RenderUtils } from "../RenderUtils.js";
@@ -5,9 +14,6 @@ import { addBorder, addDetails, getSizeFactor, renderStatusBar } from "./Rendere
 
 /**************************************************************************************************************
  * Displays a small colored tile and the title for every record.
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
- * @license MIT-License
  **************************************************************************************************************/
 export function renderStatusList(renderDef) {
 

@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Class contains common string parsers that parses string input into Query Result records
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { EnhancedJsonObject } from "./EnhancedJsonObject.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWHttpResponse } from "../runtime/cfw/CFWHttp.js";
@@ -6,16 +15,6 @@ import { JavaEnum } from "../runtime/java/JavaEnum.js";
 import { JavaRegex } from "../runtime/java/JavaRegex.js";
 import { Scanner, StringBuilder, Strings } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- *
- * Class contains common string parsers that parses string input into Query Result records
- *
- * @author Reto Scheiwiller
- *
- * (c) Copyright 2024
- *
- * @license MIT-License
- **************************************************************************************************************/
 /*******************************************************************************
  * Enum for defining available String Parsers
  *******************************************************************************/

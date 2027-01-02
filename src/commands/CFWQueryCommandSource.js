@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command source: reads the records from a source, like json, csv or web.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWInternalQuery } from "../core/CFWInternalQuery.js";
 import { CFWQueryAutocompleteHelper } from "../core/CFWQueryAutocompleteHelper.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
@@ -17,11 +26,6 @@ import { MessageType } from "../runtime/cfw/CFWMessages.js";
 import { ArrayList, LinkedBlockingQueue, TreeSet } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandSource extends CFWQueryCommand {
 
 	static COMMAND_NAME = "source";

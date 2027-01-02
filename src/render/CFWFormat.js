@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Contains the various formatter methods, see cfw_format.js in the Java project.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWColors } from "./CFWColors.js";
 import { $ } from "./Libraries.js";
 import { Overlays } from "./Overlays.js";
@@ -5,12 +14,6 @@ import { RenderUtils } from "./RenderUtils.js";
 
 const pad = number => String(number).padStart(2, "0");
 
-/**************************************************************************************************************
- * Contains the various formatter methods, see cfw_format.js in the Java project.
- *
- * @author Reto Scheiwiller, (c) Copyright 2025
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWFormat {
 
 	/**************************************************************************************

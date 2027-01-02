@@ -1,8 +1,3 @@
-import { JsonArray } from "../runtime/gson/Gson.js";
-import { ArrayList, LinkedHashSet } from "../runtime/java/JavaCollections.js";
-import { JavaEnum } from "../runtime/java/JavaEnum.js";
-import { JavaUtils } from "../runtime/java/JavaUtils.js";
-
 /**************************************************************************************************************
  * This class is used to manage fieldnames during query execution.
  *
@@ -13,10 +8,17 @@ import { JavaUtils } from "../runtime/java/JavaUtils.js";
  *    These changes will also be propagated by CFWQueryCommandSource to this class. <br>
  * 3. CFWQueryCommandSource will wait until the next source or last command is finished and pushes the
  *    local fields to this class. <br>
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
  **************************************************************************************************************/
+import { JsonArray } from "../runtime/gson/Gson.js";
+import { ArrayList, LinkedHashSet } from "../runtime/java/JavaCollections.js";
+import { JavaEnum } from "../runtime/java/JavaEnum.js";
+import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
 /***********************************************************************************************
  *

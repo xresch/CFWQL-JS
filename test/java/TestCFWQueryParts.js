@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Tests for the parts of a parsed query, taken over from the class TestCFWQueryParts of the Java project.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { ArrayList, BigDecimal, CFW, CFWQueryContext, CFWQueryExecutor, CFWQueryTokenType, EnhancedJsonObject, Instant, JavaDouble, JavaUtils, JsonNull, JsonObject, JsonPrimitive, QueryPartArray, QueryPartAssignment, QueryPartBinaryExpression, QueryPartJsonMemberAccess, QueryPartValue, System } from "../support/cfwquery.js";
 import { Assertions, CFWDB, DBTestMaster, registerTests } from "../support/JUnit.js";
 

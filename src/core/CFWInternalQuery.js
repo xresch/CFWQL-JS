@@ -1,3 +1,15 @@
+/**************************************************************************************************************
+ * <CFWQuery> ::= <CFWCommand>+
+ *
+ * This is the port of the Java class CFWQuery. It has another name, as "CFWQuery" is the name of the public
+ * class of this library (see src/api/CFWQuery.js).
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryContext } from "./CFWQueryContext.js";
 import { FeatureQuery } from "./FeatureQuery.js";
 import { Pipeline } from "../pipeline/Pipeline.js";
@@ -5,16 +17,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { MessageType } from "../runtime/cfw/CFWMessages.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
-/**************************************************************************************************************
- *
- * <CFWQuery> ::= <CFWCommand>+
- *
- * This is the port of the Java class CFWQuery. It has another name, as "CFWQuery" is the name of the public
- * class of this library (see src/api/CFWQuery.js).
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWInternalQuery extends Pipeline {
 
 	commandList = new ArrayList();

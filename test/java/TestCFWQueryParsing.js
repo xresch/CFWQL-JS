@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Tests for the parser, taken over from the class TestCFWQueryParsing of the Java project.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFW, CFWQueryContext, CFWQueryParser, CFWQueryTokenizer, EnhancedJsonObject, FeatureQuery, Instant, JsonObject, QueryPartArray, QueryPartBinaryExpression, QueryPartGroup, System } from "../support/cfwquery.js";
 import { Assertions, CFWDB, DBTestMaster, registerTests } from "../support/JUnit.js";
 

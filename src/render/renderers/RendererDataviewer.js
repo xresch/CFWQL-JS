@@ -1,3 +1,14 @@
+/**************************************************************************************************************
+ * Displays the records with a menu (filter, page size, sort, display as, download, print) and pages.
+ *
+ * The button to store the data of the original needs the server of CFW and does not exist here.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { $ } from "../Libraries.js";
 import { Overlays } from "../Overlays.js";
 import { RendererRegistry } from "../RendererRegistry.js";
@@ -33,14 +44,6 @@ const DEFAULT_SETTINGS = {
 
 const isOff = value => value === false || ["none", "false"].includes(String(value).trim().toLowerCase());
 
-/**************************************************************************************************************
- * Displays the records with a menu (filter, page size, sort, display as, download, print) and pages.
- *
- * The button to store the data of the original needs the server of CFW and does not exist here.
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
- * @license MIT-License
- **************************************************************************************************************/
 export function renderDataviewer(renderDef) {
 
 	//-----------------------------------

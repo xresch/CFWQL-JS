@@ -2,6 +2,10 @@
  * Tests for the public class CFWQuery: the examples of the specification, parameters, time frame,
  * executeAsync() and the hooks.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";

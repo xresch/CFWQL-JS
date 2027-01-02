@@ -1,6 +1,9 @@
 /**************************************************************************************************************
  * Counterpart of the class CFWSecurity of the Java project, limited to what is needed for queries.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
 export class CFWSecurity {

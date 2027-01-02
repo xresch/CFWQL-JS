@@ -1,12 +1,15 @@
-import { CFW } from "../../runtime/cfw/CFW.js";
-import { JsonObject } from "../../runtime/gson/Gson.js";
-
 /**************************************************************************************************************
  * Class Representing items in AutocompleteLists.
  *
- * @author Reto Scheiwiller, (c) Copyright 2022
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFW } from "../../runtime/cfw/CFW.js";
+import { JsonObject } from "../../runtime/gson/Gson.js";
+
 export class AutocompleteItem {
 
 	_value = null;

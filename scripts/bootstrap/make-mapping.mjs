@@ -8,6 +8,10 @@
  *   <Java file>|<JavaScript module>
  *   class|<Java class>|<JavaScript module>|<name of the class in JavaScript>
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import fs from "node:fs";

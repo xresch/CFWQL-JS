@@ -1,3 +1,13 @@
+/**************************************************************************************************************
+ * Displays the title fields on the left and the visible fields on the right side. A click on a record shows a
+ * list with all fields.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWColors } from "../CFWColors.js";
 import { $ } from "../Libraries.js";
 import { RendererRegistry } from "../RendererRegistry.js";
@@ -6,13 +16,6 @@ import { createFieldList, createPanel } from "./RendererPanels.js";
 
 const NAME = "properties";
 
-/**************************************************************************************************************
- * Displays the title fields on the left and the visible fields on the right side. A click on a record shows a
- * list with all fields.
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
- * @license MIT-License
- **************************************************************************************************************/
 export function renderProperties(renderDef) {
 
 	//-----------------------------------

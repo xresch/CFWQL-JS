@@ -1,10 +1,14 @@
+/**************************************************************************************************************
+ * The function g(): short form of the function globals().
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunctionGlobals } from "./CFWQueryFunctionGlobals.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionG extends CFWQueryFunctionGlobals {
 
 

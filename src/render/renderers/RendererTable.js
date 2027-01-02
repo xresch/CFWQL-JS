@@ -1,15 +1,18 @@
+/**************************************************************************************************************
+ * Displays the records as a table.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { $ } from "../Libraries.js";
 import { RendererRegistry } from "../RendererRegistry.js";
 import { RenderUtils } from "../RenderUtils.js";
 
 const NAME = "table";
 
-/**************************************************************************************************************
- * Displays the records as a table.
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
- * @license MIT-License
- **************************************************************************************************************/
 export function renderTable(renderDef) {
 
 	//-----------------------------------

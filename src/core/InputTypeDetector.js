@@ -1,15 +1,19 @@
-import { CFWQueryStringParserType } from "./_CFWQueryCommonStringParser.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { Scanner } from "../runtime/java/JavaUtils.js";
-import { XRCSV } from "../runtime/ported/XRCSV.js";
-
 /**************************************************************************************************************
  * Tries to determine if a text is JSON, XML or CSV. Used by the source direct for as=auto.
  *
  * A type is only returned if the whole text fits. It never adds messages and never throws an exception.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWQueryStringParserType } from "./_CFWQueryCommonStringParser.js";
+import { CFW } from "../runtime/cfw/CFW.js";
+import { Scanner } from "../runtime/java/JavaUtils.js";
+import { XRCSV } from "../runtime/ported/XRCSV.js";
+
 export class InputTypeDetector {
 
 	/******************************************************************************************************

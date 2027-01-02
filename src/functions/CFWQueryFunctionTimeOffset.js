@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function timeoffset(): adds an amount of time to a time, or subtracts it.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -7,11 +16,6 @@ import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { System } from "../runtime/java/JavaUtils.js";
 import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionTimeOffset extends CFWQueryFunction {
 
 

@@ -1,13 +1,15 @@
-import { $ } from "../Libraries.js";
-import { RendererRegistry } from "../RendererRegistry.js";
-import { RenderUtils } from "../RenderUtils.js";
-
 /**************************************************************************************************************
  * The formats csv, json, xml and texttable. All of them show the original values, without formats.
  *
- * @author Reto Scheiwiller, (c) Copyright 2019
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { $ } from "../Libraries.js";
+import { RendererRegistry } from "../RendererRegistry.js";
+import { RenderUtils } from "../RenderUtils.js";
 
 /** Converts a value to a text without line breaks. */
 function toLine(value) {

@@ -1,3 +1,14 @@
+/**************************************************************************************************************
+ * An action executed by a Pipeline.
+ * In the Java original this is a Thread. In this port the pipeline calls the method run() when the previous
+ * action is done.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { InterruptedException } from "../runtime/java/JavaExceptions.js";
@@ -5,14 +16,6 @@ import { Steps } from "./Steps.js";
 
 // http://www.informit.com/articles/article.aspx?p=366887&seqNum=8
 
-/**************************************************************************************************************
- * An action executed by a Pipeline.
- * In the Java original this is a Thread. In this port the pipeline calls the method run() when the previous
- * action is done.
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class PipelineAction {
 
 	static logger = CFWLog.getLogger(PipelineAction.name);

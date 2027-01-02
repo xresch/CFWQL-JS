@@ -2,6 +2,10 @@
  * Tests for the command chart. jsdom cannot draw, so the tests check the data and options Chart.js gets, and
  * that Chart.js accepts them. Contains one test for every defect of the original that has not been taken over.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";

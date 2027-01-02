@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command statsmatrix: calculates statistics as a matrix, with the values of one field as columns and of others as rows.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { AggregationGroup } from "./AggregationGroup.js";
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
@@ -12,11 +21,6 @@ import { JsonArray, JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList, LinkedHashMap, LinkedHashSet, TreeMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 
 	static COMMAND_NAME = "statsmatrix";

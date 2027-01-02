@@ -1,15 +1,17 @@
+/**************************************************************************************************************
+ * Used to calculate character stats for random RPG characters.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2026
+ *
+ * @license MIT License
+ **************************************************************************************************************/
 import { JsonArray, JsonObject } from "../../gson/Gson.js";
 import { LinkedHashMap } from "../../java/JavaCollections.js";
 import { JavaDouble } from "../../java/JavaDouble.js";
 import { JavaEnum } from "../../java/JavaEnum.js";
 
-/**************************************************************************************************************
- * Used to calculate character stats for random RPG characters.
- *
- * @author Reto Scheiwiller, (c) Copyright 2026
- * @license MIT License
- *
- **************************************************************************************************************/
 export class XRRandomRPGStat extends JavaEnum {
 
 	// Core stats

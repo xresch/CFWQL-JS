@@ -6,6 +6,10 @@
  * are sorted by relevance: it matters how often the words are used, how rare they are, and if they are part of
  * the title.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 export class ManualSearch {

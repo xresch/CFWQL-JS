@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function randomColorGroup(): returns a color for a group, the same group always gets the same color.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -6,11 +15,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { HashMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionRandomColorGroup extends CFWQueryFunction {
 
 

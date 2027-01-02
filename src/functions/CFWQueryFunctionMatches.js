@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function matches(): checks if a text matches a regular expression.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -8,11 +17,6 @@ import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { JavaRegex } from "../runtime/java/JavaRegex.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionMatches extends CFWQueryFunction {
 
 

@@ -1,12 +1,16 @@
+/**************************************************************************************************************
+ * A list with suggestions of the editor, and an optional title.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { AutocompleteItem } from "./AutocompleteItem.js";
 import { JsonArray, JsonObject } from "../../runtime/gson/Gson.js";
 import { ArrayList } from "../../runtime/java/JavaCollections.js";
 
-/**************************************************************************************************************
- * Port of the Java class AutocompleteList of the Core Framework.
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class AutocompleteList {
 
 	// value / label pairs

@@ -1,10 +1,14 @@
-import { PipelineAction } from "./PipelineAction.js";
-
 /**************************************************************************************************************
- * Port of the Java class RemoveCommentsAction of the Core Framework.
+ * Action of a Pipeline that removes the lines with comments from a text.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
  *
  * @license MIT-License
  **************************************************************************************************************/
+import { PipelineAction } from "./PipelineAction.js";
+
 export class RemoveCommentsAction extends PipelineAction {
 
 	isBlockCommentOpen = false;

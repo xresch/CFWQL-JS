@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The methods that are used by the command resultcompare to compare two results.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryResult } from "../core/CFWQueryResult.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
@@ -6,11 +15,6 @@ import { JsonArray, JsonNull, JsonObject } from "../runtime/gson/Gson.js";
 import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
 import { ArrayList, HashSet, LinkedHashSet, TreeMap } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- * This class provides the methods which are used to compare two CSV-Files.
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 /***********************************************************************************************
  *
  ***********************************************************************************************/

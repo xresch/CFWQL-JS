@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function prev(): returns a value of a previous record.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -6,11 +15,6 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2024
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionPrev extends CFWQueryFunction {
 
 

@@ -1,14 +1,17 @@
+/**************************************************************************************************************
+ * The mother of all time enumerations! :-P
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2026
+ *
+ * @license MIT License
+ **************************************************************************************************************/
 import { TreeSet } from "../java/JavaCollections.js";
 import { JavaEnum } from "../java/JavaEnum.js";
 import { Calendar, ChronoUnit } from "../java/JavaTime.js";
 import { System, TimeUnit } from "../java/JavaUtils.js";
 
-/********************************************************************************************
- * The mother of all time enumerations! :-P
- *
- * @author Reto Scheiwiller, (c) Copyright 2026
- * @license MIT License
- ********************************************************************************************/
 export class XRTimeUnit extends JavaEnum {
 
 	//  ns("nanosecond" 	TimeUnit.NANOSECONDS 	ChronoUnit.NANOS 	null)

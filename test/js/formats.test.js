@@ -2,6 +2,10 @@
  * Tests for the command formatfield and the special formats, as they are shown in the page. Contains one test
  * for every defect of the original that has not been taken over, see docs/PORTING.md.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";

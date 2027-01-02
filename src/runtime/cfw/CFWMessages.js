@@ -1,10 +1,16 @@
+/**************************************************************************************************************
+ * The messages that are shown to the user, and their types.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { JavaEnum } from "../java/JavaEnum.js";
 import { CFWContextRequest } from "./CFWContextRequest.js";
 
 /**************************************************************************************************************
  * The types a message can have.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class MessageType extends JavaEnum {
 

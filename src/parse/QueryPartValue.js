@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * QueryPart that will hold a single value: a text, number, boolean, object, array or null.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
 import { QueryPart } from "./QueryPart.js";
 import { CFW } from "../runtime/cfw/CFW.js";
@@ -7,11 +16,6 @@ import { JavaEnum } from "../runtime/java/JavaEnum.js";
 import { Integer, JavaBoolean } from "../runtime/java/JavaNumbers.js";
 import { JavaUtils, NumberUtils, Objects, Strings } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 /******************************************************************************************************
  *
  ******************************************************************************************************/

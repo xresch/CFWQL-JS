@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Tests for the substitution of parameters, taken over from the class TestCFWQueryGeneral of the Java project.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryContext, CFWQueryExecutor, FeatureQuery, Instant } from "../support/cfwquery.js";
 import { Assertions, CFWDB, DBTestMaster, registerTests } from "../support/JUnit.js";
 

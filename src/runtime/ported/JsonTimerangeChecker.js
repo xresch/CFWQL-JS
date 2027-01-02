@@ -1,12 +1,15 @@
-import { SimpleDateFormat } from "../java/JavaTime.js";
-import { Strings } from "../java/JavaUtils.js";
-
 /**************************************************************************************************************
  * Auxiliary class that is used to check if one or more JsonObjects are in a specified time range.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
  * @author Reto Scheiwiller, (c) Copyright 2022
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { SimpleDateFormat } from "../java/JavaTime.js";
+import { Strings } from "../java/JavaUtils.js";
+
 export class JsonTimerangeChecker {
 
 	fieldname = null;

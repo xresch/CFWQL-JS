@@ -1,5 +1,3 @@
-import { RenderUtils } from "./RenderUtils.js";
-
 /**************************************************************************************************************
  * Creates elements out of HTML texts of this library: the manual pages and the descriptions of commands,
  * functions and sources. Results of queries are never handled as HTML.
@@ -7,8 +5,14 @@ import { RenderUtils } from "./RenderUtils.js";
  * The texts are part of the build, so this is only a second line of defense: whatever is in the HTML, only
  * known elements and attributes without any scripts can get into the page.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { RenderUtils } from "./RenderUtils.js";
+
 export class HTMLSanitizer {
 
 	static ELEMENTS = new Set(["a", "b", "blockquote", "br", "caption", "code", "dd", "div", "dl", "dt", "em", "h1", "h2", "h3", "h4", "h5", "h6"

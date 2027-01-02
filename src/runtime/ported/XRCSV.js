@@ -1,16 +1,18 @@
+/**************************************************************************************************************
+ * Collection of static methods to handle CSV input.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2026
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFW } from "../cfw/CFW.js";
 import { CFWLog } from "../cfw/CFWLog.js";
 import { JsonArray, JsonNull, JsonObject, JsonPrimitive } from "../gson/Gson.js";
 import { ArrayList } from "../java/JavaCollections.js";
 import { JavaString, Scanner, Strings } from "../java/JavaUtils.js";
 
-/**************************************************************************************************************
- * Collection of static methods to handle CSV input.
- *
- * @author Reto Scheiwiller, (c) Copyright 2026
- * @license MIT-License
- *
- **************************************************************************************************************/
 export class XRCSV {
 
 	static logger = CFWLog.getLogger(XRCSV.name);

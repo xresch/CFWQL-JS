@@ -1,5 +1,3 @@
-import { ManualAccess } from "../render/ManualAccess.js";
-
 /**************************************************************************************************************
  * Keeps the address of the browser up to date, so that it can be used as a link to the page of the manual that is
  * shown: ?cfwqueryPage=command|sort
@@ -7,8 +5,14 @@ import { ManualAccess } from "../render/ManualAccess.js";
  * The parameter is removed when the manual is not visible anymore, no matter how this was done by the website:
  * closed, hidden with "display: none", or removed from the page.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { ManualAccess } from "../render/ManualAccess.js";
+
 export class ManualLink {
 
 	/** All manuals that are visible. The address is the one of the last manual, a window is above the others. */

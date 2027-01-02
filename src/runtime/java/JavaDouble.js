@@ -1,4 +1,12 @@
 /**************************************************************************************************************
+ * JavaScript counterparts of the Java types double and float. They have the same text representation as in Java.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
+/**************************************************************************************************************
  * Converts the shortest exponential representation of a number to the notation used by Java.
  * Examples: 5.0, 0.001, 1.0E7, 1.234E-5
  **************************************************************************************************************/
@@ -36,8 +44,6 @@ function toJavaNotation(value, exponential) {
  * 5.0 while JavaScript prints 5.
  *
  * Calculations are done with normal JavaScript numbers, use doubleValue() to get it.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class JavaDouble {
 
@@ -73,8 +79,6 @@ export class JavaDouble {
 
 /**************************************************************************************************************
  * A number that was a float in Java, has 32 bit precision.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class JavaFloat {
 

@@ -1,3 +1,14 @@
+/**************************************************************************************************************
+ * Gives access to the helpers with the same names as the class CFW of the Java project.
+ *
+ * Everything is a getter, because the helpers and this class need each other: like this it does not matter
+ * which one is loaded first.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { AutocompleteItem } from "../../core/autocomplete/AutocompleteItem.js";
 import { AutocompleteList } from "../../core/autocomplete/AutocompleteList.js";
 import { CFWQueryRegistry } from "../../core/CFWQueryRegistry.js";
@@ -60,14 +71,6 @@ function autocompleteList(result, helper, hookName, textPrefix, prefix) {
 	}
 }
 
-/**************************************************************************************************************
- * Gives access to the helpers with the same names as the class CFW of the Java project.
- *
- * Everything is a getter, because the helpers and this class need each other: like this it does not matter
- * which one is loaded first.
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class CFW {
 
 	static get CSV() { return XRCSV; }

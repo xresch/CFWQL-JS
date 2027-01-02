@@ -1,3 +1,11 @@
+/**************************************************************************************************************
+ * JavaScript counterparts of the Java classes for regular expressions.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { IllegalStateException, IndexOutOfBoundsException, PatternSyntaxException } from "./JavaExceptions.js";
 
 //--------------------------------------------------
@@ -51,8 +59,6 @@ const BINARY_PROPERTIES = {
  * intersections and unions, POSIX classes, \A \z \Z \h \R, ASCII meaning of \s, line ends for "." "^" and "$".
  *
  * Every group of the expression gets a name("g1", "g2" ...) so that additional groups do not change the numbers.
- *
- * @license MIT-License
  **************************************************************************************************************/
 class RegexTranslator {
 
@@ -465,8 +471,6 @@ class RegexTranslator {
 
 /**************************************************************************************************************
  * Counterpart of java.util.regex.Pattern.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class Pattern {
 

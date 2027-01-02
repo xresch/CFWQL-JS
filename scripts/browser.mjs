@@ -2,6 +2,10 @@
  * Starts an installed Chrome or Edge without a window, and controls it with the protocol of its developer tools.
  * Every browser has its own empty profile, so multiple of them can run at the same time.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import { spawn } from "node:child_process";

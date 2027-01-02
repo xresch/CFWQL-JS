@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The Class used to execute CFWQL queries.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandFormatField, FieldFormatterName } from "../commands/CFWQueryCommandFormatField.js";
 import { CFWQueryCommandMetadata } from "../commands/CFWQueryCommandMetadata.js";
 import { CFWQueryCommandParamDefaults } from "../commands/CFWQueryCommandParamDefaults.js";
@@ -49,12 +58,6 @@ class ResultSinkAction extends PipelineAction {
 	}
 }
 
-/**************************************************************************************************************
- * The Class used to execute CFWQL queries.
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryExecutor {
 
 	static logger = CFWLog.getLogger(CFWQueryExecutor.name);

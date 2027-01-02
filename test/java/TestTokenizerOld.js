@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Tests for the old tokenizer, taken over from the class TestTokenizerOld of the Java project.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { ArrayList, ParseException, QuoteSensitiveTokenizer, System } from "../support/cfwquery.js";
 import { Assertions, registerTests } from "../support/JUnit.js";
 

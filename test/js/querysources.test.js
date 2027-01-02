@@ -1,6 +1,10 @@
 /**************************************************************************************************************
  * Tests for the sources: direct, web, random and others. The source web uses a server on this computer.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";

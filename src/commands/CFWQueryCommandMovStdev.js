@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command movstdev: calculates a moving standard deviation for the values of a field.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -7,11 +16,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { ArrayList, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2024
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandMovStdev extends CFWQueryCommand {
 
 	static COMMAND_NAME = "movstdev";

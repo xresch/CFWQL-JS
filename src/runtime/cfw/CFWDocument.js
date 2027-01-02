@@ -1,14 +1,17 @@
-import { JsonArray, JsonObject } from "../gson/Gson.js";
-import { CFWLog } from "./CFWLog.js";
-
 /**************************************************************************************************************
  * Reads HTML and XML with the parser of the browser(DOMParser) and converts it to JSON.
  * The parser does not execute scripts and does not load images or other files.
  *
  * Contains the counterparts of the classes CFWHTML and CFWXML of the Java project.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { JsonArray, JsonObject } from "../gson/Gson.js";
+import { CFWLog } from "./CFWLog.js";
+
 const NODE_ELEMENT = 1;
 const NODE_TEXT = 3;
 const NODE_CDATA = 4;

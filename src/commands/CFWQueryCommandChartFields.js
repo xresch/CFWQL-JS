@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command chartfields: shows the values of fields as charts, inside of the cells.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandChart } from "./CFWQueryCommandChart.js";
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
@@ -11,11 +20,6 @@ import { JsonArray, JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
 import { JavaRegex } from "../runtime/java/JavaRegex.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandChartFields extends CFWQueryCommand {
 
 	static COMMAND_NAME = "chartfields";

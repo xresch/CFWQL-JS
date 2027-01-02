@@ -2,6 +2,10 @@
  * Entry of the build for the core: everything that is imported here ends up in dist/cfwquery-core.js, which
  * defines one global variable: CFWQuery. The manual has its own entry, see manual/index.js.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import "./core/FeatureQueryComponents.js";

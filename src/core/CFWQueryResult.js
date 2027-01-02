@@ -1,12 +1,16 @@
+/**************************************************************************************************************
+ * The result of a single query: its records and fields, and how they are displayed.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { EnhancedJsonObject } from "./EnhancedJsonObject.js";
 import { JsonArray, JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
-/**************************************************************************************************************
- * Port of the Java class CFWQueryResult of the Core Framework.
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryResult {
 
 	static RESULTFIELDS_RESULTS = "records";

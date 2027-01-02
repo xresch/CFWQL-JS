@@ -4,6 +4,10 @@
  * Websites do not need this. It is used by the tests, and allows to add own sources, commands and functions
  * with the CFWQueryRegistry. The names are the same as in the Java project, except for CFWInternalQuery.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 export { CFWInternalQuery } from "./core/CFWInternalQuery.js";

@@ -13,6 +13,10 @@
  * Functions that are passed to run() are executed in the page, all others in Node.js. The ones in the page
  * cannot use anything from this file, except for their parameters.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import fs from "node:fs";

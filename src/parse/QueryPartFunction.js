@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * QueryPart that will hold the function expressions.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { QueryPart } from "./QueryPart.js";
 import { QueryPartArray } from "./QueryPartArray.js";
 import { QueryPartGroup } from "./QueryPartGroup.js";
@@ -10,12 +19,6 @@ import { ArrayList, LinkedHashMap } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 import { StringBuilder } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- * QueryPart that will hold the function expressions.
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class QueryPartFunction extends QueryPart {
 
 	static logger = CFWLog.getLogger(QueryPartFunction.name);

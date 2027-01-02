@@ -1,8 +1,3 @@
-import { CFWColors, CFWStyle } from "./CFWColors.js";
-import { CFWFormat } from "./CFWFormat.js";
-import { $, Libraries } from "./Libraries.js";
-import { RenderUtils } from "./RenderUtils.js";
-
 /**************************************************************************************************************
  * The formatters of the command formatfield and the special formats of the commands formatboxplot, formatcss,
  * formatlink and formatquery. See cfw_query_rendering.js in the Java project.
@@ -10,9 +5,17 @@ import { RenderUtils } from "./RenderUtils.js";
  * A formatter gets the span with the value and the parameters of the format. The value can already have been
  * changed by previous formatters, for example "1234.5" >> decimals >> "1234.50" >> postfix >> "1234.50 $".
  *
- * @author Reto Scheiwiller, (c) Copyright 2021
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWColors, CFWStyle } from "./CFWColors.js";
+import { CFWFormat } from "./CFWFormat.js";
+import { $, Libraries } from "./Libraries.js";
+import { RenderUtils } from "./RenderUtils.js";
+
 export class FieldFormatters {
 
 	/** name of the format >> function(span, value, parameters, cell), cell: { record, rendererName, fieldname, options } */

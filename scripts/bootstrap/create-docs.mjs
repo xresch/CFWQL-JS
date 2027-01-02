@@ -8,6 +8,10 @@
  * Only reads from the Java project, and only writes to docs. A correction that does not match anymore stops
  * the script before anything is written.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import fs from "node:fs";

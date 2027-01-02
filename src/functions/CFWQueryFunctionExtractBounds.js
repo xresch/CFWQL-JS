@@ -1,3 +1,13 @@
+/**************************************************************************************************************
+ * The function extractBounds(): extracts the values that are between two other texts.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Joel Läubin
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -5,14 +15,6 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { TreeSet } from "../runtime/java/JavaCollections.js";
 
-/**************************************************************************************************************
- *
- * @author Joel Läubin
- * @author Reto Scheiwiller
- *
- * (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryFunctionExtractBounds extends CFWQueryFunction {
 
 

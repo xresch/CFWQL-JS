@@ -1,6 +1,10 @@
 /**************************************************************************************************************
+ * Base class for everything that creates suggestions for an input field.
  *
- * @author Reto Scheiwiller, (c) Copyright 2019
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 export class CFWAutocompleteHandler {

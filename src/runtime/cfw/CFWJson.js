@@ -1,3 +1,11 @@
+/**************************************************************************************************************
+ * Counterpart of the class XRJson of the library XRUtils, in the Java project available as CFW.JSON.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { fromPlainValue, JsonArray, JsonElement, JsonNull, JsonObject, JsonPrimitive, parseJson, writeJson } from "../gson/Gson.js";
 import { BigDecimal } from "../java/BigDecimal.js";
 import { ArrayList, LinkedHashMap } from "../java/JavaCollections.js";
@@ -6,11 +14,6 @@ import { JavaEnum } from "../java/JavaEnum.js";
 import { JavaUtils, NumberUtils } from "../java/JavaUtils.js";
 import { CFWLog } from "./CFWLog.js";
 
-/**************************************************************************************************************
- * Counterpart of the class XRJson of the library XRUtils, in the Java project available as CFW.JSON.
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWJson {
 
 	static logger = CFWLog.getLogger("CFWJson");

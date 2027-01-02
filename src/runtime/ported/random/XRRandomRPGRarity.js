@@ -1,13 +1,15 @@
-import { CFW } from "../../cfw/CFW.js";
-import { JavaEnum } from "../../java/JavaEnum.js";
-
 /**************************************************************************************************************
  * Used to select random RPG Rarity.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
  * @author Reto Scheiwiller, (c) Copyright 2026
- * @license MIT License
  *
+ * @license MIT License
  **************************************************************************************************************/
+import { CFW } from "../../cfw/CFW.js";
+import { JavaEnum } from "../../java/JavaEnum.js";
+
 export class XRRandomRPGRarity extends JavaEnum {
 
 	  static COMMON = new XRRandomRPGRarity("COMMON", 0, 1.0, "Ordinary and widely encountered, with no particularly remarkable qualities.");

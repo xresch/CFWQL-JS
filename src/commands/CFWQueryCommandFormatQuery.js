@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command formatquery: shows the values of fields as buttons that execute another query.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -10,11 +19,6 @@ import { JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList, HashSet, TreeSet } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 
 	static COMMAND_NAME = "formatquery";

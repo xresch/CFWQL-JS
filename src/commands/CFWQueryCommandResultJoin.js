@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command resultjoin: joins the results of two previous queries, based on the values of fields.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -9,12 +18,6 @@ import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, HashSet, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { JavaEnum } from "../runtime/java/JavaEnum.js";
 import { IllegalStateException, ParseException } from "../runtime/java/JavaExceptions.js";
-
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 
 export class CFWQueryCommandResultJoinType extends JavaEnum {
 

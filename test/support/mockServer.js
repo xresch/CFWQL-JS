@@ -4,6 +4,10 @@
  * The requests of the source are synchronous and block the thread of the tests, therefore the server runs in
  * its own thread.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import http from "node:http";

@@ -1,14 +1,18 @@
+/**************************************************************************************************************
+ * The command end: ends a block that was started with a command like if.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { _CFWQueryCommandFlowControl } from "./_CFWQueryCommandFlowControl.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandEnd extends _CFWQueryCommandFlowControl {
 
 	static COMMAND_NAME = "end";

@@ -1,3 +1,13 @@
+/**************************************************************************************************************
+ * Splits the query of the editor into tokens, and gives access to the query and the command at the position of
+ * the cursor. Commands, functions and sources use it to create suggestions.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWQueryCommandParamDefaults } from "../commands/CFWQueryCommandParamDefaults.js";
 import { AutocompleteItem } from "./autocomplete/AutocompleteItem.js";
@@ -6,11 +16,6 @@ import { CFWQueryTokenizer } from "../parse/CFWQueryTokenizer.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { JavaString, Strings } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryAutocompleteHelper {
 
 	request = null;

@@ -1,15 +1,18 @@
+/**************************************************************************************************************
+ * Collection of static methods to handle text.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2026
+ *
+ * @license MIT License
+ **************************************************************************************************************/
 import { JsonArray } from "../gson/Gson.js";
 import { ArrayList, LinkedHashMap } from "../java/JavaCollections.js";
 import { Character } from "../java/JavaNumbers.js";
 import { Pattern } from "../java/JavaRegex.js";
 import { JavaString, StringBuilder } from "../java/JavaUtils.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2026
- * @license MIT License
- *
- **************************************************************************************************************/
 export class XRText {
 
 	// compiled patterns, used to not compile the same pattern for every record

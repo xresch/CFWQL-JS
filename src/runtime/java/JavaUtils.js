@@ -1,3 +1,11 @@
+/**************************************************************************************************************
+ * JavaScript counterparts of various Java classes, like Objects, Scanner, Random, UUID and Base64.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { BigDecimal, RoundingMode } from "./BigDecimal.js";
 import { JavaDouble, JavaFloat } from "./JavaDouble.js";
 import { IllegalArgumentException, NoSuchElementException, NullPointerException, StringIndexOutOfBoundsException } from "./JavaExceptions.js";
@@ -13,8 +21,6 @@ const DOUBLE_VIEW = new DataView(new ArrayBuffer(8));
 
 /**************************************************************************************************************
  * Functions for things that are methods of every object, string or number in Java.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class JavaUtils {
 

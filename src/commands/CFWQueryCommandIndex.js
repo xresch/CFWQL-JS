@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command index: calculates an index for the values of a field, relative to the first value.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -8,11 +17,6 @@ import { JsonNull } from "../runtime/gson/Gson.js";
 import { ArrayList, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2024
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandIndex extends CFWQueryCommand {
 
 	static COMMAND_NAME = "index";

@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function separators(): adds thousands separators to a number.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
@@ -7,11 +16,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { ArithmeticException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2025
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionSeparators extends CFWQueryFunction {
 
 

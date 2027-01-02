@@ -8,6 +8,10 @@
  *
  * The printed pages are saved as PDF files and as pictures in the folder .tools/browser, to check them by eye.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import fs from "node:fs";

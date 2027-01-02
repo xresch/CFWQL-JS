@@ -1,14 +1,17 @@
+/**************************************************************************************************************
+ * Simple class holding token, token type and position of the token in the string.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { BigDecimal } from "../runtime/java/BigDecimal.js";
 import { JavaEnum } from "../runtime/java/JavaEnum.js";
 import { JavaBoolean } from "../runtime/java/JavaNumbers.js";
 
-/**************************************************************************************************************
- * Simple class holding token, token type and position of the token in the string.
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 /*******************************************************
  * Enumeration of Token Types
  *******************************************************/

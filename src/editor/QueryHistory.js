@@ -1,10 +1,3 @@
-import { CFWFormat } from "../render/CFWFormat.js";
-import { $, Libraries } from "../render/Libraries.js";
-import { RenderDefinition } from "../render/RenderDefinition.js";
-import { RendererRegistry } from "../render/RendererRegistry.js";
-import { RenderUtils } from "../render/RenderUtils.js";
-import { CFWQueryMode } from "./CFWQueryMode.js";
-
 /**************************************************************************************************************
  * The last queries that have been executed in an editor. The Java project stores them in the database, here they
  * are in the localStorage of the browser: they stay there until the user deletes the data of the website, and
@@ -12,8 +5,19 @@ import { CFWQueryMode } from "./CFWQueryMode.js";
  *
  * A query that is executed again is moved to the top, it is not listed twice.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWFormat } from "../render/CFWFormat.js";
+import { $, Libraries } from "../render/Libraries.js";
+import { RenderDefinition } from "../render/RenderDefinition.js";
+import { RendererRegistry } from "../render/RendererRegistry.js";
+import { RenderUtils } from "../render/RenderUtils.js";
+import { CFWQueryMode } from "./CFWQueryMode.js";
+
 export class QueryHistory {
 
 	static STORAGE_KEY = "cfwquery-history";

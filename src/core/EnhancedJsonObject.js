@@ -1,17 +1,20 @@
+/**************************************************************************************************************
+ * Wrapper class to enhance GSON JsonObject with additional methods.
+ * The Java original also uses SoftReference to avoid Memory Leaks caused by too big queries. There is no such
+ * thing in Javascript, therefore this class holds a normal reference.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { QueryPart } from "../parse/QueryPart.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { Properties } from "../runtime/java/JavaCollections.js";
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- * Wrapper class to enhance GSON JsonObject with additional methods.
- * The Java original also uses SoftReference to avoid Memory Leaks caused by too big queries. There is no such
- * thing in Javascript, therefore this class holds a normal reference.
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class EnhancedJsonObject {
 
 	internal = null;

@@ -1,7 +1,14 @@
 /**************************************************************************************************************
- * Thrown if something needs a library that has not been loaded by the website.
+ * Gives access to the external libraries, and contains the error that is thrown if one of them is missing.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
  *
  * @license MIT-License
+ **************************************************************************************************************/
+/**************************************************************************************************************
+ * Thrown if something needs a library that has not been loaded by the website.
  **************************************************************************************************************/
 export class MissingLibraryError extends Error {
 	constructor(name, neededFor) {

@@ -1231,6 +1231,32 @@ Improve the following:
 Task: Document features of the query language at the beginning of the README.md.
 ````
 
+### Prompt 70: Header comments
+
+````text
+Improvement: Add Header comment with details.
+Expected A: All javascript files have a header comment with description of the file.
+Expected B: information about used ai, author and license is present.
+Expected C: Copyright year is set to 2027
+Expected D: For classes in runtime folder, do not add "Reto Scheiwiller" as the author and do not change copyrights, but add ai info.
+Tasks:
+1. Add the comments, do not implement tests.
+2. Run existing tests to verify build.
+
+Example Header Comment:
+```
+/**************************************************************************************************************
+ * {Description for file}
+ *
+ * @ai-provider {ProviderName}
+ * @ai-model {ModelName}
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
+```
+````
+
 
 ## Open Points
 

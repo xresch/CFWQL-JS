@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command resultconcat: combines the results of previous queries into one, and removes the original results.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandMetadata } from "./CFWQueryCommandMetadata.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResultList } from "../core/CFWQueryResultList.js";
@@ -9,11 +18,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, HashSet, TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandResultConcat extends CFWQueryCommand {
 
 	static COMMAND_NAME = "resultconcat";

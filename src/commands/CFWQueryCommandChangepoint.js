@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command changepoint: finds the points of a time series where the level of the values changes.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -9,11 +18,6 @@ import { BigDecimal, MathContext } from "../runtime/java/BigDecimal.js";
 import { ArrayList, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2024
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 
 	static COMMAND_NAME = "changepoint";

@@ -1,3 +1,17 @@
+/**************************************************************************************************************
+ * Uses the data that was passed to the query with the method data(), either JavaScript objects or a text:
+ *
+ *   new CFWQuery("| source direct | filter VALUE > 20").data([ {"NAME": "Juno", "VALUE": 29} ]).execute()
+ *   new CFWQuery("| source direct as=csv").data("NAME,VALUE\nJuno,29").execute()
+ *
+ * This source only exists in JavaScript. A text is parsed the same way as the response of the source web.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQuerySource } from "../core/CFWQuerySource.js";
 import { CFWQueryStringParserType, _CFWQueryCommonStringParser } from "../core/_CFWQueryCommonStringParser.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
@@ -8,16 +22,6 @@ import { CFWField, CFWObject, FormFieldType, NotNullOrEmptyValidator } from "../
 import { Strings } from "../runtime/java/JavaUtils.js";
 import { JsonTimerangeChecker } from "../runtime/ported/JsonTimerangeChecker.js";
 
-/**************************************************************************************************************
- * Uses the data that was passed to the query with the method data(), either JavaScript objects or a text:
- *
- *   new CFWQuery("| source direct | filter VALUE > 20").data([ {"NAME": "Juno", "VALUE": 29} ]).execute()
- *   new CFWQuery("| source direct as=csv").data("NAME,VALUE\nJuno,29").execute()
- *
- * This source only exists in JavaScript. A text is parsed the same way as the response of the source web.
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQuerySourceDirect extends CFWQuerySource {
 
 	static FIELDNAME_AS = "as";

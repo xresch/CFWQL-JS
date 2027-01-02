@@ -1,14 +1,19 @@
+/**************************************************************************************************************
+ * The old tokenizer of the Java project. Splits a text by delimiters, and ignores delimiters inside of quotes.
+ * Queries are split by the class CFWQueryTokenizer.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWToken } from "./CFWToken.js";
 import { CFWTokenText } from "./CFWTokenText.js";
 import { ArrayList } from "../../runtime/java/JavaCollections.js";
 import { ParseException } from "../../runtime/java/JavaExceptions.js";
 import { JavaString } from "../../runtime/java/JavaUtils.js";
 
-/**************************************************************************************************************
- * Port of the Java class QuoteSensitiveTokenizer of the Core Framework.
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class QuoteSensitiveTokenizer {
 
 	textToParse = null;

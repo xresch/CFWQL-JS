@@ -33,10 +33,12 @@
  *   3. Shared Parts:   parts of queries that are used by more than one example
  *   4. Tabs:           all tabs with their examples, in the order of the page
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
-
-
 /*##################################################################################################
  # 1. FUNCTIONS
  #################################################################################################*/

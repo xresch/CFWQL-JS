@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Displays every record as a card.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWColors } from "../CFWColors.js";
 import { $ } from "../Libraries.js";
 import { RendererRegistry } from "../RendererRegistry.js";
@@ -6,12 +15,6 @@ import { createFieldList } from "./RendererPanels.js";
 
 const NAME = "cards";
 
-/**************************************************************************************************************
- * Displays every record as a card.
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
- * @license MIT-License
- **************************************************************************************************************/
 export function renderCards(renderDef) {
 
 	//-----------------------------------

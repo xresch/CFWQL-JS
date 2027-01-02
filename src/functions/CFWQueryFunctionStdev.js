@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function stdev(): calculates the standard deviation. Can be used for aggregation.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -6,11 +15,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
 import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionStdev extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "stdev";

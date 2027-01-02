@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function now(): returns the current time, with an optional offset.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -7,11 +16,6 @@ import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { JavaDate } from "../runtime/java/JavaTime.js";
 import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionNow extends CFWQueryFunction {
 
 

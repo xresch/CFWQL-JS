@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command resultcompare: compares the results of previous queries.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommandResultCompareMethods } from "./CFWQueryCommandResultCompareMethods.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
@@ -11,11 +20,6 @@ import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException, ParseException } from "../runtime/java/JavaExceptions.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 
 	static COMMAND_NAME = "resultcompare";

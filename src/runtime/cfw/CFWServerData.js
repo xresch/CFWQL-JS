@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * Data that comes from the server in the Java project: files, credentials, users and stored queries. Here it is
+ * provided by the website.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { fromPlainValue, JsonArray, JsonElement, JsonNull, JsonObject } from "../gson/Gson.js";
 import { CFWMessages } from "./CFWMessages.js";
 
@@ -5,8 +14,6 @@ import { CFWMessages } from "./CFWMessages.js";
  * A user, as returned by the function userdata().
  *
  * Every method returns the value if it is called without a parameter, or sets it and returns the user.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class User {
 

@@ -1,11 +1,17 @@
+/**************************************************************************************************************
+ * Collects the messages for the user that are created while a query is executed.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { JsonArray, JsonObject } from "../gson/Gson.js";
 import { LinkedHashMap } from "../java/JavaCollections.js";
 import { CFWServerData } from "./CFWServerData.js";
 
 /**************************************************************************************************************
  * One message for the user. The equivalent in the Java project is CFWHTMLItemAlertMessage.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class AlertMessage {
 

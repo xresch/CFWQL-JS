@@ -1,11 +1,16 @@
+/**************************************************************************************************************
+ * A group of records that is created by commands like stats and aggregate. Holds the values of the group, and
+ * the functions that calculate the statistics.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
 import { ArrayList, LinkedHashMap } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class AggregationGroup {
 
 	initialResultObject = null;

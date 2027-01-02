@@ -1,12 +1,15 @@
-import { $ } from "../Libraries.js";
-import { RendererRegistry } from "../RendererRegistry.js";
-
 /**************************************************************************************************************
  * Displays only the title of every record, defined with the parameters titlefields and titleformat.
  *
- * @author Reto Scheiwiller, (c) Copyright 2024
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { $ } from "../Libraries.js";
+import { RendererRegistry } from "../RendererRegistry.js";
+
 export function renderTitle(renderDef) {
 	const wrapper = $("<div>").addClass("cfwq-titles");
 	for(const record of renderDef.data) {

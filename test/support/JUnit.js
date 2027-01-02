@@ -3,6 +3,10 @@
  *
  * There is no database: files and users are provided with the public hooks of CFWQuery, as a website does it.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";

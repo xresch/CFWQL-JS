@@ -1,8 +1,3 @@
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, Arrays, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
-import { StringBuilder } from "../runtime/java/JavaUtils.js";
-import { Steps } from "./Steps.js";
-
 /**************************************************************************************************************
  * A Pipeline executes a list of actions, whereas every action reads the output of the previous action.
  *
@@ -10,9 +5,16 @@ import { Steps } from "./Steps.js";
  * port initializes and executes one action after the other. An action gets initialized and executed after the
  * previous action is done, what leads to the same order and content of the results.
  *
- * @author Reto Scheiwiller, (c) Copyright 2022
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWLog } from "../runtime/cfw/CFWLog.js";
+import { ArrayList, Arrays, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
+import { StringBuilder } from "../runtime/java/JavaUtils.js";
+import { Steps } from "./Steps.js";
 
 export class Pipeline {
 	static logger = CFWLog.getLogger(Pipeline.name);

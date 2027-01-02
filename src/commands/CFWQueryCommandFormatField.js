@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command formatfield: sets the formats of fields, for example separators, units or thresholds.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -9,12 +18,6 @@ import { ArrayList, TreeMap, TreeSet } from "../runtime/java/JavaCollections.js"
 import { JavaEnum } from "../runtime/java/JavaEnum.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 import { JavaUtils, StringBuilder } from "../runtime/java/JavaUtils.js";
-
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 
 export class FieldFormatterName extends JavaEnum {
 	  static ALIGN = new FieldFormatterName("ALIGN", 0);

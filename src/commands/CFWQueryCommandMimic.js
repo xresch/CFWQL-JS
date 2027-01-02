@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command mimic: repeats the commands of a previous query.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommandGlobals } from "./CFWQueryCommandGlobals.js";
 import { CFWQueryCommandMetadata } from "./CFWQueryCommandMetadata.js";
 import { CFWQueryCommandSet } from "./CFWQueryCommandSet.js";
@@ -12,11 +21,6 @@ import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
 import { IllegalStateException, ParseException } from "../runtime/java/JavaExceptions.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandMimic extends CFWQueryCommand {
 
 	static COMMAND_NAME = "mimic";

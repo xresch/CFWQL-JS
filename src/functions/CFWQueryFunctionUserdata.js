@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function userdata(): returns an object with the data of a user.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -7,11 +16,6 @@ import { JsonObject } from "../runtime/gson/Gson.js";
 import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { User } from "../runtime/cfw/CFWServerData.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionUserdata extends CFWQueryFunction {
 
 

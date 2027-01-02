@@ -1,3 +1,15 @@
+/**************************************************************************************************************
+ * Creates the options for Chart.js.
+ *
+ * The original changes the defaults of Chart.js and registers plugins for all charts. Here everything is set
+ * per chart, so that other charts of the website are not affected.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWColors } from "../CFWColors.js";
 import { CFWFormat } from "../CFWFormat.js";
 import { Libraries } from "../Libraries.js";
@@ -7,15 +19,6 @@ import { ChartTooltip } from "./ChartTooltip.js";
 const isSet = value => !RenderUtils.isNullOrEmpty(value);
 const numberOrUndefined = value => (isSet(value) && Number.isFinite(Number(value))) ? Number(value) : undefined;
 
-/**************************************************************************************************************
- * Creates the options for Chart.js.
- *
- * The original changes the defaults of Chart.js and registers plugins for all charts. Here everything is set
- * per chart, so that other charts of the website are not affected.
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
- * @license MIT-License
- **************************************************************************************************************/
 export class ChartOptions {
 
 	/******************************************************************************************************

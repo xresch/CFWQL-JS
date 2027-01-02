@@ -2,6 +2,10 @@
  * Executes the examples of the chapter "Extend the Query Language" of the README: own sources, commands and
  * functions that are registered with the CFWQueryRegistry.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";

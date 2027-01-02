@@ -1,3 +1,15 @@
+/**************************************************************************************************************
+ * QueryPart that will hold the following expressions:
+ *  - Comma Separated List of QueryParts, e.g: itemA, 42, function(bla)
+ *  - Array of QueryParts, e.g: [itemX, 8008, random(2,3)]
+ *  - Array Access Index e.g: [1]
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 import { QueryPart } from "./QueryPart.js";
 import { QueryPartBinaryExpression } from "./QueryPartBinaryExpression.js";
@@ -9,15 +21,6 @@ import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonArray, JsonNull, JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
-/**************************************************************************************************************
- * QueryPart that will hold the following expressions:
- *  - Comma Separated List of QueryParts, e.g: itemA, 42, function(bla)
- *  - Array of QueryParts, e.g: [itemX, 8008, random(2,3)]
- *  - Array Access Index e.g: [1]
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class QueryPartArray extends QueryPart {
 
 	static logger = CFWLog.getLogger(QueryPartArray.name);

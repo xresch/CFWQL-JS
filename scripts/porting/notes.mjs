@@ -2,9 +2,12 @@
  * What is different in a single component compared to the Java original, written by hand. Differences that affect
  * more than one component are in deviations.md. Is used by create-porting.mjs and check-gates.mjs.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
-
 /** Components that needed more than a translation: class name >> what is different */
 export const ADAPTED = {
 	//--------------------------------

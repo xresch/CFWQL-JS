@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The source web: loads the records from a web server.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQuerySource } from "../core/CFWQuerySource.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { CFWQueryStringParserType, _CFWQueryCommonStringParser } from "../core/_CFWQueryCommonStringParser.js";
@@ -10,11 +19,6 @@ import { HashMap } from "../runtime/java/JavaCollections.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 import { JsonTimerangeChecker } from "../runtime/ported/JsonTimerangeChecker.js";
 
-/**************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2021
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQuerySourceWeb extends CFWQuerySource {
 
 	static PARAM_METHOD = "method";

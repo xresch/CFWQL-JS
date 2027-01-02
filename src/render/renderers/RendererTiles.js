@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The renderers that display every record as a colored tile or bar.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWColors, CFWStyle } from "../CFWColors.js";
 import { $ } from "../Libraries.js";
 import { Overlays } from "../Overlays.js";
@@ -7,8 +16,6 @@ import { renderTable } from "./RendererTable.js";
 
 /**************************************************************************************************************
  * Creates a table with all fields of a record.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export function createDetailsTable(renderDef, record) {
 	return renderTable(renderDef.with({
@@ -69,8 +76,6 @@ export function getSizeFactor(settings) {
  *
  * @param rendererName name of the renderer whose settings should be used
  * @param overrides settings that cannot be changed by the query
- *
- * @author Reto Scheiwiller, (c) Copyright 2019
  **************************************************************************************************************/
 export function renderTiles(renderDef, rendererName = "tiles", overrides = {}) {
 

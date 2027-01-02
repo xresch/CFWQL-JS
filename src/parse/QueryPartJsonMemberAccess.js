@@ -1,13 +1,3 @@
-import { QueryPart } from "./QueryPart.js";
-import { QueryPartArray } from "./QueryPartArray.js";
-import { QueryPartAssignment } from "./QueryPartAssignment.js";
-import { QueryPartBinaryExpression } from "./QueryPartBinaryExpression.js";
-import { QueryPartFunction } from "./QueryPartFunction.js";
-import { QueryPartValue, QueryPartValueType } from "./QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { MessageType } from "../runtime/cfw/CFWMessages.js";
-import { JsonArray, JsonNull, JsonObject, JsonPrimitive } from "../runtime/gson/Gson.js";
-
 /**************************************************************************************************************
  * Part that specifies a member access of a Json Field.
  * Pipeline will process objects like this:
@@ -20,9 +10,22 @@ import { JsonArray, JsonNull, JsonObject, JsonPrimitive } from "../runtime/gson/
  * To access 'x' the expression would be "multivalue.x".
  * The expression can have multiple levels like "multivalue.another.level.x".
  *
- * @author Reto Scheiwiller, (c) Copyright 2021
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { QueryPart } from "./QueryPart.js";
+import { QueryPartArray } from "./QueryPartArray.js";
+import { QueryPartAssignment } from "./QueryPartAssignment.js";
+import { QueryPartBinaryExpression } from "./QueryPartBinaryExpression.js";
+import { QueryPartFunction } from "./QueryPartFunction.js";
+import { QueryPartValue, QueryPartValueType } from "./QueryPartValue.js";
+import { CFW } from "../runtime/cfw/CFW.js";
+import { MessageType } from "../runtime/cfw/CFWMessages.js";
+import { JsonArray, JsonNull, JsonObject, JsonPrimitive } from "../runtime/gson/Gson.js";
+
 export class QueryPartJsonMemberAccess extends QueryPart {
 
 	leftside = null;

@@ -1,11 +1,3 @@
-import { BigDecimal } from "../java/BigDecimal.js";
-import { ArrayList, LinkedHashMap } from "../java/JavaCollections.js";
-import { JavaDouble } from "../java/JavaDouble.js";
-import { IllegalStateException, IndexOutOfBoundsException, NullPointerException, NumberFormatException, UnsupportedOperationException } from "../java/JavaExceptions.js";
-import { Integer, JavaBoolean, Long } from "../java/JavaNumbers.js";
-import { JavaUtils } from "../java/JavaUtils.js";
-import { JsonReader } from "./JsonReader.js";
-
 /**************************************************************************************************************
  * JavaScript counterparts of the JSON classes of the library Gson. The query engine works with these objects
  * instead of plain JavaScript objects, because they:
@@ -13,8 +5,18 @@ import { JsonReader } from "./JsonReader.js";
  *   - keep all digits of numbers
  *   - can have fields with any name, also "__proto__"
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { BigDecimal } from "../java/BigDecimal.js";
+import { ArrayList, LinkedHashMap } from "../java/JavaCollections.js";
+import { JavaDouble } from "../java/JavaDouble.js";
+import { IllegalStateException, IndexOutOfBoundsException, NullPointerException, NumberFormatException, UnsupportedOperationException } from "../java/JavaExceptions.js";
+import { Integer, JavaBoolean, Long } from "../java/JavaNumbers.js";
+import { JavaUtils } from "../java/JavaUtils.js";
+import { JsonReader } from "./JsonReader.js";
 
 /**************************************************************************************************************
  * A number that was read from a JSON string. Keeps the text and converts it when needed.

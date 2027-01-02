@@ -1,14 +1,17 @@
-import { CFWFormat } from "../CFWFormat.js";
-import { $ } from "../Libraries.js";
-import { RenderUtils } from "../RenderUtils.js";
-
 /**************************************************************************************************************
  * The tooltip of the charts. The original creates it as a string with HTML, here every text is a text node:
  * labels can contain anything.
  *
- * @author Reto Scheiwiller, (c) Copyright 2019
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { CFWFormat } from "../CFWFormat.js";
+import { $ } from "../Libraries.js";
+import { RenderUtils } from "../RenderUtils.js";
+
 export class ChartTooltip {
 
 	static ID = "cfwq-chart-tooltip";

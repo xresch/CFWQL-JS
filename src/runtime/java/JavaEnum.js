@@ -1,3 +1,16 @@
+/**************************************************************************************************************
+ * Base class for everything that is an enum in the Java project.
+ *
+ * Values are declared as static fields:
+ *   class Color extends JavaEnum {
+ *       static RED = new Color("RED", 0);
+ *   }
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { IllegalArgumentException } from "./JavaExceptions.js";
 
 // all values by enum class, in the order of their declaration
@@ -14,16 +27,6 @@ function findEnumClass(someClass) {
 	return someClass;
 }
 
-/**************************************************************************************************************
- * Base class for everything that is an enum in the Java project.
- *
- * Values are declared as static fields:
- *   class Color extends JavaEnum {
- *       static RED = new Color("RED", 0);
- *   }
- *
- * @license MIT-License
- **************************************************************************************************************/
 export class JavaEnum {
 
 	_enumName = null;

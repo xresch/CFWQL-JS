@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The function arrayDedup(): creates a new array without duplicated values.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -6,11 +15,6 @@ import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonArray } from "../runtime/gson/Gson.js";
 import { HashSet, TreeSet } from "../runtime/java/JavaCollections.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2025
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryFunctionArrayDedup extends CFWQueryFunction {
 
 

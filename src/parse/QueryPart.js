@@ -1,10 +1,14 @@
-import { JavaUtils } from "../runtime/java/JavaUtils.js";
-
 /**************************************************************************************************************
+ * Base class of all parts of a parsed query, like values, arrays, functions and expressions.
  *
- * @author Reto Scheiwiller, (c) Copyright 2021
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { JavaUtils } from "../runtime/java/JavaUtils.js";
+
 export class QueryPart {
 
 	static FIELD_PARTTYPE = "partType";

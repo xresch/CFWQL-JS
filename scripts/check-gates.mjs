@@ -14,6 +14,10 @@
  *
  * Every check has its own function. The list at the end of this file defines which gate it belongs to.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import { spawnSync } from "node:child_process";
@@ -309,12 +313,12 @@ function findMethodsWithoutComment(code) {
 }
 
 /*****************************************************************************************************
- * Every component has a comment with the license in front of its class, and a comment for every
+ * Every component has a header with the license at the beginning of its file, and a comment for every
  * method. The number of blocks is compared by eye with the one in Java.
  *****************************************************************************************************/
 function checkComments() {
-	// a comment block with the license, then only spaces and line comments, then the class
-	const LICENSE_BEFORE_CLASS = /\/\*\*(?:(?!\*\/)[^])*@license MIT-License(?:(?!\*\/)[^])*\*\/(?:\s|\/\/.*)*export class/;
+	// the file starts with a comment block that contains the license
+	const HEADER_WITH_LICENSE = /^\/\*\*(?:(?!\*\/)[^])*@license MIT-License(?:(?!\*\/)[^])*\*\//;
 	const countBlocks = code => (code.match(/\/\*\*/g) ?? []).length;
 
 	const problems = [];
@@ -326,8 +330,8 @@ function checkComments() {
 		// Class and methods
 		const { file, java } = component;
 		const code = read(file);
-		if(!LICENSE_BEFORE_CLASS.test(code)) {
-			problems.push(file+": no comment with the license in front of the class");
+		if(!HEADER_WITH_LICENSE.test(code)) {
+			problems.push(file+": no header with the license at the beginning of the file");
 		}
 		for(const { line, name } of findMethodsWithoutComment(code)) {
 			problems.push(file+":"+line+" "+name+"() has no comment");
@@ -351,10 +355,9 @@ function checkComments() {
 function checkLicenses() {
 	const files = listFiles("src", ".js");
 	const withoutLicense = files
-			.filter(file => !file.endsWith("/XRRandomRPGClass.js"))
 			.filter(file => !read(file).includes("@license"));
 
-	check(files.length+" files in src have a header with the license, except XRRandomRPGClass.js which has none in Java too"
+	check(files.length+" files in src have a header with the license"
 		, withoutLicense.map(file => "no license: "+file));
 }
 

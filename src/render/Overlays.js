@@ -1,12 +1,16 @@
-import { $ } from "./Libraries.js";
-import { RenderUtils } from "./RenderUtils.js";
-
 /**************************************************************************************************************
  * Popovers and modals. The Java project uses Bootstrap 4 for them. This library has its own small version, so
  * that it works on websites with any version of Bootstrap, or without it.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
+import { $ } from "./Libraries.js";
+import { RenderUtils } from "./RenderUtils.js";
+
 export class Overlays {
 
 	static POPOVER_DELAY = 200;

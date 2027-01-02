@@ -3,6 +3,10 @@
  *
  * The examples of the tab "Web" need the internet, they are executed by scripts/test-browser-examples.mjs.
  *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
  * @license MIT-License
  **************************************************************************************************************/
 import assert from "node:assert/strict";

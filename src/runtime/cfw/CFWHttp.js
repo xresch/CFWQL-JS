@@ -1,3 +1,11 @@
+/**************************************************************************************************************
+ * Sends the requests to web servers, used by the source web.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { JsonObject } from "../gson/Gson.js";
 import { HashMap } from "../java/JavaCollections.js";
 import { JavaEnum } from "../java/JavaEnum.js";
@@ -7,8 +15,6 @@ import { CFWLog } from "./CFWLog.js";
 
 /**************************************************************************************************************
  * Ways to log in to a web server. A browser can only send the first two by itself.
- *
- * @license MIT-License
  **************************************************************************************************************/
 export class CFWHttpAuthMethod extends JavaEnum {
 	static BASIC = new CFWHttpAuthMethod("BASIC", 0);

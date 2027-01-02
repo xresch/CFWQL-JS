@@ -1,3 +1,21 @@
+/**************************************************************************************************************
+ * An editor for queries with an area for the results, see cfw_query_editor.js in the Java project.
+ *
+ *   const editor = CFWQuery.createEditor("#container", { query: "| source random", execute: true });
+ *
+ *   Ctrl + Space             content assist, with the description of the command, function or source
+ *   Ctrl + Enter             execute
+ *   Ctrl + Alt + Up/Down     duplicate the selected lines
+ *   Alt + Up/Down            move the selected lines
+ *   Tab / Shift + Tab        increase or decrease the indentation
+ *   Esc, then Tab            leave the editor with the keyboard
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryAutocompleteHandler } from "../core/CFWQueryAutocompleteHandler.js";
 import { CFWQueryRegistry } from "../core/CFWQueryRegistry.js";
 import { CFWQueryRendering } from "../render/CFWQueryRendering.js";
@@ -13,21 +31,6 @@ import { CFWQueryMode } from "./CFWQueryMode.js";
 import { QueryHistory } from "./QueryHistory.js";
 import { TimeframePicker } from "./TimeframePicker.js";
 
-/**************************************************************************************************************
- * An editor for queries with an area for the results, see cfw_query_editor.js in the Java project.
- *
- *   const editor = CFWQuery.createEditor("#container", { query: "| source random", execute: true });
- *
- *   Ctrl + Space             content assist, with the description of the command, function or source
- *   Ctrl + Enter             execute
- *   Ctrl + Alt + Up/Down     duplicate the selected lines
- *   Alt + Up/Down            move the selected lines
- *   Tab / Shift + Tab        increase or decrease the indentation
- *   Esc, then Tab            leave the editor with the keyboard
- *
- * @author Reto Scheiwiller, (c) Copyright 2022
- * @license MIT-License
- **************************************************************************************************************/
 export class CFWQueryEditor {
 
 	static idCounter = 0;

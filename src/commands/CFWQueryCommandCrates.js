@@ -1,3 +1,12 @@
+/**************************************************************************************************************
+ * The command crates: puts every record into a 'crate', a group of records with similar values.
+ *
+ * @ai-provider Anthropic
+ * @ai-model Claude Opus 5.6
+ * @author Reto Scheiwiller, (c) Copyright 2027
+ *
+ * @license MIT-License
+ **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
@@ -11,11 +20,6 @@ import { Character } from "../runtime/java/JavaNumbers.js";
 import { JavaUtils, Strings } from "../runtime/java/JavaUtils.js";
 import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 
-/************************************************************************************************************
- *
- * @author Reto Scheiwiller, (c) Copyright 2023
- * @license MIT-License
- ************************************************************************************************************/
 export class CFWQueryCommandCrates extends CFWQueryCommand {
 
 	static COMMAND_NAME = "crates";
