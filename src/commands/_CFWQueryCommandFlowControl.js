@@ -11,15 +11,6 @@ import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 
 export class _CFWQueryCommandFlowControl extends CFWQueryCommand {
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-		// TODO Auto-generated constructor stub
-	}
-
 	/***********************************************************************************************
 	 * The input channel for other flow control elements, if they have not yet handled the
 	 * record given in the parameter.

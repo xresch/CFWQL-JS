@@ -8,17 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandUndefinedTo extends CFWQueryCommand {
 
 	static COMMAND_NAME = "undefinedto";
+	static TAGS = ["general", "coding"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandUndefinedTo.name);
 
@@ -28,29 +25,12 @@ export class CFWQueryCommandUndefinedTo extends CFWQueryCommand {
 	fieldnames = new ArrayList();
 
 	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
 	 * Return the command name and aliases.
 	 * The first entry in the array will be used as the main name, under which the documentation can
 	 * be found in the manual. All other will be used as aliases.
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
 		return [CFWQueryCommandUndefinedTo.COMMAND_NAME, "undefto"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -82,39 +62,9 @@ export class CFWQueryCommandUndefinedTo extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandUndefinedTo.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-
-			}else {
-				parser.throwParseException(CFWQueryCommandUndefinedTo.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
-
-
+		this.addAssignments(parser, parts);
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -183,5 +133,4 @@ export class CFWQueryCommandUndefinedTo extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

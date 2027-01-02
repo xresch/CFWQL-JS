@@ -207,19 +207,38 @@ function checkRegistry({ title, components, registry, base }) {
 	check(components.length+" "+title+"s are registered in the build"+aliasText, problems);
 }
 
+/** Returns the methods in the base class of a component that are implemented, as Map(name >> method). */
+function readInheritedMethods(file) {
+	const baseClass = file.startsWith("src/commands/") ? "src/core/CFWQueryCommand.js"
+					: file.startsWith("src/functions/") ? "src/core/CFWQueryFunction.js"
+					: null;
+	if(baseClass === null) { return new Map(); }
+
+	return new Map(readMethods(readJavaScript(read(baseClass)))
+			.filter(({ tokens }) => tokens[0]?.value !== "throw") // has to be implemented by the component
+			.map(method => [method.name, method]));
+}
+
 /*****************************************************************************************************
  * Every method of a Java component exists in JavaScript with the same name, except for the ones that
- * are documented as removed. A method that has only been created, but not ported, is a problem.
+ * are documented as removed. Methods that are the same for most components are in the base class.
+ * A method that has only been created, but not ported, is a problem.
  *****************************************************************************************************/
 function checkMethods() {
+	// use the constants of the component, the results are compared with Java by other checks
+	const USES_CONSTANTS = ["uniqueName", "uniqueNameAndAliases", "getTags", "descriptionHTML"];
+	const getCode = ({ tokens }) => tokens.map(({ value }) => value).join(" ");
+
 	const problems = [];
 	let count = 0;
+	let countInherited = 0;
 
 	for(const component of existingComponents) {
 		//-------------------------------------------
 		// Read the methods of both versions
 		const { className, methods, java, file } = component;
 		const ported = new Map(readMethods(readJavaScript(read(file))).map(method => [method.name, method]));
+		const inherited = readInheritedMethods(file);
 		const original = hasJavaFile(component) ? readMethods(readJava(readJavaFile(java))) : [];
 
 		for(const method of methods) {
@@ -229,8 +248,17 @@ function checkMethods() {
 			//-------------------------------------------
 			// Check if it exists
 			const isRemoved = REMOVED_METHODS[className]?.[method] !== undefined;
+			const isInherited = !isRemoved && !ported.has(method) && inherited.has(method);
 			if(isRemoved && ported.has(method)) { problems.push(title+" exists, but is documented as removed"); }
-			if(!isRemoved && !ported.has(method)) { problems.push(title+" does not exist"); }
+			if(!isRemoved && !isInherited && !ported.has(method)) { problems.push(title+" does not exist"); }
+
+			//-------------------------------------------
+			// Check if Java does the same as the base class
+			if(isInherited) {
+				countInherited++;
+				const isSame = original.every(other => other.name !== method || getCode(other) === getCode(inherited.get(method)));
+				if(!USES_CONSTANTS.includes(method) && !isSame) { problems.push(title+" only exists in the base class, but is different in Java"); }
+			}
 
 			//-------------------------------------------
 			// Check if it is empty
@@ -245,7 +273,7 @@ function checkMethods() {
 	const countRemoved = Object.values(REMOVED_METHODS)
 			.reduce((total, methods) => total + Object.keys(methods).length, 0);
 	check((count - countRemoved)+" of "+count+" methods of the Java components exist, "
-			+countRemoved+" are documented as not needed. None is empty that is not empty in Java", problems);
+			+countInherited+" of them in the base class. "+countRemoved+" are documented as not needed. None is empty that is not empty in Java", problems);
 }
 
 /*****************************************************************************************************

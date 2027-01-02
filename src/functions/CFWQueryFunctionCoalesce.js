@@ -8,36 +8,13 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionCoalesce extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "coalesce";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionCoalesce.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
-	}
+	static TAGS = ["coding"];
 
 	/***********************************************************************************************
 	 *
@@ -66,28 +43,6 @@ export class CFWQueryFunctionCoalesce extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionCoalesce.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	execute(object, parameters, unevalParams) {
 
 		//----------------------------------
@@ -108,5 +63,4 @@ export class CFWQueryFunctionCoalesce extends CFWQueryFunction {
 		return QueryPartValue.newNull();
 
 	}
-
 }

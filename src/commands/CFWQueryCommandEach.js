@@ -8,40 +8,15 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartFunction } from "../parse/QueryPartFunction.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandEach extends CFWQueryCommand {
 
 
 	static COMMAND_NAME = "each";
+	static TAGS = ["coding"];
 	functions = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandEach.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -70,14 +45,6 @@ export class CFWQueryCommandEach extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandEach.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		//------------------------------------------
@@ -94,13 +61,6 @@ export class CFWQueryCommandEach extends CFWQueryCommand {
 			}
 		}
 
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -123,5 +83,4 @@ export class CFWQueryCommandEach extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

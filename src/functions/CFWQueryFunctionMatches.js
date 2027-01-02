@@ -8,12 +8,8 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonArray } from "../runtime/gson/Gson.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { JavaRegex } from "../runtime/java/JavaRegex.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
@@ -21,26 +17,7 @@ export class CFWQueryFunctionMatches extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "matches";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionMatches.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_STRINGS);
-		return tags;
-	}
+	static TAGS = ["strings"];
 
 	/***********************************************************************************************
 	 *
@@ -64,28 +41,6 @@ export class CFWQueryFunctionMatches extends CFWQueryFunction {
 				  +"<li><b>regex:&nbsp;</b>The regular expression.</li>"
 			  +"</ul>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionMatches.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -139,5 +94,4 @@ export class CFWQueryFunctionMatches extends CFWQueryFunction {
 		// return empty in other cases
 		return QueryPartValue.newFromJsonElement( new JsonArray() );
 	}
-
 }

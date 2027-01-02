@@ -1,5 +1,11 @@
 /**************************************************************************************************************
  * Base class of all commands. A command reads records from its input, and passes its results to the next command.
+ * It defines its name and its tags as constants:
+ *
+ *   static COMMAND_NAME = "top";
+ *   static TAGS = ["general"];
+ *
+ * Methods that are the same for most commands are implemented here, override them if a command differs.
  *
  * @ai-provider Anthropic
  * @ai-model Claude Opus 5.6
@@ -8,9 +14,13 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { EnhancedJsonObject } from "./EnhancedJsonObject.js";
+import { FeatureQuery } from "./FeatureQuery.js";
+import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { PipelineAction } from "../pipeline/PipelineAction.js";
+import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonElement } from "../runtime/gson/Gson.js";
+import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommand extends PipelineAction {
 
@@ -41,9 +51,13 @@ export class CFWQueryCommand extends PipelineAction {
 
 
 	/***********************************************************************************************
-	 * Return the unique name and aliases of the command.
+	 * Return the unique name and aliases of the command. The first one is the main name, under which
+	 * the command is listed in the manual. All others are aliases.
+	 * By default, this is the constant COMMAND_NAME of the class, without aliases.
 	 ***********************************************************************************************/
-	uniqueNameAndAliases() { throw new Error("CFWQueryCommand.uniqueNameAndAliases() has to be implemented."); }
+	uniqueNameAndAliases() {
+		return [this.constructor.COMMAND_NAME];
+	}
 
 	/***********************************************************************************************
 	 * Return the unique name of the command.
@@ -79,9 +93,12 @@ export class CFWQueryCommand extends PipelineAction {
 	}
 
 	/***********************************************************************************************
-	 * Return an arrayList with Tags
+	 * Return the tags, the manual uses them to group the commands.
+	 * By default, this is the constant TAGS of the class.
 	 ***********************************************************************************************/
-	getTags() { throw new Error("CFWQueryCommand.getTags() has to be implemented."); }
+	getTags() {
+		return new TreeSet(this.constructor.TAGS);
+	}
 
 
 	/***********************************************************************************************
@@ -106,8 +123,11 @@ export class CFWQueryCommand extends PipelineAction {
 	 * Return the description for the manual page.
 	 * This description will be shown on the manual under the header " <h2>Usage</h2>".
 	 * If you add headers to your description it is recommended to use <h3> or lower headers.
+	 * By default, this is the file "command_{name}.html" of the manual.
 	 ***********************************************************************************************/
-	descriptionHTML() { throw new Error("CFWQueryCommand.descriptionHTML() has to be implemented."); }
+	descriptionHTML() {
+		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+this.getUniqueName()+".html");
+	}
 
 	/***********************************************************************************************
 	 * INTERNAL METHOD
@@ -174,16 +194,33 @@ export class CFWQueryCommand extends PipelineAction {
 	}
 	 </code></pre>
 	 *
+	 * By default, all parts are stored in the field "parts".
+	 *
 	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) { throw new Error("CFWQueryCommand.setAndValidateQueryParts() has to be implemented."); }
-
+	setAndValidateQueryParts(parser, parts) {
+		this.parts = parts;
+	}
 
 	/***********************************************************************************************
-	 * Return the description for the manual page.
-	 * This description will be shown on the manual under the header " <h2>Usage</h2>".
-	 * If you add headers to your description it is recommended to use <h3> or lower headers.
+	 * Adds all parts to the list "assignmentParts" of the command. Throws an exception if one of them
+	 * is not a parameter like key=value. Can be called by setAndValidateQueryParts().
 	 ***********************************************************************************************/
-	autocomplete(result, helper) { throw new Error("CFWQueryCommand.autocomplete() has to be implemented."); }
+	addAssignments(parser, parts) {
+		for(const part of parts) {
+			if(!(part instanceof QueryPartAssignment)) {
+				parser.throwParseException(this.getUniqueName()+": Only parameters(key=value) are allowed.", part);
+			}
+			this.assignmentParts.add(part);
+		}
+	}
+
+	/***********************************************************************************************
+	 * Add suggestions for this command to the result.
+	 * By default, only the description of the command is shown.
+	 ***********************************************************************************************/
+	autocomplete(result, helper) {
+		// keep default
+	}
 
 	/***********************************************************************************************
 	 *

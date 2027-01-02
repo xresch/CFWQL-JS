@@ -8,42 +8,21 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { HashMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { HashMap } from "../runtime/java/JavaCollections.js";
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryFunctionRandomColorGroup extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "randomColorGroup";
+	static TAGS = ["format"];
 
 	// contains group and color
 	groupColorsCache = new HashMap();
 
-	constructor(context) {
-		super(context);
-	}
-
 	lastHueValue = 0;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionRandomColorGroup.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -71,28 +50,6 @@ export class CFWQueryFunctionRandomColorGroup extends CFWQueryFunction {
 					+"<li><b>maxL:&nbsp;</b>(Optional)The maximum lightness in percent 0-100.</li>"
 				+ "</ul>"
 		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionRandomColorGroup.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -194,5 +151,4 @@ export class CFWQueryFunctionRandomColorGroup extends CFWQueryFunction {
 		return color;
 
 	}
-
 }

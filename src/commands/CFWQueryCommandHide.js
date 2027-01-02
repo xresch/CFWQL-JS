@@ -8,17 +8,15 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandHide extends CFWQueryCommand {
 
 	static COMMAND_NAME = "hide";
+	static TAGS = ["format"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandHide.name);
 
@@ -27,32 +25,6 @@ export class CFWQueryCommandHide extends CFWQueryCommand {
 	fieldnames = new ArrayList();
 
 	areFieldnamesRemoved = false;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandHide.COMMAND_NAME];
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -78,13 +50,6 @@ export class CFWQueryCommandHide extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandHide.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		//------------------------------------------
@@ -96,13 +61,6 @@ export class CFWQueryCommandHide extends CFWQueryCommand {
 
 		this.parts = parts;
 
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -161,5 +119,4 @@ export class CFWQueryCommandHide extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

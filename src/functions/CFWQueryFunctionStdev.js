@@ -8,43 +8,20 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionStdev extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "stdev";
+	static TAGS = ["aggregation"];
 	values = new ArrayList();
 	sum = new BigDecimal(0).setScale(6);
 
 	isAggregated = false;
 	precision = 3;
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionStdev.FUNCTION_NAME;
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-		return tags;
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -69,14 +46,6 @@ export class CFWQueryFunctionStdev extends CFWQueryFunction {
 			 + "<p><b>usePopulation:&nbsp;</b>(Optional)If true use population formula, if false use sample formula.(Default: true)</p>"
 			;
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionStdev.FUNCTION_NAME+".html");
-	}
-
 
 	/***********************************************************************************************
 	 *

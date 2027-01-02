@@ -8,36 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionRandom extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "random";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionRandom.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
-	}
+	static TAGS = ["coding"];
 
 	/***********************************************************************************************
 	 *
@@ -63,28 +41,6 @@ export class CFWQueryFunctionRandom extends CFWQueryFunction {
 					+"<li><b>nullPercentage:&nbsp;</b>Percentage of null values, define an integer between 0 and 100 (Default: 0).</li>"
 				+ "</ul>"
 		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionRandom.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -135,5 +91,4 @@ export class CFWQueryFunctionRandom extends CFWQueryFunction {
 			);
 
 	}
-
 }

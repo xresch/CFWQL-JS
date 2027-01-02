@@ -8,19 +8,17 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonNull } from "../runtime/gson/Gson.js";
 import { BigDecimal, MathContext } from "../runtime/java/BigDecimal.js";
-import { ArrayList, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, LinkedHashMap } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 
 	static COMMAND_NAME = "changepoint";
+	static TAGS = ["analytics"];
 	static MINUS_ONE = new BigDecimal(-1);
 
 	/** The deviation inside of the windows is smaller than the deviation of the whole period. With this
@@ -39,29 +37,6 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 	period = null;
 	sensitivity = null;
 	windowSize = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandChangepoint.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -95,37 +70,8 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandChangepoint.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-
-			}else {
-				parser.throwParseException(CFWQueryCommandChangepoint.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
+		this.addAssignments(parser, parts);
 	}
 
 	/***********************************************************************************************
@@ -339,5 +285,4 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 					.divide(CFW.Math.TWO)
 					.sqrt(MathContext.DECIMAL64);
 	}
-
 }

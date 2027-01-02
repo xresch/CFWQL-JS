@@ -10,16 +10,15 @@
 import { CFWQueryCommandEnd } from "./CFWQueryCommandEnd.js";
 import { CFWQueryCommandIf } from "./CFWQueryCommandIf.js";
 import { _CFWQueryCommandFlowControl } from "./_CFWQueryCommandFlowControl.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartGroup } from "../parse/QueryPartGroup.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { LinkedBlockingQueue, TreeSet } from "../runtime/java/JavaCollections.js";
+import { LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { Exception } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 
 	static COMMAND_NAME = "else";
+	static TAGS = ["coding"];
 
 	targetCommand = null;
 	endCommand = null;
@@ -28,29 +27,6 @@ export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 	flowControlQueue = new LinkedBlockingQueue();
 	lastObjectReceived = false;
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandElse.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -77,14 +53,6 @@ export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandElse.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		if(this.evaluationGroup == null) {
@@ -92,14 +60,6 @@ export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 		}
 
 		_CFWQueryCommon.createFilterEvaluatiooGroup(parser, parts, CFWQueryCommandElse.COMMAND_NAME, this.evaluationGroup);;
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// TODO Auto-generated method stub
 
 	}
 
@@ -231,5 +191,4 @@ export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 
 
 	}
-
 }

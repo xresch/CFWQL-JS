@@ -8,19 +8,17 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonNull } from "../runtime/gson/Gson.js";
 import { BigDecimal } from "../runtime/java/BigDecimal.js";
-import { ArrayList, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, LinkedHashMap } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandDecompose extends CFWQueryCommand {
 
 	static COMMAND_NAME = "decompose";
+	static TAGS = ["analytics"];
 	static MINUS_ONE = new BigDecimal(-1);
 
 	assignmentParts = new ArrayList();
@@ -40,29 +38,6 @@ export class CFWQueryCommandDecompose extends CFWQueryCommand {
 	minLag = null;
 	maxLag = null;
 	multiplicative = true;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandDecompose.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -98,36 +73,8 @@ export class CFWQueryCommandDecompose extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandDecompose.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-
-			}else {
-				parser.throwParseException(CFWQueryCommandDecompose.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
+		this.addAssignments(parser, parts);
 	}
 
 	/***********************************************************************************************
@@ -295,6 +242,4 @@ export class CFWQueryCommandDecompose extends CFWQueryCommand {
 
 
 	}
-
-
 }

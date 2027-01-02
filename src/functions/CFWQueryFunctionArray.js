@@ -8,39 +8,17 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonArray } from "../runtime/gson/Gson.js";
-import { ArrayList, Collections, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, Collections } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionArray extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "array";
+	static TAGS = ["aggregation"];
 
 	valuesList = new ArrayList();
 	isAggregated = false;
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionArray.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -67,14 +45,6 @@ export class CFWQueryFunctionArray extends CFWQueryFunction {
 			+"</ul>"
 		);
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionArray.FUNCTION_NAME+".html");
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -185,5 +155,4 @@ export class CFWQueryFunctionArray extends CFWQueryFunction {
 		return QueryPartValue.newFromJsonElement(array);
 
 	}
-
 }

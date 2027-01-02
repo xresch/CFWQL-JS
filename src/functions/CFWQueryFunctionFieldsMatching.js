@@ -8,41 +8,18 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonArray } from "../runtime/gson/Gson.js";
-import { HashMap, LinkedHashSet, TreeSet } from "../runtime/java/JavaCollections.js";
+import { HashMap, LinkedHashSet } from "../runtime/java/JavaCollections.js";
 import { Pattern } from "../runtime/java/JavaRegex.js";
 
 export class CFWQueryFunctionFieldsMatching extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "fieldsMatching";
+	static TAGS = ["general"];
 
 	static patternCache = new HashMap();
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionFieldsMatching.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -67,28 +44,6 @@ export class CFWQueryFunctionFieldsMatching extends CFWQueryFunction {
 				+"<li><b>regex:&nbsp;</b>The regular expression to match.</li>"
 			+"</ul>"
 		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionFieldsMatching.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -136,5 +91,4 @@ export class CFWQueryFunctionFieldsMatching extends CFWQueryFunction {
 
 		return QueryPartValue.newJson(array);
 	}
-
 }

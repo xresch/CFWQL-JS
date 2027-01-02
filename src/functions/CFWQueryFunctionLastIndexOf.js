@@ -8,34 +8,19 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryFunctionLastIndexOf extends CFWQueryFunction {
 
+	static TAGS = ["strings"];
 
-	constructor(context) {
-		super(context);
-	}
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	uniqueName() {
 		return "lastindexof";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_STRINGS);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -59,28 +44,6 @@ export class CFWQueryFunctionLastIndexOf extends CFWQueryFunction {
 			  +"<p><b>searchString:&nbsp;</b>The string to search for.</p>"
 			  +"<p><b>fromIndex:&nbsp;</b>(Optional)The index to start the search from. Search will be executed backwards starting from this index.</p>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_lastindexof.html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -128,5 +91,4 @@ export class CFWQueryFunctionLastIndexOf extends CFWQueryFunction {
 		// Return -1 in other cases
 		return QueryPartValue.newNumber(-1);
 	}
-
 }

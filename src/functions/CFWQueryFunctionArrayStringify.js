@@ -8,39 +8,15 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { StringBuilder } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryFunctionArrayStringify extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "arrayStringify";
+	static TAGS = ["arrays", "strings"];
 
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionArrayStringify.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_ARRAYS);
-		tags.add(_CFWQueryCommon.TAG_STRINGS);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -66,28 +42,6 @@ export class CFWQueryFunctionArrayStringify extends CFWQueryFunction {
 			  +"<li><b>quoteCharacter:&nbsp;</b>(Optional)The character used to quote the string, default double quotes.</li>"
 			  +"</ul>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionArrayStringify.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************

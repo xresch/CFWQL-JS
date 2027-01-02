@@ -9,17 +9,15 @@
  **************************************************************************************************************/
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandFormatCSS extends CFWQueryCommand {
 
 	static COMMAND_NAME = "formatcss";
+	static TAGS = ["format"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandFormatCSS.name);
 
@@ -27,29 +25,6 @@ export class CFWQueryCommandFormatCSS extends CFWQueryCommand {
 	fieldsPart = null;
 	stylePart = null;
 	widthPart = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandFormatCSS.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -75,14 +50,6 @@ export class CFWQueryCommandFormatCSS extends CFWQueryCommand {
 </ul>
 `
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandFormatCSS.COMMAND_NAME+".html");
 	}
 
 	/***********************************************************************************************
@@ -117,14 +84,6 @@ export class CFWQueryCommandFormatCSS extends CFWQueryCommand {
 
 
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -184,5 +143,4 @@ export class CFWQueryCommandFormatCSS extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

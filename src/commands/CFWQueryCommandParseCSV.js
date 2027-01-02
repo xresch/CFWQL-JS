@@ -8,8 +8,6 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartFunction } from "../parse/QueryPartFunction.js";
@@ -17,12 +15,13 @@ import { QueryPartJsonMemberAccess } from "../parse/QueryPartJsonMemberAccess.js
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { HashMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { HashMap } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 
 	static COMMAND_NAME = "parsecsv";
+	static TAGS = ["arrays", "objects"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandParseCSV.name);
 
@@ -38,32 +37,6 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 
 	// Contains fieldname and the headers for the field
 	fieldHeadersMap = new HashMap();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandParseCSV.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_ARRAYS);
-		tags.add(_CFWQueryCommon.TAG_OBJECTS);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -89,29 +62,6 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 			 	  +"<li><b>header:&nbsp;</b> (Optional) A custom header line for the data (Default: null)</li>"
 		 	  +"</ul>"
 		 	  ;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandParseCSV.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-
-		this.parts = parts;
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -280,6 +230,4 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 
 		this.setDoneIfPreviousDone();
 	}
-
-
 }

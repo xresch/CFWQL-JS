@@ -8,16 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandParamDefaults extends CFWQueryCommand {
 
 	static COMMAND_NAME = "paramdefaults";
+	static TAGS = ["coding"];
 	static COMMAND_NAME_ALIAS = "defaultparams";
 
 	static logger = CFWLog.getLogger(CFWQueryCommandParamDefaults.name);
@@ -39,16 +37,6 @@ export class CFWQueryCommandParamDefaults extends CFWQueryCommand {
 	uniqueNameAndAliases() {
 		return [CFWQueryCommandParamDefaults.COMMAND_NAME, CFWQueryCommandParamDefaults.COMMAND_NAME_ALIAS];
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -76,14 +64,6 @@ export class CFWQueryCommandParamDefaults extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandParamDefaults.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		//------------------------------------------
@@ -101,13 +81,6 @@ export class CFWQueryCommandParamDefaults extends CFWQueryCommand {
 			}
 		}
 
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -139,5 +112,4 @@ export class CFWQueryCommandParamDefaults extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

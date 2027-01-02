@@ -8,38 +8,16 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { User } from "../runtime/cfw/CFWServerData.js";
 
 export class CFWQueryFunctionUserdata extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "userdata";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionUserdata.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
-	}
+	static TAGS = ["coding"];
 
 	/***********************************************************************************************
 	 *
@@ -60,28 +38,6 @@ export class CFWQueryFunctionUserdata extends CFWQueryFunction {
 	descriptionSyntaxDetailsHTML() {
 		return "<p><b>usernameOrEmail:&nbsp;</b>(Optional) The username or email to return data for, if not specified return data for the current user.</p>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionUserdata.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -120,5 +76,4 @@ export class CFWQueryFunctionUserdata extends CFWQueryFunction {
 		return QueryPartValue.newJson(userdata);
 
 	}
-
 }

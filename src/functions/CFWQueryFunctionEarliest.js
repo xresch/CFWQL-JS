@@ -8,36 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "earliest";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionEarliest.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_TIME);
-		return tags;
-	}
+	static TAGS = ["time"];
 
 	/***********************************************************************************************
 	 *
@@ -60,28 +38,6 @@ export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 		return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p>"
 			 + "<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC."
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionEarliest.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -128,5 +84,4 @@ export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 		}
 
 	}
-
 }

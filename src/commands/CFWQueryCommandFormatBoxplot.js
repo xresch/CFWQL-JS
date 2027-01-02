@@ -10,14 +10,10 @@
 import { CFWQueryCommandFormatCSS } from "./CFWQueryCommandFormatCSS.js";
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
-import { ArrayList, HashSet, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, HashSet, LinkedHashMap } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandFormatBoxplot extends CFWQueryCommand {
@@ -25,6 +21,7 @@ export class CFWQueryCommandFormatBoxplot extends CFWQueryCommand {
 	static GROUP_ID = "groupID";
 
 	static COMMAND_NAME = "formatboxplot";
+	static TAGS = ["format"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandFormatCSS.name);
 
@@ -52,29 +49,6 @@ export class CFWQueryCommandFormatBoxplot extends CFWQueryCommand {
 
 	objectList = new ArrayList();
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandFormatBoxplot.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -115,40 +89,9 @@ export class CFWQueryCommandFormatBoxplot extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandFormatBoxplot.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-
-			}else {
-				parser.throwParseException(CFWQueryCommandFormatBoxplot.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
-
+		this.addAssignments(parser, parts);
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -355,6 +298,4 @@ export class CFWQueryCommandFormatBoxplot extends CFWQueryCommand {
 			this.setDoneIfPreviousDone();
 		}
 	}
-
-
 }

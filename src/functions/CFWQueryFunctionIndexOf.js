@@ -8,39 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "indexof";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionIndexOf.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_STRINGS);
-		tags.add(_CFWQueryCommon.TAG_ARRAYS);
-		tags.add(_CFWQueryCommon.TAG_OBJECTS);
-		return tags;
-	}
+	static TAGS = ["strings", "arrays", "objects"];
 
 	/***********************************************************************************************
 	 *
@@ -63,28 +38,6 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 			  +"<p><b>searchString:&nbsp;</b>The string to search for.</p>"
 			  +"<p><b>beginIndex:&nbsp;</b>(Optional)The index to start the search from. This parameter is ignored if the first parameter value is an array or object.</p>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionIndexOf.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -445,5 +398,4 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 		// Not Found
 		return QueryPartValue.newNumber(-1);
 	}
-
 }

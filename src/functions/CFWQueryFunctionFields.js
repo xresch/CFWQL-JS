@@ -8,38 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonArray } from "../runtime/gson/Gson.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionFields extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "fields";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionFields.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
-	}
-
+	static TAGS = ["general"];
 
 	/***********************************************************************************************
 	 *
@@ -69,28 +45,6 @@ export class CFWQueryFunctionFields extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionFields.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	receiveStringParamsLiteral() {
 		return true;
 	}
@@ -115,5 +69,4 @@ export class CFWQueryFunctionFields extends CFWQueryFunction {
 
 		return QueryPartValue.newJson(array);
 	}
-
 }

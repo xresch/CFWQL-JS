@@ -8,38 +8,16 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { IOException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryFunctionFileExcel extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "fileExcel";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionFileExcel.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		tags.add(_CFWQueryCommon.TAG_FILE);
-		return tags;
-	}
+	static TAGS = ["coding", "file"];
 
 	/***********************************************************************************************
 	 *
@@ -65,28 +43,6 @@ export class CFWQueryFunctionFileExcel extends CFWQueryFunction {
 			  +"<li><b>header:&nbsp;</b>(Optional) Toggle if the first row in the sheet is table a header. (default: true)</li>"
 			  +"</ul>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionFileExcel.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************

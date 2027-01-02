@@ -8,39 +8,15 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionCount extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "count";
+	static TAGS = ["math", "aggregation"];
 
 	count = 0;
 	isAggregated = false;
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionCount.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_MATH);
-		tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -63,14 +39,6 @@ export class CFWQueryFunctionCount extends CFWQueryFunction {
 			 + "<p><b>countNulls:&nbsp;</b>(Optional)Toggle if null values and empty strings should be counted or not(Default:false).</p>"
 			;
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionCount.FUNCTION_NAME+".html");
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -134,5 +102,4 @@ export class CFWQueryFunctionCount extends CFWQueryFunction {
 
 		return result;
 	}
-
 }

@@ -1,5 +1,10 @@
 /**************************************************************************************************************
- * Base class of all functions.
+ * Base class of all functions. A function defines its name and its tags as constants:
+ *
+ *   static FUNCTION_NAME = "abs";
+ *   static TAGS = ["math"];
+ *
+ * Methods that are the same for most functions are implemented here, override them if a function differs.
  *
  * @ai-provider Anthropic
  * @ai-model Claude Opus 5.6
@@ -7,6 +12,10 @@
  *
  * @license MIT-License
  **************************************************************************************************************/
+import { FeatureQuery } from "./FeatureQuery.js";
+import { CFW } from "../runtime/cfw/CFW.js";
+import { TreeSet } from "../runtime/java/JavaCollections.js";
+
 export class CFWQueryFunction {
 
 	context = null;
@@ -17,14 +26,20 @@ export class CFWQueryFunction {
 	}
 
 	/***********************************************************************************************
-	 *
+	 * Return the unique name of the function.
+	 * By default, this is the constant FUNCTION_NAME of the class.
 	 ***********************************************************************************************/
-	uniqueName() { throw new Error("CFWQueryFunction.uniqueName() has to be implemented."); }
+	uniqueName() {
+		return this.constructor.FUNCTION_NAME;
+	}
 
 	/***********************************************************************************************
-	 * Return an arrayList with Tags
+	 * Return the tags, the manual uses them to group the functions.
+	 * By default, this is the constant TAGS of the class.
 	 ***********************************************************************************************/
-	getTags() { throw new Error("CFWQueryFunction.getTags() has to be implemented."); }
+	getTags() {
+		return new TreeSet(this.constructor.TAGS);
+	}
 
 	/***********************************************************************************************
 	 * Return a short description that can be shown in content assist and will be used as intro text
@@ -48,20 +63,28 @@ export class CFWQueryFunction {
 	 * Return the description for the manual page.
 	 * This description will be shown on the manual under the header " <h2>Usage</h2>".
 	 * If you add headers to your description it is recommended to use <h3> or lower headers.
+	 * By default, this is the file "function_{name}.html" of the manual.
 	 ***********************************************************************************************/
-	descriptionHTML() { throw new Error("CFWQueryFunction.descriptionHTML() has to be implemented."); }
+	descriptionHTML() {
+		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+this.uniqueName()+".html");
+	}
 
 	/*************************************************************************
-	 * Return true if this function supports aggregation.
+	 * Return true if this function supports aggregation. Override aggregate()
+	 * as well in this case.
 	 *************************************************************************/
-	supportsAggregation() { throw new Error("CFWQueryFunction.supportsAggregation() has to be implemented."); }
+	supportsAggregation() {
+		return false;
+	}
 
 	/*************************************************************************
 	 * Implement the aggregation.
 	 * Return the result with the method execute().
 	 *
 	 *************************************************************************/
-	aggregate(object, parameters) { throw new Error("CFWQueryFunction.aggregate() has to be implemented."); }
+	aggregate(object, parameters) {
+		// not supported by default
+	}
 
 
 	/*************************************************************************
@@ -119,7 +142,7 @@ export class CFWQueryFunction {
 	 * Do nothing if not needed.
 	 ***********************************************************************************************/
 	autocomplete(result, helper) {
-		return;
+		// nothing to add by default
 	}
 
 	/***********************************************************************************************

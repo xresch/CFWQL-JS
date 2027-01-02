@@ -14,17 +14,6 @@ export class CFWQueryFunctionP extends CFWQueryFunctionParam {
 
 	static FUNCTION_NAME = "p";
 
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionP.FUNCTION_NAME;
-	}
-
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
@@ -37,5 +26,4 @@ export class CFWQueryFunctionP extends CFWQueryFunctionParam {
 	descriptionShort() {
 		return "Shorthand for the param()-function. Gets the value for the parameter or uses the fallback value.";
 	}
-
 }

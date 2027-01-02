@@ -8,37 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 
 export class CFWQueryFunctionTimeTruncate extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "timetruncate";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionTimeTruncate.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_TIME);
-		return tags;
-	}
+	static TAGS = ["time"];
 
 	/***********************************************************************************************
 	 *
@@ -65,28 +42,6 @@ export class CFWQueryFunctionTimeTruncate extends CFWQueryFunction {
 			  + "</ul>"
 			;
 
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionTimeTruncate.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -137,5 +92,4 @@ export class CFWQueryFunctionTimeTruncate extends CFWQueryFunction {
 
 
 	}
-
 }

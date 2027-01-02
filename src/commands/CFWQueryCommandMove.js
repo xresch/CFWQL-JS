@@ -8,18 +8,16 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, LinkedBlockingQueue, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandMove extends CFWQueryCommand {
 
 	static COMMAND_NAME = "move";
+	static TAGS = ["format", "general"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandMove.name);
 
@@ -30,32 +28,6 @@ export class CFWQueryCommandMove extends CFWQueryCommand {
 	afterField = null;
 
 	queuingQueue = new LinkedBlockingQueue();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandMove.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -86,13 +58,6 @@ export class CFWQueryCommandMove extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandMove.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		//------------------------------------------
@@ -104,14 +69,6 @@ export class CFWQueryCommandMove extends CFWQueryCommand {
 		this.parts = parts;
 
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -230,5 +187,4 @@ export class CFWQueryCommandMove extends CFWQueryCommand {
 
 		}
 	}
-
 }

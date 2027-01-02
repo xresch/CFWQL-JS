@@ -8,42 +8,21 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonElement } from "../runtime/gson/Gson.js";
 import { BigDecimal, MathContext } from "../runtime/java/BigDecimal.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionCorr extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "corr";
+	static TAGS = ["aggregation"];
 
 	valuesX = new ArrayList();
 	valuesY = new ArrayList();
 
 	isAggregated = false;
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionCorr.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -68,14 +47,6 @@ export class CFWQueryFunctionCorr extends CFWQueryFunction {
 			+"</ul>"
 		);
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionCorr.FUNCTION_NAME+".html");
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -206,5 +177,4 @@ export class CFWQueryFunctionCorr extends CFWQueryFunction {
 		return this.calculateCorrelation();
 
 	}
-
 }

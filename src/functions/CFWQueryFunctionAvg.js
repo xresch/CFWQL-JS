@@ -8,42 +8,18 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionAvg extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "avg";
+	static TAGS = ["math", "aggregation"];
 	count = 0;
 	sum = new BigDecimal(0);
 
 	isAggregated = false;
 	precision = 3;
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionAvg.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_MATH);
-		tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -67,14 +43,6 @@ export class CFWQueryFunctionAvg extends CFWQueryFunction {
 			 + "<p><b>precision:&nbsp;</b>(Optional)Decimal precision of the result.(Default:3)</p>"
 			 ;
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionAvg.FUNCTION_NAME+".html");
-	}
-
 
 	/***********************************************************************************************
 	 *

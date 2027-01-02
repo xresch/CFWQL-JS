@@ -8,40 +8,18 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonArray } from "../runtime/gson/Gson.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryFunctionDistinctStream extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "distinctStream";
+	static TAGS = ["aggregation"];
 
 	distinctValues = new ArrayList();
 	isAggregated = false;
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionDistinctStream.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -68,14 +46,6 @@ export class CFWQueryFunctionDistinctStream extends CFWQueryFunction {
 			+"</ul>"
 		);
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionDistinctStream.FUNCTION_NAME+".html");
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -195,5 +165,4 @@ export class CFWQueryFunctionDistinctStream extends CFWQueryFunction {
 		return QueryPartValue.newFromJsonElement(array);
 
 	}
-
 }

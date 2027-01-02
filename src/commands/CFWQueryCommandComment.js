@@ -8,15 +8,12 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandComment extends CFWQueryCommand {
 
 	static COMMAND_NAME = "comment";
+	static TAGS = ["general"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandComment.name);
 
@@ -26,15 +23,6 @@ export class CFWQueryCommandComment extends CFWQueryCommand {
 	constructor(parent) {
 		super(parent);
 		this.isManipulativeCommand(false);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -70,14 +58,6 @@ export class CFWQueryCommandComment extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandComment.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		// every part is ignored
@@ -88,19 +68,10 @@ export class CFWQueryCommandComment extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	execute(context) {
 
 		// Do nothing, inQueue is the same as outQueue
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

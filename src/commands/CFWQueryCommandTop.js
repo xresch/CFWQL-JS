@@ -8,17 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandTop extends CFWQueryCommand {
 
 	static COMMAND_NAME = "top";
+	static TAGS = ["filter"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandTop.name);
 
@@ -26,31 +23,6 @@ export class CFWQueryCommandTop extends CFWQueryCommand {
 
 	recordCounter = 0;
 	parts = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandTop.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FILTER);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -71,28 +43,6 @@ export class CFWQueryCommandTop extends CFWQueryCommand {
 	 ***********************************************************************************************/
 	descriptionSyntaxDetailsHTML() {
 		return "<p><b>number:&nbsp;</b>The number of records to pass to the next command.(Optional, default is 100) </p>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandTop.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-		this.parts = parts;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -149,5 +99,4 @@ export class CFWQueryCommandTop extends CFWQueryCommand {
 
 
 	}
-
 }

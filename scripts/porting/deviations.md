@@ -24,6 +24,7 @@ Everything that is not listed in this chapter works like the Java original.
 | Soft references for records | Used against memory problems | Do not exist in JavaScript |
 | Parameters in placeholders | The name is used as regular expression, `$` and `\` in values have a special meaning | Name and value are used as they are |
 | Data of `source random` | Long lists of names, and lists that are not used by any type | Smaller, so that the file loads faster: lists that are not used do not exist, 100 titles and parts for every kind of RPG name, coordinates of the countries with 2 decimals |
+| Methods that are the same for most commands and functions | Repeated in every class | Only in the base classes `CFWQueryCommand` and `CFWQueryFunction`, so that the file loads faster: the name, the tags, `descriptionHTML()`, `supportsAggregation()`, `aggregate()`, `autocomplete()` and `setAndValidateQueryParts()`. A class defines its name and tags as constants, and only contains the methods that differ |
 | Parsing of a second value of the same name (`parse(String, HttpResponse)`) | Calls itself without end | Not carried over |
 
 ### Added for JavaScript

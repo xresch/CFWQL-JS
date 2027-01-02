@@ -9,46 +9,21 @@
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { ArrayList, LinkedHashSet, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, LinkedHashSet } from "../runtime/java/JavaCollections.js";
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryCommandRecord extends CFWQueryCommand {
 
 	static COMMAND_NAME = "record";
+	static TAGS = ["general"];
 
 	recordArray = new ArrayList();
 
 	fieldnamesSet = null;
 	names = true;
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandRecord.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -71,14 +46,6 @@ export class CFWQueryCommandRecord extends CFWQueryCommand {
 		return "<p><b>firstIsNames:&nbsp;</b>If true, the first array will contain the field names. If false, uses the detected fieldnames.(Default: true)</p>"
 			  +"<p><b>value:&nbsp;</b>The values .</p>"
 				;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandRecord.COMMAND_NAME+".html");
 	}
 
 	/***********************************************************************************************
@@ -116,31 +83,6 @@ export class CFWQueryCommandRecord extends CFWQueryCommand {
 			}
 		}
 
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-
-		//--------------------------------
-		// 5 Color Templates
-//		AutocompleteList list = new AutocompleteList();
-//		list.title("5 Colors");
-//		result.addList(list);
-//
-//		list.addItem(
-//			helper.createAutocompleteItem("",
-//				  "	[(VALUE == null), \"cfw-gray\"] \r\n"
-//				+ "	[(VALUE < 20), \"cfw-green\"] \r\n"
-//				+ "	[(VALUE < 40), \"cfw-limegreen\"]  \r\n"
-//				+ "	[(VALUE < 60), \"cfw-yellow\"] \r\n"
-//				+ "	[(VALUE < 80), \"cfw-orange\"] \r\n"
-//				+ "	[true, \"cfw-red\"] \r\n"
-//				, "Low to High"
-//				, "Low values are good, high values are bad."
-//				)
-//		);
 	}
 
 	/***********************************************************************************************
@@ -202,5 +144,4 @@ export class CFWQueryCommandRecord extends CFWQueryCommand {
 
 
 	}
-
 }

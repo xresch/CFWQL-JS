@@ -8,37 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { RoundingMode } from "../runtime/java/BigDecimal.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionCeil extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "ceil";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionCeil.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_MATH);
-		return tags;
-	}
+	static TAGS = ["math"];
 
 	/***********************************************************************************************
 	 *
@@ -67,28 +44,6 @@ export class CFWQueryFunctionCeil extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionCeil.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	execute(object, parameters, unevalParams) {
 
 		const paramCount = parameters.size();
@@ -108,5 +63,4 @@ export class CFWQueryFunctionCeil extends CFWQueryFunction {
 		// return empty in other cases
 		return QueryPartValue.newNumber(0);
 	}
-
 }

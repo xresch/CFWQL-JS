@@ -8,16 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartGroup } from "../parse/QueryPartGroup.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandFilter extends CFWQueryCommand {
 
 	static COMMAND_NAME = "filter";
+	static TAGS = ["filter"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandFilter.name);
 
@@ -26,25 +24,10 @@ export class CFWQueryCommandFilter extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
 		return [CFWQueryCommandFilter.COMMAND_NAME, "grep"];
 	}
 
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FILTER);
-		return tags;
-	}
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
@@ -70,14 +53,6 @@ export class CFWQueryCommandFilter extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandFilter.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		if(this.evaluationGroup == null) {
@@ -87,14 +62,6 @@ export class CFWQueryCommandFilter extends CFWQueryCommand {
 		_CFWQueryCommon.createFilterEvaluatiooGroup(parser, parts, CFWQueryCommandFilter.COMMAND_NAME, this.evaluationGroup);;
 
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -127,5 +94,4 @@ export class CFWQueryCommandFilter extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

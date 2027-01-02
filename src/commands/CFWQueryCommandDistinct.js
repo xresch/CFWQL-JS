@@ -8,17 +8,15 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, HashSet, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandDistinct extends CFWQueryCommand {
 
 	static COMMAND_NAME = "distinct";
+	static TAGS = ["filter"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandDistinct.name);
 
@@ -27,28 +25,12 @@ export class CFWQueryCommandDistinct extends CFWQueryCommand {
 	encounters = new HashSet();
 
 	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
 	 * Return the command name and aliases.
 	 * The first entry in the array will be used as the main name, under which the documentation can
 	 * be found in the manual. All other will be used as aliases.
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
 		return [CFWQueryCommandDistinct.COMMAND_NAME, "uniq", "dedup"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FILTER);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -71,13 +53,6 @@ export class CFWQueryCommandDistinct extends CFWQueryCommand {
 	descriptionSyntaxDetailsHTML() {
 		return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be used for deduplication.</p>"
 		 	  +"<p><b>trim:&nbsp;</b> Toogle if the values should be trimmed.(Default: true)</p>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandDistinct.COMMAND_NAME+".html");
 	}
 
 	/***********************************************************************************************
@@ -122,13 +97,6 @@ export class CFWQueryCommandDistinct extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	execute(context) {
 
 		while(this.keepPolling()) {
@@ -149,5 +117,4 @@ export class CFWQueryCommandDistinct extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

@@ -14,17 +14,6 @@ export class CFWQueryFunctionM extends CFWQueryFunctionMeta {
 
 	static FUNCTION_NAME = "m";
 
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionM.FUNCTION_NAME;
-	}
-
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
@@ -37,5 +26,4 @@ export class CFWQueryFunctionM extends CFWQueryFunctionMeta {
 	descriptionShort() {
 		return "Shorthand for the meta()-function. Sets or gets the value for the meta property set with the command meta.";
 	}
-
 }

@@ -8,24 +8,17 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { MessageType } from "../runtime/cfw/CFWMessages.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandNoMessage extends CFWQueryCommand {
 
-	messageTypesLowerCase = new ArrayList();
+	static TAGS = ["general"];
 
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
+	messageTypesLowerCase = new ArrayList();
 
 	/***********************************************************************************************
 	 *
@@ -34,15 +27,6 @@ export class CFWQueryCommandNoMessage extends CFWQueryCommand {
 		return ["nomessage"];
 	}
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -67,14 +51,6 @@ export class CFWQueryCommandNoMessage extends CFWQueryCommand {
 		return "<p><b>messageType:&nbsp;</b>Message type to be removed: "+CFW.JSON.toJSON(MessageType.values())+" </p>"
 			  +"</p>"
 				;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_nomessage.html");
 	}
 
 	/***********************************************************************************************
@@ -112,13 +88,6 @@ export class CFWQueryCommandNoMessage extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	execute(context) {
 
 		// wait until done to only remove messages that have been created by previous commands
@@ -148,5 +117,4 @@ export class CFWQueryCommandNoMessage extends CFWQueryCommand {
 
 
 	}
-
 }

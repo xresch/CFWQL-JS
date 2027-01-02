@@ -8,18 +8,16 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { BigDecimal } from "../runtime/java/BigDecimal.js";
-import { ArrayList, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, LinkedHashMap } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandMovDiff extends CFWQueryCommand {
 
 	static COMMAND_NAME = "movdiff";
+	static TAGS = ["analytics", "statistics"];
 	static MINUS_ONE = new BigDecimal(-1);
 
 	assignmentParts = new ArrayList();
@@ -34,30 +32,6 @@ export class CFWQueryCommandMovDiff extends CFWQueryCommand {
 	name = null;
 	precision = null;
 	period = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandMovDiff.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-		tags.add(_CFWQueryCommon.TAG_STATS);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -90,37 +64,8 @@ export class CFWQueryCommandMovDiff extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandMovDiff.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-
-			}else {
-				parser.throwParseException(CFWQueryCommandMovDiff.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
+		this.addAssignments(parser, parts);
 	}
 
 	/***********************************************************************************************
@@ -207,5 +152,4 @@ export class CFWQueryCommandMovDiff extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

@@ -9,37 +9,15 @@
  **************************************************************************************************************/
 import { CFWQueryCommandSource } from "../commands/CFWQueryCommandSource.js";
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { FeatureWebExtensions } from "../core/FeatureWebExtensions.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { CFWQuerySourceWeb } from "../sources/CFWQuerySourceWeb.js";
 
 export class CFWQueryFunctionSourceWebResponse extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "sourceWebResponse";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionSourceWebResponse.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
-	}
+	static TAGS = ["coding", "general"];
 
 	/***********************************************************************************************
 	 *
@@ -73,20 +51,6 @@ export class CFWQueryFunctionSourceWebResponse extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	execute(object, parameters, unevalParams) {
 
 		if(this.parent instanceof CFWQueryCommandSource) {
@@ -99,5 +63,4 @@ export class CFWQueryFunctionSourceWebResponse extends CFWQueryFunction {
 
 		return QueryPartValue.newNull();
 	}
-
 }

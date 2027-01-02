@@ -8,37 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryFunctionReplace extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "replace";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionReplace.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_STRINGS);
-		return tags;
-	}
+	static TAGS = ["strings"];
 
 	/***********************************************************************************************
 	 *
@@ -61,28 +38,6 @@ export class CFWQueryFunctionReplace extends CFWQueryFunction {
 			  +"<p><b>searchString:&nbsp;</b>The string to search for.</p>"
 			  +"<p><b>replacement:&nbsp;</b>(Optional)The replacement for the findings.</p>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionReplace.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -142,5 +97,4 @@ export class CFWQueryFunctionReplace extends CFWQueryFunction {
 		// return empty in other cases
 		return QueryPartValue.newString("");
 	}
-
 }

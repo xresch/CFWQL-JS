@@ -8,35 +8,19 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { JavaString, Strings } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryFunctionSubstring extends CFWQueryFunction {
 
+	static TAGS = ["strings"];
 
-	constructor(context) {
-		super(context);
-	}
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	uniqueName() {
 		return "substring";
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_STRINGS);
-		return tags;
 	}
 
 
@@ -61,28 +45,6 @@ export class CFWQueryFunctionSubstring extends CFWQueryFunction {
 			  +"<p><b>beginIndex:&nbsp;</b>The begin index.</p>"
 			  +"<p><b>endIndex:&nbsp;</b>(Optional)The end index.</p>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_substring.html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -149,5 +111,4 @@ export class CFWQueryFunctionSubstring extends CFWQueryFunction {
 		// return empty in other cases
 		return QueryPartValue.newString("");
 	}
-
 }

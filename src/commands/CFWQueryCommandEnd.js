@@ -8,39 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { _CFWQueryCommandFlowControl } from "./_CFWQueryCommandFlowControl.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandEnd extends _CFWQueryCommandFlowControl {
 
 	static COMMAND_NAME = "end";
+	static TAGS = ["coding"];
 
 	lastRecordReceived = false;
 
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandEnd.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
-	}
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
@@ -66,24 +41,8 @@ export class CFWQueryCommandEnd extends _CFWQueryCommandFlowControl {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandEnd.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 		// ignore all commands
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// no autocomplete
-
 	}
 
 	/***********************************************************************************************
@@ -123,5 +82,4 @@ export class CFWQueryCommandEnd extends _CFWQueryCommandFlowControl {
 
 
 	}
-
 }

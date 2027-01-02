@@ -7,7 +7,6 @@
  *
  * @license MIT-License
  **************************************************************************************************************/
-import { FeatureQuery } from "../core/FeatureQuery.js";
 import { CFWQueryFunctionPerc } from "./CFWQueryFunctionPerc.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
@@ -54,14 +53,6 @@ export class CFWQueryFunctionMedian extends CFWQueryFunctionPerc {
 			 + "<p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the median(Default:false).</p>"
 			;
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_median.html");
-	}
-
 
 	/***********************************************************************************************
 	 * Creates parameters for perc-Function by mapping of median function parameters and adding
@@ -116,5 +107,4 @@ export class CFWQueryFunctionMedian extends CFWQueryFunctionPerc {
 		return super.execute(object, this.createPercParams(parameters), unevalParams);
 
 	}
-
 }

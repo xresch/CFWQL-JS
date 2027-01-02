@@ -9,16 +9,14 @@
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartFunction } from "../parse/QueryPartFunction.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandExecute extends CFWQueryCommand {
 
 
 	static COMMAND_NAME = "execute";
+	static TAGS = ["coding"];
 	functions = new ArrayList();
 	isExecuted = false;
 
@@ -28,22 +26,6 @@ export class CFWQueryCommandExecute extends CFWQueryCommand {
 	constructor(parent) {
 		super(parent);
 		this.isManipulativeCommand(false);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandExecute.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -73,14 +55,6 @@ export class CFWQueryCommandExecute extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandExecute.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		//------------------------------------------
@@ -97,13 +71,6 @@ export class CFWQueryCommandExecute extends CFWQueryCommand {
 			}
 		}
 
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -129,5 +96,4 @@ export class CFWQueryCommandExecute extends CFWQueryCommand {
 		this.isExecuted = true;
 
 	}
-
 }

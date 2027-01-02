@@ -11,18 +11,17 @@ import { CFWQueryCommandChart } from "./CFWQueryCommandChart.js";
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResult } from "../core/CFWQueryResult.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonArray, JsonObject } from "../runtime/gson/Gson.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { JavaRegex } from "../runtime/java/JavaRegex.js";
 
 export class CFWQueryCommandChartFields extends CFWQueryCommand {
 
 	static COMMAND_NAME = "chartfields";
+	static TAGS = ["format"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandChartFields.name);
 
@@ -37,24 +36,8 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
 		return [CFWQueryCommandChartFields.COMMAND_NAME, "formatchart"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -80,14 +63,6 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 	<p><b>width:&nbsp;</b>(Optional) CSS width attribute to control the size of the display.</p>
 `)
 				;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandChartFields.COMMAND_NAME+".html");
 	}
 
 	/***********************************************************************************************
@@ -124,14 +99,6 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 
 
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -258,5 +225,4 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

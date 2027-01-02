@@ -9,42 +9,17 @@
  **************************************************************************************************************/
 import { CFWQueryCommandEnd } from "./CFWQueryCommandEnd.js";
 import { _CFWQueryCommandFlowControl } from "./_CFWQueryCommandFlowControl.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
 import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartGroup } from "../parse/QueryPartGroup.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { Exception } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandIf extends _CFWQueryCommandFlowControl {
 
 	static COMMAND_NAME = "if";
+	static TAGS = ["coding"];
 
 	targetCommand = null;
 	evaluationGroup = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandIf.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -71,14 +46,6 @@ export class CFWQueryCommandIf extends _CFWQueryCommandFlowControl {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandIf.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		if(this.evaluationGroup == null) {
@@ -86,14 +53,6 @@ export class CFWQueryCommandIf extends _CFWQueryCommandFlowControl {
 		}
 
 		_CFWQueryCommon.createFilterEvaluatiooGroup(parser, parts, CFWQueryCommandIf.COMMAND_NAME, this.evaluationGroup);;
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// TODO Auto-generated method stub
 
 	}
 
@@ -176,5 +135,4 @@ export class CFWQueryCommandIf extends _CFWQueryCommandFlowControl {
 		}
 
 	}
-
 }

@@ -11,17 +11,16 @@ import { CFWQueryCommandDisplay } from "./CFWQueryCommandDisplay.js";
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResult } from "../core/CFWQueryResult.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonArray, JsonObject } from "../runtime/gson/Gson.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandDisplayFields extends CFWQueryCommand {
 
 	static COMMAND_NAME = "displayfields";
+	static TAGS = ["format"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandDisplayFields.name);
 
@@ -36,24 +35,8 @@ export class CFWQueryCommandDisplayFields extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
 		return [CFWQueryCommandDisplayFields.COMMAND_NAME, "formatdisplay"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -80,14 +63,6 @@ export class CFWQueryCommandDisplayFields extends CFWQueryCommand {
 	<li><b>width:&nbsp;</b>(Optional) CSS width attribute to control the size of the display.</li>
 `)
 				;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandDisplayFields.COMMAND_NAME+".html");
 	}
 
 	/***********************************************************************************************
@@ -124,14 +99,6 @@ export class CFWQueryCommandDisplayFields extends CFWQueryCommand {
 
 
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -252,5 +219,4 @@ export class CFWQueryCommandDisplayFields extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

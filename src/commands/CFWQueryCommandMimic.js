@@ -12,18 +12,15 @@ import { CFWQueryCommandMetadata } from "./CFWQueryCommandMetadata.js";
 import { CFWQueryCommandSet } from "./CFWQueryCommandSet.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryExecutor } from "../core/CFWQueryExecutor.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { IllegalStateException, ParseException } from "../runtime/java/JavaExceptions.js";
 import { Strings } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryCommandMimic extends CFWQueryCommand {
 
 	static COMMAND_NAME = "mimic";
+	static TAGS = ["coding"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandMimic.name);
 
@@ -39,25 +36,6 @@ export class CFWQueryCommandMimic extends CFWQueryCommand {
 		super(parent);
 		this.commandsToRemove.add(CFWQueryCommandMetadata.COMMAND_NAME);
 		this.commandsToRemove.add(CFWQueryCommandGlobals.COMMAND_NAME);
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandMimic.COMMAND_NAME];
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -87,37 +65,9 @@ export class CFWQueryCommandMimic extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandMimic.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-		//------------------------------------------
-		// Get Parameters
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-
-			}else {
-				parser.throwParseException(CFWQueryCommandMimic.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
-
+		this.addAssignments(parser, parts);
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -208,5 +158,4 @@ export class CFWQueryCommandMimic extends CFWQueryCommand {
 		}
 
 	}
-
 }

@@ -8,41 +8,19 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { DateTimeFormatter, LocalDate } from "../runtime/java/JavaTime.js";
 
 export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "timeformat";
+	static TAGS = ["time"];
 
 	now = LocalDate.now();
 	formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 	formattedDate = this.now.format(this.formatter);
 	parsedDate = LocalDate.parse(this.formattedDate, this.formatter);
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionTimeFormat.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_TIME);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -65,28 +43,6 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 			  +"<p><b>epochMillis:&nbsp;</b>(Optional)The time to be formatted in epoch milliseconds.</p>"
 			  +"<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC."
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionTimeFormat.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -149,5 +105,4 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 		return QueryPartValue.newString(dateFormatted);
 
 	}
-
 }

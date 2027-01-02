@@ -8,40 +8,18 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { MessageType } from "../runtime/cfw/CFWMessages.js";
-import { HashSet, TreeSet } from "../runtime/java/JavaCollections.js";
+import { HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionMessage extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "message";
+	static TAGS = ["arrays", "objects"];
 
 	// Contains unique message
 	messageSet = new HashSet();
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionMessage.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_ARRAYS);
-		tags.add(_CFWQueryCommon.TAG_OBJECTS);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -72,28 +50,6 @@ export class CFWQueryFunctionMessage extends CFWQueryFunction {
 					+"</li>"
 				+"</ul>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionMessage.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -144,5 +100,4 @@ export class CFWQueryFunctionMessage extends CFWQueryFunction {
 
 		return QueryPartValue.newNull();
 	}
-
 }

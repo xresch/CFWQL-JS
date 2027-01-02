@@ -8,11 +8,7 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { System } from "../runtime/java/JavaUtils.js";
 import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 
@@ -20,28 +16,7 @@ export class CFWQueryFunctionTimeOffset extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "timeOffset";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionTimeOffset.FUNCTION_NAME;
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_TIME);
-		return tags;
-	}
-
+	static TAGS = ["time"];
 
 	/***********************************************************************************************
 	 *
@@ -68,28 +43,6 @@ export class CFWQueryFunctionTimeOffset extends CFWQueryFunction {
 				  + "</li>"
 			  + "</ul>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionTimeOffset.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -146,5 +99,4 @@ export class CFWQueryFunctionTimeOffset extends CFWQueryFunction {
 		return QueryPartValue.newNumber(epochMillis);
 
 	}
-
 }

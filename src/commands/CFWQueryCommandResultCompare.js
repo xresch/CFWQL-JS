@@ -11,18 +11,15 @@ import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommandResultCompareMethods } from "./CFWQueryCommandResultCompareMethods.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResult } from "../core/CFWQueryResult.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException, ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 
 	static COMMAND_NAME = "resultcompare";
+	static TAGS = ["analytics"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandResultCompare.name);
 
@@ -42,31 +39,6 @@ export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 	compareArrays = true;
 	compareObjects = true;
 	compareBooleans = true;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-		return tags;
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandResultCompare.COMMAND_NAME];
-	}
 
 	/***********************************************************************************************
 	 *
@@ -109,38 +81,9 @@ export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandResultCompare.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-		//------------------------------------------
-		// Get Parameters
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-
-			}else {
-				parser.throwParseException(CFWQueryCommandResultCompare.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
-
-
+		this.addAssignments(parser, parts);
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -277,5 +220,4 @@ export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 		}
 
 	}
-
 }

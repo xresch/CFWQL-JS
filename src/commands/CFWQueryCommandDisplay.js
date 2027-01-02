@@ -8,13 +8,10 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { AutocompleteList } from "../core/autocomplete/AutocompleteList.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandDisplay extends CFWQueryCommand {
 
@@ -75,6 +72,7 @@ export class CFWQueryCommandDisplay extends CFWQueryCommand {
 			+"<li><b>settings:&nbsp;</b>(Optional) Json Object containing more options for the selected display type.</li>";
 
 	static COMMAND_NAME = "display";
+	static TAGS = ["format"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandDisplay.name);
 
@@ -86,22 +84,6 @@ export class CFWQueryCommandDisplay extends CFWQueryCommand {
 	constructor(parent) {
 		super(parent);
 		this.isManipulativeCommand(false);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandDisplay.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -131,30 +113,8 @@ export class CFWQueryCommandDisplay extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandDisplay.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-
-			}else {
-				parser.throwParseException(CFWQueryCommandDisplay.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
+		this.addAssignments(parser, parts);
 	}
 
 	/***********************************************************************************************
@@ -220,5 +180,4 @@ export class CFWQueryCommandDisplay extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

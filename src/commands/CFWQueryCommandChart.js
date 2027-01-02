@@ -8,17 +8,15 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { AutocompleteList } from "../core/autocomplete/AutocompleteList.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandChart extends CFWQueryCommand {
 
 	static COMMAND_NAME = "chart";
+	static TAGS = ["format"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandChart.name);
 
@@ -109,22 +107,6 @@ export class CFWQueryCommandChart extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandChart.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	descriptionShort() {
 		return "Creates a chart from the results.";
 	}
@@ -146,30 +128,8 @@ export class CFWQueryCommandChart extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandChart.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-			}else {
-				parser.throwParseException(CFWQueryCommandChart.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
-
+		this.addAssignments(parser, parts);
 	}
 
 	/***********************************************************************************************
@@ -257,5 +217,4 @@ export class CFWQueryCommandChart extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

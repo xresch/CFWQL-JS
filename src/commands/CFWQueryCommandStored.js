@@ -10,17 +10,16 @@
 import { CFWQueryCommandSet } from "./CFWQueryCommandSet.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryExecutor } from "../core/CFWQueryExecutor.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, LinkedBlockingQueue, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException, ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandStored extends CFWQueryCommand {
 
 	static COMMAND_NAME = "stored";
+	static TAGS = ["coding", "general"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandStored.name);
 
@@ -32,32 +31,6 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 	commandsToRemove = new ArrayList();
 
 	queuingQueue = new LinkedBlockingQueue();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandStored.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -83,22 +56,6 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 					+"<li><b>remove:&nbsp;</b>(Optional)Names of commands that should be removed.</li>"
 				+"</ul>"
 				;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandStored.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-
-		this.parts = parts;
-
 	}
 
 	/***********************************************************************************************
@@ -256,5 +213,4 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 
 		}
 	}
-
 }

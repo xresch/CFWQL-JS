@@ -15,7 +15,6 @@ import { CFWQueryComponentType } from "../core/CFWQueryComponentType.js";
 import { CFWQueryFieldnameManager } from "../core/CFWQueryFieldnameManager.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
 import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { AutocompleteList } from "../core/autocomplete/AutocompleteList.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
@@ -23,12 +22,13 @@ import { Steps } from "../pipeline/Steps.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { MessageType } from "../runtime/cfw/CFWMessages.js";
-import { ArrayList, LinkedBlockingQueue, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandSource extends CFWQueryCommand {
 
 	static COMMAND_NAME = "source";
+	static TAGS = ["general"];
 
 	static get MESSAGE_LIMIT_REACHED() { return CFWQuerySource.MESSAGE_LIMIT_REACHED; }
 
@@ -62,13 +62,6 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	isSourceCommand() {
 		return true;
 	}
@@ -78,15 +71,6 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
 		return [CFWQueryCommandSource.COMMAND_NAME, "src"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -125,14 +109,6 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandSource.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	getLimit() {
 		return this.fetchLimit;
 	}
@@ -158,13 +134,6 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 		return this.source;
 	}
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-		this.parts = parts;
-	}
 
 	/********************************************************
 	 *
@@ -635,6 +604,4 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 		//CFWQueryCommandSource nextSource = this.getNextSourceCommand();
 
 	}
-
-
 }

@@ -8,37 +8,21 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionCountNulls extends CFWQueryFunction {
+
+	static TAGS = ["math", "aggregation"];
 
 	isAggregated = false;
 
 	count = 0;
-
-	constructor(context) {
-		super(context);
-	}
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	uniqueName() {
 		return "countnulls";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_MATH);
-		tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -61,14 +45,6 @@ export class CFWQueryFunctionCountNulls extends CFWQueryFunction {
 		return "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the count.</p>"
 			;
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_countnulls.html");
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -144,5 +120,4 @@ export class CFWQueryFunctionCountNulls extends CFWQueryFunction {
 
 		return result;
 	}
-
 }

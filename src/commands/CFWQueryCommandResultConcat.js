@@ -10,17 +10,15 @@
 import { CFWQueryCommandMetadata } from "./CFWQueryCommandMetadata.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResultList } from "../core/CFWQueryResultList.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, HashSet, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandResultConcat extends CFWQueryCommand {
 
 	static COMMAND_NAME = "resultconcat";
+	static TAGS = ["coding"];
 
 	parts = null;
 
@@ -30,31 +28,6 @@ export class CFWQueryCommandResultConcat extends CFWQueryCommand {
 	resultnames = new ArrayList();
 
 	encounters = new HashSet();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandResultConcat.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -76,31 +49,6 @@ export class CFWQueryCommandResultConcat extends CFWQueryCommand {
 	descriptionSyntaxDetailsHTML() {
 		return "<p><b>resultname:&nbsp;</b>(Optional) Names of the results  to be concatenated. Names are set with metadata command. If none is given, all are merged.</p>";
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandResultConcat.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-		this.parts = parts;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -199,5 +147,4 @@ export class CFWQueryCommandResultConcat extends CFWQueryCommand {
 		}
 
 	}
-
 }

@@ -131,7 +131,7 @@ This creates the files in the folder `dist`. Build again after changing somethin
 | File | Size | Content |
 |---|---|---|
 | `cfwquery-bundle.js` | 3.0 MB | Everything in one file: the core, the manual, the styles and all external libraries |
-| `cfwquery-core.js` | 1.3 MB | The language, the display of results and the editor, including the short descriptions for the suggestions of the editor |
+| `cfwquery-core.js` | 1.2 MB | The language, the display of results and the editor, including the short descriptions for the suggestions of the editor |
 | `cfwquery-manual.js` | 0.3 MB | The manual. Optional, needs `cfwquery-core.js` |
 | `cfwquery.css` | 32 KB | The styles for results, the editor and the manual |
 
@@ -394,6 +394,7 @@ You can add your own sources, commands and functions: extend the base class, and
 
 Put them into your own script, and load it directly after `cfwquery-core.js` or `cfwquery-bundle.js`, before the editor or the manual is created. They are then available in all queries, in the suggestions of the editor and in the manual. The project does not have to be built again.
 
+- The base classes contain defaults for methods that are often the same. For example, you can define the name and tags as constants instead of methods: `static FUNCTION_NAME = "initial";` (`COMMAND_NAME` for commands) and `static TAGS = ["strings"];`. `aggregate()`, `supportsAggregation()` and `autocomplete()` are only needed if your component uses them.
 - The names have to be unique. If a name already exists, the component is not registered: call `CFWQuery.enableConsole()` first to see the error in the console.
 - The methods `description...()` return HTML for the editor and the manual, except `descriptionSyntax()`, which is shown as text.
 - Errors thrown in `execute()` are shown as messages in the result. The method cannot wait for a Promise, so load your data before the query is executed.

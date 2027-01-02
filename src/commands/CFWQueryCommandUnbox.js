@@ -9,20 +9,18 @@
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartFunction } from "../parse/QueryPartFunction.js";
 import { QueryPartJsonMemberAccess } from "../parse/QueryPartJsonMemberAccess.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandUnbox extends CFWQueryCommand {
 
 	static COMMAND_NAME = "unbox";
+	static TAGS = ["arrays", "objects"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandUnbox.name);
 
@@ -31,32 +29,6 @@ export class CFWQueryCommandUnbox extends CFWQueryCommand {
 	firstExecution = true;
 	doReplaceOriginal = false;
 	parts = null;
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandUnbox.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_ARRAYS);
-		tags.add(_CFWQueryCommon.TAG_OBJECTS);
-		return tags;
-	}
-
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
@@ -77,29 +49,6 @@ export class CFWQueryCommandUnbox extends CFWQueryCommand {
 	descriptionSyntaxDetailsHTML() {
 		return "<p><b>fieldnameOrPath:&nbsp;</b> Fieldnames or JSON paths that should be used as replacement.</p>"
 		 	  +"<p><b>replace:&nbsp;</b> Toogle if the original fields should be replaced.(Default: false)</p>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandUnbox.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-
-		this.parts = parts;
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -264,6 +213,4 @@ export class CFWQueryCommandUnbox extends CFWQueryCommand {
 		}
 
 	}
-
-
 }

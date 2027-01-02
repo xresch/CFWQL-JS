@@ -9,37 +9,14 @@
  **************************************************************************************************************/
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 import { ArithmeticException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryFunctionSeparators extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "separators";
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionSeparators.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_STRINGS);
-		return tags;
-	}
+	static TAGS = ["strings"];
 
 	/***********************************************************************************************
 	 *
@@ -64,28 +41,6 @@ export class CFWQueryFunctionSeparators extends CFWQueryFunction {
 				  +"<li><b>eachDigit:&nbsp;</b>(Optional)Number of digits that should be separated, default is 3.</li>"
 			  +"</ul>"
 			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionSeparators.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -156,5 +111,4 @@ export class CFWQueryFunctionSeparators extends CFWQueryFunction {
 
 		return QueryPartValue.newString( resultString);
 	}
-
 }

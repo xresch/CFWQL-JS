@@ -9,17 +9,15 @@
  **************************************************************************************************************/
 import { CFWQueryCommandTop } from "./CFWQueryCommandTop.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { LinkedBlockingQueue, TreeSet } from "../runtime/java/JavaCollections.js";
+import { LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandSkip extends CFWQueryCommand {
 
 	static COMMAND_NAME = "skip";
+	static TAGS = ["filter"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandTop.name);
 
@@ -31,31 +29,6 @@ export class CFWQueryCommandSkip extends CFWQueryCommand {
 	isFirst = false;
 
 	parts = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 * Return the command name and aliases.
-	 * The first entry in the array will be used as the main name, under which the documentation can
-	 * be found in the manual. All other will be used as aliases.
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandSkip.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FILTER);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -81,28 +54,6 @@ export class CFWQueryCommandSkip extends CFWQueryCommand {
 					+"<li><b>first:&nbsp;</b>(Optional) Set this to true to skip the first records instead of the last ones.(Default: false) </li>"
 				+"<ul>"
 		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandSkip.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-		this.parts = parts;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -171,5 +122,4 @@ export class CFWQueryCommandSkip extends CFWQueryCommand {
 		}
 
 	}
-
 }

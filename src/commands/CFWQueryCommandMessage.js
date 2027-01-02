@@ -8,18 +8,17 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { AutocompleteList } from "../core/autocomplete/AutocompleteList.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { MessageType } from "../runtime/cfw/CFWMessages.js";
-import { ArrayList, HashMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, HashMap } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandMessage extends CFWQueryCommand {
 
 	static COMMAND_NAME = "message";
+	static TAGS = ["general"];
 
 	messageMap = new HashMap();
 
@@ -28,29 +27,6 @@ export class CFWQueryCommandMessage extends CFWQueryCommand {
 
 	separator = " / ";
 	mode = "first";
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandMessage.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -90,14 +66,6 @@ export class CFWQueryCommandMessage extends CFWQueryCommand {
 			  +"<li><b>message:&nbsp;</b>The text of the message</li>"
 			  +"</ul>"
 			  ;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandMessage.COMMAND_NAME+".html");
 	}
 
 	/***********************************************************************************************
@@ -247,5 +215,4 @@ export class CFWQueryCommandMessage extends CFWQueryCommand {
 
 
 	}
-
 }

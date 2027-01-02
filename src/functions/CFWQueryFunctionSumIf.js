@@ -8,42 +8,18 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { BigDecimal } from "../runtime/java/BigDecimal.js";
-import { TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionSumIf extends CFWQueryFunction {
 
 	static FUNCTION_NAME = "sumif";
+	static TAGS = ["aggregation"];
 
 	sum = new BigDecimal(0);
 
 	isAggregated = false;
 
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionSumIf.FUNCTION_NAME;
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -68,14 +44,6 @@ export class CFWQueryFunctionSumIf extends CFWQueryFunction {
 				+"</ul>"
 			;
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionSumIf.FUNCTION_NAME+".html");
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -148,5 +116,4 @@ export class CFWQueryFunctionSumIf extends CFWQueryFunction {
 		this.sum = new BigDecimal(0);
 		return QueryPartValue.newNull();
 	}
-
 }

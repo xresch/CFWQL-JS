@@ -54,12 +54,13 @@ function findConstant(tokens, constant) {
 }
 
 /**************************************************************************************************************
- * The page of the manual is defined in the code of the component, in one of these two forms:
- *   "function_type.html"
- *   "function_"+CFWQueryFunctionAbs.FUNCTION_NAME+".html"
+ * The page of the manual is "function_{name}.html" by default, see descriptionHTML() in the base classes. If a
+ * component uses another page, it is defined in its code in one of these two forms:
+ *   "function_randomfrom.html"
+ *   "function_"+CFWQueryFunctionGlobals.FUNCTION_NAME+".html"
  * Short forms like g() do not define a page, they extend the class of the long form and use its page.
  **************************************************************************************************************/
-function findPage(folder, className) {
+function findPage(folder, className, componentName) {
 	const tokens = readJavaScript(fs.readFileSync(path.join(root, "src", folder, className+".js"), "utf8"));
 	let name = tokens.find(({ type, value }) => type === "string" && /^(source|command|function)_\w+\.html$/.test(value))?.value;
 	if(name === undefined) {
@@ -68,10 +69,11 @@ function findPage(folder, className) {
 		if(constant !== undefined) { name = tokens[start].value+constant+".html"; }
 	}
 	const parent = tokens[tokens.findIndex(({ value }) => value === "extends")+1]?.value;
-	if(name === undefined && fs.existsSync(path.join(root, "src", folder, parent+".js"))) { return findPage(folder, parent); }
+	if(name === undefined && fs.existsSync(path.join(root, "src", folder, parent+".js"))) { return findPage(folder, parent, componentName); }
+	name ??= folder.slice(0, -1)+"_"+componentName+".html";
 
 	// compared with the list of files, because Windows would also find a file with different upper and lower case
-	if(!pages[folder].includes(name)) { componentsWithoutPage.push(className+" ("+(name ?? "no page defined")+")"); return "-"; }
+	if(!pages[folder].includes(name)) { componentsWithoutPage.push(className+" ("+name+")"); return "-"; }
 	return "["+name+"]("+folder+"/"+name+")";
 }
 
@@ -81,7 +83,7 @@ const createComponentTable = (folder, list, hasAliases) => createTable(
 		  "`"+name+"`"
 		, ...(hasAliases ? [aliases.map(alias => "`"+alias+"`").join(", ") || "-"] : [])
 		, className+".js"
-		, findPage(folder, className)
+		, findPage(folder, className, name)
 		, (className in ADAPTED) ? "Adapted: "+ADAPTED[className] : "Ported"
 	]));
 
@@ -128,7 +130,7 @@ ${createComponentTable("functions", inventory.functions, false)}
 
 ## Methods That Do Not Exist in JavaScript
 
-All other methods of the classes above exist with the same name.
+All other methods of the classes above exist with the same name, either in the class itself or in its base class.
 
 ${Object.entries(REMOVED_METHODS).flatMap(([className, methods]) => Object.entries(methods).map(([method, reason]) => "- `"+className+"."+method+"()`: "+reason)).join("\n")}
 

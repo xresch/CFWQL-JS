@@ -8,19 +8,18 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
-import { ArrayList, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, LinkedHashMap } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandScore extends CFWQueryCommand {
 
 	static COMMAND_NAME = "score";
+	static TAGS = ["analytics"];
 
 	parts = null;
 
@@ -34,29 +33,6 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 	groupedScoringArraysMap = new LinkedHashMap();
 
 	assignments = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandScore.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -84,31 +60,6 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 				+ "<li><b>[weight, value]:&nbsp;</b>A combination of score weight and the value of the score.</li>"
 			+"</ul>"
 		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandScore.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-		this.parts = parts;
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -270,5 +221,4 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

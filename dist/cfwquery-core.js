@@ -11239,392 +11239,6 @@ var CFWInternalQuery = class extends Pipeline {
   }
 };
 
-var PipelineAction = class _PipelineAction {
-  static {
-    __name(this, "PipelineAction");
-  }
-  static logger = CFWLog.getLogger(_PipelineAction.name);
-  _isInitialized = false;
-  _isInterrupted = false;
-  parent = null;
-  previousAction = null;
-  nextAction = null;
-  inQueue = new LinkedBlockingQueue();
-  outQueue = null;
-  context = null;
-  listenerArray = new ArrayList();
-  done = false;
-  pollCounter = 0;
-  isPaused = false;
-  execute(context) {
-    throw new Error("PipelineAction.execute() has to be implemented.");
-  }
-  initializeAction() {
-  }
-  terminateAction() {
-  }
-  handleException(e) {
-    new CFWLog(_PipelineAction.logger).severe(e.message, e);
-  }
-  *run() {
-    try {
-      this.initializeAction();
-      this._isInitialized = true;
-      let standstillCounter = 0;
-      while (!this.done && !this.isInterrupted()) {
-        const sizesBefore = this.getQueueSizes();
-        this.isPaused = false;
-        yield* Steps.from(this.execute(this.context));
-        this.parent.checkTimeLimit();
-        if (this.isPaused) {
-          yield;
-          continue;
-        }
-        const isStandstill = this.isPreviousDone() && sizesBefore === this.getQueueSizes();
-        standstillCounter = isStandstill ? standstillCounter + 1 : 0;
-        if (!this.done && standstillCounter >= 5) {
-          const name = typeof this.getUniqueName === "function" ? this.getUniqueName() : this.constructor.name;
-          new CFWLog(_PipelineAction.logger).warn(name + ": The command did not finish and has been stopped.");
-          this.setDone();
-        }
-      }
-      this.terminateAction();
-    } catch (e) {
-      this.handleExceptionAndCancel(e);
-    }
-  }
-  getQueueSizes() {
-    return this.inQueue.size() + "/" + (this.outQueue == null ? 0 : this.outQueue.size());
-  }
-  handleExceptionAndCancel(e) {
-    if (!(e instanceof InterruptedException)) {
-      this.handleException(e);
-      this.parent.cancelExecution();
-    }
-  }
-  interrupt() {
-    this._isInterrupted = true;
-  }
-  isInterrupted() {
-    return this._isInterrupted;
-  }
-  getPreviousAction() {
-    return this.previousAction;
-  }
-  setPreviousAction(previousAction) {
-    this.previousAction = previousAction;
-    if (previousAction != null) {
-      previousAction.setOutQueue(this.getInQueue());
-    }
-    return this;
-  }
-  getNextAction() {
-    return this.nextAction;
-  }
-  getLastAction() {
-    return this.getParent().getLastAction();
-  }
-  setNextAction(nextAction) {
-    this.nextAction = nextAction;
-    if (nextAction != null) {
-      this.setOutQueue(nextAction.getInQueue());
-    }
-    return this;
-  }
-  getInQueue() {
-    return this.inQueue;
-  }
-  setInQueue(inValue) {
-    this.inQueue = inValue;
-    return this;
-  }
-  getOutQueue() {
-    return this.outQueue;
-  }
-  setOutQueue(out) {
-    this.outQueue = out;
-    return this;
-  }
-  isInitialized() {
-    return this._isInitialized;
-  }
-  keepPolling() {
-    if (this.pollCounter++ % 512 === 0) {
-      this.parent.checkTimeLimit();
-    }
-    if (this.isInterrupted()) {
-      throw new InterruptedException();
-    }
-    if (this.inQueue.isEmpty()) {
-      return false;
-    }
-    this.isPaused = this.pollCounter % 8 === 0 && Steps.isPauseNeeded();
-    return !this.isPaused;
-  }
-  isPreviousDone() {
-    if (this.isPaused) {
-      return false;
-    }
-    if (this.previousAction == null || this.previousAction.isDone() || this.previousAction.isInterrupted()) {
-      return true;
-    }
-    return false;
-  }
-  isDone() {
-    return this.done || this.isInterrupted();
-  }
-  setDone() {
-    for (const listener of this.listenerArray) {
-      listener.onDone();
-    }
-    this.done = true;
-    return this;
-  }
-  setDoneIfPreviousDone() {
-    if (this.isPreviousDone()) {
-      this.setDone();
-    }
-  }
-  interruptAllPrevious() {
-    if (this.previousAction != null) {
-      this.previousAction.interrupt();
-      this.previousAction.setDone();
-      this.previousAction.interruptAllPrevious();
-    }
-  }
-  addListener(listener) {
-    this.listenerArray.add(listener);
-  }
-  removeListener(listener) {
-    this.listenerArray.remove(listener);
-  }
-  getParent() {
-    return this.parent;
-  }
-  setParent(parent) {
-    this.parent = parent;
-    return this;
-  }
-  getContext() {
-    return this.context;
-  }
-  setContext(context) {
-    this.context = context;
-    return this;
-  }
-};
-
-var CFWQueryCommand = class _CFWQueryCommand extends PipelineAction {
-  static {
-    __name(this, "CFWQueryCommand");
-  }
-  static logger = CFWLog.getLogger(_CFWQueryCommand.name);
-  _isManipulativeCommand = true;
-  previousSource = null;
-  isPreviousSourceInitialized = false;
-  queryParts = null;
-  parent = null;
-  isExecuting = false;
-  constructor(parent) {
-    super();
-    this.parent = parent;
-  }
-  *run() {
-    this.isExecuting = true;
-    yield* super.run();
-  }
-  uniqueNameAndAliases() {
-    throw new Error("CFWQueryCommand.uniqueNameAndAliases() has to be implemented.");
-  }
-  getUniqueName() {
-    return this.uniqueNameAndAliases()[0];
-  }
-  isCommandName(commandName) {
-    const names = this.uniqueNameAndAliases();
-    commandName = commandName.trim().toLowerCase();
-    for (const name of names) {
-      if (name.trim().toLowerCase() === commandName) {
-        return true;
-      }
-    }
-    return false;
-  }
-  getQueryContext() {
-    if (this.parent != null) {
-      return this.parent.getContext();
-    }
-    return null;
-  }
-  getTags() {
-    throw new Error("CFWQueryCommand.getTags() has to be implemented.");
-  }
-  descriptionShort() {
-    throw new Error("CFWQueryCommand.descriptionShort() has to be implemented.");
-  }
-  descriptionSyntax() {
-    throw new Error("CFWQueryCommand.descriptionSyntax() has to be implemented.");
-  }
-  descriptionSyntaxDetailsHTML() {
-    throw new Error("CFWQueryCommand.descriptionSyntaxDetailsHTML() has to be implemented.");
-  }
-  descriptionHTML() {
-    throw new Error("CFWQueryCommand.descriptionHTML() has to be implemented.");
-  }
-  setQueryParts(parser, parts) {
-    this.queryParts = parts;
-    this.setAndValidateQueryParts(parser, parts);
-  }
-  setAndValidateQueryParts(parser, parts) {
-    throw new Error("CFWQueryCommand.setAndValidateQueryParts() has to be implemented.");
-  }
-  autocomplete(result, helper) {
-    throw new Error("CFWQueryCommand.autocomplete() has to be implemented.");
-  }
-  getParent() {
-    return this.parent;
-  }
-  isSourceCommand() {
-    return false;
-  }
-  getPreviousSourceCommand() {
-    let previousAction = this.getPreviousAction();
-    if (this.previousSource == null && !this.isPreviousSourceInitialized) {
-      while (this.previousSource == null && previousAction != null) {
-        if (previousAction.isSourceCommand()) {
-          this.previousSource = previousAction;
-          break;
-        } else {
-          previousAction = previousAction.getPreviousAction();
-        }
-      }
-      this.isPreviousSourceInitialized = true;
-    }
-    return this.previousSource;
-  }
-  getNextSourceCommand() {
-    let nextAction = this.getNextAction();
-    let source = null;
-    while (source == null && nextAction != null) {
-      if (nextAction instanceof _CFWQueryCommand && nextAction.isSourceCommand()) {
-        source = nextAction;
-        break;
-      } else {
-        nextAction = nextAction.getNextAction();
-      }
-    }
-    return source;
-  }
-  getQueryParts() {
-    return this.queryParts;
-  }
-  getLastCommand() {
-    let lastCommand = null;
-    let nextCommand = this.getNextAction();
-    while (nextCommand != null) {
-      if (nextCommand instanceof _CFWQueryCommand) {
-        lastCommand = nextCommand;
-        break;
-      }
-      nextCommand = nextCommand.getNextAction();
-    }
-    return lastCommand;
-  }
-  getSourceFieldmanager() {
-    if (this.isExecuting) {
-      return this.parent.getContext().contextFieldnameManager;
-    }
-    const localPreviousSource = this.getPreviousSourceCommand();
-    if (localPreviousSource == null) {
-      return this.parent.getContext().contextFieldnameManager;
-    }
-    return localPreviousSource.getFieldManager();
-  }
-  fieldnameGetAll() {
-    const sourceFieldmanager = this.getSourceFieldmanager();
-    return sourceFieldmanager.getFinalFieldList();
-  }
-  fieldnameAdd(fieldname) {
-    const sourceFieldmanager = this.getSourceFieldmanager();
-    if (sourceFieldmanager != null) {
-      sourceFieldmanager.add(fieldname);
-    }
-  }
-  fieldnameAddAll(names) {
-    const sourceFieldmanager = this.getSourceFieldmanager();
-    if (sourceFieldmanager == null) {
-      return;
-    }
-    if (names instanceof EnhancedJsonObject) {
-      sourceFieldmanager.addall(names.keySet());
-      return;
-    }
-    for (const e of names) {
-      if (!(e instanceof JsonElement)) {
-        sourceFieldmanager.add(e);
-      } else if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) {
-        sourceFieldmanager.add(e.getAsString());
-      }
-    }
-  }
-  fieldnameRename(fieldname, newName) {
-    const sourceFieldmanager = this.getSourceFieldmanager();
-    if (sourceFieldmanager != null) {
-      sourceFieldmanager.rename(fieldname, newName);
-    }
-  }
-  fieldnameRemove(fieldname) {
-    const sourceFieldmanager = this.getSourceFieldmanager();
-    if (sourceFieldmanager != null) {
-      sourceFieldmanager.remove(fieldname);
-    }
-  }
-  fieldnameKeep(...fieldnames) {
-    const sourceFieldmanager = this.getSourceFieldmanager();
-    if (sourceFieldmanager != null) {
-      sourceFieldmanager.keep(...fieldnames);
-    }
-  }
-  fieldnameClearAll() {
-    const sourceFieldmanager = this.getSourceFieldmanager();
-    if (sourceFieldmanager != null) {
-      sourceFieldmanager.clear();
-    }
-  }
-  isManipulativeCommand(value) {
-    if (value === void 0) {
-      return this._isManipulativeCommand;
-    }
-    this._isManipulativeCommand = value;
-  }
-  setInQueue(inValue) {
-    if (this._isManipulativeCommand) {
-      this.inQueue = inValue;
-    } else {
-      this.setOutQueue(inValue);
-    }
-    return this;
-  }
-  setOutQueue(out) {
-    if (this._isManipulativeCommand) {
-      this.outQueue = out;
-    } else {
-      this.inQueue = out;
-      const previousAction = this.getPreviousAction();
-      if (previousAction != null && (previousAction.getOutQueue() == null || !(previousAction.getOutQueue() === out))) {
-        previousAction.setOutQueue(out);
-      }
-      const nextAction = this.getNextAction();
-      if (nextAction != null && (nextAction.getInQueue() == null || !(nextAction.getInQueue() === out))) {
-        nextAction.setInQueue(out);
-      }
-    }
-    return this;
-  }
-  handleException(e) {
-    new CFWLog(_CFWQueryCommand.logger).severe(e.message, e);
-  }
-};
-
 var CFWQueryTokenType = class _CFWQueryTokenType extends JavaEnum {
   static {
     __name(this, "CFWQueryTokenType");
@@ -12840,719 +12454,396 @@ var QueryPartAssignment = class _QueryPartAssignment extends QueryPart {
   }
 };
 
-var FieldFormatterName = class _FieldFormatterName extends JavaEnum {
+var PipelineAction = class _PipelineAction {
   static {
-    __name(this, "FieldFormatterName");
+    __name(this, "PipelineAction");
   }
-  static ALIGN = new _FieldFormatterName("ALIGN", 0);
-  static BOOLEAN = new _FieldFormatterName("BOOLEAN", 1);
-  static CSS = new _FieldFormatterName("CSS", 2);
-  static CASE = new _FieldFormatterName("CASE", 3);
-  static DATE = new _FieldFormatterName("DATE", 4);
-  static DECIMALS = new _FieldFormatterName("DECIMALS", 5);
-  static DURATION = new _FieldFormatterName("DURATION", 6);
-  static INDICATOR = new _FieldFormatterName("INDICATOR", 7);
-  static LINK = new _FieldFormatterName("LINK", 8);
-  static LIST = new _FieldFormatterName("LIST", 9);
-  static LOWERCASE = new _FieldFormatterName("LOWERCASE", 10);
-  static NONE = new _FieldFormatterName("NONE", 11);
-  static NUMBER = new _FieldFormatterName("NUMBER", 12);
-  static PERCENT = new _FieldFormatterName("PERCENT", 13);
-  static POSTFIX = new _FieldFormatterName("POSTFIX", 14);
-  static PREFIX = new _FieldFormatterName("PREFIX", 15);
-  static SEPARATORS = new _FieldFormatterName("SEPARATORS", 16);
-  static SHOWNULLS = new _FieldFormatterName("SHOWNULLS", 17);
-  static SPECIAL = new _FieldFormatterName("SPECIAL", 18);
-  static THOUSANDS = new _FieldFormatterName("THOUSANDS", 19);
-  static THRESHOLD = new _FieldFormatterName("THRESHOLD", 20);
-  static TIMESTAMP = new _FieldFormatterName("TIMESTAMP", 21);
-  static UPPERCASE = new _FieldFormatterName("UPPERCASE", 22);
-  static WHITESPACE = new _FieldFormatterName("WHITESPACE", 23);
-};
-var FormatterDefinition = class {
-  static {
-    __name(this, "FormatterDefinition");
-  }
-  formatName = null;
-  description = null;
-  _example = null;
-  formatterParameters = null;
-  constructor(formatName2, description, formatterParameters) {
-    this.formatName = formatName2.toLowerCase();
-    this.description = description;
-    this.formatterParameters = formatterParameters;
-  }
-  example(example) {
-    this._example = example;
-    return this;
-  }
-  getSyntax() {
-    const builder = new StringBuilder();
-    builder.append("['" + this.formatName + "'");
-    for (const paramDefinition of this.formatterParameters) {
-      builder.append(", " + paramDefinition[0]);
-    }
-    builder.append("]");
-    return builder.toString();
-  }
-  getAutocompleteDefaultValues() {
-    const builder = new StringBuilder();
-    builder.append("['" + this.formatName + "'");
-    for (const paramDefinition of this.formatterParameters) {
-      const defaultValue = paramDefinition[1];
-      if (typeof defaultValue === "boolean" || JavaUtils.isNumber(defaultValue)) {
-        builder.append(", " + paramDefinition[1]);
-      } else {
-        builder.append(', "' + paramDefinition[1] + '"');
-      }
-    }
-    builder.append("]");
-    return builder.toString();
-  }
-  getHTMLDocumentation() {
-    const builder = new StringBuilder();
-    builder.append('<h3 class="toc-hidden">' + this.formatName + "</h3>");
-    builder.append("<p><b>Syntax:&nbsp;</b>" + this.getSyntax());
-    builder.append("<p><b>Description:&nbsp;</b>" + this.description + "</p>");
-    builder.append("<p><b>Parameters:&nbsp;</b></p>").append("<ul>");
-    for (const paramDefinition of this.formatterParameters) {
-      builder.append("<li><b>" + paramDefinition[0] + ":&nbsp;</b>" + paramDefinition[2] + " (Default: '" + paramDefinition[1] + "')</li>");
-    }
-    builder.append("</ul>");
-    if (this._example != null) {
-      builder.append("<p><b>Example:&nbsp;</b></p>");
-      builder.append('<pre><code class="language-cfwquery">' + CFW.Security.escapeHTMLEntities(this._example) + "</code></pre>");
-    }
-    return builder.toString();
-  }
-  manifestTheMightyFormatterArray(fieldFormats, fieldname, formatterArray = null) {
-    let formatterElement = fieldFormats.get(fieldname);
-    if (formatterElement == null) {
-      formatterElement = new JsonArray();
-      fieldFormats.add(fieldname, formatterElement);
-    }
-    const arrayOfFormatterDefinitions = formatterElement.getAsJsonArray();
-    if (formatterArray == null) {
-      formatterArray = new JsonArray();
-    }
-    if (formatterArray.isEmpty()) {
-      formatterArray.add(this.formatName);
-    }
-    const firstElement = formatterArray.get(0);
-    if (!firstElement.isJsonPrimitive() || !firstElement.getAsJsonPrimitive().isString() || !(firstElement.getAsString().toLowerCase() === this.formatName)) {
-      throw new ParseException("Unknown value for formatter: " + firstElement.getAsString(), -1);
-    }
-    for (let i = formatterArray.size(); i <= this.formatterParameters.length; i++) {
-      const defaultValue = this.formatterParameters[i - 1][1];
-      if (defaultValue == null) {
-        formatterArray.add(JsonNull.INSTANCE);
-      } else if (typeof defaultValue === "string") {
-        formatterArray.add(defaultValue);
-      } else if (JavaUtils.isNumber(defaultValue)) {
-        formatterArray.add(defaultValue);
-      } else if (typeof defaultValue === "boolean") {
-        formatterArray.add(defaultValue);
-      } else {
-        throw new ParseException("Dear Developer, the type is not supported for formatter parameters default value.", -1);
-      }
-    }
-    arrayOfFormatterDefinitions.add(formatterArray);
-  }
-};
-var CFWQueryCommandFormatField = class _CFWQueryCommandFormatField extends CFWQueryCommand {
-  static {
-    __name(this, "CFWQueryCommandFormatField");
-  }
-  static COMMAND_NAME = "formatfield";
-  static FORMATTER_NAME_EA_STERE_GGS = "EASTEREGGS";
-  assignmentParts = new ArrayList();
-  static formatterDefinitionArray = new TreeMap();
-  static {
-    const instance = new _CFWQueryCommandFormatField(null);
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      _CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS,
-      new FormatterDefinition(
-        _CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS,
-        "Adds ea-ster e-ggs to the values.",
-        []
-      ).example(
-        "#add those ea-ster e-ggs.\r\n| source random | formatfield FIRSTNAME=eastereggs"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.ALIGN.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.ALIGN.toString(),
-        "Choose how the text is aligned in table cells.",
-        [
-          ["position", "center", "The alignment of the text, either left, right or center."]
-        ]
-      ).example(
-        "#Aligns the INDEX values to the right.\r\n| source random | formatfield INDEX=[align,right]"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.BOOLEAN.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.BOOLEAN.toString(),
-        "Formats the value as a badge and adds two different colors for true/false.",
-        [
-          ["trueColor", "cfw-green", "The background color used for values that are true."],
-          ["falseColor", "cfw-red", "The background color used for values that are false."],
-          ["trueTextColor", "white", "The text color used for values that are true."],
-          ["falseTextColor", "white", "The text color used for values that are false."]
-        ]
-      ).example(
-        '#Use default colors green and red.\r\n| source random | formatfield LIKES_TIRAMISU=boolean\r\n;\r\n# Use custom CSS colors for background.\r\n| source random | formatfield LIKES_TIRAMISU=["boolean", "steelblue", "orange"]\r\n;\r\n# Use custom CSS colors for background and text.\r\n| source random | formatfield LIKES_TIRAMISU=["boolean", "yellow", "purple", "black", "#fff"]'
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.CSS.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.CSS.toString(),
-        "Adds a custom CSS property to the formatting of the value. Adds font-weight bold by default.",
-        [
-          ["propertyName", "font-weight", "The name of the css property."],
-          ["propertyValue", "bold", "The value of the css property."]
-        ]
-      ).example(
-        '#Adds three css properties to LASTNAME\r\n| source random | formatfield\r\n    LASTNAME=[css,"border","3px dashed white"]\r\n    LASTNAME=[css,"width","100%"]\r\n    LASTNAME=[css,"display","block"]'
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.CASE.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.CASE.toString(),
-        "Formats based on one or multiple cases. See manual of formatfield command for detailed instructions.",
-        [
-          ["conditions", "<100", "Either a single condition or an array of conditions."],
-          ["format", "green", "Either a color or an array of formatter definitions."]
-        ]
-      ).example(
-        `#Make values lower than 1000 green, everything else red.\r
-| source random type=numbers | formatfield THOUSANDS=['case', "<1000", "green", [">=1000"],  "darkred" ]`
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.DATE.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.DATE.toString(),
-        "Formats epoch milliseconds as date.",
-        [
-          ["format", "yyyy-MM-DD", "The format of the date, google moment.js for details."]
-        ]
-      ).example(
-        "#Formats the LAST_LOGIN epoch milliseconds as a date.\r\n| source random | formatfield LAST_LOGIN=date"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.DECIMALS.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.DECIMALS.toString(),
-        "Sets the decimal precision to a fixed number",
-        [
-          ["precision", 2, "The number of decimal places."]
-        ]
-      ).example(
-        "#Reduces decimal precision to 2 and adds separators, order matters.\r\n| source random type=numbers | formatfield BIG_DECIMAL=['decimals', 2] BIG_DECIMAL=['separators'] "
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.DURATION.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.DURATION.toString(),
-        "Formats a duration as seconds, minutes, hours and days.",
-        [
-          ["durationUnit", "ms", "The unit of the duration, either of 'ns', 'us', 'ms', 's', 'm', 'h'."]
-        ]
-      ).example(
-        "#Formats the LAST_LOGIN epoch milliseconds as a date.\r\n| source random | formatfield LAST_LOGIN=duration"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.INDICATOR.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.INDICATOR.toString(),
-        "Adds an indicator to the value based on a threshold.",
-        [
-          ["green", 0, "The threshold for status green."],
-          ["lime-green", 20, "The threshold for status lime-green."],
-          ["yellow", 40, "The threshold for status yellow."],
-          ["orange", 60, "The threshold for status orange."],
-          ["red", 80, "The threshold for status red."],
-          ["position", "right", "Either 'left' or 'right'."],
-          ["colortext", false, "Define if the text should be colored."]
-        ]
-      ).example(
-        `# example adds indicators to float values for -100 to 100 and formats them as percentages
-| source random records=100
-| set VALUE = randomFloat(-100, 100)
-| formatfield
-	VALUE = [
-			  ['decimals', 1]
-			, ['postfix', " %"]
-			, ['indicator', 100, 50, 0, -50, -100, "right"]
-		]
-`
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.LINK.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.LINK.toString(),
-        "Used to format URLs as links, either as text or as button.",
-        [
-          ["linkText", "Open Link", "The text for displaying the link."],
-          ["displayAs", "button", "Either 'link' or 'button'."],
-          ["target", "blank", "How to open the link."]
-        ]
-      ).example(
-        `#Displays the link with the text 'Open' and as a button.\r
-| source random | formatfield URL=link,"Open",button`
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.LIST.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.LIST.toString(),
-        "Used to format an object as a list.",
-        [
-          ["type", "bullets", "Type of the bullet points either: bullets|numbers|none."],
-          ["paddingLeft", "10px", "The indendation of the list."],
-          ["doLabelize", false, "Define if the keys should be made into labels."]
-        ]
-      ).example(
-        '#Displays the list without bullets.\r\n| source random | formatfield OBJECTS=[list,"none"]'
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.LOWERCASE.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.LOWERCASE.toString(),
-        "Displays the value as lowercase.",
-        []
-      ).example(
-        "#Makes the firstname lowercase.\r\n| source random | formatfield FIRSTNAME=lowercase"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.NONE.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.NONE.toString(),
-        "Disables any formatting and displays the plain value.",
-        []
-      ).example(
-        "#Disable the default boolean formatter.\r\n| source random | formatfield LIKES_TIRAMISU=none"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.NUMBER.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.NUMBER.toString(),
-        "Formats values as a number, aligned right with separators and optional coloring.",
-        [
-          ["color", false, "Toggle if the values should be colored red/green. (Options, false,true or 'reverse')"]
-        ]
-      ).example(
-        "#Formats value as number and not colored.\r\n| source random | formatfield VALUE=[number, false]"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.PERCENT.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.PERCENT.toString(),
-        "Formats values as percent and formats it green/blue/red depending on thresholds.",
-        [
-          ["greenThreshold", "0", "Values reaching the threshold will be marked green."],
-          ["redThreshold", "0", "Values reaching the threashold will be marked red."],
-          ["type", "bg", "Either 'bg' or 'text'."],
-          ["neutralColor", "", "Values between the thresholds will be marked with the specified color."]
-        ]
-      ).example(
-        "#Formats value as percent, all values above 10 / below -10 are colored.\r\n| source random | formatfield VALUE=[percent, -10, 10]"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.POSTFIX.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.POSTFIX.toString(),
-        "Appends a postfix to the value.",
-        [
-          ["postfix", "", "The postfix that should be added to the value."]
-        ]
-      ).example(
-        '#Add Swiss Francs(CHF) to the value.\r\n| source random | formatfield VALUE=[postfix," CHF"]'
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.PREFIX.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.PREFIX.toString(),
-        "Prepends a prefix to the value.",
-        [
-          ["prefix", "", "The prefix that should be added to the value."]
-        ]
-      ).example(
-        '#Add a dollar sign to the value.\r\n| source random | formatfield VALUE=[prefix,"$ "]'
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.SEPARATORS.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.SEPARATORS.toString(),
-        "Adds thousand separators to numbers.",
-        [
-          ["separator", "'", "The separator to add to the number."],
-          ["eachDigit", "3", "Number of digits between the separators."]
-        ]
-      ).example(
-        "#Add separators to the fields FLOAT and THOUSANDS.\r\n| source random type=numbers\r\n| formatfield FLOAT=separators THOUSANDS=separators"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.SHOWNULLS.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.SHOWNULLS.toString(),
-        "Show or hide null values.",
-        [
-          ["isVisible", true, "If true, shows nulls, if false make them blank."]
-        ]
-      ).example(
-        "#Adds formatting for null values after default null handling got overridden\r\n| source random | formatfield LIKES_TIRAMISU=boolean LIKES_TIRAMISU=['shownulls']\r\n;\r\n#Adds formatting for null values after default null handling got overridden\r\n| source random | formatfield LIKES_TIRAMISU=['shownulls', false]"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.SPECIAL.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.SPECIAL.toString(),
-        "Used for special formats based on objects.",
-        []
-      ).example(
-        "#no examples available yet, as only used internally"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.THOUSANDS.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.THOUSANDS.toString(),
-        "Displays numbers in kilos, megas, gigas and terras.",
-        [
-          ["isBytes", false, "If true, appends a 'B' to the formatted string."],
-          ["decimals", 1, "Number of decimal places to display."],
-          ["addBlank", true, "If true, adds a blank between number and the K/M/G/T."]
-        ]
-      ).example(
-        "#Displays the values of field FLOAT as kilos, megas...\r\n| source random type=numbers | formatfield FLOAT=thousands\r\n;\r\n#Displays the values of field THOUSANDS as bytes, kilobytes...\r\n| source random type=numbers | formatfield THOUSANDS=thousands,true"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.THRESHOLD.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.THRESHOLD.toString(),
-        "Colors the value based on a threshold.",
-        [
-          ["green", 0, "The threshold for status green."],
-          ["lime-green", 20, "The threshold for status lime-green."],
-          ["yellow", 40, "The threshold for status yellow."],
-          ["orange", 60, "The threshold for status orange."],
-          ["red", 80, "The threshold for status red."],
-          ["type", "bg", "Either 'bg' or 'text'."]
-        ]
-      ).example(
-        "#Add default threshold(0,20,40,60,80) to the VALUE field.\r\n| source random | formatfield VALUE=threshold\r\n;\r\n#Custom threshold and colorize text instead of adding a background\r\n| source random | formatfield VALUE=threshold,0,10,20,30,40,text\r\n;\r\n#Reverse threshold and use border\r\n| source random | formatfield VALUE=threshold,80,60,40,20,0,border\r\n;\r\n#Use null to skip a color\r\n| source random | formatfield VALUE=threshold,80,null,40,null,0"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.TIMESTAMP.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.TIMESTAMP.toString(),
-        "Formats epoch milliseconds as a timestamp.",
-        [
-          ["format", "yyyy-MM-DD HH:mm:ss", "The format of the timestamp, google moment.js for details."]
-        ]
-      ).example(
-        "#Formats the LAST_LOGIN epoch milliseconds as a timestamp.\r\n| source random | formatfield LAST_LOGIN=timestamp"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.UPPERCASE.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.UPPERCASE.toString(),
-        "Displays the value as uppercase.",
-        []
-      ).example(
-        "#makes the lastname uppercase.\r\n| source random | formatfield LASTNAME=uppercase"
-      )
-    );
-    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
-      FieldFormatterName.WHITESPACE.toString(),
-      new FormatterDefinition(
-        FieldFormatterName.WHITESPACE.toString(),
-        "Displays newlines and tabs of values if they contain any.",
-        []
-      ).example(
-        "#makes the lastname uppercase.\r\n| source random | formatfield LASTNAME=whitespace"
-      )
-    );
-  }
-  constructor(parent) {
-    super(parent);
-    this.isManipulativeCommand(false);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandFormatField.COMMAND_NAME, "fieldformat"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
-  descriptionShort() {
-    return "Used to set the format of a field.";
-  }
-  descriptionSyntax() {
-    return _CFWQueryCommandFormatField.COMMAND_NAME + " <fieldname>=<stringOrArray> [<fieldname>=<stringOrArray> ...]";
-  }
-  descriptionSyntaxDetailsHTML() {
-    return "<p><b>fieldname:&nbsp;</b>Name of the field to apply the format.</p><p><b>stringOrArray:&nbsp;</b>Either a name of a format or an array with the name and parameters.</p>";
-  }
-  descriptionHTML() {
-    const builder = new StringBuilder();
-    builder.append(CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandFormatField.COMMAND_NAME + ".html"));
-    builder.append('<h2 class="toc-hidden">Available Formatters</h3>');
-    for (const definition of _CFWQueryCommandFormatField.formatterDefinitionArray.values()) {
-      if (!(definition.formatName === _CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS)) {
-        builder.append(definition.getHTMLDocumentation());
-      }
-    }
-    return builder.toString();
-  }
-  setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandFormatField.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  static addFormatter(context, fieldnames, valuePart) {
-    if (typeof fieldnames === "string") {
-      fieldnames = ArrayList.of(fieldnames);
-    }
-    if (valuePart.isString()) {
-      _CFWQueryCommandFormatField.addFormatterByName(context, fieldnames, valuePart.getAsString().toUpperCase());
-    } else if (valuePart.isJsonArray()) {
-      const formatterArray = valuePart.getAsJsonArray();
-      if (formatterArray.isEmpty()) {
-        throw new ParseException(_CFWQueryCommandFormatField.COMMAND_NAME + ": The array was empty, please provide at least a name for the formatter.", -1);
-      }
-      let arrayOfFormatterArrays = formatterArray;
-      if (formatterArray.get(0).isJsonPrimitive()) {
-        arrayOfFormatterArrays = new JsonArray();
-        arrayOfFormatterArrays.add(formatterArray);
-      }
-      for (const currentElement of arrayOfFormatterArrays) {
-        if (!currentElement.isJsonArray()) {
-          _CFWQueryCommandFormatField.addFormatterByName(context, fieldnames, currentElement.getAsString());
-          continue;
-        }
-        const currentFormatterArray = currentElement.getAsJsonArray();
-        const formatterName = currentFormatterArray.get(0).getAsString().toUpperCase();
-        const definition = _CFWQueryCommandFormatField.formatterDefinitionArray.get(formatterName);
-        if (definition != null) {
-          for (const fieldname of fieldnames) {
-            definition.manifestTheMightyFormatterArray(context.getFieldFormats(), fieldname, currentFormatterArray);
-          }
-        } else {
-          throw new ParseException(_CFWQueryCommandFormatField.COMMAND_NAME + ": Unknown formatter '" + currentFormatterArray.get(0).getAsString() + "'.", -1);
-        }
-      }
-    }
-  }
-  static addFormatterByName(context, fieldnames, formatterName) {
-    if (typeof fieldnames === "string") {
-      fieldnames = ArrayList.of(fieldnames);
-    }
-    formatterName = formatterName.trim();
-    const definition = _CFWQueryCommandFormatField.formatterDefinitionArray.get(formatterName.toUpperCase());
-    if (definition != null) {
-      for (const fieldname of fieldnames) {
-        definition.manifestTheMightyFormatterArray(context.getFieldFormats(), fieldname);
-      }
-    } else {
-      throw new ParseException(_CFWQueryCommandFormatField.COMMAND_NAME + ": Unknown formatter '" + formatterName + "'.", -1);
-    }
-  }
-  static addSpecialFormatterAsLast(context, fieldname) {
-    const fieldFormats = context.getFieldFormats();
-    const others = new JsonArray();
-    for (const formatter of fieldFormats.get(fieldname) ?? []) {
-      if (formatter.get(0).getAsString() !== "special") {
-        others.add(formatter);
-      }
-    }
-    fieldFormats.add(fieldname, others);
-    _CFWQueryCommandFormatField.addFormatterByName(context, fieldname, "special");
-  }
-  autocomplete(result, helper) {
-    let list = new AutocompleteList();
-    result.addList(list);
-    let i = 0;
-    for (const currentName of _CFWQueryCommandFormatField.formatterDefinitionArray.keySet()) {
-      if (currentName === _CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS) {
-        continue;
-      }
-      ;
-      const formatter = _CFWQueryCommandFormatField.formatterDefinitionArray.get(currentName);
-      list.addItem(
-        helper.createAutocompleteItem(
-          "",
-          formatter.getAutocompleteDefaultValues(),
-          currentName.toLowerCase(),
-          formatter.description + "<br><n>Syntax:&nbsp;</b>" + formatter.getSyntax()
-        )
-      );
-      i++;
-      if (i % 5 === 0) {
-        list = new AutocompleteList();
-        result.addList(list);
-      }
-      if (i === 25) {
-        break;
-      }
-    }
+  static logger = CFWLog.getLogger(_PipelineAction.name);
+  _isInitialized = false;
+  _isInterrupted = false;
+  parent = null;
+  previousAction = null;
+  nextAction = null;
+  inQueue = new LinkedBlockingQueue();
+  outQueue = null;
+  context = null;
+  listenerArray = new ArrayList();
+  done = false;
+  pollCounter = 0;
+  isPaused = false;
+  execute(context) {
+    throw new Error("PipelineAction.execute() has to be implemented.");
   }
   initializeAction() {
   }
-  execute(context) {
-    if (!this.isPreviousDone()) {
-      return;
+  terminateAction() {
+  }
+  handleException(e) {
+    new CFWLog(_PipelineAction.logger).severe(e.message, e);
+  }
+  *run() {
+    try {
+      this.initializeAction();
+      this._isInitialized = true;
+      let standstillCounter = 0;
+      while (!this.done && !this.isInterrupted()) {
+        const sizesBefore = this.getQueueSizes();
+        this.isPaused = false;
+        yield* Steps.from(this.execute(this.context));
+        this.parent.checkTimeLimit();
+        if (this.isPaused) {
+          yield;
+          continue;
+        }
+        const isStandstill = this.isPreviousDone() && sizesBefore === this.getQueueSizes();
+        standstillCounter = isStandstill ? standstillCounter + 1 : 0;
+        if (!this.done && standstillCounter >= 5) {
+          const name = typeof this.getUniqueName === "function" ? this.getUniqueName() : this.constructor.name;
+          new CFWLog(_PipelineAction.logger).warn(name + ": The command did not finish and has been stopped.");
+          this.setDone();
+        }
+      }
+      this.terminateAction();
+    } catch (e) {
+      this.handleExceptionAndCancel(e);
     }
-    for (const assignment of this.assignmentParts) {
-      const fieldnames = new ArrayList();
-      const leftside = assignment.getLeftSide();
-      const leftValue = leftside.determineValue(null);
-      fieldnames.addAll(leftValue.getAsStringArray());
-      const valuePart = assignment.getRightSide().determineValue(null);
-      _CFWQueryCommandFormatField.addFormatter(this.parent.getContext(), fieldnames, valuePart);
+  }
+  getQueueSizes() {
+    return this.inQueue.size() + "/" + (this.outQueue == null ? 0 : this.outQueue.size());
+  }
+  handleExceptionAndCancel(e) {
+    if (!(e instanceof InterruptedException)) {
+      this.handleException(e);
+      this.parent.cancelExecution();
     }
-    this.setDoneIfPreviousDone();
+  }
+  interrupt() {
+    this._isInterrupted = true;
+  }
+  isInterrupted() {
+    return this._isInterrupted;
+  }
+  getPreviousAction() {
+    return this.previousAction;
+  }
+  setPreviousAction(previousAction) {
+    this.previousAction = previousAction;
+    if (previousAction != null) {
+      previousAction.setOutQueue(this.getInQueue());
+    }
+    return this;
+  }
+  getNextAction() {
+    return this.nextAction;
+  }
+  getLastAction() {
+    return this.getParent().getLastAction();
+  }
+  setNextAction(nextAction) {
+    this.nextAction = nextAction;
+    if (nextAction != null) {
+      this.setOutQueue(nextAction.getInQueue());
+    }
+    return this;
+  }
+  getInQueue() {
+    return this.inQueue;
+  }
+  setInQueue(inValue) {
+    this.inQueue = inValue;
+    return this;
+  }
+  getOutQueue() {
+    return this.outQueue;
+  }
+  setOutQueue(out) {
+    this.outQueue = out;
+    return this;
+  }
+  isInitialized() {
+    return this._isInitialized;
+  }
+  keepPolling() {
+    if (this.pollCounter++ % 512 === 0) {
+      this.parent.checkTimeLimit();
+    }
+    if (this.isInterrupted()) {
+      throw new InterruptedException();
+    }
+    if (this.inQueue.isEmpty()) {
+      return false;
+    }
+    this.isPaused = this.pollCounter % 8 === 0 && Steps.isPauseNeeded();
+    return !this.isPaused;
+  }
+  isPreviousDone() {
+    if (this.isPaused) {
+      return false;
+    }
+    if (this.previousAction == null || this.previousAction.isDone() || this.previousAction.isInterrupted()) {
+      return true;
+    }
+    return false;
+  }
+  isDone() {
+    return this.done || this.isInterrupted();
+  }
+  setDone() {
+    for (const listener of this.listenerArray) {
+      listener.onDone();
+    }
+    this.done = true;
+    return this;
+  }
+  setDoneIfPreviousDone() {
+    if (this.isPreviousDone()) {
+      this.setDone();
+    }
+  }
+  interruptAllPrevious() {
+    if (this.previousAction != null) {
+      this.previousAction.interrupt();
+      this.previousAction.setDone();
+      this.previousAction.interruptAllPrevious();
+    }
+  }
+  addListener(listener) {
+    this.listenerArray.add(listener);
+  }
+  removeListener(listener) {
+    this.listenerArray.remove(listener);
+  }
+  getParent() {
+    return this.parent;
+  }
+  setParent(parent) {
+    this.parent = parent;
+    return this;
+  }
+  getContext() {
+    return this.context;
+  }
+  setContext(context) {
+    this.context = context;
+    return this;
   }
 };
 
-var _CFWQueryCommon = class __CFWQueryCommon {
+var CFWQueryCommand = class _CFWQueryCommand extends PipelineAction {
   static {
-    __name(this, "_CFWQueryCommon");
+    __name(this, "CFWQueryCommand");
   }
-  static TAG_ANALYTICS = "analytics";
-  static TAG_AGGREGATION = "aggregation";
-  static TAG_ARRAYS = "arrays";
-  static TAG_CODING = "coding";
-  static TAG_FORMAT = "format";
-  static TAG_FILE = "file";
-  static TAG_FILTER = "filter";
-  static TAG_GENERAL = "general";
-  static TAG_MATH = "math";
-  static TAG_OBJECTS = "objects";
-  static TAG_STATS = "statistics";
-  static TAG_STRINGS = "strings";
-  static TAG_TIME = "time";
-  static compareByFieldname(o1, o2, fieldname, reverseNulls) {
-    let compareResult;
-    const nullsSmaller = reverseNulls ? 1 : -1;
-    const nullsBigger = reverseNulls ? -1 : 1;
-    const value1 = QueryPartValue.newFromJsonElement(o1.get(fieldname));
-    const value2 = QueryPartValue.newFromJsonElement(o2.get(fieldname));
-    if (value1.isNumberOrNumberString() && value2.isNumberOrNumberString()) {
-      compareResult = value1.getAsBigDecimal().compareTo(value2.getAsBigDecimal());
-    } else if (value1.isBoolOrBoolString() && value2.isBoolOrBoolString()) {
-      compareResult = JavaBoolean.compare(value1.getAsBoolean(), value2.getAsBoolean());
-    } else {
-      if (value1.isNull()) {
-        if (value2.isNull()) {
-          compareResult = 0;
+  static logger = CFWLog.getLogger(_CFWQueryCommand.name);
+  _isManipulativeCommand = true;
+  previousSource = null;
+  isPreviousSourceInitialized = false;
+  queryParts = null;
+  parent = null;
+  isExecuting = false;
+  constructor(parent) {
+    super();
+    this.parent = parent;
+  }
+  *run() {
+    this.isExecuting = true;
+    yield* super.run();
+  }
+  uniqueNameAndAliases() {
+    return [this.constructor.COMMAND_NAME];
+  }
+  getUniqueName() {
+    return this.uniqueNameAndAliases()[0];
+  }
+  isCommandName(commandName) {
+    const names = this.uniqueNameAndAliases();
+    commandName = commandName.trim().toLowerCase();
+    for (const name of names) {
+      if (name.trim().toLowerCase() === commandName) {
+        return true;
+      }
+    }
+    return false;
+  }
+  getQueryContext() {
+    if (this.parent != null) {
+      return this.parent.getContext();
+    }
+    return null;
+  }
+  getTags() {
+    return new TreeSet(this.constructor.TAGS);
+  }
+  descriptionShort() {
+    throw new Error("CFWQueryCommand.descriptionShort() has to be implemented.");
+  }
+  descriptionSyntax() {
+    throw new Error("CFWQueryCommand.descriptionSyntax() has to be implemented.");
+  }
+  descriptionSyntaxDetailsHTML() {
+    throw new Error("CFWQueryCommand.descriptionSyntaxDetailsHTML() has to be implemented.");
+  }
+  descriptionHTML() {
+    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + this.getUniqueName() + ".html");
+  }
+  setQueryParts(parser, parts) {
+    this.queryParts = parts;
+    this.setAndValidateQueryParts(parser, parts);
+  }
+  setAndValidateQueryParts(parser, parts) {
+    this.parts = parts;
+  }
+  addAssignments(parser, parts) {
+    for (const part of parts) {
+      if (!(part instanceof QueryPartAssignment)) {
+        parser.throwParseException(this.getUniqueName() + ": Only parameters(key=value) are allowed.", part);
+      }
+      this.assignmentParts.add(part);
+    }
+  }
+  autocomplete(result, helper) {
+  }
+  getParent() {
+    return this.parent;
+  }
+  isSourceCommand() {
+    return false;
+  }
+  getPreviousSourceCommand() {
+    let previousAction = this.getPreviousAction();
+    if (this.previousSource == null && !this.isPreviousSourceInitialized) {
+      while (this.previousSource == null && previousAction != null) {
+        if (previousAction.isSourceCommand()) {
+          this.previousSource = previousAction;
+          break;
         } else {
-          compareResult = nullsSmaller;
-        }
-      } else if (value2.isNull()) {
-        compareResult = nullsBigger;
-      } else {
-        compareResult = CFW.Text.compareStringsAlphanum(value1.getAsString(), value2.getAsString());
-      }
-    }
-    return compareResult;
-  }
-  static getFilterOperatorDescipriontHTML() {
-    return "<li><b>fieldname:&nbsp;</b>The name of the field to evaluate the value against.</li><li><b>value:&nbsp;</b>The value to check.</li><li><b>operator:&nbsp;</b>The operator, any of:<ul>	<li><b>'==':&nbsp;</b> Checks if the values are equal.</li>	<li><b>'!=':&nbsp;</b> Checks if the values are not equal.</li>	<li><b>'~=':&nbsp;</b> Checks if the field matches a regular expression.</li>	<li><b>'&lt;=':&nbsp;</b> Checks if the field value is smaller or equals.</li>	<li><b>'&gt;=':&nbsp;</b> Checks if the field value is greater or equals.</li>	<li><b>'&lt;':&nbsp;</b>  Checks if the field value is smaller.</li>	<li><b>'&gt;':&nbsp;</b>  Checks if the field value is greater.</li>	<li><b>AND:&nbsp;</b> Used to combine two or more conditions. Condition matches only if both sides are true.</li>	<li><b>OR:&nbsp;</b>  Used to combine two or more conditions. Condition matches if either side is true.</li>	<li><b>NOT:&nbsp;</b> Used to invert a condition. Condition matches only if the right side is false.</li></ul></li>";
-  }
-  static createFilterEvaluatiooGroup(parser, parts, CommandName, evaluationGroup) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (QueryPartGroup.partEvaluatesToBoolean(currentPart)) {
-        evaluationGroup.add(currentPart);
-      } else if (currentPart instanceof QueryPartArray) {
-        __CFWQueryCommon.createFilterEvaluatiooGroup(
-          parser,
-          currentPart.getAsParts(),
-          CommandName,
-          evaluationGroup
-        );
-      } else if (currentPart instanceof QueryPartAssignment) {
-        parser.throwParseException(CommandName + ": Single equal '=' is not supported. Please use '==' instead.", currentPart);
-      } else {
-        parser.throwParseException(CommandName + ": Only binary expressions allowed.", currentPart);
-      }
-    }
-  }
-  static getIDFromValue(fileValue) {
-    let id = null;
-    if (fileValue == null || fileValue.isNull()) {
-      return null;
-    }
-    if (fileValue.isNumberOrNumberString()) {
-      id = fileValue.getAsInteger();
-    } else if (fileValue.isJsonObject()) {
-      const settingsObject = fileValue.getAsJsonObject();
-      if (settingsObject.get("id") != null) {
-        id = settingsObject.get("id").getAsInt();
-      }
-    } else if (fileValue.isString()) {
-      const fileString = fileValue.getAsString();
-      if (fileString.startsWith("{")) {
-        const settingsObject = CFW.JSON.fromJson(fileString).getAsJsonObject();
-        if (settingsObject.get("id") != null) {
-          id = settingsObject.get("id").getAsInt();
+          previousAction = previousAction.getPreviousAction();
         }
       }
+      this.isPreviousSourceInitialized = true;
     }
-    return id;
+    return this.previousSource;
   }
-  static createHTTPResponseExceptionResult(context, outQueue, response, e) {
-    let exceptionObject = new EnhancedJsonObject();
-    exceptionObject.addProperty("Key", "Exception");
-    exceptionObject.addProperty("Value", CFW.Text.stacktraceToString(e));
-    outQueue.add(exceptionObject);
-    exceptionObject = new EnhancedJsonObject();
-    exceptionObject.addProperty("Key", "Status");
-    exceptionObject.addProperty("Value", response.getStatus());
-    outQueue.add(exceptionObject);
-    exceptionObject = new EnhancedJsonObject();
-    exceptionObject.addProperty("Key", "HTTPHeaders");
-    exceptionObject.add("Value", CFW.JSON.objectToJsonElement(response.getHeaders()));
-    outQueue.add(exceptionObject);
-    exceptionObject = new EnhancedJsonObject();
-    exceptionObject.addProperty("Key", "ResponseBody");
-    exceptionObject.addProperty("Value", response.getResponseBody());
-    outQueue.add(exceptionObject);
-    const listFormatterParams = new JsonArray();
-    listFormatterParams.add("list");
-    listFormatterParams.add("none");
-    listFormatterParams.add("0px");
-    listFormatterParams.add(true);
-    const listFormatter = QueryPartValue.newJson(listFormatterParams);
-    CFWQueryCommandFormatField.addFormatter(context, "Value", listFormatter);
+  getNextSourceCommand() {
+    let nextAction = this.getNextAction();
+    let source = null;
+    while (source == null && nextAction != null) {
+      if (nextAction instanceof _CFWQueryCommand && nextAction.isSourceCommand()) {
+        source = nextAction;
+        break;
+      } else {
+        nextAction = nextAction.getNextAction();
+      }
+    }
+    return source;
+  }
+  getQueryParts() {
+    return this.queryParts;
+  }
+  getLastCommand() {
+    let lastCommand = null;
+    let nextCommand = this.getNextAction();
+    while (nextCommand != null) {
+      if (nextCommand instanceof _CFWQueryCommand) {
+        lastCommand = nextCommand;
+        break;
+      }
+      nextCommand = nextCommand.getNextAction();
+    }
+    return lastCommand;
+  }
+  getSourceFieldmanager() {
+    if (this.isExecuting) {
+      return this.parent.getContext().contextFieldnameManager;
+    }
+    const localPreviousSource = this.getPreviousSourceCommand();
+    if (localPreviousSource == null) {
+      return this.parent.getContext().contextFieldnameManager;
+    }
+    return localPreviousSource.getFieldManager();
+  }
+  fieldnameGetAll() {
+    const sourceFieldmanager = this.getSourceFieldmanager();
+    return sourceFieldmanager.getFinalFieldList();
+  }
+  fieldnameAdd(fieldname) {
+    const sourceFieldmanager = this.getSourceFieldmanager();
+    if (sourceFieldmanager != null) {
+      sourceFieldmanager.add(fieldname);
+    }
+  }
+  fieldnameAddAll(names) {
+    const sourceFieldmanager = this.getSourceFieldmanager();
+    if (sourceFieldmanager == null) {
+      return;
+    }
+    if (names instanceof EnhancedJsonObject) {
+      sourceFieldmanager.addall(names.keySet());
+      return;
+    }
+    for (const e of names) {
+      if (!(e instanceof JsonElement)) {
+        sourceFieldmanager.add(e);
+      } else if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) {
+        sourceFieldmanager.add(e.getAsString());
+      }
+    }
+  }
+  fieldnameRename(fieldname, newName) {
+    const sourceFieldmanager = this.getSourceFieldmanager();
+    if (sourceFieldmanager != null) {
+      sourceFieldmanager.rename(fieldname, newName);
+    }
+  }
+  fieldnameRemove(fieldname) {
+    const sourceFieldmanager = this.getSourceFieldmanager();
+    if (sourceFieldmanager != null) {
+      sourceFieldmanager.remove(fieldname);
+    }
+  }
+  fieldnameKeep(...fieldnames) {
+    const sourceFieldmanager = this.getSourceFieldmanager();
+    if (sourceFieldmanager != null) {
+      sourceFieldmanager.keep(...fieldnames);
+    }
+  }
+  fieldnameClearAll() {
+    const sourceFieldmanager = this.getSourceFieldmanager();
+    if (sourceFieldmanager != null) {
+      sourceFieldmanager.clear();
+    }
+  }
+  isManipulativeCommand(value) {
+    if (value === void 0) {
+      return this._isManipulativeCommand;
+    }
+    this._isManipulativeCommand = value;
+  }
+  setInQueue(inValue) {
+    if (this._isManipulativeCommand) {
+      this.inQueue = inValue;
+    } else {
+      this.setOutQueue(inValue);
+    }
+    return this;
+  }
+  setOutQueue(out) {
+    if (this._isManipulativeCommand) {
+      this.outQueue = out;
+    } else {
+      this.inQueue = out;
+      const previousAction = this.getPreviousAction();
+      if (previousAction != null && (previousAction.getOutQueue() == null || !(previousAction.getOutQueue() === out))) {
+        previousAction.setOutQueue(out);
+      }
+      const nextAction = this.getNextAction();
+      if (nextAction != null && (nextAction.getInQueue() == null || !(nextAction.getInQueue() === out))) {
+        nextAction.setInQueue(out);
+      }
+    }
+    return this;
+  }
+  handleException(e) {
+    new CFWLog(_CFWQueryCommand.logger).severe(e.message, e);
   }
 };
 
@@ -13561,6 +12852,7 @@ var CFWQueryCommandParamDefaults = class _CFWQueryCommandParamDefaults extends C
     __name(this, "CFWQueryCommandParamDefaults");
   }
   static COMMAND_NAME = "paramdefaults";
+  static TAGS = ["coding"];
   static COMMAND_NAME_ALIAS = "defaultparams";
   static logger = CFWLog.getLogger(_CFWQueryCommandParamDefaults.name);
   assignmentParts = new ArrayList();
@@ -13571,11 +12863,6 @@ var CFWQueryCommandParamDefaults = class _CFWQueryCommandParamDefaults extends C
   uniqueNameAndAliases() {
     return [_CFWQueryCommandParamDefaults.COMMAND_NAME, _CFWQueryCommandParamDefaults.COMMAND_NAME_ALIAS];
   }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Sets default values for parameters, which are shared globally.";
   }
@@ -13584,9 +12871,6 @@ var CFWQueryCommandParamDefaults = class _CFWQueryCommandParamDefaults extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>name:&nbsp;</b>The name of the parameter.</p><p><b>value:&nbsp;</b>The value of the parameter.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandParamDefaults.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
@@ -13597,8 +12881,6 @@ var CFWQueryCommandParamDefaults = class _CFWQueryCommandParamDefaults extends C
         parser.throwParseException(_CFWQueryCommandParamDefaults.COMMAND_NAME + ": Only parameters(name=value) are allowed.", currentPart);
       }
     }
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     const parametersObject = this.getParent().getContext().getParameters();
@@ -14124,6 +13406,7 @@ var CFWQueryCommandSource = class _CFWQueryCommandSource extends CFWQueryCommand
     __name(this, "CFWQueryCommandSource");
   }
   static COMMAND_NAME = "source";
+  static TAGS = ["general"];
   static get MESSAGE_LIMIT_REACHED() {
     return CFWQuerySource.MESSAGE_LIMIT_REACHED;
   }
@@ -14144,19 +13427,11 @@ var CFWQueryCommandSource = class _CFWQueryCommandSource extends CFWQueryCommand
   currentPageValue = null;
   parts = null;
   assignmentsArray = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
   isSourceCommand() {
     return true;
   }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandSource.COMMAND_NAME, "src"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
   }
   descriptionShort() {
     return "Choose the source to read the data from.";
@@ -14166,9 +13441,6 @@ var CFWQueryCommandSource = class _CFWQueryCommandSource extends CFWQueryCommand
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>sourcename:&nbsp;</b> The query source to fetch the data from.</li><li><b>limit:&nbsp;</b>(Optional) The max number of records to fetch from the source. The default and max limit is configured by your administrator.</li><li><b>each:&nbsp;</b>(Optional) An array of values the source should be called for. Values are retrieved with the meta-function.</li><li><b>pagination:&nbsp;</b>(Optional) Toggle if pagination is used for this source, default false.</li><li><b>pageinitial:&nbsp;</b>(Optional) The initial page for the pagination, default is 0.</li><li><b>page:&nbsp;</b>(Optional) An expression that should be executed to determine the next page.</li><li><b>pageend:&nbsp;</b>(Optional) An expression returning a boolean to determine if the last page has been reached.</li><li><b>pagemax:&nbsp;</b>(Optional) The maximum amount of pages to fetch, prevents endless loops, default 10.</li><li><b>param1, param2 ...:&nbsp;</b> The parameters that are specific to the source you choose.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandSource.COMMAND_NAME + ".html");
   }
   getLimit() {
     return this.fetchLimit;
@@ -14181,9 +13453,6 @@ var CFWQueryCommandSource = class _CFWQueryCommandSource extends CFWQueryCommand
   }
   getSource() {
     return this.source;
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
   }
   static getCachedSources() {
     if (_CFWQueryCommandSource.sourceMapCached == null) {
@@ -14511,6 +13780,7 @@ var CFWQueryCommandAggregate = class _CFWQueryCommandAggregate extends CFWQueryC
     __name(this, "CFWQueryCommandAggregate");
   }
   static COMMAND_NAME = "aggregate";
+  static TAGS = ["statistics"];
   parts = null;
   groupByFieldnames = new ArrayList();
   functionMap = new LinkedHashMap();
@@ -14518,17 +13788,6 @@ var CFWQueryCommandAggregate = class _CFWQueryCommandAggregate extends CFWQueryC
   detectedFieldnames = new ArrayList();
   assignments = new ArrayList();
   recordsArray = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandAggregate.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STATS);
-    return tags;
-  }
   descriptionShort() {
     return "Creates statistics based on field values.";
   }
@@ -14537,14 +13796,6 @@ var CFWQueryCommandAggregate = class _CFWQueryCommandAggregate extends CFWQueryC
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>arrayOfFieldnames:&nbsp;</b>The names of the fields used to group the statistics.</p><p><b>targetFieldname:&nbsp;</b>Name of the field to assign the resulting aggregation value.</p><p><b>function(params):&nbsp;</b>Call of an aggregation function.</p></p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandAggregate.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (let i = 0; i < this.parts.size(); i++) {
@@ -14628,18 +13879,8 @@ var CFWQueryCommandAwait = class _CFWQueryCommandAwait extends CFWQueryCommand {
     __name(this, "CFWQueryCommandAwait");
   }
   static COMMAND_NAME = "await";
+  static TAGS = ["coding"];
   functions = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandAwait.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Awaits the glorious state of having all the records processed up to this command before giving them to the next command. ";
   }
@@ -14649,12 +13890,7 @@ var CFWQueryCommandAwait = class _CFWQueryCommandAwait extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return "<p>This command doesn't have any parameters.</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandAwait.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-  }
-  autocomplete(result, helper) {
   }
   execute(context) {
     if (this.isPreviousDone()) {
@@ -14669,6 +13905,7 @@ var CFWQueryCommandBollBands = class _CFWQueryCommandBollBands extends CFWQueryC
     __name(this, "CFWQueryCommandBollBands");
   }
   static COMMAND_NAME = "bollbands";
+  static TAGS = ["analytics"];
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
   valuesMap = new LinkedHashMap();
@@ -14677,17 +13914,6 @@ var CFWQueryCommandBollBands = class _CFWQueryCommandBollBands extends CFWQueryC
   precision = null;
   period = null;
   stdevMultiplier = 2;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandBollBands.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
   descriptionShort() {
     return "Calculates the bollinger bands for the values of a field.";
   }
@@ -14697,20 +13923,8 @@ var CFWQueryCommandBollBands = class _CFWQueryCommandBollBands extends CFWQueryC
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value.</li><li><b>prefix:&nbsp;</b>The prefix of the target fields to store the bollinger band values(Default: 'BOLL_').</li><li><b>period:&nbsp;</b>(Optional)The number of datapoints used for creating the bollinger bands(Default: 20).</li><li><b>precision:&nbsp;</b>(Optional)The decimal precision of the moving average (Default: 3, Max: 6).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandBollBands.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandBollBands.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -14785,6 +13999,7 @@ var CFWQueryCommandChangepoint = class _CFWQueryCommandChangepoint extends CFWQu
     __name(this, "CFWQueryCommandChangepoint");
   }
   static COMMAND_NAME = "changepoint";
+  static TAGS = ["analytics"];
   static MINUS_ONE = new BigDecimal(-1);
   static WINDOW_FACTOR = new BigDecimal(1.5);
   assignmentParts = new ArrayList();
@@ -14796,17 +14011,6 @@ var CFWQueryCommandChangepoint = class _CFWQueryCommandChangepoint extends CFWQu
   period = null;
   sensitivity = null;
   windowSize = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandChangepoint.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
   descriptionShort() {
     return "Detects changepoints int time series.";
   }
@@ -14816,20 +14020,8 @@ var CFWQueryCommandChangepoint = class _CFWQueryCommandChangepoint extends CFWQu
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value changepoints should be detected in.</li><li><b>name:&nbsp;</b>The name of the target field to store the detected changepoints. (Default: name+'_changepoint')</li><li><b>period:&nbsp;</b>The number of datapoints used for the changepoint detection. (Default: 10)</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li><li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandChangepoint.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandChangepoint.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -14961,6 +14153,7 @@ var CFWQueryCommandChart = class _CFWQueryCommandChart extends CFWQueryCommand {
     __name(this, "CFWQueryCommandChart");
   }
   static COMMAND_NAME = "chart";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandChart.name);
   assignmentParts = new ArrayList();
   static DESCIRPTION_SYNTAX = " [by=<fieldnames>] [type=<typeOptions>] [<otherParamName>=<value> ...]";
@@ -14968,14 +14161,6 @@ var CFWQueryCommandChart = class _CFWQueryCommandChart extends CFWQueryCommand {
   constructor(parent) {
     super(parent);
     this.isManipulativeCommand(false);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandChart.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
   }
   descriptionShort() {
     return "Creates a chart from the results.";
@@ -14986,18 +14171,8 @@ var CFWQueryCommandChart = class _CFWQueryCommandChart extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return _CFWQueryCommandChart.DESCRIPTION_SYNTAX_DETAILS;
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandChart.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandChart.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
+    this.addAssignments(parser, parts);
   }
   autocomplete(result, helper) {
     const list = new AutocompleteList();
@@ -15056,6 +14231,597 @@ var CFWQueryCommandChart = class _CFWQueryCommandChart extends CFWQueryCommand {
     }
   }
   execute(context) {
+    this.setDoneIfPreviousDone();
+  }
+};
+
+var FieldFormatterName = class _FieldFormatterName extends JavaEnum {
+  static {
+    __name(this, "FieldFormatterName");
+  }
+  static ALIGN = new _FieldFormatterName("ALIGN", 0);
+  static BOOLEAN = new _FieldFormatterName("BOOLEAN", 1);
+  static CSS = new _FieldFormatterName("CSS", 2);
+  static CASE = new _FieldFormatterName("CASE", 3);
+  static DATE = new _FieldFormatterName("DATE", 4);
+  static DECIMALS = new _FieldFormatterName("DECIMALS", 5);
+  static DURATION = new _FieldFormatterName("DURATION", 6);
+  static INDICATOR = new _FieldFormatterName("INDICATOR", 7);
+  static LINK = new _FieldFormatterName("LINK", 8);
+  static LIST = new _FieldFormatterName("LIST", 9);
+  static LOWERCASE = new _FieldFormatterName("LOWERCASE", 10);
+  static NONE = new _FieldFormatterName("NONE", 11);
+  static NUMBER = new _FieldFormatterName("NUMBER", 12);
+  static PERCENT = new _FieldFormatterName("PERCENT", 13);
+  static POSTFIX = new _FieldFormatterName("POSTFIX", 14);
+  static PREFIX = new _FieldFormatterName("PREFIX", 15);
+  static SEPARATORS = new _FieldFormatterName("SEPARATORS", 16);
+  static SHOWNULLS = new _FieldFormatterName("SHOWNULLS", 17);
+  static SPECIAL = new _FieldFormatterName("SPECIAL", 18);
+  static THOUSANDS = new _FieldFormatterName("THOUSANDS", 19);
+  static THRESHOLD = new _FieldFormatterName("THRESHOLD", 20);
+  static TIMESTAMP = new _FieldFormatterName("TIMESTAMP", 21);
+  static UPPERCASE = new _FieldFormatterName("UPPERCASE", 22);
+  static WHITESPACE = new _FieldFormatterName("WHITESPACE", 23);
+};
+var FormatterDefinition = class {
+  static {
+    __name(this, "FormatterDefinition");
+  }
+  formatName = null;
+  description = null;
+  _example = null;
+  formatterParameters = null;
+  constructor(formatName2, description, formatterParameters) {
+    this.formatName = formatName2.toLowerCase();
+    this.description = description;
+    this.formatterParameters = formatterParameters;
+  }
+  example(example) {
+    this._example = example;
+    return this;
+  }
+  getSyntax() {
+    const builder = new StringBuilder();
+    builder.append("['" + this.formatName + "'");
+    for (const paramDefinition of this.formatterParameters) {
+      builder.append(", " + paramDefinition[0]);
+    }
+    builder.append("]");
+    return builder.toString();
+  }
+  getAutocompleteDefaultValues() {
+    const builder = new StringBuilder();
+    builder.append("['" + this.formatName + "'");
+    for (const paramDefinition of this.formatterParameters) {
+      const defaultValue = paramDefinition[1];
+      if (typeof defaultValue === "boolean" || JavaUtils.isNumber(defaultValue)) {
+        builder.append(", " + paramDefinition[1]);
+      } else {
+        builder.append(', "' + paramDefinition[1] + '"');
+      }
+    }
+    builder.append("]");
+    return builder.toString();
+  }
+  getHTMLDocumentation() {
+    const builder = new StringBuilder();
+    builder.append('<h3 class="toc-hidden">' + this.formatName + "</h3>");
+    builder.append("<p><b>Syntax:&nbsp;</b>" + this.getSyntax());
+    builder.append("<p><b>Description:&nbsp;</b>" + this.description + "</p>");
+    builder.append("<p><b>Parameters:&nbsp;</b></p>").append("<ul>");
+    for (const paramDefinition of this.formatterParameters) {
+      builder.append("<li><b>" + paramDefinition[0] + ":&nbsp;</b>" + paramDefinition[2] + " (Default: '" + paramDefinition[1] + "')</li>");
+    }
+    builder.append("</ul>");
+    if (this._example != null) {
+      builder.append("<p><b>Example:&nbsp;</b></p>");
+      builder.append('<pre><code class="language-cfwquery">' + CFW.Security.escapeHTMLEntities(this._example) + "</code></pre>");
+    }
+    return builder.toString();
+  }
+  manifestTheMightyFormatterArray(fieldFormats, fieldname, formatterArray = null) {
+    let formatterElement = fieldFormats.get(fieldname);
+    if (formatterElement == null) {
+      formatterElement = new JsonArray();
+      fieldFormats.add(fieldname, formatterElement);
+    }
+    const arrayOfFormatterDefinitions = formatterElement.getAsJsonArray();
+    if (formatterArray == null) {
+      formatterArray = new JsonArray();
+    }
+    if (formatterArray.isEmpty()) {
+      formatterArray.add(this.formatName);
+    }
+    const firstElement = formatterArray.get(0);
+    if (!firstElement.isJsonPrimitive() || !firstElement.getAsJsonPrimitive().isString() || !(firstElement.getAsString().toLowerCase() === this.formatName)) {
+      throw new ParseException("Unknown value for formatter: " + firstElement.getAsString(), -1);
+    }
+    for (let i = formatterArray.size(); i <= this.formatterParameters.length; i++) {
+      const defaultValue = this.formatterParameters[i - 1][1];
+      if (defaultValue == null) {
+        formatterArray.add(JsonNull.INSTANCE);
+      } else if (typeof defaultValue === "string") {
+        formatterArray.add(defaultValue);
+      } else if (JavaUtils.isNumber(defaultValue)) {
+        formatterArray.add(defaultValue);
+      } else if (typeof defaultValue === "boolean") {
+        formatterArray.add(defaultValue);
+      } else {
+        throw new ParseException("Dear Developer, the type is not supported for formatter parameters default value.", -1);
+      }
+    }
+    arrayOfFormatterDefinitions.add(formatterArray);
+  }
+};
+var CFWQueryCommandFormatField = class _CFWQueryCommandFormatField extends CFWQueryCommand {
+  static {
+    __name(this, "CFWQueryCommandFormatField");
+  }
+  static COMMAND_NAME = "formatfield";
+  static TAGS = ["format"];
+  static FORMATTER_NAME_EA_STERE_GGS = "EASTEREGGS";
+  assignmentParts = new ArrayList();
+  static formatterDefinitionArray = new TreeMap();
+  static {
+    const instance = new _CFWQueryCommandFormatField(null);
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      _CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS,
+      new FormatterDefinition(
+        _CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS,
+        "Adds ea-ster e-ggs to the values.",
+        []
+      ).example(
+        "#add those ea-ster e-ggs.\r\n| source random | formatfield FIRSTNAME=eastereggs"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.ALIGN.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.ALIGN.toString(),
+        "Choose how the text is aligned in table cells.",
+        [
+          ["position", "center", "The alignment of the text, either left, right or center."]
+        ]
+      ).example(
+        "#Aligns the INDEX values to the right.\r\n| source random | formatfield INDEX=[align,right]"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.BOOLEAN.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.BOOLEAN.toString(),
+        "Formats the value as a badge and adds two different colors for true/false.",
+        [
+          ["trueColor", "cfw-green", "The background color used for values that are true."],
+          ["falseColor", "cfw-red", "The background color used for values that are false."],
+          ["trueTextColor", "white", "The text color used for values that are true."],
+          ["falseTextColor", "white", "The text color used for values that are false."]
+        ]
+      ).example(
+        '#Use default colors green and red.\r\n| source random | formatfield LIKES_TIRAMISU=boolean\r\n;\r\n# Use custom CSS colors for background.\r\n| source random | formatfield LIKES_TIRAMISU=["boolean", "steelblue", "orange"]\r\n;\r\n# Use custom CSS colors for background and text.\r\n| source random | formatfield LIKES_TIRAMISU=["boolean", "yellow", "purple", "black", "#fff"]'
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.CSS.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.CSS.toString(),
+        "Adds a custom CSS property to the formatting of the value. Adds font-weight bold by default.",
+        [
+          ["propertyName", "font-weight", "The name of the css property."],
+          ["propertyValue", "bold", "The value of the css property."]
+        ]
+      ).example(
+        '#Adds three css properties to LASTNAME\r\n| source random | formatfield\r\n    LASTNAME=[css,"border","3px dashed white"]\r\n    LASTNAME=[css,"width","100%"]\r\n    LASTNAME=[css,"display","block"]'
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.CASE.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.CASE.toString(),
+        "Formats based on one or multiple cases. See manual of formatfield command for detailed instructions.",
+        [
+          ["conditions", "<100", "Either a single condition or an array of conditions."],
+          ["format", "green", "Either a color or an array of formatter definitions."]
+        ]
+      ).example(
+        `#Make values lower than 1000 green, everything else red.\r
+| source random type=numbers | formatfield THOUSANDS=['case', "<1000", "green", [">=1000"],  "darkred" ]`
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.DATE.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.DATE.toString(),
+        "Formats epoch milliseconds as date.",
+        [
+          ["format", "yyyy-MM-DD", "The format of the date, google moment.js for details."]
+        ]
+      ).example(
+        "#Formats the LAST_LOGIN epoch milliseconds as a date.\r\n| source random | formatfield LAST_LOGIN=date"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.DECIMALS.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.DECIMALS.toString(),
+        "Sets the decimal precision to a fixed number",
+        [
+          ["precision", 2, "The number of decimal places."]
+        ]
+      ).example(
+        "#Reduces decimal precision to 2 and adds separators, order matters.\r\n| source random type=numbers | formatfield BIG_DECIMAL=['decimals', 2] BIG_DECIMAL=['separators'] "
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.DURATION.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.DURATION.toString(),
+        "Formats a duration as seconds, minutes, hours and days.",
+        [
+          ["durationUnit", "ms", "The unit of the duration, either of 'ns', 'us', 'ms', 's', 'm', 'h'."]
+        ]
+      ).example(
+        "#Formats the LAST_LOGIN epoch milliseconds as a date.\r\n| source random | formatfield LAST_LOGIN=duration"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.INDICATOR.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.INDICATOR.toString(),
+        "Adds an indicator to the value based on a threshold.",
+        [
+          ["green", 0, "The threshold for status green."],
+          ["lime-green", 20, "The threshold for status lime-green."],
+          ["yellow", 40, "The threshold for status yellow."],
+          ["orange", 60, "The threshold for status orange."],
+          ["red", 80, "The threshold for status red."],
+          ["position", "right", "Either 'left' or 'right'."],
+          ["colortext", false, "Define if the text should be colored."]
+        ]
+      ).example(
+        `# example adds indicators to float values for -100 to 100 and formats them as percentages
+| source random records=100
+| set VALUE = randomFloat(-100, 100)
+| formatfield
+	VALUE = [
+			  ['decimals', 1]
+			, ['postfix', " %"]
+			, ['indicator', 100, 50, 0, -50, -100, "right"]
+		]
+`
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.LINK.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.LINK.toString(),
+        "Used to format URLs as links, either as text or as button.",
+        [
+          ["linkText", "Open Link", "The text for displaying the link."],
+          ["displayAs", "button", "Either 'link' or 'button'."],
+          ["target", "blank", "How to open the link."]
+        ]
+      ).example(
+        `#Displays the link with the text 'Open' and as a button.\r
+| source random | formatfield URL=link,"Open",button`
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.LIST.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.LIST.toString(),
+        "Used to format an object as a list.",
+        [
+          ["type", "bullets", "Type of the bullet points either: bullets|numbers|none."],
+          ["paddingLeft", "10px", "The indendation of the list."],
+          ["doLabelize", false, "Define if the keys should be made into labels."]
+        ]
+      ).example(
+        '#Displays the list without bullets.\r\n| source random | formatfield OBJECTS=[list,"none"]'
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.LOWERCASE.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.LOWERCASE.toString(),
+        "Displays the value as lowercase.",
+        []
+      ).example(
+        "#Makes the firstname lowercase.\r\n| source random | formatfield FIRSTNAME=lowercase"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.NONE.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.NONE.toString(),
+        "Disables any formatting and displays the plain value.",
+        []
+      ).example(
+        "#Disable the default boolean formatter.\r\n| source random | formatfield LIKES_TIRAMISU=none"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.NUMBER.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.NUMBER.toString(),
+        "Formats values as a number, aligned right with separators and optional coloring.",
+        [
+          ["color", false, "Toggle if the values should be colored red/green. (Options, false,true or 'reverse')"]
+        ]
+      ).example(
+        "#Formats value as number and not colored.\r\n| source random | formatfield VALUE=[number, false]"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.PERCENT.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.PERCENT.toString(),
+        "Formats values as percent and formats it green/blue/red depending on thresholds.",
+        [
+          ["greenThreshold", "0", "Values reaching the threshold will be marked green."],
+          ["redThreshold", "0", "Values reaching the threashold will be marked red."],
+          ["type", "bg", "Either 'bg' or 'text'."],
+          ["neutralColor", "", "Values between the thresholds will be marked with the specified color."]
+        ]
+      ).example(
+        "#Formats value as percent, all values above 10 / below -10 are colored.\r\n| source random | formatfield VALUE=[percent, -10, 10]"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.POSTFIX.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.POSTFIX.toString(),
+        "Appends a postfix to the value.",
+        [
+          ["postfix", "", "The postfix that should be added to the value."]
+        ]
+      ).example(
+        '#Add Swiss Francs(CHF) to the value.\r\n| source random | formatfield VALUE=[postfix," CHF"]'
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.PREFIX.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.PREFIX.toString(),
+        "Prepends a prefix to the value.",
+        [
+          ["prefix", "", "The prefix that should be added to the value."]
+        ]
+      ).example(
+        '#Add a dollar sign to the value.\r\n| source random | formatfield VALUE=[prefix,"$ "]'
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.SEPARATORS.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.SEPARATORS.toString(),
+        "Adds thousand separators to numbers.",
+        [
+          ["separator", "'", "The separator to add to the number."],
+          ["eachDigit", "3", "Number of digits between the separators."]
+        ]
+      ).example(
+        "#Add separators to the fields FLOAT and THOUSANDS.\r\n| source random type=numbers\r\n| formatfield FLOAT=separators THOUSANDS=separators"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.SHOWNULLS.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.SHOWNULLS.toString(),
+        "Show or hide null values.",
+        [
+          ["isVisible", true, "If true, shows nulls, if false make them blank."]
+        ]
+      ).example(
+        "#Adds formatting for null values after default null handling got overridden\r\n| source random | formatfield LIKES_TIRAMISU=boolean LIKES_TIRAMISU=['shownulls']\r\n;\r\n#Adds formatting for null values after default null handling got overridden\r\n| source random | formatfield LIKES_TIRAMISU=['shownulls', false]"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.SPECIAL.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.SPECIAL.toString(),
+        "Used for special formats based on objects.",
+        []
+      ).example(
+        "#no examples available yet, as only used internally"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.THOUSANDS.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.THOUSANDS.toString(),
+        "Displays numbers in kilos, megas, gigas and terras.",
+        [
+          ["isBytes", false, "If true, appends a 'B' to the formatted string."],
+          ["decimals", 1, "Number of decimal places to display."],
+          ["addBlank", true, "If true, adds a blank between number and the K/M/G/T."]
+        ]
+      ).example(
+        "#Displays the values of field FLOAT as kilos, megas...\r\n| source random type=numbers | formatfield FLOAT=thousands\r\n;\r\n#Displays the values of field THOUSANDS as bytes, kilobytes...\r\n| source random type=numbers | formatfield THOUSANDS=thousands,true"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.THRESHOLD.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.THRESHOLD.toString(),
+        "Colors the value based on a threshold.",
+        [
+          ["green", 0, "The threshold for status green."],
+          ["lime-green", 20, "The threshold for status lime-green."],
+          ["yellow", 40, "The threshold for status yellow."],
+          ["orange", 60, "The threshold for status orange."],
+          ["red", 80, "The threshold for status red."],
+          ["type", "bg", "Either 'bg' or 'text'."]
+        ]
+      ).example(
+        "#Add default threshold(0,20,40,60,80) to the VALUE field.\r\n| source random | formatfield VALUE=threshold\r\n;\r\n#Custom threshold and colorize text instead of adding a background\r\n| source random | formatfield VALUE=threshold,0,10,20,30,40,text\r\n;\r\n#Reverse threshold and use border\r\n| source random | formatfield VALUE=threshold,80,60,40,20,0,border\r\n;\r\n#Use null to skip a color\r\n| source random | formatfield VALUE=threshold,80,null,40,null,0"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.TIMESTAMP.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.TIMESTAMP.toString(),
+        "Formats epoch milliseconds as a timestamp.",
+        [
+          ["format", "yyyy-MM-DD HH:mm:ss", "The format of the timestamp, google moment.js for details."]
+        ]
+      ).example(
+        "#Formats the LAST_LOGIN epoch milliseconds as a timestamp.\r\n| source random | formatfield LAST_LOGIN=timestamp"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.UPPERCASE.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.UPPERCASE.toString(),
+        "Displays the value as uppercase.",
+        []
+      ).example(
+        "#makes the lastname uppercase.\r\n| source random | formatfield LASTNAME=uppercase"
+      )
+    );
+    _CFWQueryCommandFormatField.formatterDefinitionArray.put(
+      FieldFormatterName.WHITESPACE.toString(),
+      new FormatterDefinition(
+        FieldFormatterName.WHITESPACE.toString(),
+        "Displays newlines and tabs of values if they contain any.",
+        []
+      ).example(
+        "#makes the lastname uppercase.\r\n| source random | formatfield LASTNAME=whitespace"
+      )
+    );
+  }
+  constructor(parent) {
+    super(parent);
+    this.isManipulativeCommand(false);
+  }
+  uniqueNameAndAliases() {
+    return [_CFWQueryCommandFormatField.COMMAND_NAME, "fieldformat"];
+  }
+  descriptionShort() {
+    return "Used to set the format of a field.";
+  }
+  descriptionSyntax() {
+    return _CFWQueryCommandFormatField.COMMAND_NAME + " <fieldname>=<stringOrArray> [<fieldname>=<stringOrArray> ...]";
+  }
+  descriptionSyntaxDetailsHTML() {
+    return "<p><b>fieldname:&nbsp;</b>Name of the field to apply the format.</p><p><b>stringOrArray:&nbsp;</b>Either a name of a format or an array with the name and parameters.</p>";
+  }
+  descriptionHTML() {
+    const builder = new StringBuilder();
+    builder.append(CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandFormatField.COMMAND_NAME + ".html"));
+    builder.append('<h2 class="toc-hidden">Available Formatters</h3>');
+    for (const definition of _CFWQueryCommandFormatField.formatterDefinitionArray.values()) {
+      if (!(definition.formatName === _CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS)) {
+        builder.append(definition.getHTMLDocumentation());
+      }
+    }
+    return builder.toString();
+  }
+  setAndValidateQueryParts(parser, parts) {
+    this.addAssignments(parser, parts);
+  }
+  static addFormatter(context, fieldnames, valuePart) {
+    if (typeof fieldnames === "string") {
+      fieldnames = ArrayList.of(fieldnames);
+    }
+    if (valuePart.isString()) {
+      _CFWQueryCommandFormatField.addFormatterByName(context, fieldnames, valuePart.getAsString().toUpperCase());
+    } else if (valuePart.isJsonArray()) {
+      const formatterArray = valuePart.getAsJsonArray();
+      if (formatterArray.isEmpty()) {
+        throw new ParseException(_CFWQueryCommandFormatField.COMMAND_NAME + ": The array was empty, please provide at least a name for the formatter.", -1);
+      }
+      let arrayOfFormatterArrays = formatterArray;
+      if (formatterArray.get(0).isJsonPrimitive()) {
+        arrayOfFormatterArrays = new JsonArray();
+        arrayOfFormatterArrays.add(formatterArray);
+      }
+      for (const currentElement of arrayOfFormatterArrays) {
+        if (!currentElement.isJsonArray()) {
+          _CFWQueryCommandFormatField.addFormatterByName(context, fieldnames, currentElement.getAsString());
+          continue;
+        }
+        const currentFormatterArray = currentElement.getAsJsonArray();
+        const formatterName = currentFormatterArray.get(0).getAsString().toUpperCase();
+        const definition = _CFWQueryCommandFormatField.formatterDefinitionArray.get(formatterName);
+        if (definition != null) {
+          for (const fieldname of fieldnames) {
+            definition.manifestTheMightyFormatterArray(context.getFieldFormats(), fieldname, currentFormatterArray);
+          }
+        } else {
+          throw new ParseException(_CFWQueryCommandFormatField.COMMAND_NAME + ": Unknown formatter '" + currentFormatterArray.get(0).getAsString() + "'.", -1);
+        }
+      }
+    }
+  }
+  static addFormatterByName(context, fieldnames, formatterName) {
+    if (typeof fieldnames === "string") {
+      fieldnames = ArrayList.of(fieldnames);
+    }
+    formatterName = formatterName.trim();
+    const definition = _CFWQueryCommandFormatField.formatterDefinitionArray.get(formatterName.toUpperCase());
+    if (definition != null) {
+      for (const fieldname of fieldnames) {
+        definition.manifestTheMightyFormatterArray(context.getFieldFormats(), fieldname);
+      }
+    } else {
+      throw new ParseException(_CFWQueryCommandFormatField.COMMAND_NAME + ": Unknown formatter '" + formatterName + "'.", -1);
+    }
+  }
+  static addSpecialFormatterAsLast(context, fieldname) {
+    const fieldFormats = context.getFieldFormats();
+    const others = new JsonArray();
+    for (const formatter of fieldFormats.get(fieldname) ?? []) {
+      if (formatter.get(0).getAsString() !== "special") {
+        others.add(formatter);
+      }
+    }
+    fieldFormats.add(fieldname, others);
+    _CFWQueryCommandFormatField.addFormatterByName(context, fieldname, "special");
+  }
+  autocomplete(result, helper) {
+    let list = new AutocompleteList();
+    result.addList(list);
+    let i = 0;
+    for (const currentName of _CFWQueryCommandFormatField.formatterDefinitionArray.keySet()) {
+      if (currentName === _CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS) {
+        continue;
+      }
+      ;
+      const formatter = _CFWQueryCommandFormatField.formatterDefinitionArray.get(currentName);
+      list.addItem(
+        helper.createAutocompleteItem(
+          "",
+          formatter.getAutocompleteDefaultValues(),
+          currentName.toLowerCase(),
+          formatter.description + "<br><n>Syntax:&nbsp;</b>" + formatter.getSyntax()
+        )
+      );
+      i++;
+      if (i % 5 === 0) {
+        list = new AutocompleteList();
+        result.addList(list);
+      }
+      if (i === 25) {
+        break;
+      }
+    }
+  }
+  initializeAction() {
+  }
+  execute(context) {
+    if (!this.isPreviousDone()) {
+      return;
+    }
+    for (const assignment of this.assignmentParts) {
+      const fieldnames = new ArrayList();
+      const leftside = assignment.getLeftSide();
+      const leftValue = leftside.determineValue(null);
+      fieldnames.addAll(leftValue.getAsStringArray());
+      const valuePart = assignment.getRightSide().determineValue(null);
+      _CFWQueryCommandFormatField.addFormatter(this.parent.getContext(), fieldnames, valuePart);
+    }
     this.setDoneIfPreviousDone();
   }
 };
@@ -15210,22 +14976,15 @@ var CFWQueryCommandChartFields = class _CFWQueryCommandChartFields extends CFWQu
     __name(this, "CFWQueryCommandChartFields");
   }
   static COMMAND_NAME = "chartfields";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandChartFields.name);
   chartSettingsParts = new ArrayList();
   fieldsPart = null;
   heightPart = null;
   widthPart = null;
   formattedFields =  new Set();
-  constructor(parent) {
-    super(parent);
-  }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandChartFields.COMMAND_NAME, "formatchart"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
   }
   descriptionShort() {
     return "Formats the specified fields as charts with the defined chart settings.";
@@ -15238,9 +14997,6 @@ var CFWQueryCommandChartFields = class _CFWQueryCommandChartFields extends CFWQu
 	<p><b>height:&nbsp;</b>(Optional) CSS height attribute to control the size of the display.</p>
 	<p><b>width:&nbsp;</b>(Optional) CSS width attribute to control the size of the display.</p>
 `);
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandChartFields.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
@@ -15262,8 +15018,6 @@ var CFWQueryCommandChartFields = class _CFWQueryCommandChartFields extends CFWQu
         parser.throwParseException(_CFWQueryCommandChartFields.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
       }
     }
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     const fieldnames = this.fieldsPart.determineValue(null).getAsStringArray();
@@ -15346,15 +15100,11 @@ var CFWQueryCommandComment = class _CFWQueryCommandComment extends CFWQueryComma
     __name(this, "CFWQueryCommandComment");
   }
   static COMMAND_NAME = "comment";
+  static TAGS = ["general"];
   static logger = CFWLog.getLogger(_CFWQueryCommandComment.name);
   constructor(parent) {
     super(parent);
     this.isManipulativeCommand(false);
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
   }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandComment.COMMAND_NAME, "off"];
@@ -15368,12 +15118,7 @@ var CFWQueryCommandComment = class _CFWQueryCommandComment extends CFWQueryComma
   descriptionSyntaxDetailsHTML() {
     return "<p><b>your comment:&nbsp;</b>Whatever you have to say or a command you want to turn off.</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandComment.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-  }
-  autocomplete(result, helper) {
   }
   execute(context) {
     this.setDoneIfPreviousDone();
@@ -15385,6 +15130,7 @@ var CFWQueryCommandCrates = class _CFWQueryCommandCrates extends CFWQueryCommand
     __name(this, "CFWQueryCommandCrates");
   }
   static COMMAND_NAME = "crates";
+  static TAGS = ["analytics", "statistics"];
   static MINUS_ONE = new BigDecimal(-1);
   assignmentParts = new ArrayList();
   type = "number";
@@ -15394,17 +15140,8 @@ var CFWQueryCommandCrates = class _CFWQueryCommandCrates extends CFWQueryCommand
   multiplier = BigDecimal.ONE;
   timeunit = "m";
   maxgroups = 1e3;
-  constructor(parent) {
-    super(parent);
-  }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandCrates.COMMAND_NAME, "bin"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    tags.add(_CFWQueryCommon.TAG_STATS);
-    return tags;
   }
   descriptionShort() {
     return "Adds a field to sort a record into a certain 'crate' or 'bin', which contains items with a similar values.";
@@ -15415,20 +15152,8 @@ var CFWQueryCommandCrates = class _CFWQueryCommandCrates extends CFWQueryCommand
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Name of the field which should be used for determining the crate.</li><li><b>type:&nbsp;</b>(Optional)The type of the evaluation, one of the following(Default: number):<ul><li><b>number:&nbsp;</b>Make crates based on number values. Create will be a number range.</li><li><b>time:&nbsp;</b>Make crates based on time values. Results in epoch milliseconds, not a range.</li><li><b>alpha:&nbsp;</b>Make creates based on values from A-Z. Crates will be a range in the alphabet(e.g. A-C, D-F etc...)</li></ul></li><li><b>step:&nbsp;</b>(Optional)The steps used for the range of the crate, effect depends on type(Default: 10):<ul><li><b>number:&nbsp;</b>Step will be the span of consecutive number ranges, e.g. 0-10 / 11-20 / 21-30 / (...).</li><li><b>time:&nbsp;</b>Step will be the number of units of time which the crate should be rounded too(see also timeunit parameter).</li><li><b>alpha:&nbsp;</b>Step will be the span in the alphabet, e.g step=4 will result in A-C / D-F / G-I / (...).</li></ul></li><li><b>multiplier:&nbsp;</b>(Optional) When type is number, the end of the range will be multiplied for each successive crate. E.g. step=10 and multiplier=2 will result in creates: 0-10 / 11-20 / 21 - 40 / 41 -80 / ... .</li><li><b>timeunit:&nbsp;</b>(Optional) The time unit used for type 'time'. Defines the unit for the steps parameter, one of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li><li><b>name:&nbsp;</b>The name of the target field to put the crate value(Default: 'CRATE').</li><li><b>maxgroups:&nbsp;</b>The Maximum number of crates for the type 'number'(Default: 1000).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandCrates.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandCrates.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -15580,6 +15305,7 @@ var CFWQueryCommandDecompose = class _CFWQueryCommandDecompose extends CFWQueryC
     __name(this, "CFWQueryCommandDecompose");
   }
   static COMMAND_NAME = "decompose";
+  static TAGS = ["analytics"];
   static MINUS_ONE = new BigDecimal(-1);
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
@@ -15594,17 +15320,6 @@ var CFWQueryCommandDecompose = class _CFWQueryCommandDecompose extends CFWQueryC
   minLag = null;
   maxLag = null;
   multiplicative = true;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandDecompose.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
   descriptionShort() {
     return "Decomposes time series into trend, seasonality and residual components.";
   }
@@ -15614,20 +15329,8 @@ var CFWQueryCommandDecompose = class _CFWQueryCommandDecompose extends CFWQueryC
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value changepoints should be detected in.</li><li><b>name:&nbsp;</b>Prefix for the result fieldnames.</li><li><b>period:&nbsp;</b>The number of datapoints used for the trend as a moving average. (Default: 10)</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6).</li><li><b>minlag:&nbsp;</b>The minimum lag used for extracting the seasonality. (Default: period).</li><li><b>maxlag:&nbsp;</b>The maximum lag used for extracting the seasonality. (Default: 10 * minlag).</li><li><b>multiplicative:&nbsp;</b>Set to false to use additive model (Default: true).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandDecompose.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandDecompose.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     let namePrefix = null;
@@ -15745,19 +15448,12 @@ var CFWQueryCommandDisplay = class _CFWQueryCommandDisplay extends CFWQueryComma
   static DESCIRPTION_SYNTAX = "  [param=<paramValue>]";
   static DESCRIPTION_SYNTAX_DETAILS = "<ul><!-- placeholder --><li><b>as:&nbsp;</b>Defines how the data should be displayed. One of the following options:<ul><li>table</li><li>panels</li><li>properties</li><li>cards</li><li>tiles</li><li>tileandbar</li><li>statustiles</li><li>statuslist</li><li>statusbar</li><li>statusbarreverse</li><li>statusmap</li><li>title</li><li>csv</li><li>json</li><li>xml</li><li>texttable</li></ul></li><li><b>menu:&nbsp;</b>(Optional) Defines how the menu should be displayed. One of the following options:<ul><li>default (or true)</li><li>button</li><li>none (or false)</li></ul></li><li><b>pagination:&nbsp;</b>(Optional) Defines how the pagination should be displayed. One of the following options:<ul><li>both (or true)</li><li>top</li><li>bottom</li><li>none (or false)</li></ul></li><li><b>titlefields:&nbsp;</b>(Optional) Array of the fieldnames used for title.</li><li><b>titleformat:&nbsp;</b>(Optional) Format of the title. Use '{0}', '{1}'... as placeholders for field values.</li><li><b>visiblefields:&nbsp;</b>(Optional) Array of the fieldnames that should be visible.</li><li><b>zoom:&nbsp;</b>(Optional) Integer value, zoom in percent to resize the displayed data.</li><li><b>sortoptions:&nbsp;</b>(Optional) Allows you to enable sorting by defining the fields to sort by.</li><li><b>sizes:&nbsp;</b>(Optional) An array of page sizes.</li><li><b>defaultsize:&nbsp;</b>(Optional) The default selected page size.</li><li><b>sticky:&nbsp;</b>(Optional) Makes the headers of tables stick when scrolling and keep them visible.</li><li><b>download:&nbsp;</b>(Optional) Toggle the data download button in the menu. This button does not work with 'menu=button' (Default:true).</li><li><b>store:&nbsp;</b>(Optional) Toggle the data store button in the menu. This button does not work with 'menu=button' (Default:false).</li><li><b>print:&nbsp;</b>(Optional) Toggle the print button in the menu. This button does not work with 'menu=button' (Default:false).</li><li><b>settings:&nbsp;</b>(Optional) Json Object containing more options for the selected display type.</li>";
   static COMMAND_NAME = "display";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandDisplay.name);
   assignmentParts = new ArrayList();
   constructor(parent) {
     super(parent);
     this.isManipulativeCommand(false);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandDisplay.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
   }
   descriptionShort() {
     return "Defines how to display the results.";
@@ -15768,18 +15464,8 @@ var CFWQueryCommandDisplay = class _CFWQueryCommandDisplay extends CFWQueryComma
   descriptionSyntaxDetailsHTML() {
     return _CFWQueryCommandDisplay.DESCRIPTION_SYNTAX_DETAILS;
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandDisplay.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandDisplay.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
+    this.addAssignments(parser, parts);
   }
   autocomplete(result, helper) {
     const list = new AutocompleteList();
@@ -15829,22 +15515,15 @@ var CFWQueryCommandDisplayFields = class _CFWQueryCommandDisplayFields extends C
     __name(this, "CFWQueryCommandDisplayFields");
   }
   static COMMAND_NAME = "displayfields";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandDisplayFields.name);
   displaySettingsParts = new ArrayList();
   fieldsPart = null;
   heightPart = null;
   widthPart = null;
   formattedFields =  new Set();
-  constructor(parent) {
-    super(parent);
-  }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandDisplayFields.COMMAND_NAME, "formatdisplay"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
   }
   descriptionShort() {
     return "Formats the specified fields with the defined display settings(see command ).";
@@ -15857,9 +15536,6 @@ var CFWQueryCommandDisplayFields = class _CFWQueryCommandDisplayFields extends C
 	<li><b>height:&nbsp;</b>(Optional) CSS height attribute to control the size of the display.</li>
 	<li><b>width:&nbsp;</b>(Optional) CSS width attribute to control the size of the display.</li>
 `);
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandDisplayFields.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
@@ -15881,8 +15557,6 @@ var CFWQueryCommandDisplayFields = class _CFWQueryCommandDisplayFields extends C
         parser.throwParseException(_CFWQueryCommandDisplayFields.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
       }
     }
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     const fieldnames = this.fieldsPart.determineValue(null).getAsStringArray();
@@ -15960,20 +15634,13 @@ var CFWQueryCommandDistinct = class _CFWQueryCommandDistinct extends CFWQueryCom
     __name(this, "CFWQueryCommandDistinct");
   }
   static COMMAND_NAME = "distinct";
+  static TAGS = ["filter"];
   static logger = CFWLog.getLogger(_CFWQueryCommandDistinct.name);
   fieldnames = new ArrayList();
   dotrimValues = true;
   encounters = new HashSet();
-  constructor(parent) {
-    super(parent);
-  }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandDistinct.COMMAND_NAME, "uniq", "dedup"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FILTER);
-    return tags;
   }
   descriptionShort() {
     return "Deduplicates the results by the specified fields.";
@@ -15983,9 +15650,6 @@ var CFWQueryCommandDistinct = class _CFWQueryCommandDistinct extends CFWQueryCom
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be used for deduplication.</p><p><b>trim:&nbsp;</b> Toogle if the values should be trimmed.(Default: true)</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandDistinct.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (const part of parts) {
@@ -16013,8 +15677,6 @@ var CFWQueryCommandDistinct = class _CFWQueryCommandDistinct extends CFWQueryCom
       }
     }
   }
-  autocomplete(result, helper) {
-  }
   execute(context) {
     while (this.keepPolling()) {
       const record = this.inQueue.poll();
@@ -16037,18 +15699,8 @@ var CFWQueryCommandEach = class _CFWQueryCommandEach extends CFWQueryCommand {
     __name(this, "CFWQueryCommandEach");
   }
   static COMMAND_NAME = "each";
+  static TAGS = ["coding"];
   functions = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandEach.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Executes one or multiple functions for every record. ";
   }
@@ -16057,9 +15709,6 @@ var CFWQueryCommandEach = class _CFWQueryCommandEach extends CFWQueryCommand {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>function:&nbsp;</b>A function call to be executed.</p><p><b>params:&nbsp;</b>Parameters of the function.</p></p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandEach.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
@@ -16070,8 +15719,6 @@ var CFWQueryCommandEach = class _CFWQueryCommandEach extends CFWQueryCommand {
         parser.throwParseException(_CFWQueryCommandEach.COMMAND_NAME + ": Only functions calls are allowed.", currentPart);
       }
     }
-  }
-  autocomplete(result, helper) {
   }
   execute(context) {
     while (this.keepPolling()) {
@@ -16089,9 +15736,6 @@ var _CFWQueryCommandFlowControl = class extends CFWQueryCommand {
   static {
     __name(this, "_CFWQueryCommandFlowControl");
   }
-  constructor(parent) {
-    super(parent);
-  }
   putIntoFlowControlQueue(object) {
     throw new Error("_CFWQueryCommandFlowControl.putIntoFlowControlQueue() has to be implemented.");
   }
@@ -16102,18 +15746,8 @@ var CFWQueryCommandEnd = class _CFWQueryCommandEnd extends _CFWQueryCommandFlowC
     __name(this, "CFWQueryCommandEnd");
   }
   static COMMAND_NAME = "end";
+  static TAGS = ["coding"];
   lastRecordReceived = false;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandEnd.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Ends a flow control section, e.g. for if-statements.";
   }
@@ -16123,12 +15757,7 @@ var CFWQueryCommandEnd = class _CFWQueryCommandEnd extends _CFWQueryCommandFlowC
   descriptionSyntaxDetailsHTML() {
     return "";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandEnd.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
   }
@@ -16149,24 +15778,128 @@ var CFWQueryCommandEnd = class _CFWQueryCommandEnd extends _CFWQueryCommandFlowC
   }
 };
 
+var _CFWQueryCommon = class __CFWQueryCommon {
+  static {
+    __name(this, "_CFWQueryCommon");
+  }
+  static TAG_ANALYTICS = "analytics";
+  static TAG_AGGREGATION = "aggregation";
+  static TAG_ARRAYS = "arrays";
+  static TAG_CODING = "coding";
+  static TAG_FORMAT = "format";
+  static TAG_FILE = "file";
+  static TAG_FILTER = "filter";
+  static TAG_GENERAL = "general";
+  static TAG_MATH = "math";
+  static TAG_OBJECTS = "objects";
+  static TAG_STATS = "statistics";
+  static TAG_STRINGS = "strings";
+  static TAG_TIME = "time";
+  static compareByFieldname(o1, o2, fieldname, reverseNulls) {
+    let compareResult;
+    const nullsSmaller = reverseNulls ? 1 : -1;
+    const nullsBigger = reverseNulls ? -1 : 1;
+    const value1 = QueryPartValue.newFromJsonElement(o1.get(fieldname));
+    const value2 = QueryPartValue.newFromJsonElement(o2.get(fieldname));
+    if (value1.isNumberOrNumberString() && value2.isNumberOrNumberString()) {
+      compareResult = value1.getAsBigDecimal().compareTo(value2.getAsBigDecimal());
+    } else if (value1.isBoolOrBoolString() && value2.isBoolOrBoolString()) {
+      compareResult = JavaBoolean.compare(value1.getAsBoolean(), value2.getAsBoolean());
+    } else {
+      if (value1.isNull()) {
+        if (value2.isNull()) {
+          compareResult = 0;
+        } else {
+          compareResult = nullsSmaller;
+        }
+      } else if (value2.isNull()) {
+        compareResult = nullsBigger;
+      } else {
+        compareResult = CFW.Text.compareStringsAlphanum(value1.getAsString(), value2.getAsString());
+      }
+    }
+    return compareResult;
+  }
+  static getFilterOperatorDescipriontHTML() {
+    return "<li><b>fieldname:&nbsp;</b>The name of the field to evaluate the value against.</li><li><b>value:&nbsp;</b>The value to check.</li><li><b>operator:&nbsp;</b>The operator, any of:<ul>	<li><b>'==':&nbsp;</b> Checks if the values are equal.</li>	<li><b>'!=':&nbsp;</b> Checks if the values are not equal.</li>	<li><b>'~=':&nbsp;</b> Checks if the field matches a regular expression.</li>	<li><b>'&lt;=':&nbsp;</b> Checks if the field value is smaller or equals.</li>	<li><b>'&gt;=':&nbsp;</b> Checks if the field value is greater or equals.</li>	<li><b>'&lt;':&nbsp;</b>  Checks if the field value is smaller.</li>	<li><b>'&gt;':&nbsp;</b>  Checks if the field value is greater.</li>	<li><b>AND:&nbsp;</b> Used to combine two or more conditions. Condition matches only if both sides are true.</li>	<li><b>OR:&nbsp;</b>  Used to combine two or more conditions. Condition matches if either side is true.</li>	<li><b>NOT:&nbsp;</b> Used to invert a condition. Condition matches only if the right side is false.</li></ul></li>";
+  }
+  static createFilterEvaluatiooGroup(parser, parts, CommandName, evaluationGroup) {
+    for (let i = 0; i < parts.size(); i++) {
+      const currentPart = parts.get(i);
+      if (QueryPartGroup.partEvaluatesToBoolean(currentPart)) {
+        evaluationGroup.add(currentPart);
+      } else if (currentPart instanceof QueryPartArray) {
+        __CFWQueryCommon.createFilterEvaluatiooGroup(
+          parser,
+          currentPart.getAsParts(),
+          CommandName,
+          evaluationGroup
+        );
+      } else if (currentPart instanceof QueryPartAssignment) {
+        parser.throwParseException(CommandName + ": Single equal '=' is not supported. Please use '==' instead.", currentPart);
+      } else {
+        parser.throwParseException(CommandName + ": Only binary expressions allowed.", currentPart);
+      }
+    }
+  }
+  static getIDFromValue(fileValue) {
+    let id = null;
+    if (fileValue == null || fileValue.isNull()) {
+      return null;
+    }
+    if (fileValue.isNumberOrNumberString()) {
+      id = fileValue.getAsInteger();
+    } else if (fileValue.isJsonObject()) {
+      const settingsObject = fileValue.getAsJsonObject();
+      if (settingsObject.get("id") != null) {
+        id = settingsObject.get("id").getAsInt();
+      }
+    } else if (fileValue.isString()) {
+      const fileString = fileValue.getAsString();
+      if (fileString.startsWith("{")) {
+        const settingsObject = CFW.JSON.fromJson(fileString).getAsJsonObject();
+        if (settingsObject.get("id") != null) {
+          id = settingsObject.get("id").getAsInt();
+        }
+      }
+    }
+    return id;
+  }
+  static createHTTPResponseExceptionResult(context, outQueue, response, e) {
+    let exceptionObject = new EnhancedJsonObject();
+    exceptionObject.addProperty("Key", "Exception");
+    exceptionObject.addProperty("Value", CFW.Text.stacktraceToString(e));
+    outQueue.add(exceptionObject);
+    exceptionObject = new EnhancedJsonObject();
+    exceptionObject.addProperty("Key", "Status");
+    exceptionObject.addProperty("Value", response.getStatus());
+    outQueue.add(exceptionObject);
+    exceptionObject = new EnhancedJsonObject();
+    exceptionObject.addProperty("Key", "HTTPHeaders");
+    exceptionObject.add("Value", CFW.JSON.objectToJsonElement(response.getHeaders()));
+    outQueue.add(exceptionObject);
+    exceptionObject = new EnhancedJsonObject();
+    exceptionObject.addProperty("Key", "ResponseBody");
+    exceptionObject.addProperty("Value", response.getResponseBody());
+    outQueue.add(exceptionObject);
+    const listFormatterParams = new JsonArray();
+    listFormatterParams.add("list");
+    listFormatterParams.add("none");
+    listFormatterParams.add("0px");
+    listFormatterParams.add(true);
+    const listFormatter = QueryPartValue.newJson(listFormatterParams);
+    CFWQueryCommandFormatField.addFormatter(context, "Value", listFormatter);
+  }
+};
+
 var CFWQueryCommandIf = class _CFWQueryCommandIf extends _CFWQueryCommandFlowControl {
   static {
     __name(this, "CFWQueryCommandIf");
   }
   static COMMAND_NAME = "if";
+  static TAGS = ["coding"];
   targetCommand = null;
   evaluationGroup = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandIf.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Executes or skips a block of commands based on conditions.";
   }
@@ -16176,17 +15909,12 @@ var CFWQueryCommandIf = class _CFWQueryCommandIf extends _CFWQueryCommandFlowCon
   descriptionSyntaxDetailsHTML() {
     return _CFWQueryCommon.getFilterOperatorDescipriontHTML();
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandIf.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     if (this.evaluationGroup == null) {
       this.evaluationGroup = new QueryPartGroup(this.parent.getContext());
     }
     _CFWQueryCommon.createFilterEvaluatiooGroup(parser, parts, _CFWQueryCommandIf.COMMAND_NAME, this.evaluationGroup);
     ;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     let nextAction = this.getNextAction();
@@ -16237,22 +15965,12 @@ var CFWQueryCommandElse = class _CFWQueryCommandElse extends _CFWQueryCommandFlo
     __name(this, "CFWQueryCommandElse");
   }
   static COMMAND_NAME = "else";
+  static TAGS = ["coding"];
   targetCommand = null;
   endCommand = null;
   evaluationGroup = null;
   flowControlQueue = new LinkedBlockingQueue();
   lastObjectReceived = false;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandElse.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Creates an else or elseif block as part of an if-statement.";
   }
@@ -16262,17 +15980,12 @@ var CFWQueryCommandElse = class _CFWQueryCommandElse extends _CFWQueryCommandFlo
   descriptionSyntaxDetailsHTML() {
     return _CFWQueryCommon.getFilterOperatorDescipriontHTML();
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandElse.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     if (this.evaluationGroup == null) {
       this.evaluationGroup = new QueryPartGroup(this.parent.getContext());
     }
     _CFWQueryCommon.createFilterEvaluatiooGroup(parser, parts, _CFWQueryCommandElse.COMMAND_NAME, this.evaluationGroup);
     ;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     let nextAction = this.getNextAction();
@@ -16348,19 +16061,12 @@ var CFWQueryCommandExecute = class _CFWQueryCommandExecute extends CFWQueryComma
     __name(this, "CFWQueryCommandExecute");
   }
   static COMMAND_NAME = "execute";
+  static TAGS = ["coding"];
   functions = new ArrayList();
   isExecuted = false;
   constructor(parent) {
     super(parent);
     this.isManipulativeCommand(false);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandExecute.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
   }
   descriptionShort() {
     return "Executes one or multiple functions exactly once. This command does not have access to any data of any records. ";
@@ -16371,9 +16077,6 @@ var CFWQueryCommandExecute = class _CFWQueryCommandExecute extends CFWQueryComma
   descriptionSyntaxDetailsHTML() {
     return "<p><b>function:&nbsp;</b>A function call to be executed.</p><p><b>params:&nbsp;</b>Parameters of the function.</p></p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandExecute.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
       const currentPart = parts.get(i);
@@ -16383,8 +16086,6 @@ var CFWQueryCommandExecute = class _CFWQueryCommandExecute extends CFWQueryComma
         parser.throwParseException(_CFWQueryCommandExecute.COMMAND_NAME + ": Only functions calls are allowed.", currentPart);
       }
     }
-  }
-  autocomplete(result, helper) {
   }
   execute(context) {
     if (this.isExecuted) {
@@ -16405,18 +16106,11 @@ var CFWQueryCommandFilter = class _CFWQueryCommandFilter extends CFWQueryCommand
     __name(this, "CFWQueryCommandFilter");
   }
   static COMMAND_NAME = "filter";
+  static TAGS = ["filter"];
   static logger = CFWLog.getLogger(_CFWQueryCommandFilter.name);
   evaluationGroup = null;
-  constructor(parent) {
-    super(parent);
-  }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandFilter.COMMAND_NAME, "grep"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FILTER);
-    return tags;
   }
   descriptionShort() {
     return "Filters the record based on field values.";
@@ -16427,17 +16121,12 @@ var CFWQueryCommandFilter = class _CFWQueryCommandFilter extends CFWQueryCommand
   descriptionSyntaxDetailsHTML() {
     return _CFWQueryCommon.getFilterOperatorDescipriontHTML();
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandFilter.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     if (this.evaluationGroup == null) {
       this.evaluationGroup = new QueryPartGroup(this.parent.getContext());
     }
     _CFWQueryCommon.createFilterEvaluatiooGroup(parser, parts, _CFWQueryCommandFilter.COMMAND_NAME, this.evaluationGroup);
     ;
-  }
-  autocomplete(result, helper) {
   }
   execute(context) {
     while (this.keepPolling()) {
@@ -16462,22 +16151,12 @@ var CFWQueryCommandFormatCSS = class _CFWQueryCommandFormatCSS extends CFWQueryC
     __name(this, "CFWQueryCommandFormatCSS");
   }
   static COMMAND_NAME = "formatcss";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandFormatCSS.name);
   displaySettingsParts = new ArrayList();
   fieldsPart = null;
   stylePart = null;
   widthPart = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandFormatCSS.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionShort() {
     return "Formats the specified fields with the defined css style.";
   }
@@ -16490,9 +16169,6 @@ var CFWQueryCommandFormatCSS = class _CFWQueryCommandFormatCSS extends CFWQueryC
 	<li><b>style:&nbsp;</b>The CSS style that should be applied to the field.</li>
 </ul>
 `;
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandFormatCSS.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
@@ -16512,8 +16188,6 @@ var CFWQueryCommandFormatCSS = class _CFWQueryCommandFormatCSS extends CFWQueryC
         parser.throwParseException(_CFWQueryCommandFormatCSS.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
       }
     }
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     const fieldnames = this.fieldsPart.determineValue(null).getAsStringArray();
@@ -16550,6 +16224,7 @@ var CFWQueryCommandFormatBoxplot = class _CFWQueryCommandFormatBoxplot extends C
   }
   static GROUP_ID = "groupID";
   static COMMAND_NAME = "formatboxplot";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(CFWQueryCommandFormatCSS.name);
   assignmentParts = new ArrayList();
   colorPart = null;
@@ -16567,17 +16242,6 @@ var CFWQueryCommandFormatBoxplot = class _CFWQueryCommandFormatBoxplot extends C
   relative = true;
   epoch = false;
   objectList = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandFormatBoxplot.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionShort() {
     return "Formats the specified fields with the defined css style.";
   }
@@ -16601,20 +16265,8 @@ var CFWQueryCommandFormatBoxplot = class _CFWQueryCommandFormatBoxplot extends C
  </ul>
 `;
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandFormatBoxplot.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandFormatBoxplot.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const zePart of this.assignmentParts) {
@@ -16775,21 +16427,11 @@ var CFWQueryCommandFormatLink = class _CFWQueryCommandFormatLink extends CFWQuer
     __name(this, "CFWQueryCommandFormatLink");
   }
   static COMMAND_NAME = "formatlink";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandFormatLink.name);
   assignmentParts = new ArrayList();
   newtabPart = null;
   stylePart = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandFormatLink.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionShort() {
     return "Formats the specified fields as links.";
   }
@@ -16798,9 +16440,6 @@ var CFWQueryCommandFormatLink = class _CFWQueryCommandFormatLink extends CFWQuer
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b>The  name of the field that should me made into a link.</p><p><b>url:&nbsp;</b>The URL that should be opened by the link.</p><p><b>newtab:&nbsp;</b>Define if the URL should be opened in a new tab (Default:true).</p><p><b>style:&nbsp;</b>Defines the CSS style for the link (Default:null).</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandFormatLink.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
@@ -16820,8 +16459,6 @@ var CFWQueryCommandFormatLink = class _CFWQueryCommandFormatLink extends CFWQuer
         parser.throwParseException(_CFWQueryCommandFormatLink.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
       }
     }
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     const fieldnames = new HashSet();
@@ -16878,23 +16515,13 @@ var CFWQueryCommandFormatQuery = class _CFWQueryCommandFormatQuery extends CFWQu
     __name(this, "CFWQueryCommandFormatQuery");
   }
   static COMMAND_NAME = "formatquery";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandFormatQuery.name);
   assignmentParts = new ArrayList();
   field = null;
   label = null;
   query = null;
   title = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandFormatQuery.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionShort() {
     return "Formats the specified fields as links.";
   }
@@ -16910,20 +16537,8 @@ var CFWQueryCommandFormatQuery = class _CFWQueryCommandFormatQuery extends CFWQu
 </ul>
 `;
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandFormatQuery.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandFormatQuery.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const zePart of this.assignmentParts) {
@@ -16993,19 +16608,12 @@ var CFWQueryCommandFormatRecord = class _CFWQueryCommandFormatRecord extends CFW
     __name(this, "CFWQueryCommandFormatRecord");
   }
   static COMMAND_NAME = "formatrecord";
+  static TAGS = ["format"];
   static FIELDNAME_TEXT_STYLE = "_textcolor";
   static FIELDNAME_BG_STYLE = "_bgcolor";
   conditions = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandFormatRecord.COMMAND_NAME, "recordformat"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
   }
   descriptionShort() {
     return "Formats the record based on field values.";
@@ -17015,9 +16623,6 @@ var CFWQueryCommandFormatRecord = class _CFWQueryCommandFormatRecord extends CFW
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>condition:&nbsp;</b>The condition to be true for the record to be colored.</p><p><b>bgcolor:&nbsp;</b>The color to apply for the background.</p><p><b>textcolor:&nbsp;</b>The color to apply for the text.(Optional, default is white)</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandFormatRecord.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
@@ -17181,22 +16786,12 @@ var CFWQueryCommandForwardFill = class _CFWQueryCommandForwardFill extends CFWQu
     __name(this, "CFWQueryCommandForwardFill");
   }
   static COMMAND_NAME = "forwardfill";
+  static TAGS = ["analytics"];
   static logger = CFWLog.getLogger(_CFWQueryCommandForwardFill.name);
   groupByFieldnames = new ArrayList();
   groupedRecords = new LinkedHashMap();
   parts = null;
   fieldnames = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandForwardFill.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
   descriptionShort() {
     return "Uses forward fill approach to replace null values with the last observed value.";
   }
@@ -17206,16 +16801,11 @@ var CFWQueryCommandForwardFill = class _CFWQueryCommandForwardFill extends CFWQu
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be forward filled.</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandForwardFill.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     if (parts.size() === 0) {
       throw new ParseException(_CFWQueryCommandForwardFill.COMMAND_NAME + ": please specify at least one fieldname.", -1);
     }
     this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -17284,6 +16874,7 @@ var CFWQueryCommandGlobals = class _CFWQueryCommandGlobals extends CFWQueryComma
     __name(this, "CFWQueryCommandGlobals");
   }
   static COMMAND_NAME = "globals";
+  static TAGS = ["coding", "general"];
   static logger = CFWLog.getLogger(_CFWQueryCommandGlobals.name);
   assignmentParts = new ArrayList();
   constructor(parent) {
@@ -17292,12 +16883,6 @@ var CFWQueryCommandGlobals = class _CFWQueryCommandGlobals extends CFWQueryComma
   }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandGlobals.COMMAND_NAME, "global"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
   }
   descriptionShort() {
     return "Sets global values which are shared between all query results.";
@@ -17308,20 +16893,8 @@ var CFWQueryCommandGlobals = class _CFWQueryCommandGlobals extends CFWQueryComma
   descriptionSyntaxDetailsHTML() {
     return "<p><b>key:&nbsp;</b>The key of the global.</p><p><b>value:&nbsp;</b>The value of the global.</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandGlobals.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandGlobals.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     const globalsObject = this.getParent().getContext().getGlobals();
@@ -17341,21 +16914,11 @@ var CFWQueryCommandHide = class _CFWQueryCommandHide extends CFWQueryCommand {
     __name(this, "CFWQueryCommandHide");
   }
   static COMMAND_NAME = "hide";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandHide.name);
   parts = null;
   fieldnames = new ArrayList();
   areFieldnamesRemoved = false;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandHide.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionShort() {
     return "Hides the specified fields from the UI but keeps the data(e.g. for export).";
   }
@@ -17365,16 +16928,11 @@ var CFWQueryCommandHide = class _CFWQueryCommandHide extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be hidden.</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandHide.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     if (parts.size() === 0) {
       throw new ParseException(_CFWQueryCommandHide.COMMAND_NAME + ": please specify at least one fieldname.", -1);
     }
     this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -17416,6 +16974,7 @@ var CFWQueryCommandIndex = class _CFWQueryCommandIndex extends CFWQueryCommand {
     __name(this, "CFWQueryCommandIndex");
   }
   static COMMAND_NAME = "index";
+  static TAGS = ["analytics", "statistics"];
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
   groupsMap = new LinkedHashMap();
@@ -17423,18 +16982,6 @@ var CFWQueryCommandIndex = class _CFWQueryCommandIndex extends CFWQueryCommand {
   name = null;
   precision = null;
   base = null;
-  constructor(parent) {
-    super(parent);
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    tags.add(_CFWQueryCommon.TAG_STATS);
-    return tags;
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandIndex.COMMAND_NAME];
-  }
   descriptionShort() {
     return "Calculates an index for the values of a field.";
   }
@@ -17444,20 +16991,8 @@ var CFWQueryCommandIndex = class _CFWQueryCommandIndex extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value.</li><li><b>name:&nbsp;</b>The name of the target field to store the calculated index value(Default: name+'_index').</li><li><b>base:&nbsp;</b>The base of the index, e.g 100. By default, percentage will be returned. (Default: null).</li><li><b>precision:&nbsp;</b>The maximum decimal precision used in the calculation. (Default: 6).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandIndex.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandIndex.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -17525,21 +17060,10 @@ var CFWQueryCommandKeep = class _CFWQueryCommandKeep extends CFWQueryCommand {
     __name(this, "CFWQueryCommandKeep");
   }
   static COMMAND_NAME = "keep";
+  static TAGS = ["format", "general"];
   static logger = CFWLog.getLogger(_CFWQueryCommandKeep.name);
   parts = null;
   fieldnames = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandKeep.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
   descriptionShort() {
     return "Keeps the specified fields and removes all other.";
   }
@@ -17549,16 +17073,11 @@ var CFWQueryCommandKeep = class _CFWQueryCommandKeep extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be kept.</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandKeep.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     if (parts.size() === 0) {
       throw new ParseException(_CFWQueryCommandKeep.COMMAND_NAME + ": please specify at least one fieldname.", -1);
     }
     this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -17604,22 +17123,11 @@ var CFWQueryCommandMapArrays = class _CFWQueryCommandMapArrays extends CFWQueryC
     __name(this, "CFWQueryCommandMapArrays");
   }
   static COMMAND_NAME = "maparrays";
+  static TAGS = ["arrays", "objects"];
   fieldnames = new ArrayList();
   newName = null;
   doReplace = false;
   parts = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandMapArrays.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
   descriptionShort() {
     return "Maps the values of multiple arrays by index into a new array of objects.";
   }
@@ -17628,14 +17136,6 @@ var CFWQueryCommandMapArrays = class _CFWQueryCommandMapArrays extends CFWQueryC
   }
   descriptionSyntaxDetailsHTML() {
     return "</ul><li><b>fieldname:&nbsp;</b> Names of the fields containing the arrays that should be mapped by index.</li><li><b>name:&nbsp;</b> (Optional) Name of the target field. (Default: 'maparrays')</li><li><b>replace:&nbsp;</b> (Optional) Toogle if the original fields should be replaced.(Default: false)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandMapArrays.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -17712,22 +17212,12 @@ var CFWQueryCommandMessage = class _CFWQueryCommandMessage extends CFWQueryComma
     __name(this, "CFWQueryCommandMessage");
   }
   static COMMAND_NAME = "message";
+  static TAGS = ["general"];
   messageMap = new HashMap();
   conditions = new ArrayList();
   assignmentParts = new ArrayList();
   separator = " / ";
   mode = "first";
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandMessage.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
   descriptionShort() {
     return "Creates messages for the user based on conditions. Checks every record but will only add one message per type";
   }
@@ -17736,9 +17226,6 @@ var CFWQueryCommandMessage = class _CFWQueryCommandMessage extends CFWQueryComma
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>mode:&nbsp;</b>The mode the messages should be generated, one of:<ul><li><b>first:&nbsp;</b> (Default) Only take the first message for every message type, ignore any other message.</li><li><b>all:&nbsp;</b> Concatenate all messages of the same type..</li></ul></li><li><b>separator:&nbsp;</b>Separator put between contactenated messages.(default: ' / ')</li><li><b>condition:&nbsp;</b>The condition to be true for the message to be thrown.</li><li><b>type:&nbsp;</b>The type of the message, one of<ul><li><b>INFO:&nbsp;</b> Message will be displayed in blue.</li><li><b>SUCCESS:&nbsp;</b> Message will be displayed in green.</li><li><b>WARNING:&nbsp;</b> Message will be displayed in orange.</li><li><b>ERROR:&nbsp;</b> Message will be displayed in red.</li></ul></li><li><b>message:&nbsp;</b>The text of the message</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandMessage.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
@@ -17842,6 +17329,7 @@ var CFWQueryCommandMetadata = class _CFWQueryCommandMetadata extends CFWQueryCom
   static META_PROPERTY_NAME = "name";
   static META_PROPERTY_TEMPLATE = "template";
   static COMMAND_NAME = "metadata";
+  static TAGS = ["general", "coding"];
   static logger = CFWLog.getLogger(_CFWQueryCommandMetadata.name);
   assignmentParts = new ArrayList();
   constructor(parent) {
@@ -17850,12 +17338,6 @@ var CFWQueryCommandMetadata = class _CFWQueryCommandMetadata extends CFWQueryCom
   }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandMetadata.COMMAND_NAME, "meta"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
   }
   descriptionShort() {
     return "Sets metadata of the query.";
@@ -17866,20 +17348,8 @@ var CFWQueryCommandMetadata = class _CFWQueryCommandMetadata extends CFWQueryCom
   descriptionSyntaxDetailsHTML() {
     return "<p><b>key:&nbsp;</b>The key of the metadata.</p><p><b>value:&nbsp;</b>The value of the metadata.</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandMetadata.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandMetadata.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     const metaObject = this.getParent().getContext().getMetadata();
@@ -17902,22 +17372,11 @@ var CFWQueryCommandSet = class _CFWQueryCommandSet extends CFWQueryCommand {
     __name(this, "CFWQueryCommandSet");
   }
   static COMMAND_NAME = "set";
+  static TAGS = ["general", "coding"];
   fieldnames = new ArrayList();
   assignments = new ArrayList();
   assignmentParts = new ArrayList();
   areFieldnamesAdded = false;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandSet.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Sets the value of a field by evaluating an expression.";
   }
@@ -17927,20 +17386,8 @@ var CFWQueryCommandSet = class _CFWQueryCommandSet extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b>Name of the field to assign the value to.</p><p><b>expression:&nbsp;</b>Expression to evaluate.</p></p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandSet.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandSet.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -19188,6 +18635,7 @@ var CFWQueryCommandMimic = class _CFWQueryCommandMimic extends CFWQueryCommand {
     __name(this, "CFWQueryCommandMimic");
   }
   static COMMAND_NAME = "mimic";
+  static TAGS = ["coding"];
   static logger = CFWLog.getLogger(_CFWQueryCommandMimic.name);
   assignmentParts = new ArrayList();
   queryName = null;
@@ -19196,14 +18644,6 @@ var CFWQueryCommandMimic = class _CFWQueryCommandMimic extends CFWQueryCommand {
     super(parent);
     this.commandsToRemove.add(CFWQueryCommandMetadata.COMMAND_NAME);
     this.commandsToRemove.add(CFWQueryCommandGlobals.COMMAND_NAME);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandMimic.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
   }
   descriptionShort() {
     return "Mimics the behavior of another query.";
@@ -19214,20 +18654,8 @@ var CFWQueryCommandMimic = class _CFWQueryCommandMimic extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return "<p><b>queryName:&nbsp;</b>(Optional) Name of the query to be mimicked. Names are set with metadata command. If none is given, the query preceeding this one is used.</p><p><b>commandNames:&nbsp;</b>(Optional) String or array of command names to be removed. (Default=['metadata', 'globals'])</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandMimic.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandMimic.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -19284,6 +18712,7 @@ var CFWQueryCommandMovAvg = class _CFWQueryCommandMovAvg extends CFWQueryCommand
     __name(this, "CFWQueryCommandMovAvg");
   }
   static COMMAND_NAME = "movavg";
+  static TAGS = ["analytics", "statistics"];
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
   periodicMap = new LinkedHashMap();
@@ -19291,18 +18720,6 @@ var CFWQueryCommandMovAvg = class _CFWQueryCommandMovAvg extends CFWQueryCommand
   name = null;
   precision = null;
   period = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandMovAvg.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    tags.add(_CFWQueryCommon.TAG_STATS);
-    return tags;
-  }
   descriptionShort() {
     return "Calculates a moving average for the values of a field.";
   }
@@ -19312,20 +18729,8 @@ var CFWQueryCommandMovAvg = class _CFWQueryCommandMovAvg extends CFWQueryCommand
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value.</li><li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: name+'_SMA').</li><li><b>period:&nbsp;</b>The number of datapoints used for creating the moving average(Default: 10).</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandMovAvg.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandMovAvg.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -19383,6 +18788,7 @@ var CFWQueryCommandMovDiff = class _CFWQueryCommandMovDiff extends CFWQueryComma
     __name(this, "CFWQueryCommandMovDiff");
   }
   static COMMAND_NAME = "movdiff";
+  static TAGS = ["analytics", "statistics"];
   static MINUS_ONE = new BigDecimal(-1);
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
@@ -19391,18 +18797,6 @@ var CFWQueryCommandMovDiff = class _CFWQueryCommandMovDiff extends CFWQueryComma
   name = null;
   precision = null;
   period = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandMovDiff.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    tags.add(_CFWQueryCommon.TAG_STATS);
-    return tags;
-  }
   descriptionShort() {
     return "Calculates a moving difference in percent for the values of a field.";
   }
@@ -19412,20 +18806,8 @@ var CFWQueryCommandMovDiff = class _CFWQueryCommandMovDiff extends CFWQueryComma
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value.</li><li><b>name:&nbsp;</b>The name of the target field to store the moving average value (Default: name+'_movdiff').</li><li><b>period:&nbsp;</b>The number of datapoints used for creating the moving difference (Default: 10).</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandMovDiff.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandMovDiff.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -19483,24 +18865,13 @@ var CFWQueryCommandMove = class _CFWQueryCommandMove extends CFWQueryCommand {
     __name(this, "CFWQueryCommandMove");
   }
   static COMMAND_NAME = "move";
+  static TAGS = ["format", "general"];
   static logger = CFWLog.getLogger(_CFWQueryCommandMove.name);
   parts = null;
   fieldsToMove = new ArrayList();
   beforeField = null;
   afterField = null;
   queuingQueue = new LinkedBlockingQueue();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandMove.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
   descriptionShort() {
     return "Moves the specified fields before or after a defined field.";
   }
@@ -19510,16 +18881,11 @@ var CFWQueryCommandMove = class _CFWQueryCommandMove extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>before:&nbsp;</b>The name of the field where the other fields should be placed before.</li><li><b>after:&nbsp;</b>The name of the field where the other fields should be placed after.</li><li><b>fieldname:&nbsp;</b> Names of the fields that should be moved.</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandMove.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     if (parts.size() === 0) {
       throw new ParseException(_CFWQueryCommandMove.COMMAND_NAME + ": please specify at least one fieldname.", -1);
     }
     this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -19603,6 +18969,7 @@ var CFWQueryCommandMovOutlier = class _CFWQueryCommandMovOutlier extends CFWQuer
     __name(this, "CFWQueryCommandMovOutlier");
   }
   static COMMAND_NAME = "movoutlier";
+  static TAGS = ["analytics"];
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
   groupedRecords = new LinkedHashMap();
@@ -19612,17 +18979,6 @@ var CFWQueryCommandMovOutlier = class _CFWQueryCommandMovOutlier extends CFWQuer
   period = null;
   sensitivity = null;
   windowSize = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandMovOutlier.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
   descriptionShort() {
     return "Detects outliers using a Modified Z-Score Algorithm.";
   }
@@ -19632,20 +18988,8 @@ var CFWQueryCommandMovOutlier = class _CFWQueryCommandMovOutlier extends CFWQuer
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value outliers should be detected in.</li><li><b>name:&nbsp;</b>The name of the target field to store the detected outliers. (Default: name+'_outlier')</li><li><b>period:&nbsp;</b>The number of datapoints used for the outlier detection. (Default: 10)</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li><li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandMovOutlier.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandMovOutlier.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -19752,6 +19096,7 @@ var CFWQueryCommandMovStdev = class _CFWQueryCommandMovStdev extends CFWQueryCom
     __name(this, "CFWQueryCommandMovStdev");
   }
   static COMMAND_NAME = "movstdev";
+  static TAGS = ["analytics", "statistics"];
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
   periodicMap = new LinkedHashMap();
@@ -19760,18 +19105,6 @@ var CFWQueryCommandMovStdev = class _CFWQueryCommandMovStdev extends CFWQueryCom
   precision = null;
   period = null;
   population = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandMovStdev.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    tags.add(_CFWQueryCommon.TAG_STATS);
-    return tags;
-  }
   descriptionShort() {
     return "Calculates a moving standard deviation for the values of a field.";
   }
@@ -19781,20 +19114,8 @@ var CFWQueryCommandMovStdev = class _CFWQueryCommandMovStdev extends CFWQueryCom
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value.</li><li><b>name:&nbsp;</b>The name of the target field to store the moving average value (Default: name+'_SMA').</li><li><b>period:&nbsp;</b>The number of datapoints used for creating the moving average (Default: 10).</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6).</li><li><b>population:&nbsp;</b>Set to true to use population instead of sample (Default: false).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandMovStdev.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandMovStdev.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -19865,22 +19186,11 @@ var CFWQueryCommandNullTo = class _CFWQueryCommandNullTo extends CFWQueryCommand
     __name(this, "CFWQueryCommandNullTo");
   }
   static COMMAND_NAME = "nullto";
+  static TAGS = ["general", "coding"];
   static logger = CFWLog.getLogger(_CFWQueryCommandNullTo.name);
   assignmentParts = new ArrayList();
   replacement = " ";
   fieldnames = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandNullTo.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Replaces null values with another value.";
   }
@@ -19890,20 +19200,8 @@ var CFWQueryCommandNullTo = class _CFWQueryCommandNullTo extends CFWQueryCommand
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>replacement:&nbsp;</b> The value that should be used instead of null.</li><li><b>fieldnames:&nbsp;</b> Names of the fields that should be affected by the command. Affects all if not specified.</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandNullTo.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandNullTo.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -19949,23 +19247,13 @@ var CFWQueryCommandOutlier = class _CFWQueryCommandOutlier extends CFWQueryComma
     __name(this, "CFWQueryCommandOutlier");
   }
   static COMMAND_NAME = "outlier";
+  static TAGS = ["analytics"];
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
   groupedRecords = new LinkedHashMap();
   fieldname = null;
   name = null;
   sensitivity = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandOutlier.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
   descriptionShort() {
     return "Detects outliers int time series based on Inter-Quantile-Range(IQR).";
   }
@@ -19975,20 +19263,8 @@ var CFWQueryCommandOutlier = class _CFWQueryCommandOutlier extends CFWQueryComma
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value outliers should be detected in.</li><li><b>name:&nbsp;</b>The name of the target field to store the detected outliers. (Default: name+'_outlier')</li><li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandOutlier.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandOutlier.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -20054,6 +19330,7 @@ var CFWQueryCommandParseCSV = class _CFWQueryCommandParseCSV extends CFWQueryCom
     __name(this, "CFWQueryCommandParseCSV");
   }
   static COMMAND_NAME = "parsecsv";
+  static TAGS = ["arrays", "objects"];
   static logger = CFWLog.getLogger(_CFWQueryCommandParseCSV.name);
   fieldsToParse = null;
   parts = null;
@@ -20062,18 +19339,6 @@ var CFWQueryCommandParseCSV = class _CFWQueryCommandParseCSV extends CFWQueryCom
   isFirstRecord = true;
   customHeadersArray = null;
   fieldHeadersMap = new HashMap();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandParseCSV.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
   descriptionShort() {
     return "Replaces records by unboxing one or more of their fields. Uses the value of the fields as new records.";
   }
@@ -20082,14 +19347,6 @@ var CFWQueryCommandParseCSV = class _CFWQueryCommandParseCSV extends CFWQueryCom
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fieldnameOrPath:&nbsp;</b> Fieldnames or JSON paths that should be used as replacement.</li><li><b>separator:&nbsp;</b>(Optional) The separator used in the CSV data.(Default: ',')</li><li><b>header:&nbsp;</b> (Optional) A custom header line for the data (Default: null)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandParseCSV.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     const queryContext = this.parent.getContext();
@@ -20201,21 +19458,10 @@ var CFWQueryCommandPercentiles = class _CFWQueryCommandPercentiles extends CFWQu
     __name(this, "CFWQueryCommandPercentiles");
   }
   static COMMAND_NAME = "percentiles";
+  static TAGS = ["analytics", "statistics"];
   fieldnames = new ArrayList();
   assignmentParts = new ArrayList();
   objectListToSort = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandPercentiles.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    tags.add(_CFWQueryCommon.TAG_STATS);
-    return tags;
-  }
   descriptionShort() {
     return "Calculates percentile values based on the specified fields.";
   }
@@ -20225,20 +19471,8 @@ var CFWQueryCommandPercentiles = class _CFWQueryCommandPercentiles extends CFWQu
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>targetfield:&nbsp;</b> Name of the new field.</li><li><b>valuefield:&nbsp;</b> Name of the field containing the values the percentiles should be calculated for.</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandPercentiles.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandPercentiles.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -20290,6 +19524,7 @@ var CFWQueryCommandPSAR = class _CFWQueryCommandPSAR extends CFWQueryCommand {
     __name(this, "CFWQueryCommandPSAR");
   }
   static COMMAND_NAME = "psar";
+  static TAGS = ["analytics"];
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
   periodicMap = new LinkedHashMap();
@@ -20299,17 +19534,6 @@ var CFWQueryCommandPSAR = class _CFWQueryCommandPSAR extends CFWQueryCommand {
   precision = null;
   acceleration = null;
   accelerationMax = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandPSAR.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
   descriptionShort() {
     return "Calculates parabolic SAR (stop and reverse) for the values of a field.";
   }
@@ -20319,20 +19543,8 @@ var CFWQueryCommandPSAR = class _CFWQueryCommandPSAR extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>high:&nbsp;</b>Name of the field which contains the high value.</li><li><b>low:&nbsp;</b>Name of the field which contains the low value.</li><li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: 'psar').</li><li><b>acceleration:&nbsp;</b>The acceleration for the calculation (Default: 0.02).</li><li><b>accelerationMax:&nbsp;</b>The maximum acceleration for the calculation (Default: 0.2).</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandPSAR.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandPSAR.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -20405,20 +19617,10 @@ var CFWQueryCommandRecord = class _CFWQueryCommandRecord extends CFWQueryCommand
     __name(this, "CFWQueryCommandRecord");
   }
   static COMMAND_NAME = "record";
+  static TAGS = ["general"];
   recordArray = new ArrayList();
   fieldnamesSet = null;
   names = true;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandRecord.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
   descriptionShort() {
     return "Creates one or more records and adds them to the end of the queue.";
   }
@@ -20427,9 +19629,6 @@ var CFWQueryCommandRecord = class _CFWQueryCommandRecord extends CFWQueryCommand
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>firstIsNames:&nbsp;</b>If true, the first array will contain the field names. If false, uses the detected fieldnames.(Default: true)</p><p><b>value:&nbsp;</b>The values .</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandRecord.COMMAND_NAME + ".html");
   }
   setAndValidateQueryParts(parser, parts) {
     for (let i = 0; i < parts.size(); i++) {
@@ -20454,8 +19653,6 @@ var CFWQueryCommandRecord = class _CFWQueryCommandRecord extends CFWQueryCommand
         parser.throwParseException(_CFWQueryCommandRecord.COMMAND_NAME + ": Only names=<true/false> array expressions allowed.", currentPart);
       }
     }
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     if (this.names === true && this.recordArray.size() > 0) {
@@ -20501,21 +19698,11 @@ var CFWQueryCommandRemove = class _CFWQueryCommandRemove extends CFWQueryCommand
     __name(this, "CFWQueryCommandRemove");
   }
   static COMMAND_NAME = "remove";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandRemove.name);
   parts = null;
   fieldnames = new ArrayList();
   areFieldnamesRemoved = false;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandRemove.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionShort() {
     return "Removes the specified fields from the records.";
   }
@@ -20525,16 +19712,11 @@ var CFWQueryCommandRemove = class _CFWQueryCommandRemove extends CFWQueryCommand
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be removed.</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandRemove.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     if (parts.size() === 0) {
       throw new ParseException(_CFWQueryCommandRemove.COMMAND_NAME + ": please specify at least one fieldname.", -1);
     }
     this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -20583,21 +19765,11 @@ var CFWQueryCommandRename = class _CFWQueryCommandRename extends CFWQueryCommand
     __name(this, "CFWQueryCommandRename");
   }
   static COMMAND_NAME = "rename";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandRename.name);
   parts = null;
   isRenamed = false;
   fieldnameMap = new JsonObject();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandRename.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionShort() {
     return "Renames the specified fields.";
   }
@@ -20606,14 +19778,6 @@ var CFWQueryCommandRename = class _CFWQueryCommandRename extends CFWQueryCommand
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b>The current name of the field.</p><p><b>newname:&nbsp;</b>The new name of the field.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandRename.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const currentPart of this.parts) {
@@ -20663,21 +19827,11 @@ var CFWQueryCommandRenameUseFirst = class _CFWQueryCommandRenameUseFirst extends
     __name(this, "CFWQueryCommandRenameUseFirst");
   }
   static COMMAND_NAME = "renameUseFirst";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandRenameUseFirst.name);
   parts = null;
   isFirstLineRead = false;
   fieldnameMap = new JsonObject();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandRenameUseFirst.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionShort() {
     return "Renames all the fields by using the first row's values as the names.";
   }
@@ -20686,14 +19840,6 @@ var CFWQueryCommandRenameUseFirst = class _CFWQueryCommandRenameUseFirst extends
   }
   descriptionSyntaxDetailsHTML() {
     return "<p>This command does not take any parameters.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandRenameUseFirst.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
   }
@@ -21036,6 +20182,7 @@ var CFWQueryCommandResultCompare = class _CFWQueryCommandResultCompare extends C
     __name(this, "CFWQueryCommandResultCompare");
   }
   static COMMAND_NAME = "resultcompare";
+  static TAGS = ["analytics"];
   static logger = CFWLog.getLogger(_CFWQueryCommandResultCompare.name);
   assignmentParts = new ArrayList();
   resultNames = new ArrayList();
@@ -21051,17 +20198,6 @@ var CFWQueryCommandResultCompare = class _CFWQueryCommandResultCompare extends C
   compareArrays = true;
   compareObjects = true;
   compareBooleans = true;
-  constructor(parent) {
-    super(parent);
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandResultCompare.COMMAND_NAME];
-  }
   descriptionShort() {
     return "Compares completed results of previous queries.";
   }
@@ -21071,20 +20207,8 @@ var CFWQueryCommandResultCompare = class _CFWQueryCommandResultCompare extends C
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>byFieldnames:&nbsp;</b>(Optional) Names of the fields which are used to identify a record. Records with same identifier will be compared with each other. (Default: First fieldname of first record)</li><li><b>resultnamesArray:&nbsp;</b>(Optional) Names of the results that should be compared. (Default: 2 preceeding query results, or if current query has records use those plus preceeding result)</li><li><b>labelOld:&nbsp;</b>(Optional) A string used as a postfix to label columns of the older/first result in the comparison.(Default: '" + this.labelOld + "')</li><li><b>labelYoung:&nbsp;</b>(Optional) A string used as a postfix to label columns of the younger/second result in the comparison.(Default: '" + this.labelYoung + "')</li><li><b>labelDiff:&nbsp;</b>(Optional) A string used as a postfix to label columns containing the result of comparison.(Default: '" + this.labelDiff + "')</li><li><b>labelDiffPercent:&nbsp;</b>(Optional) A string used as a postfix to label columns containing the result of percentage comparison.(Default: '" + this.labelDiffPercent + "')</li><li><b>percentFormat:&nbsp;</b>(Optional) A name of a formatter or an array of formatters, see command 'formatfield' to find a list of formatters.(Default: 'percent')</li><li><b>absolute:&nbsp;</b>(Optional) Toogle if comparison should include absolute difference for number values.(Default: '" + this.compareAbsolutes + "')</li><li><b>percent:&nbsp;</b>(Optional) Toogle if comparison should include percentage difference for number values. This will be added in a separate field.(Default: '" + this.comparePercent + "')</li><li><b>booleans:&nbsp;</b>(Optional) Toogle if booleans should be compared.(Default: '" + this.compareBooleans + "')</li><li><b>strings:&nbsp;</b>(Optional) Toogle if strings should be compared.(Default: '" + this.compareStrings + "')</li><li><b>arrays:&nbsp;</b>(Optional) Toogle if arrays should be compared.(Default: '" + this.compareArrays + "')</li><li><b>objects:&nbsp;</b>(Optional) Toogle if objects should be compared.(Default: '" + this.compareObjects + "')</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandResultCompare.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandResultCompare.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -21175,22 +20299,12 @@ var CFWQueryCommandResultConcat = class _CFWQueryCommandResultConcat extends CFW
     __name(this, "CFWQueryCommandResultConcat");
   }
   static COMMAND_NAME = "resultconcat";
+  static TAGS = ["coding"];
   parts = null;
   static logger = CFWLog.getLogger(_CFWQueryCommandResultConcat.name);
   source = null;
   resultnames = new ArrayList();
   encounters = new HashSet();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandResultConcat.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Concatenates completed result of previous queries into one. Removes the original results.";
   }
@@ -21199,14 +20313,6 @@ var CFWQueryCommandResultConcat = class _CFWQueryCommandResultConcat extends CFW
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>resultname:&nbsp;</b>(Optional) Names of the results  to be concatenated. Names are set with metadata command. If none is given, all are merged.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandResultConcat.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -21268,22 +20374,12 @@ var CFWQueryCommandResultCopy = class _CFWQueryCommandResultCopy extends CFWQuer
     __name(this, "CFWQueryCommandResultCopy");
   }
   static COMMAND_NAME = "resultcopy";
+  static TAGS = ["coding"];
   parts = null;
   static logger = CFWLog.getLogger(_CFWQueryCommandResultCopy.name);
   source = null;
   resultnames = new HashSet();
   encounters = new HashSet();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandResultCopy.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Creates a copy of completed results of previous queries.";
   }
@@ -21292,14 +20388,6 @@ var CFWQueryCommandResultCopy = class _CFWQueryCommandResultCopy extends CFWQuer
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>resultname:&nbsp;</b>(Optional) Names of the results to be copied. Names are set with metadata command. If none is given, all are copied.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandResultCopy.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -21646,22 +20734,12 @@ var CFWQueryCommandResultRemove = class _CFWQueryCommandResultRemove extends CFW
     __name(this, "CFWQueryCommandResultRemove");
   }
   static COMMAND_NAME = "resultremove";
+  static TAGS = ["coding"];
   parts = null;
   static logger = CFWLog.getLogger(_CFWQueryCommandResultRemove.name);
   source = null;
   resultnames = new ArrayList();
   encounters = new HashSet();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandResultRemove.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
   descriptionShort() {
     return "Removes completed result of previous queries by name. Useful to cleanup empty or temporary results.";
   }
@@ -21670,14 +20748,6 @@ var CFWQueryCommandResultRemove = class _CFWQueryCommandResultRemove extends CFW
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>resultname:&nbsp;</b>(Optional) Names of the results  to be removed. Names are set with metadata command. If none is given, all are merged.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandResultRemove.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -21727,6 +20797,7 @@ var CFWQueryCommandRSI = class _CFWQueryCommandRSI extends CFWQueryCommand {
     __name(this, "CFWQueryCommandRSI");
   }
   static COMMAND_NAME = "rsi";
+  static TAGS = ["analytics"];
   static MINUS_ONE = new BigDecimal(-1);
   assignmentParts = new ArrayList();
   groupByFieldnames = new ArrayList();
@@ -21735,17 +20806,6 @@ var CFWQueryCommandRSI = class _CFWQueryCommandRSI extends CFWQueryCommand {
   name = null;
   precision = null;
   period = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandRSI.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
   descriptionShort() {
     return "Calculates a relative strength index for the values of a field.";
   }
@@ -21755,20 +20815,8 @@ var CFWQueryCommandRSI = class _CFWQueryCommandRSI extends CFWQueryCommand {
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value.</li><li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: name+'_SMA').</li><li><b>period:&nbsp;</b>The number of changes used for the calculation. The first result needs one datapoint more(Default: 10).</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandRSI.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandRSI.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -21829,6 +20877,7 @@ var CFWQueryCommandScore = class _CFWQueryCommandScore extends CFWQueryCommand {
     __name(this, "CFWQueryCommandScore");
   }
   static COMMAND_NAME = "score";
+  static TAGS = ["analytics"];
   parts = null;
   groupByFieldnames = new ArrayList();
   scoreFieldname = "score";
@@ -21836,17 +20885,6 @@ var CFWQueryCommandScore = class _CFWQueryCommandScore extends CFWQueryCommand {
   scoringArrayOriginals = new LinkedHashMap();
   groupedScoringArraysMap = new LinkedHashMap();
   assignments = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandScore.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ANALYTICS);
-    return tags;
-  }
   descriptionShort() {
     return "Creates a score based on various evaluations.";
   }
@@ -21855,14 +20893,6 @@ var CFWQueryCommandScore = class _CFWQueryCommandScore extends CFWQueryCommand {
   }
   descriptionSyntaxDetailsHTML() {
     return "</ul><li><b>by:&nbsp;</b>(Optional)The names of the fields used to group the scores.</li><li><b>scorefield:&nbsp;</b>(Optional)The name of the field where the total score should be stored. (Default: 'score')</li><li><b>detailsfield:&nbsp;</b>(Optional)The name of the field where the an object of score details should be stored.(Default: 'scoredetails')</li><li><b>[weight, value]:&nbsp;</b>A combination of score weight and the value of the score.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandScore.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (let i = 0; i < this.parts.size(); i++) {
@@ -21959,21 +20989,11 @@ var CFWQueryCommandTop = class _CFWQueryCommandTop extends CFWQueryCommand {
     __name(this, "CFWQueryCommandTop");
   }
   static COMMAND_NAME = "top";
+  static TAGS = ["filter"];
   static logger = CFWLog.getLogger(_CFWQueryCommandTop.name);
   numberOfRecords = 100;
   recordCounter = 0;
   parts = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandTop.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FILTER);
-    return tags;
-  }
   descriptionShort() {
     return "Takes the first N records and ignores the rest.";
   }
@@ -21982,14 +21002,6 @@ var CFWQueryCommandTop = class _CFWQueryCommandTop extends CFWQueryCommand {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>number:&nbsp;</b>The number of records to pass to the next command.(Optional, default is 100) </p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandTop.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -22028,23 +21040,13 @@ var CFWQueryCommandSkip = class _CFWQueryCommandSkip extends CFWQueryCommand {
     __name(this, "CFWQueryCommandSkip");
   }
   static COMMAND_NAME = "skip";
+  static TAGS = ["filter"];
   static logger = CFWLog.getLogger(CFWQueryCommandTop.name);
   recordsToSkip = 1;
   recordCounter = 1;
   bufferingQueue = new LinkedBlockingQueue();
   isFirst = false;
   parts = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandSkip.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FILTER);
-    return tags;
-  }
   descriptionShort() {
     return "Takes the first N records and ignores the rest.";
   }
@@ -22053,14 +21055,6 @@ var CFWQueryCommandSkip = class _CFWQueryCommandSkip extends CFWQueryCommand {
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>recordsToSkip:&nbsp;</b>(Optional) The number of records to skip.(Default: 1) </li><li><b>first:&nbsp;</b>(Optional) Set this to true to skip the first records instead of the last ones.(Default: false) </li><ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandSkip.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -22110,22 +21104,12 @@ var CFWQueryCommandSort = class _CFWQueryCommandSort extends CFWQueryCommand {
     __name(this, "CFWQueryCommandSort");
   }
   static COMMAND_NAME = "sort";
+  static TAGS = ["general"];
   fieldnames = new ArrayList();
   isReverseOrder = false;
   isReverseNulls = false;
   objectListToSort = new ArrayList();
   parts = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandSort.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
   descriptionShort() {
     return "Sorts the values based on the specified fields.";
   }
@@ -22134,14 +21118,6 @@ var CFWQueryCommandSort = class _CFWQueryCommandSort extends CFWQueryCommand {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be used for sorting.</p><p><b>reverse:&nbsp;</b> Set to true to reverse the sort order.</p><p><b>reversenulls:&nbsp;</b> Set to true to list null values first.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandSort.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -22212,23 +21188,13 @@ var CFWQueryCommandStats = class _CFWQueryCommandStats extends CFWQueryCommand {
     __name(this, "CFWQueryCommandStats");
   }
   static COMMAND_NAME = "stats";
+  static TAGS = ["statistics"];
   parts = null;
   groupByFieldnames = new ArrayList();
   functionMap = new LinkedHashMap();
   groupMap = new LinkedHashMap();
   detectedFieldnames = new ArrayList();
   assignments = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandStats.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STATS);
-    return tags;
-  }
   descriptionShort() {
     return "Creates statistics based on field values.";
   }
@@ -22237,14 +21203,6 @@ var CFWQueryCommandStats = class _CFWQueryCommandStats extends CFWQueryCommand {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>arrayOfFieldnames:&nbsp;</b>The names of the fields used to group the statistics.</p><p><b>targetFieldname:&nbsp;</b>Name of the field to assign the resulting aggregation value.</p><p><b>function(params):&nbsp;</b>Call of an aggregation function.</p></p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandStats.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (let i = 0; i < this.parts.size(); i++) {
@@ -22324,6 +21282,7 @@ var CFWQueryCommandStatsMatrix = class _CFWQueryCommandStatsMatrix extends CFWQu
     __name(this, "CFWQueryCommandStatsMatrix");
   }
   static COMMAND_NAME = "statsmatrix";
+  static TAGS = ["statistics"];
   parts = null;
   rowFieldnames = new ArrayList();
   functionMap = new LinkedHashMap();
@@ -22341,14 +21300,6 @@ var CFWQueryCommandStatsMatrix = class _CFWQueryCommandStatsMatrix extends CFWQu
     listFormatterParams.add(true);
     this.listFormatter = QueryPartValue.newJson(listFormatterParams);
   }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandStatsMatrix.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STATS);
-    return tags;
-  }
   descriptionShort() {
     return "Creates statistics based on two fields used for columns, rows and an aggregation of values.";
   }
@@ -22357,14 +21308,6 @@ var CFWQueryCommandStatsMatrix = class _CFWQueryCommandStatsMatrix extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>columnFieldname:&nbsp;</b>The name of the field used as the identifier for the columns.</p><p><b>rowFieldname:&nbsp;</b>The name of the field(s) used as the identifier for the rows as a string or array of strings.</p><p><b>targetFieldname:&nbsp;</b>Name of the field to assign the resulting aggregation value.</p><p><b>function(params):&nbsp;</b>Call of an aggregation function.</p></p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandStatsMatrix.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (let i = 0; i < this.parts.size(); i++) {
@@ -22467,6 +21410,7 @@ var CFWQueryCommandStored = class _CFWQueryCommandStored extends CFWQueryCommand
     __name(this, "CFWQueryCommandStored");
   }
   static COMMAND_NAME = "stored";
+  static TAGS = ["coding", "general"];
   static logger = CFWLog.getLogger(_CFWQueryCommandStored.name);
   parts = null;
   fieldsToMove = new ArrayList();
@@ -22474,18 +21418,6 @@ var CFWQueryCommandStored = class _CFWQueryCommandStored extends CFWQueryCommand
   params = null;
   commandsToRemove = new ArrayList();
   queuingQueue = new LinkedBlockingQueue();
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandStored.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
   descriptionShort() {
     return "Inserts executes all the commands of the selected stored query in this place.";
   }
@@ -22494,12 +21426,6 @@ var CFWQueryCommandStored = class _CFWQueryCommandStored extends CFWQueryCommand
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>query:&nbsp;</b>The stored query that should be executed (use Ctrl + Space for autocomplete).</li><li><b>params:&nbsp;</b>(Optional)The parameters for the stored query (use Ctrl + Space for autocomplete).</li><li><b>remove:&nbsp;</b>(Optional)Names of commands that should be removed.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandStored.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
   }
   autocomplete(result, helper) {
     CFW.DB.StoredQuery.autocompleteStoredQuery(result, helper);
@@ -22599,22 +21525,12 @@ var CFWQueryCommandTail = class _CFWQueryCommandTail extends CFWQueryCommand {
     __name(this, "CFWQueryCommandTail");
   }
   static COMMAND_NAME = "tail";
+  static TAGS = ["filter"];
   static logger = CFWLog.getLogger(_CFWQueryCommandTail.name);
   numberOfRecords = 100;
   sizedQueue = null;
   recordCounter = 0;
   parts = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandTail.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FILTER);
-    return tags;
-  }
   descriptionShort() {
     return "Takes the last N records and ignores the rest.";
   }
@@ -22623,14 +21539,6 @@ var CFWQueryCommandTail = class _CFWQueryCommandTail extends CFWQueryCommand {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>number:&nbsp;</b>The number of records to pass to the next command.(Optional, default is 100) </p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandTail.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -22672,6 +21580,7 @@ var CFWQueryCommandTopN = class _CFWQueryCommandTopN extends CFWQueryCommand {
     __name(this, "CFWQueryCommandTopN");
   }
   static COMMAND_NAME = "topN";
+  static TAGS = ["aggregation"];
   fieldnames = new ArrayList();
   N = 10;
   valueField = null;
@@ -22681,17 +21590,6 @@ var CFWQueryCommandTopN = class _CFWQueryCommandTopN extends CFWQueryCommand {
   isReverseNulls = false;
   objectListToSort = new ArrayList();
   parts = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandTopN.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionShort() {
     return "Sorts the records by a specified value and only keeps the top N records.";
   }
@@ -22708,14 +21606,6 @@ var CFWQueryCommandTopN = class _CFWQueryCommandTopN extends CFWQueryCommand {
 	<li><b>reversenulls:&nbsp;</b> Set to true to list null values first.</li>
 </ul>
 `;
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandTopN.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -22793,23 +21683,12 @@ var CFWQueryCommandUnbox = class _CFWQueryCommandUnbox extends CFWQueryCommand {
     __name(this, "CFWQueryCommandUnbox");
   }
   static COMMAND_NAME = "unbox";
+  static TAGS = ["arrays", "objects"];
   static logger = CFWLog.getLogger(_CFWQueryCommandUnbox.name);
   unboxFields = null;
   firstExecution = true;
   doReplaceOriginal = false;
   parts = null;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandUnbox.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
   descriptionShort() {
     return "Replaces records by unboxing one or more of their fields. Uses the value of the fields as new records.";
   }
@@ -22818,14 +21697,6 @@ var CFWQueryCommandUnbox = class _CFWQueryCommandUnbox extends CFWQueryCommand {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldnameOrPath:&nbsp;</b> Fieldnames or JSON paths that should be used as replacement.</p><p><b>replace:&nbsp;</b> Toogle if the original fields should be replaced.(Default: false)</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandUnbox.COMMAND_NAME + ".html");
-  }
-  setAndValidateQueryParts(parser, parts) {
-    this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     const queryContext = this.parent.getContext();
@@ -22926,21 +21797,13 @@ var CFWQueryCommandUndefinedTo = class _CFWQueryCommandUndefinedTo extends CFWQu
     __name(this, "CFWQueryCommandUndefinedTo");
   }
   static COMMAND_NAME = "undefinedto";
+  static TAGS = ["general", "coding"];
   static logger = CFWLog.getLogger(_CFWQueryCommandUndefinedTo.name);
   assignmentParts = new ArrayList();
   replacement = " ";
   fieldnames = new ArrayList();
-  constructor(parent) {
-    super(parent);
-  }
   uniqueNameAndAliases() {
     return [_CFWQueryCommandUndefinedTo.COMMAND_NAME, "undefto"];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
   }
   descriptionShort() {
     return "Handles undefined values(missing fields) by specifying the value.";
@@ -22951,20 +21814,8 @@ var CFWQueryCommandUndefinedTo = class _CFWQueryCommandUndefinedTo extends CFWQu
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>value:&nbsp;</b> The value that should be used instead of undefined.</li><li><b>fieldnames:&nbsp;</b> Names of the fields that should be affected by the command. Affects all if not specified.</li></ul>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandUndefinedTo.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
-    for (let i = 0; i < parts.size(); i++) {
-      const currentPart = parts.get(i);
-      if (currentPart instanceof QueryPartAssignment) {
-        this.assignmentParts.add(currentPart);
-      } else {
-        parser.throwParseException(_CFWQueryCommandUndefinedTo.COMMAND_NAME + ": Only parameters(key=value) are allowed.", currentPart);
-      }
-    }
-  }
-  autocomplete(result, helper) {
+    this.addAssignments(parser, parts);
   }
   initializeAction() {
     for (const assignment of this.assignmentParts) {
@@ -23013,21 +21864,11 @@ var CFWQueryCommandUnhide = class _CFWQueryCommandUnhide extends CFWQueryCommand
     __name(this, "CFWQueryCommandUnhide");
   }
   static COMMAND_NAME = "unhide";
+  static TAGS = ["format"];
   static logger = CFWLog.getLogger(_CFWQueryCommandUnhide.name);
   parts = null;
   fieldnames = new ArrayList();
   areFieldnamesAdded = false;
-  constructor(parent) {
-    super(parent);
-  }
-  uniqueNameAndAliases() {
-    return [_CFWQueryCommandUnhide.COMMAND_NAME];
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionShort() {
     return "Unhides the specified fields to show them on the UI.";
   }
@@ -23037,16 +21878,11 @@ var CFWQueryCommandUnhide = class _CFWQueryCommandUnhide extends CFWQueryCommand
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be unhidden.</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".commands", "command_" + _CFWQueryCommandUnhide.COMMAND_NAME + ".html");
-  }
   setAndValidateQueryParts(parser, parts) {
     if (parts.size() === 0) {
       throw new ParseException(_CFWQueryCommandUnhide.COMMAND_NAME + ": please specify at least one fieldname.", -1);
     }
     this.parts = parts;
-  }
-  autocomplete(result, helper) {
   }
   initializeAction() {
     for (const part of this.parts) {
@@ -23091,10 +21927,10 @@ var CFWQueryFunction = class {
     this.context = context;
   }
   uniqueName() {
-    throw new Error("CFWQueryFunction.uniqueName() has to be implemented.");
+    return this.constructor.FUNCTION_NAME;
   }
   getTags() {
-    throw new Error("CFWQueryFunction.getTags() has to be implemented.");
+    return new TreeSet(this.constructor.TAGS);
   }
   descriptionShort() {
     throw new Error("CFWQueryFunction.descriptionShort() has to be implemented.");
@@ -23106,13 +21942,12 @@ var CFWQueryFunction = class {
     throw new Error("CFWQueryFunction.descriptionSyntaxDetailsHTML() has to be implemented.");
   }
   descriptionHTML() {
-    throw new Error("CFWQueryFunction.descriptionHTML() has to be implemented.");
+    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + this.uniqueName() + ".html");
   }
   supportsAggregation() {
-    throw new Error("CFWQueryFunction.supportsAggregation() has to be implemented.");
+    return false;
   }
   aggregate(object, parameters) {
-    throw new Error("CFWQueryFunction.aggregate() has to be implemented.");
   }
   validateQueryParts(partsArray, doCheckPermissions) {
     return true;
@@ -23127,7 +21962,6 @@ var CFWQueryFunction = class {
     throw new Error("CFWQueryFunction.execute() has to be implemented.");
   }
   autocomplete(result, helper) {
-    return;
   }
   getContext() {
     return this.context;
@@ -23145,17 +21979,7 @@ var CFWQueryFunctionAbs = class _CFWQueryFunctionAbs extends CFWQueryFunction {
     __name(this, "CFWQueryFunctionAbs");
   }
   static FUNCTION_NAME = "abs";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionAbs.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    return tags;
-  }
+  static TAGS = ["math"];
   descriptionSyntax() {
     return _CFWQueryFunctionAbs.FUNCTION_NAME + "(number)";
   }
@@ -23164,14 +21988,6 @@ var CFWQueryFunctionAbs = class _CFWQueryFunctionAbs extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>number:&nbsp;</b>The number you want the absolute value for.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionAbs.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -23193,19 +22009,9 @@ var CFWQueryFunctionArray = class _CFWQueryFunctionArray extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionArray");
   }
   static FUNCTION_NAME = "array";
+  static TAGS = ["aggregation"];
   valuesList = new ArrayList();
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionArray.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionArray.FUNCTION_NAME + "(valueOrFieldname, includeNulls, doSort)";
   }
@@ -23214,9 +22020,6 @@ var CFWQueryFunctionArray = class _CFWQueryFunctionArray extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li><li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li><li><b>doSort:&nbsp;</b>(Optional) Specify if the resulting array should be sorted.(Default: true)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionArray.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -23288,17 +22091,7 @@ var CFWQueryFunctionArrayAdd = class _CFWQueryFunctionArrayAdd extends CFWQueryF
     __name(this, "CFWQueryFunctionArrayAdd");
   }
   static FUNCTION_NAME = "arrayAdd";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionArrayAdd.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    return tags;
-  }
+  static TAGS = ["arrays"];
   descriptionSyntax() {
     return _CFWQueryFunctionArrayAdd.FUNCTION_NAME + "(valueOrFieldname, addThis, addThis, ...)";
   }
@@ -23307,14 +22100,6 @@ var CFWQueryFunctionArrayAdd = class _CFWQueryFunctionArrayAdd extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The array the value should be added to.</li><li><b>addThis:&nbsp;</b>The values that should be added.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionArrayAdd.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -23337,17 +22122,7 @@ var CFWQueryFunctionArrayConcat = class _CFWQueryFunctionArrayConcat extends CFW
     __name(this, "CFWQueryFunctionArrayConcat");
   }
   static FUNCTION_NAME = "arrayConcat";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionArrayConcat.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    return tags;
-  }
+  static TAGS = ["arrays"];
   descriptionSyntax() {
     return _CFWQueryFunctionArrayConcat.FUNCTION_NAME + "(valueOrFieldname, valueOrFieldname, ...)";
   }
@@ -23356,14 +22131,6 @@ var CFWQueryFunctionArrayConcat = class _CFWQueryFunctionArrayConcat extends CFW
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The array, value or fieldname that should be concatenated.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionArrayConcat.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const result = new JsonArray();
@@ -23385,17 +22152,7 @@ var CFWQueryFunctionArrayDedup = class _CFWQueryFunctionArrayDedup extends CFWQu
     __name(this, "CFWQueryFunctionArrayDedup");
   }
   static FUNCTION_NAME = "arrayDedup";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionArrayDedup.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    return tags;
-  }
+  static TAGS = ["arrays"];
   descriptionSyntax() {
     return _CFWQueryFunctionArrayDedup.FUNCTION_NAME + "(arrayOrFieldname)";
   }
@@ -23404,14 +22161,6 @@ var CFWQueryFunctionArrayDedup = class _CFWQueryFunctionArrayDedup extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The array that should be deduplicated.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionArrayDedup.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const result = new JsonArray();
@@ -23441,18 +22190,7 @@ var CFWQueryFunctionArrayLookup = class _CFWQueryFunctionArrayLookup extends CFW
     __name(this, "CFWQueryFunctionArrayLookup");
   }
   static FUNCTION_NAME = "arrayLookup";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionArrayLookup.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
+  static TAGS = ["coding", "objects"];
   descriptionSyntax() {
     return _CFWQueryFunctionArrayLookup.FUNCTION_NAME + "(object, keyFieldname, keyValue, lookupFieldname)";
   }
@@ -23461,14 +22199,6 @@ var CFWQueryFunctionArrayLookup = class _CFWQueryFunctionArrayLookup extends CFW
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>array:&nbsp;</b>The array of objects to lookup the value in.</li><li><b>keyFieldname:&nbsp;</b>The name of the field which should match the keyValue.</li><li><b>keyValue:&nbsp;</b>The key to lookup.</li><li><b>lookupFieldname:&nbsp;</b>The name of the field whose value should be returned.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionArrayLookup.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 4) {
@@ -23506,17 +22236,7 @@ var CFWQueryFunctionArrayReverse = class _CFWQueryFunctionArrayReverse extends C
     __name(this, "CFWQueryFunctionArrayReverse");
   }
   static FUNCTION_NAME = "arrayReverse";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionArrayReverse.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    return tags;
-  }
+  static TAGS = ["arrays"];
   descriptionSyntax() {
     return _CFWQueryFunctionArrayReverse.FUNCTION_NAME + "(arrayOrFieldname)";
   }
@@ -23525,14 +22245,6 @@ var CFWQueryFunctionArrayReverse = class _CFWQueryFunctionArrayReverse extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The array that should be reversed.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionArrayReverse.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const result = new JsonArray();
@@ -23556,17 +22268,7 @@ var CFWQueryFunctionArraySplit = class _CFWQueryFunctionArraySplit extends CFWQu
     __name(this, "CFWQueryFunctionArraySplit");
   }
   static FUNCTION_NAME = "arraySplit";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionArraySplit.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    return tags;
-  }
+  static TAGS = ["arrays"];
   descriptionSyntax() {
     return _CFWQueryFunctionArraySplit.FUNCTION_NAME + "(arrayOrFieldname, chunkSize)";
   }
@@ -23575,14 +22277,6 @@ var CFWQueryFunctionArraySplit = class _CFWQueryFunctionArraySplit extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The array, value or fieldname that should be concatenated.</li><li><b>chunkSize:&nbsp;</b>(Optional)The size of the chunk, default 10.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionArraySplit.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const result = new JsonArray();
@@ -23623,18 +22317,7 @@ var CFWQueryFunctionArrayStringify = class _CFWQueryFunctionArrayStringify exten
     __name(this, "CFWQueryFunctionArrayStringify");
   }
   static FUNCTION_NAME = "arrayStringify";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionArrayStringify.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["arrays", "strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionArrayStringify.FUNCTION_NAME + "(arrayOrFieldname, separator, quoteCharacter)";
   }
@@ -23643,14 +22326,6 @@ var CFWQueryFunctionArrayStringify = class _CFWQueryFunctionArrayStringify exten
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The array, value or fieldname that should be concatenated.</li><li><b>separator:&nbsp;</b>(Optional)The separator, default comma.</li><li><b>quoteCharacter:&nbsp;</b>(Optional)The character used to quote the string, default double quotes.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionArrayStringify.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const result = new StringBuilder();
@@ -23686,22 +22361,11 @@ var CFWQueryFunctionAvg = class _CFWQueryFunctionAvg extends CFWQueryFunction {
     __name(this, "CFWQueryFunctionAvg");
   }
   static FUNCTION_NAME = "avg";
+  static TAGS = ["math", "aggregation"];
   count = 0;
   sum = new BigDecimal(0);
   isAggregated = false;
   precision = 3;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionAvg.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionAvg.FUNCTION_NAME + "(valueOrFieldname, includeNulls, precision)";
   }
@@ -23710,9 +22374,6 @@ var CFWQueryFunctionAvg = class _CFWQueryFunctionAvg extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the average.</p><p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the average(Default:false).</p><p><b>precision:&nbsp;</b>(Optional)Decimal precision of the result.(Default:3)</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionAvg.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -23787,17 +22448,7 @@ var CFWQueryFunctionCase = class _CFWQueryFunctionCase extends CFWQueryFunction 
     __name(this, "CFWQueryFunctionCase");
   }
   static FUNCTION_NAME = "case";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionCase.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionCase.FUNCTION_NAME + "(condition1, value1, condition2, value2, ...)";
   }
@@ -23806,14 +22457,6 @@ var CFWQueryFunctionCase = class _CFWQueryFunctionCase extends CFWQueryFunction 
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>condition:&nbsp;</b>The condition to evaluate for the case-statement.</li><li><b>trueValue:&nbsp;</b>The value to return if the condition is true.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionCase.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   doPreEvaluate() {
     return false;
@@ -23849,17 +22492,7 @@ var CFWQueryFunctionCeil = class _CFWQueryFunctionCeil extends CFWQueryFunction 
     __name(this, "CFWQueryFunctionCeil");
   }
   static FUNCTION_NAME = "ceil";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionCeil.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    return tags;
-  }
+  static TAGS = ["math"];
   descriptionSyntax() {
     return _CFWQueryFunctionCeil.FUNCTION_NAME + "(number)";
   }
@@ -23868,14 +22501,6 @@ var CFWQueryFunctionCeil = class _CFWQueryFunctionCeil extends CFWQueryFunction 
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>number:&nbsp;</b>The value that should be rounded.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionCeil.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -23897,18 +22522,7 @@ var CFWQueryFunctionClone = class _CFWQueryFunctionClone extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionClone");
   }
   static FUNCTION_NAME = "clone";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionClone.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
+  static TAGS = ["arrays", "objects"];
   descriptionSyntax() {
     return _CFWQueryFunctionClone.FUNCTION_NAME + "(valueOrFieldname)";
   }
@@ -23917,14 +22531,6 @@ var CFWQueryFunctionClone = class _CFWQueryFunctionClone extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value to get create a clone from.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionClone.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -23944,17 +22550,7 @@ var CFWQueryFunctionCoalesce = class _CFWQueryFunctionCoalesce extends CFWQueryF
     __name(this, "CFWQueryFunctionCoalesce");
   }
   static FUNCTION_NAME = "coalesce";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionCoalesce.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionCoalesce.FUNCTION_NAME + "(value1, value2, ...)";
   }
@@ -23963,14 +22559,6 @@ var CFWQueryFunctionCoalesce = class _CFWQueryFunctionCoalesce extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>value:&nbsp;</b>The values that are either null or not null.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionCoalesce.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() > 0) {
@@ -23988,17 +22576,9 @@ var CFWQueryFunctionContains = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionContains");
   }
-  constructor(context) {
-    super(context);
-  }
+  static TAGS = ["arrays", "objects"];
   uniqueName() {
     return "contains";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
   }
   descriptionSyntax() {
     return "contains(valueOrFieldname, itemToFind)";
@@ -24008,14 +22588,6 @@ var CFWQueryFunctionContains = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname to bechecked by the contains operation.</p><p><b>itemToFind:&nbsp;</b>The item that should be searched in the value.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_contains.html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let result = false;
@@ -24072,20 +22644,10 @@ var CFWQueryFunctionCorr = class _CFWQueryFunctionCorr extends CFWQueryFunction 
     __name(this, "CFWQueryFunctionCorr");
   }
   static FUNCTION_NAME = "corr";
+  static TAGS = ["aggregation"];
   valuesX = new ArrayList();
   valuesY = new ArrayList();
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionCorr.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionCorr.FUNCTION_NAME + "(valueOrFieldname, valueOrFieldname)";
   }
@@ -24094,9 +22656,6 @@ var CFWQueryFunctionCorr = class _CFWQueryFunctionCorr extends CFWQueryFunction 
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionCorr.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -24183,17 +22742,7 @@ var CFWQueryFunctionCos = class _CFWQueryFunctionCos extends CFWQueryFunction {
     __name(this, "CFWQueryFunctionCos");
   }
   static FUNCTION_NAME = "cos";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionCos.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    return tags;
-  }
+  static TAGS = ["math"];
   descriptionSyntax() {
     return _CFWQueryFunctionCos.FUNCTION_NAME + "(number, useDegrees)";
   }
@@ -24202,14 +22751,6 @@ var CFWQueryFunctionCos = class _CFWQueryFunctionCos extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>number:&nbsp;</b>The value you want the cosine value for.</li><li><b>useDegrees:&nbsp;</b>(Optional)Set to true to use degrees instead of radians for first parameter.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionCos.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -24242,20 +22783,9 @@ var CFWQueryFunctionCount = class _CFWQueryFunctionCount extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionCount");
   }
   static FUNCTION_NAME = "count";
+  static TAGS = ["math", "aggregation"];
   count = 0;
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionCount.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionCount.FUNCTION_NAME + "(valueOrFieldname, countNulls)";
   }
@@ -24264,9 +22794,6 @@ var CFWQueryFunctionCount = class _CFWQueryFunctionCount extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the count.</p><p><b>countNulls:&nbsp;</b>(Optional)Toggle if null values and empty strings should be counted or not(Default:false).</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionCount.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -24315,20 +22842,9 @@ var CFWQueryFunctionCountIf = class _CFWQueryFunctionCountIf extends CFWQueryFun
     __name(this, "CFWQueryFunctionCountIf");
   }
   static FUNCTION_NAME = "countif";
+  static TAGS = ["math", "aggregation"];
   count = 0;
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionCountIf.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionCountIf.FUNCTION_NAME + "(condition)";
   }
@@ -24337,9 +22853,6 @@ var CFWQueryFunctionCountIf = class _CFWQueryFunctionCountIf extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>condition:&nbsp;</b>(Optional)An expression, if evaluates to true, increase count by one.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionCountIf.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -24381,19 +22894,11 @@ var CFWQueryFunctionCountNulls = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionCountNulls");
   }
+  static TAGS = ["math", "aggregation"];
   isAggregated = false;
   count = 0;
-  constructor(context) {
-    super(context);
-  }
   uniqueName() {
     return "countnulls";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
   }
   descriptionSyntax() {
     return "countnulls(valueOrFieldname)";
@@ -24403,9 +22908,6 @@ var CFWQueryFunctionCountNulls = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the count.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_countnulls.html");
   }
   supportsAggregation() {
     return true;
@@ -24462,17 +22964,7 @@ var CFWQueryFunctionCredentials = class _CFWQueryFunctionCredentials extends CFW
     __name(this, "CFWQueryFunctionCredentials");
   }
   static FUNCTION_NAME = "credentials";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionCredentials.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
+  static TAGS = ["general"];
   descriptionSyntax() {
     return _CFWQueryFunctionCredentials.FUNCTION_NAME + "(credentialsID)";
   }
@@ -24481,14 +22973,6 @@ var CFWQueryFunctionCredentials = class _CFWQueryFunctionCredentials extends CFW
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>credentialsID:&nbsp;</b>The id, name or object {&quot;id&quot;: 123, ...} to select the credentials.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionCredentials.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   validateQueryParts(partsArray, doCheckPermissions) {
     for (const current of partsArray) {
@@ -24561,17 +23045,7 @@ var CFWQueryFunctionDecode = class _CFWQueryFunctionDecode extends CFWQueryFunct
     __name(this, "CFWQueryFunctionDecode");
   }
   static FUNCTION_NAME = "decode";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionDecode.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionDecode.FUNCTION_NAME + "(stringToDecode)";
   }
@@ -24580,14 +23054,6 @@ var CFWQueryFunctionDecode = class _CFWQueryFunctionDecode extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringToDecode:&nbsp;</b>The string that should be decoded.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionDecode.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -24609,17 +23075,7 @@ var CFWQueryFunctionDecodeBase64 = class _CFWQueryFunctionDecodeBase64 extends C
     __name(this, "CFWQueryFunctionDecodeBase64");
   }
   static FUNCTION_NAME = "decodeBase64";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionDecodeBase64.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionDecodeBase64.FUNCTION_NAME + "(stringToDecode)";
   }
@@ -24628,14 +23084,6 @@ var CFWQueryFunctionDecodeBase64 = class _CFWQueryFunctionDecodeBase64 extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringToDecode:&nbsp;</b>The string that should be decoded.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionDecodeBase64.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -24657,19 +23105,9 @@ var CFWQueryFunctionDistinct = class _CFWQueryFunctionDistinct extends CFWQueryF
     __name(this, "CFWQueryFunctionDistinct");
   }
   static FUNCTION_NAME = "distinct";
+  static TAGS = ["aggregation"];
   distinctValues = new LinkedHashSet();
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionDistinct.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionDistinct.FUNCTION_NAME + "(valueOrFieldname, includeNulls, doSort)";
   }
@@ -24678,9 +23116,6 @@ var CFWQueryFunctionDistinct = class _CFWQueryFunctionDistinct extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li><li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li><li><b>doSort:&nbsp;</b>(Optional) Specify if the resulting array should be sorted.(Default: true)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionDistinct.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -24754,19 +23189,9 @@ var CFWQueryFunctionDistinctStream = class _CFWQueryFunctionDistinctStream exten
     __name(this, "CFWQueryFunctionDistinctStream");
   }
   static FUNCTION_NAME = "distinctStream";
+  static TAGS = ["aggregation"];
   distinctValues = new ArrayList();
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionDistinctStream.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionDistinctStream.FUNCTION_NAME + "(valueOrFieldname, includeNulls, doSort)";
   }
@@ -24775,9 +23200,6 @@ var CFWQueryFunctionDistinctStream = class _CFWQueryFunctionDistinctStream exten
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li><li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: true)</li><li><b>doSort:&nbsp;</b>(Optional) Specify if the resulting array should be sorted.(Default: false)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionDistinctStream.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -24854,17 +23276,7 @@ var CFWQueryFunctionEncode = class _CFWQueryFunctionEncode extends CFWQueryFunct
     __name(this, "CFWQueryFunctionEncode");
   }
   static FUNCTION_NAME = "encode";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionEncode.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionEncode.FUNCTION_NAME + "(stringToEncode)";
   }
@@ -24873,14 +23285,6 @@ var CFWQueryFunctionEncode = class _CFWQueryFunctionEncode extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringToEncode:&nbsp;</b>The string that should be encoded.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionEncode.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -24902,17 +23306,7 @@ var CFWQueryFunctionEncodeBase64 = class _CFWQueryFunctionEncodeBase64 extends C
     __name(this, "CFWQueryFunctionEncodeBase64");
   }
   static FUNCTION_NAME = "encodeBase64";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionEncodeBase64.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionEncodeBase64.FUNCTION_NAME + "(stringToEncode)";
   }
@@ -24921,14 +23315,6 @@ var CFWQueryFunctionEncodeBase64 = class _CFWQueryFunctionEncodeBase64 extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringToEncode:&nbsp;</b>The string that should be encoded.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionEncodeBase64.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -24950,17 +23336,7 @@ var CFWQueryFunctionEndsWith = class _CFWQueryFunctionEndsWith extends CFWQueryF
     __name(this, "CFWQueryFunctionEndsWith");
   }
   static FUNCTION_NAME = "endsWith";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionEndsWith.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionEndsWith.FUNCTION_NAME + "(stringOrFieldname, suffix)";
   }
@@ -24969,14 +23345,6 @@ var CFWQueryFunctionEndsWith = class _CFWQueryFunctionEndsWith extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should end with the specified suffix.</li><li><b>suffix:&nbsp;</b>The suffix the string should start with.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionEndsWith.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -25009,17 +23377,7 @@ var CFWQueryFunctionEarliest = class _CFWQueryFunctionEarliest extends CFWQueryF
     __name(this, "CFWQueryFunctionEarliest");
   }
   static FUNCTION_NAME = "earliest";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionEarliest.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionEarliest.FUNCTION_NAME + "(format, useUTC)";
   }
@@ -25028,14 +23386,6 @@ var CFWQueryFunctionEarliest = class _CFWQueryFunctionEarliest extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p><p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionEarliest.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const size = parameters.size();
@@ -25075,17 +23425,7 @@ var CFWQueryFunctionEarliestSet = class _CFWQueryFunctionEarliestSet extends CFW
     __name(this, "CFWQueryFunctionEarliestSet");
   }
   static FUNCTION_NAME = "earliestSet";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionEarliestSet.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionEarliestSet.FUNCTION_NAME + "(timeInMillis, offsetAmount, offsetUnit)";
   }
@@ -25094,14 +23434,6 @@ var CFWQueryFunctionEarliestSet = class _CFWQueryFunctionEarliestSet extends CFW
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>timeInMillis:&nbsp;</b>(Optional) The time in epoch milliseconds. If null, current earliest time is used.</li><li><b>offsetAmount:&nbsp;</b>(Optional) The amount to offset from present time.(Default: 0)</li><li><b>offsetUnit:&nbsp;</b>(Optional) The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionEarliestSet.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let epochMillis = null;
@@ -25149,17 +23481,7 @@ var CFWQueryFunctionExtract = class _CFWQueryFunctionExtract extends CFWQueryFun
     __name(this, "CFWQueryFunctionExtract");
   }
   static FUNCTION_NAME = "extract";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionExtract.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionExtract.FUNCTION_NAME + "(stringOrFieldname, regex, groupIndex)";
   }
@@ -25168,14 +23490,6 @@ var CFWQueryFunctionExtract = class _CFWQueryFunctionExtract extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</li><li><b>regex:&nbsp;</b>The regex string to use.</li><li><b>groupIndex:&nbsp;</b> (Optional) The index of the group to extract the value from (Default: 0).</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionExtract.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -25210,17 +23524,7 @@ var CFWQueryFunctionExtractAll = class _CFWQueryFunctionExtractAll extends CFWQu
     __name(this, "CFWQueryFunctionExtractAll");
   }
   static FUNCTION_NAME = "extractAll";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionExtractAll.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionExtractAll.FUNCTION_NAME + "(stringOrFieldname, regex, groupIndex)";
   }
@@ -25229,14 +23533,6 @@ var CFWQueryFunctionExtractAll = class _CFWQueryFunctionExtractAll extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</li><li><b>regex:&nbsp;</b>The regex string to use.</li><li><b>groupIndex:&nbsp;</b> (Optional) The index of the group to extract the value from (Default: 0).</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionExtractAll.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -25274,17 +23570,7 @@ var CFWQueryFunctionExtractBounds = class _CFWQueryFunctionExtractBounds extends
     __name(this, "CFWQueryFunctionExtractBounds");
   }
   static FUNCTION_NAME = "extractBounds";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionExtractBounds.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionExtractBounds.FUNCTION_NAME + "(stringOrFieldname, leftBound, rightBound)";
   }
@@ -25293,14 +23579,6 @@ var CFWQueryFunctionExtractBounds = class _CFWQueryFunctionExtractBounds extends
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</li><li><b>leftBound:&nbsp;</b>The left bound for the extraction.</li><li><b>rightBound:&nbsp;</b>The right bound for the extraction..</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionExtractBounds.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -25337,17 +23615,7 @@ var CFWQueryFunctionFields = class _CFWQueryFunctionFields extends CFWQueryFunct
     __name(this, "CFWQueryFunctionFields");
   }
   static FUNCTION_NAME = "fields";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionFields.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
+  static TAGS = ["general"];
   descriptionSyntax() {
     return _CFWQueryFunctionFields.FUNCTION_NAME + "(excludeFieldsArray)";
   }
@@ -25356,14 +23624,6 @@ var CFWQueryFunctionFields = class _CFWQueryFunctionFields extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>excludeFieldsArray:&nbsp;</b>(Optional) Array of fieldnames to exclude.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionFields.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   receiveStringParamsLiteral() {
     return true;
@@ -25388,18 +23648,8 @@ var CFWQueryFunctionFieldsMatching = class _CFWQueryFunctionFieldsMatching exten
     __name(this, "CFWQueryFunctionFieldsMatching");
   }
   static FUNCTION_NAME = "fieldsMatching";
+  static TAGS = ["general"];
   static patternCache = new HashMap();
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionFieldsMatching.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionFieldsMatching.FUNCTION_NAME + "(regex, regex...)";
   }
@@ -25408,14 +23658,6 @@ var CFWQueryFunctionFieldsMatching = class _CFWQueryFunctionFieldsMatching exten
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>regex:&nbsp;</b>The regular expression to match.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionFieldsMatching.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   receiveStringParamsLiteral() {
     return true;
@@ -25449,18 +23691,7 @@ var CFWQueryFunctionFileCSV = class _CFWQueryFunctionFileCSV extends CFWQueryFun
     __name(this, "CFWQueryFunctionFileCSV");
   }
   static FUNCTION_NAME = "fileCSV";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionFileCSV.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_FILE);
-    return tags;
-  }
+  static TAGS = ["coding", "file"];
   descriptionSyntax() {
     return _CFWQueryFunctionFileCSV.FUNCTION_NAME + "(fileID, separator)";
   }
@@ -25469,14 +23700,6 @@ var CFWQueryFunctionFileCSV = class _CFWQueryFunctionFileCSV extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li><li><b>separator:&nbsp;</b>The separator used in the CSV file. (default: ',')</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionFileCSV.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   autocomplete(result, helper) {
     CFW.DB.StoredFile.autocompleteFileForQuery(result, helper, null);
@@ -25515,18 +23738,7 @@ var CFWQueryFunctionFileExcel = class _CFWQueryFunctionFileExcel extends CFWQuer
     __name(this, "CFWQueryFunctionFileExcel");
   }
   static FUNCTION_NAME = "fileExcel";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionFileExcel.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_FILE);
-    return tags;
-  }
+  static TAGS = ["coding", "file"];
   descriptionSyntax() {
     return _CFWQueryFunctionFileExcel.FUNCTION_NAME + "(fileID, sheetName, header)";
   }
@@ -25535,14 +23747,6 @@ var CFWQueryFunctionFileExcel = class _CFWQueryFunctionFileExcel extends CFWQuer
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li><li><b>sheetName:&nbsp;</b>(Optional) The name of the Excel sheet that should be read. (default: first sheet in the excel file)</li><li><b>header:&nbsp;</b>(Optional) Toggle if the first row in the sheet is table a header. (default: true)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionFileExcel.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   autocomplete(result, helper) {
     CFW.DB.StoredFile.autocompleteFileForQuery(result, helper, null);
@@ -25589,18 +23793,7 @@ var CFWQueryFunctionFileJson = class _CFWQueryFunctionFileJson extends CFWQueryF
     __name(this, "CFWQueryFunctionFileJson");
   }
   static FUNCTION_NAME = "fileJson";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionFileJson.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_FILE);
-    return tags;
-  }
+  static TAGS = ["coding", "file"];
   descriptionSyntax() {
     return _CFWQueryFunctionFileJson.FUNCTION_NAME + "(fileID)";
   }
@@ -25609,14 +23802,6 @@ var CFWQueryFunctionFileJson = class _CFWQueryFunctionFileJson extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionFileJson.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   autocomplete(result, helper) {
     CFW.DB.StoredFile.autocompleteFileForQuery(result, helper, null);
@@ -25645,18 +23830,7 @@ var CFWQueryFunctionFileString = class _CFWQueryFunctionFileString extends CFWQu
     __name(this, "CFWQueryFunctionFileString");
   }
   static FUNCTION_NAME = "fileString";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionFileString.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_FILE);
-    return tags;
-  }
+  static TAGS = ["coding", "file"];
   descriptionSyntax() {
     return _CFWQueryFunctionFileString.FUNCTION_NAME + "(fileID)";
   }
@@ -25665,14 +23839,6 @@ var CFWQueryFunctionFileString = class _CFWQueryFunctionFileString extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionFileString.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   autocomplete(result, helper) {
     CFW.DB.StoredFile.autocompleteFileForQuery(result, helper, null);
@@ -25701,20 +23867,10 @@ var CFWQueryFunctionFirst = class _CFWQueryFunctionFirst extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionFirst");
   }
   static FUNCTION_NAME = "first";
+  static TAGS = ["aggregation"];
   isFirstFound = false;
   firstValue = QueryPartValue.newNull();
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionFirst.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionFirst.FUNCTION_NAME + "(valueOrFieldname, includeNulls)";
   }
@@ -25723,9 +23879,6 @@ var CFWQueryFunctionFirst = class _CFWQueryFunctionFirst extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li><li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionFirst.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -25788,17 +23941,7 @@ var CFWQueryFunctionFloor = class _CFWQueryFunctionFloor extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionFloor");
   }
   static FUNCTION_NAME = "floor";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionFloor.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    return tags;
-  }
+  static TAGS = ["math"];
   descriptionSyntax() {
     return _CFWQueryFunctionFloor.FUNCTION_NAME + "(number)";
   }
@@ -25807,14 +23950,6 @@ var CFWQueryFunctionFloor = class _CFWQueryFunctionFloor extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>number:&nbsp;</b>The value that should be rounded down.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionFloor.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -25836,17 +23971,7 @@ var CFWQueryFunctionGlobals = class _CFWQueryFunctionGlobals extends CFWQueryFun
     __name(this, "CFWQueryFunctionGlobals");
   }
   static FUNCTION_NAME = "globals";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionGlobals.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionGlobals.FUNCTION_NAME + "(propertyName [, propertyValue])";
   }
@@ -25858,11 +23983,6 @@ var CFWQueryFunctionGlobals = class _CFWQueryFunctionGlobals extends CFWQueryFun
   }
   descriptionHTML() {
     return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionGlobals.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -25885,12 +24005,6 @@ var CFWQueryFunctionG = class _CFWQueryFunctionG extends CFWQueryFunctionGlobals
     __name(this, "CFWQueryFunctionG");
   }
   static FUNCTION_NAME = "g";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionG.FUNCTION_NAME;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionG.FUNCTION_NAME + "(propertyName [, propertyValue])";
   }
@@ -25904,17 +24018,7 @@ var CFWQueryFunctionIf = class _CFWQueryFunctionIf extends CFWQueryFunction {
     __name(this, "CFWQueryFunctionIf");
   }
   static FUNCTION_NAME = "if";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIf.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionIf.FUNCTION_NAME + "(condition, trueValue, falseValue)";
   }
@@ -25923,14 +24027,6 @@ var CFWQueryFunctionIf = class _CFWQueryFunctionIf extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>condition:&nbsp;</b>The condition to evaluate for the if-statement.</li><li><b>trueValue:&nbsp;</b>The value to return if the condition is true.</li><li><b>falseValue:&nbsp;</b>The value to return if the condition is false.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIf.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   doPreEvaluate() {
     return false;
@@ -25964,19 +24060,7 @@ var CFWQueryFunctionIndexOf = class _CFWQueryFunctionIndexOf extends CFWQueryFun
     __name(this, "CFWQueryFunctionIndexOf");
   }
   static FUNCTION_NAME = "indexof";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIndexOf.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
+  static TAGS = ["strings", "arrays", "objects"];
   descriptionSyntax() {
     return _CFWQueryFunctionIndexOf.FUNCTION_NAME + "(stringOrFieldname, searchString[, beginIndex])";
   }
@@ -25985,14 +24069,6 @@ var CFWQueryFunctionIndexOf = class _CFWQueryFunctionIndexOf extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a value should be searched.</p><p><b>searchString:&nbsp;</b>The string to search for.</p><p><b>beginIndex:&nbsp;</b>(Optional)The index to start the search from. This parameter is ignored if the first parameter value is an array or object.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIndexOf.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const valuetoSearchIn = parameters.get(0);
@@ -26232,17 +24308,7 @@ var CFWQueryFunctionIntervalPoints = class _CFWQueryFunctionIntervalPoints exten
   }
   static FIELDNAME_META_INTERVALPOINTS = "cfw-intervalMaxPoints";
   static FUNCTION_NAME = "intervalpoints";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIntervalPoints.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionIntervalPoints.FUNCTION_NAME + "(maxPoints)";
   }
@@ -26251,14 +24317,6 @@ var CFWQueryFunctionIntervalPoints = class _CFWQueryFunctionIntervalPoints exten
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>maxPoints:&nbsp;</b> Maximum number of points for interval calculations.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIntervalPoints.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (!parameters.isEmpty()) {
@@ -26284,18 +24342,8 @@ var CFWQueryFunctionInterval = class _CFWQueryFunctionInterval extends CFWQueryF
     __name(this, "CFWQueryFunctionInterval");
   }
   static FUNCTION_NAME = "interval";
+  static TAGS = ["time"];
   cachedAmount = -1;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionInterval.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionInterval.FUNCTION_NAME + "()";
   }
@@ -26304,14 +24352,6 @@ var CFWQueryFunctionInterval = class _CFWQueryFunctionInterval extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "&nbsp;";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionInterval.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (this.cachedAmount === -1) {
@@ -26331,18 +24371,8 @@ var CFWQueryFunctionIntervalUnit = class _CFWQueryFunctionIntervalUnit extends C
     __name(this, "CFWQueryFunctionIntervalUnit");
   }
   static FUNCTION_NAME = "intervalunit";
+  static TAGS = ["time"];
   cachedUnit = null;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIntervalUnit.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionIntervalUnit.FUNCTION_NAME + "()";
   }
@@ -26351,14 +24381,6 @@ var CFWQueryFunctionIntervalUnit = class _CFWQueryFunctionIntervalUnit extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "&nbsp;";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIntervalUnit.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (this.cachedUnit == null) {
@@ -26377,18 +24399,7 @@ var CFWQueryFunctionIsArray = class _CFWQueryFunctionIsArray extends CFWQueryFun
     __name(this, "CFWQueryFunctionIsArray");
   }
   static FUNCTION_NAME = "isArray";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIsArray.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    return tags;
-  }
+  static TAGS = ["coding", "arrays"];
   descriptionSyntax() {
     return _CFWQueryFunctionIsArray.FUNCTION_NAME + "(valueOrFieldname)";
   }
@@ -26397,14 +24408,6 @@ var CFWQueryFunctionIsArray = class _CFWQueryFunctionIsArray extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIsArray.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 1) {
@@ -26420,17 +24423,7 @@ var CFWQueryFunctionIsBoolean = class _CFWQueryFunctionIsBoolean extends CFWQuer
     __name(this, "CFWQueryFunctionIsBoolean");
   }
   static FUNCTION_NAME = "isboolean";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIsBoolean.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionIsBoolean.FUNCTION_NAME + "(valueOrFieldname, allowStrings)";
   }
@@ -26439,14 +24432,6 @@ var CFWQueryFunctionIsBoolean = class _CFWQueryFunctionIsBoolean extends CFWQuer
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li><li><b>allowStrings:&nbsp;</b>(true) If set to false, if the value is of type string will return false even if the string is a boolean. (Default: true)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIsBoolean.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 1) {
@@ -26470,17 +24455,7 @@ var CFWQueryFunctionIsNull = class _CFWQueryFunctionIsNull extends CFWQueryFunct
     __name(this, "CFWQueryFunctionIsNull");
   }
   static FUNCTION_NAME = "isnull";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIsNull.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionIsNull.FUNCTION_NAME + "(valueOrFieldname)";
   }
@@ -26489,14 +24464,6 @@ var CFWQueryFunctionIsNull = class _CFWQueryFunctionIsNull extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIsNull.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 1) {
@@ -26512,17 +24479,7 @@ var CFWQueryFunctionIsNullOrEmpty = class _CFWQueryFunctionIsNullOrEmpty extends
     __name(this, "CFWQueryFunctionIsNullOrEmpty");
   }
   static FUNCTION_NAME = "isnullorempty";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIsNullOrEmpty.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionIsNullOrEmpty.FUNCTION_NAME + "(valueOrFieldname)";
   }
@@ -26531,14 +24488,6 @@ var CFWQueryFunctionIsNullOrEmpty = class _CFWQueryFunctionIsNullOrEmpty extends
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIsNullOrEmpty.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 1) {
@@ -26554,17 +24503,7 @@ var CFWQueryFunctionIsNumber = class _CFWQueryFunctionIsNumber extends CFWQueryF
     __name(this, "CFWQueryFunctionIsNumber");
   }
   static FUNCTION_NAME = "isnumber";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIsNumber.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionIsNumber.FUNCTION_NAME + "(valueOrFieldname, allowStrings)";
   }
@@ -26573,14 +24512,6 @@ var CFWQueryFunctionIsNumber = class _CFWQueryFunctionIsNumber extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li><li><b>allowStrings:&nbsp;</b>(true) If set to false, if the value is of type string will return false even if the string is a number. (Default: true)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIsNumber.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 1) {
@@ -26604,18 +24535,7 @@ var CFWQueryFunctionIsObject = class _CFWQueryFunctionIsObject extends CFWQueryF
     __name(this, "CFWQueryFunctionIsObject");
   }
   static FUNCTION_NAME = "isobject";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIsObject.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
+  static TAGS = ["coding", "objects"];
   descriptionSyntax() {
     return _CFWQueryFunctionIsObject.FUNCTION_NAME + "(valueOrFieldname)";
   }
@@ -26624,14 +24544,6 @@ var CFWQueryFunctionIsObject = class _CFWQueryFunctionIsObject extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIsObject.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 1) {
@@ -26647,17 +24559,7 @@ var CFWQueryFunctionIsString = class _CFWQueryFunctionIsString extends CFWQueryF
     __name(this, "CFWQueryFunctionIsString");
   }
   static FUNCTION_NAME = "isstring";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIsString.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionIsString.FUNCTION_NAME + "(valueOrFieldname)";
   }
@@ -26666,14 +24568,6 @@ var CFWQueryFunctionIsString = class _CFWQueryFunctionIsString extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIsString.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 1) {
@@ -26689,17 +24583,7 @@ var CFWQueryFunctionIsUndef = class _CFWQueryFunctionIsUndef extends CFWQueryFun
     __name(this, "CFWQueryFunctionIsUndef");
   }
   static FUNCTION_NAME = "isundef";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionIsUndef.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionIsUndef.FUNCTION_NAME + "(fieldname)";
   }
@@ -26708,14 +24592,6 @@ var CFWQueryFunctionIsUndef = class _CFWQueryFunctionIsUndef extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fieldname:&nbsp;</b>The value or field that should be checked.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionIsUndef.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   receiveStringParamsLiteral() {
     return true;
@@ -26734,19 +24610,9 @@ var CFWQueryFunctionLast = class _CFWQueryFunctionLast extends CFWQueryFunction 
     __name(this, "CFWQueryFunctionLast");
   }
   static FUNCTION_NAME = "last";
+  static TAGS = ["aggregation"];
   lastValue = QueryPartValue.newNull();
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionLast.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionLast.FUNCTION_NAME + "(valueOrFieldname, includeNulls)";
   }
@@ -26755,9 +24621,6 @@ var CFWQueryFunctionLast = class _CFWQueryFunctionLast extends CFWQueryFunction 
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li><li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionLast.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -26816,16 +24679,9 @@ var CFWQueryFunctionLastIndexOf = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionLastIndexOf");
   }
-  constructor(context) {
-    super(context);
-  }
+  static TAGS = ["strings"];
   uniqueName() {
     return "lastindexof";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
   }
   descriptionSyntax() {
     return "lastindexof(stringOrFieldname, searchString[, beginIndex])";
@@ -26835,14 +24691,6 @@ var CFWQueryFunctionLastIndexOf = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</p><p><b>searchString:&nbsp;</b>The string to search for.</p><p><b>fromIndex:&nbsp;</b>(Optional)The index to start the search from. Search will be executed backwards starting from this index.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_lastindexof.html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const initialValue = parameters.get(0);
@@ -26874,16 +24722,9 @@ var CFWQueryFunctionLatest = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionLatest");
   }
-  constructor(context) {
-    super(context);
-  }
+  static TAGS = ["time"];
   uniqueName() {
     return "latest";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
   }
   descriptionSyntax() {
     return "latest(format, useUTC)";
@@ -26893,14 +24734,6 @@ var CFWQueryFunctionLatest = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p><p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_latest.html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const size = parameters.size();
@@ -26940,17 +24773,7 @@ var CFWQueryFunctionLatestSet = class _CFWQueryFunctionLatestSet extends CFWQuer
     __name(this, "CFWQueryFunctionLatestSet");
   }
   static FUNCTION_NAME = "latestSet";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionLatestSet.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionLatestSet.FUNCTION_NAME + "(timeInMillis, offsetAmount, offsetUnit)";
   }
@@ -26959,14 +24782,6 @@ var CFWQueryFunctionLatestSet = class _CFWQueryFunctionLatestSet extends CFWQuer
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>timeInMillis:&nbsp;</b>(Optional) The time in epoch milliseconds. If null, current latest time is used.</li><li><b>offsetAmount:&nbsp;</b>(Optional) The amount to offset from present time.(Default: 0)</li><li><b>offsetUnit:&nbsp;</b>(Optional) The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionLatestSet.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let epochMillis = null;
@@ -27014,19 +24829,7 @@ var CFWQueryFunctionLength = class _CFWQueryFunctionLength extends CFWQueryFunct
     __name(this, "CFWQueryFunctionLength");
   }
   static FUNCTION_NAME = "length";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionLength.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
+  static TAGS = ["strings", "arrays", "objects"];
   descriptionSyntax() {
     return _CFWQueryFunctionLength.FUNCTION_NAME + "(valueOrFieldname)";
   }
@@ -27035,14 +24838,6 @@ var CFWQueryFunctionLength = class _CFWQueryFunctionLength extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value to get the length for.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionLength.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -27069,17 +24864,7 @@ var CFWQueryFunctionLiteral = class _CFWQueryFunctionLiteral extends CFWQueryFun
     __name(this, "CFWQueryFunctionLiteral");
   }
   static FUNCTION_NAME = "literal";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionLiteral.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
+  static TAGS = ["general"];
   descriptionSyntax() {
     return _CFWQueryFunctionLiteral.FUNCTION_NAME + "(fieldname)";
   }
@@ -27088,14 +24873,6 @@ var CFWQueryFunctionLiteral = class _CFWQueryFunctionLiteral extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fieldname:&nbsp;</b>The name of the field that should be returned as a literal.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionLiteral.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   receiveStringParamsLiteral() {
     return true;
@@ -27115,17 +24892,7 @@ var CFWQueryFunctionLowercase = class _CFWQueryFunctionLowercase extends CFWQuer
     __name(this, "CFWQueryFunctionLowercase");
   }
   static FUNCTION_NAME = "lowercase";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionLowercase.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionLowercase.FUNCTION_NAME + "(string)";
   }
@@ -27134,14 +24901,6 @@ var CFWQueryFunctionLowercase = class _CFWQueryFunctionLowercase extends CFWQuer
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>string:&nbsp;</b>The string that should be lowercased.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionLowercase.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -27161,17 +24920,7 @@ var CFWQueryFunctionMeta = class _CFWQueryFunctionMeta extends CFWQueryFunction 
     __name(this, "CFWQueryFunctionMeta");
   }
   static FUNCTION_NAME = "meta";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionMeta.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionMeta.FUNCTION_NAME + "(propertyName [, propertyValue])";
   }
@@ -27183,11 +24932,6 @@ var CFWQueryFunctionMeta = class _CFWQueryFunctionMeta extends CFWQueryFunction 
   }
   descriptionHTML() {
     return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionMeta.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -27210,12 +24954,6 @@ var CFWQueryFunctionM = class _CFWQueryFunctionM extends CFWQueryFunctionMeta {
     __name(this, "CFWQueryFunctionM");
   }
   static FUNCTION_NAME = "m";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionM.FUNCTION_NAME;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionM.FUNCTION_NAME + "(propertyName [, propertyValue])";
   }
@@ -27229,17 +24967,7 @@ var CFWQueryFunctionMatches = class _CFWQueryFunctionMatches extends CFWQueryFun
     __name(this, "CFWQueryFunctionMatches");
   }
   static FUNCTION_NAME = "matches";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionMatches.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionMatches.FUNCTION_NAME + "(stringOrFieldname, regex)";
   }
@@ -27248,14 +24976,6 @@ var CFWQueryFunctionMatches = class _CFWQueryFunctionMatches extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should match the regex.</li><li><b>regex:&nbsp;</b>The regular expression.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionMatches.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -27288,19 +25008,9 @@ var CFWQueryFunctionMax = class _CFWQueryFunctionMax extends CFWQueryFunction {
     __name(this, "CFWQueryFunctionMax");
   }
   static FUNCTION_NAME = "max";
+  static TAGS = ["aggregation"];
   max = null;
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionMax.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionMax.FUNCTION_NAME + "(valueOrFieldname)";
   }
@@ -27309,9 +25019,6 @@ var CFWQueryFunctionMax = class _CFWQueryFunctionMax extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionMax.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -27374,19 +25081,12 @@ var CFWQueryFunctionPerc = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionPerc");
   }
+  static TAGS = ["aggregation"];
   values = new ArrayList();
   percentile = null;
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
   uniqueName() {
     return "perc";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
   }
   descriptionSyntax() {
     return "perc(valueOrFieldname, percentile, includeNulls)";
@@ -27396,9 +25096,6 @@ var CFWQueryFunctionPerc = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the count.</p><p><b>percentile:&nbsp;</b>(Optional)Value from 0 to 100 to define which percentile to calculate(Default:50).</p><p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the percentile calculation(Default:false).</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_perc.html");
   }
   supportsAggregation() {
     return true;
@@ -27494,9 +25191,6 @@ var CFWQueryFunctionMedian = class extends CFWQueryFunctionPerc {
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the count.</p><p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the median(Default:false).</p>";
   }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_median.html");
-  }
   createPercParams(parameters) {
     const percParams = new ArrayList();
     if (parameters.size() > 0) {
@@ -27527,19 +25221,8 @@ var CFWQueryFunctionMessage = class _CFWQueryFunctionMessage extends CFWQueryFun
     __name(this, "CFWQueryFunctionMessage");
   }
   static FUNCTION_NAME = "message";
+  static TAGS = ["arrays", "objects"];
   messageSet = new HashSet();
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionMessage.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionMessage.FUNCTION_NAME + "(message, type)";
   }
@@ -27548,14 +25231,6 @@ var CFWQueryFunctionMessage = class _CFWQueryFunctionMessage extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>message:&nbsp;</b>The value for the message.</li><li><b>type:&nbsp;</b>The type of the message, one of:<ul><li><b>INFO:&nbsp;</b> Message will be displayed in blue.</li><li><b>SUCCESS:&nbsp;</b> Message will be displayed in green.</li><li><b>WARNING:&nbsp;</b> Message will be displayed in orange.</li><li><b>ERROR:&nbsp;</b> Message will be displayed in red.</li></ul></li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionMessage.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -27594,18 +25269,11 @@ var CFWQueryFunctionMin = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionMin");
   }
+  static TAGS = ["aggregation"];
   min = null;
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
   uniqueName() {
     return "min";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
   }
   descriptionSyntax() {
     return "min(valueOrFieldname)";
@@ -27615,9 +25283,6 @@ var CFWQueryFunctionMin = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_min.html");
   }
   supportsAggregation() {
     return true;
@@ -27681,17 +25346,7 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
     __name(this, "CFWQueryFunctionNow");
   }
   static FUNCTION_NAME = "now";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionNow.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionNow.FUNCTION_NAME + "(format, offsetAmount, offsetUnit, useUTC)";
   }
@@ -27700,14 +25355,6 @@ var CFWQueryFunctionNow = class _CFWQueryFunctionNow extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</li><li><b>offsetAmount:&nbsp;</b>(Optional)The amount to offset from present time.(Default: 0)</li><li><b>offsetUnit:&nbsp;</b>(Optional)The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li><li><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionNow.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let dateformat = null;
@@ -27770,17 +25417,7 @@ var CFWQueryFunctionNullIf = class _CFWQueryFunctionNullIf extends CFWQueryFunct
     __name(this, "CFWQueryFunctionNullIf");
   }
   static FUNCTION_NAME = "nullif";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionNullIf.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionNullIf.FUNCTION_NAME + "(value, compareTo)";
   }
@@ -27789,14 +25426,6 @@ var CFWQueryFunctionNullIf = class _CFWQueryFunctionNullIf extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>value:&nbsp;</b>The values that should be checked.</li><li><b>compareTo:&nbsp;</b>The value the first argument should be compared to.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionNullIf.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 2) {
@@ -27817,17 +25446,7 @@ var CFWQueryFunctionNullTo = class _CFWQueryFunctionNullTo extends CFWQueryFunct
     __name(this, "CFWQueryFunctionNullTo");
   }
   static FUNCTION_NAME = "nullto";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionNullTo.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionNullTo.FUNCTION_NAME + "(fieldname, valueForNulls)";
   }
@@ -27836,14 +25455,6 @@ var CFWQueryFunctionNullTo = class _CFWQueryFunctionNullTo extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>fieldname:&nbsp;</b>The field which null values should be manipulated.</p><p><b>valueForNulls:&nbsp;</b>The value that should be used for null values.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionNullTo.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 2) {
@@ -27867,17 +25478,7 @@ var CFWQueryFunctionObject = class _CFWQueryFunctionObject extends CFWQueryFunct
     __name(this, "CFWQueryFunctionObject");
   }
   static FUNCTION_NAME = "object";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionObject.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
+  static TAGS = ["objects"];
   descriptionSyntax() {
     return _CFWQueryFunctionObject.FUNCTION_NAME + "(fieldnameA, valueA, fieldnameB, valueB, ...)";
   }
@@ -27886,14 +25487,6 @@ var CFWQueryFunctionObject = class _CFWQueryFunctionObject extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fieldname:&nbsp;</b>The name of the new field in the object.</li><li><b>value:&nbsp;</b>The value that should be assigned to the field.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionObject.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 2) {
@@ -27919,18 +25512,7 @@ var CFWQueryFunctionObjectLookup = class _CFWQueryFunctionObjectLookup extends C
     __name(this, "CFWQueryFunctionObjectLookup");
   }
   static FUNCTION_NAME = "objectLookup";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionObjectLookup.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
+  static TAGS = ["coding", "objects"];
   descriptionSyntax() {
     return _CFWQueryFunctionObjectLookup.FUNCTION_NAME + "(object, key)";
   }
@@ -27939,14 +25521,6 @@ var CFWQueryFunctionObjectLookup = class _CFWQueryFunctionObjectLookup extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>object:&nbsp;</b>The object where to look.</li><li><b>key:&nbsp;</b>The key to lookup.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionObjectLookup.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() >= 2) {
@@ -27969,17 +25543,7 @@ var CFWQueryFunctionParam = class _CFWQueryFunctionParam extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionParam");
   }
   static FUNCTION_NAME = "param";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionParam.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionParam.FUNCTION_NAME + "(propertyName [, fallbackForNullOrEmpty])";
   }
@@ -27991,11 +25555,6 @@ var CFWQueryFunctionParam = class _CFWQueryFunctionParam extends CFWQueryFunctio
   }
   descriptionHTML() {
     return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionParam.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -28021,12 +25580,6 @@ var CFWQueryFunctionP = class _CFWQueryFunctionP extends CFWQueryFunctionParam {
     __name(this, "CFWQueryFunctionP");
   }
   static FUNCTION_NAME = "p";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionP.FUNCTION_NAME;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionP.FUNCTION_NAME + "(propertyName [, fallbackForNullOrEmpty])";
   }
@@ -28040,19 +25593,8 @@ var CFWQueryFunctionPrev = class _CFWQueryFunctionPrev extends CFWQueryFunction 
     __name(this, "CFWQueryFunctionPrev");
   }
   static FUNCTION_NAME = "prev";
+  static TAGS = ["general", "math"];
   previousList = new ArrayList();
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionPrev.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionPrev.FUNCTION_NAME + "(fieldname, offset, default)";
   }
@@ -28061,14 +25603,6 @@ var CFWQueryFunctionPrev = class _CFWQueryFunctionPrev extends CFWQueryFunction 
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fieldname:&nbsp;</b>The number you want the absolute value for.</li><li><b>offset:&nbsp;</b>The number of values you want to go back. If there are not enough values will returns null. (Default: 1)</li><li><b>default:&nbsp;</b>The value that should be returned if there are not enough values yet. (Default: null)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionPrev.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -28097,17 +25631,7 @@ var CFWQueryFunctionRandom = class _CFWQueryFunctionRandom extends CFWQueryFunct
     __name(this, "CFWQueryFunctionRandom");
   }
   static FUNCTION_NAME = "random";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionRandom.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionRandom.FUNCTION_NAME + "(min, max, nullPercentage)";
   }
@@ -28116,14 +25640,6 @@ var CFWQueryFunctionRandom = class _CFWQueryFunctionRandom extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>min:&nbsp;</b>The minimum value(inclusive, default 0).</li><li><b>max:&nbsp;</b>The maximum value(inclusive, default 100).</li><li><b>nullPercentage:&nbsp;</b>Percentage of null values, define an integer between 0 and 100 (Default: 0).</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionRandom.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let lowerInclusive = 0;
@@ -28158,19 +25674,9 @@ var CFWQueryFunctionRandomColorGroup = class _CFWQueryFunctionRandomColorGroup e
     __name(this, "CFWQueryFunctionRandomColorGroup");
   }
   static FUNCTION_NAME = "randomColorGroup";
+  static TAGS = ["format"];
   groupColorsCache = new HashMap();
-  constructor(context) {
-    super(context);
-  }
   lastHueValue = 0;
-  uniqueName() {
-    return _CFWQueryFunctionRandomColorGroup.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionRandomColorGroup.FUNCTION_NAME + "(group, minS, maxS, minL, maxL)";
   }
@@ -28179,14 +25685,6 @@ var CFWQueryFunctionRandomColorGroup = class _CFWQueryFunctionRandomColorGroup e
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>group:&nbsp;</b>(Optional)The name of the group.</li><li><b>minS:&nbsp;</b>(Optional)The minimum saturation in percent 0-100.</li><li><b>maxS:&nbsp;</b>(Optional)The maximum saturation in percent 0-100.</li><li><b>minL:&nbsp;</b>(Optional)The minimum lightness in percent 0-100.</li><li><b>maxL:&nbsp;</b>(Optional)The maximum lightness in percent 0-100.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionRandomColorGroup.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let group = null;
@@ -28253,17 +25751,7 @@ var CFWQueryFunctionRandomColorHSL = class _CFWQueryFunctionRandomColorHSL exten
     __name(this, "CFWQueryFunctionRandomColorHSL");
   }
   static FUNCTION_NAME = "randomColorHSL";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionRandomColorHSL.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_FORMAT);
-    return tags;
-  }
+  static TAGS = ["format"];
   descriptionSyntax() {
     return _CFWQueryFunctionRandomColorHSL.FUNCTION_NAME + "(minS, maxS, minL, maxL)";
   }
@@ -28272,14 +25760,6 @@ var CFWQueryFunctionRandomColorHSL = class _CFWQueryFunctionRandomColorHSL exten
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>minS:&nbsp;</b>(Optional)The minimum saturation in percent 0-100.</li><li><b>maxS:&nbsp;</b>(Optional)The maximum saturation in percent 0-100.</li><li><b>minL:&nbsp;</b>(Optional)The minimum lightness in percent 0-100.</li><li><b>maxL:&nbsp;</b>(Optional)The maximum lightness in percent 0-100.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionRandomColorHSL.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let minS = 50;
@@ -28320,16 +25800,9 @@ var CFWQueryFunctionRandomFloat = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionRandomFloat");
   }
-  constructor(context) {
-    super(context);
-  }
+  static TAGS = ["coding"];
   uniqueName() {
     return "randomfloat";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
   }
   descriptionSyntax() {
     return "randomfloat(min, max, nullPercentage)";
@@ -28339,14 +25812,6 @@ var CFWQueryFunctionRandomFloat = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>min:&nbsp;</b>The minimum value(inclusive, default 0).</li><li><b>max:&nbsp;</b>The maximum value(inclusive, default 1).</li><li><b>nullPercentage:&nbsp;</b>Percentage of null values, define an integer between 0 and 100 (Default: 0).</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_randomfloat.html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let lowerInclusive = 0;
@@ -28380,16 +25845,9 @@ var CFWQueryFunctionRandomFrom = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionRandomFrom");
   }
-  constructor(context) {
-    super(context);
-  }
+  static TAGS = ["coding"];
   uniqueName() {
     return "randomFrom";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
   }
   descriptionSyntax() {
     return "randomFrom(arrayOrObject, nullPercentage)";
@@ -28402,11 +25860,6 @@ var CFWQueryFunctionRandomFrom = class extends CFWQueryFunction {
   }
   descriptionHTML() {
     return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_randomfrom.html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -28449,17 +25902,7 @@ var CFWQueryFunctionRecord = class _CFWQueryFunctionRecord extends CFWQueryFunct
     __name(this, "CFWQueryFunctionRecord");
   }
   static FUNCTION_NAME = "record";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionRecord.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    return tags;
-  }
+  static TAGS = ["objects"];
   descriptionSyntax() {
     return _CFWQueryFunctionRecord.FUNCTION_NAME + "()";
   }
@@ -28468,14 +25911,6 @@ var CFWQueryFunctionRecord = class _CFWQueryFunctionRecord extends CFWQueryFunct
   }
   descriptionSyntaxDetailsHTML() {
     return "&nbsp;";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionRecord.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     return QueryPartValue.newJson(object.getWrappedObject().deepCopy());
@@ -28487,19 +25922,9 @@ var CFWQueryFunctionRecords = class _CFWQueryFunctionRecords extends CFWQueryFun
     __name(this, "CFWQueryFunctionRecords");
   }
   static FUNCTION_NAME = "records";
+  static TAGS = ["aggregation"];
   valuesList = new ArrayList();
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionRecords.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionRecords.FUNCTION_NAME + "(condition)";
   }
@@ -28511,9 +25936,6 @@ var CFWQueryFunctionRecords = class _CFWQueryFunctionRecords extends CFWQueryFun
 		<li><b>condition:&nbsp;</b>(Optional) A boolean or condition to filter records. Records will be added to the aggregation if true.</li>
 </ul>
 `;
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionRecords.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -28554,17 +25976,7 @@ var CFWQueryFunctionReplace = class _CFWQueryFunctionReplace extends CFWQueryFun
     __name(this, "CFWQueryFunctionReplace");
   }
   static FUNCTION_NAME = "replace";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionReplace.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionReplace.FUNCTION_NAME + "(stringOrFieldname, searchString, replacement)";
   }
@@ -28573,14 +25985,6 @@ var CFWQueryFunctionReplace = class _CFWQueryFunctionReplace extends CFWQueryFun
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringOrFieldname:&nbsp;</b>The input value for the replacement.</p><p><b>searchString:&nbsp;</b>The string to search for.</p><p><b>replacement:&nbsp;</b>(Optional)The replacement for the findings.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionReplace.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -28617,17 +26021,7 @@ var CFWQueryFunctionReplaceFirst = class _CFWQueryFunctionReplaceFirst extends C
     __name(this, "CFWQueryFunctionReplaceFirst");
   }
   static FUNCTION_NAME = "replaceFirst";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionReplaceFirst.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionReplaceFirst.FUNCTION_NAME + "(stringOrFieldname, searchRegex, replacement)";
   }
@@ -28636,14 +26030,6 @@ var CFWQueryFunctionReplaceFirst = class _CFWQueryFunctionReplaceFirst extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringOrFieldname:&nbsp;</b>The input value for the replacement.</p><p><b>searchRegex:&nbsp;</b>the regular expression to which this string is to be matched.</p><p><b>replacement:&nbsp;</b>(Optional)The replacement for the first match.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionReplaceFirst.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -28680,17 +26066,7 @@ var CFWQueryFunctionReplaceRegex = class _CFWQueryFunctionReplaceRegex extends C
     __name(this, "CFWQueryFunctionReplaceRegex");
   }
   static FUNCTION_NAME = "replaceRegex";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionReplaceRegex.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionReplaceRegex.FUNCTION_NAME + "(stringOrFieldname, searchRegex, replacement)";
   }
@@ -28699,14 +26075,6 @@ var CFWQueryFunctionReplaceRegex = class _CFWQueryFunctionReplaceRegex extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringOrFieldname:&nbsp;</b>The input value for the replacement.</p><p><b>searchRegex:&nbsp;</b>the regular expression to which this string is to be matched.</p><p><b>replacement:&nbsp;</b>(Optional)The replacement for the matches.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionReplaceRegex.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -28743,17 +26111,7 @@ var CFWQueryFunctionRound = class _CFWQueryFunctionRound extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionRound");
   }
   static FUNCTION_NAME = "round";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionRound.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    return tags;
-  }
+  static TAGS = ["math"];
   descriptionSyntax() {
     return _CFWQueryFunctionRound.FUNCTION_NAME + "(number, precision)";
   }
@@ -28762,14 +26120,6 @@ var CFWQueryFunctionRound = class _CFWQueryFunctionRound extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>number:&nbsp;</b>The value that should be rounded.</p><p><b>precision:&nbsp;</b>Number of decimal places.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionRound.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -28795,17 +26145,7 @@ var CFWQueryFunctionSin = class _CFWQueryFunctionSin extends CFWQueryFunction {
     __name(this, "CFWQueryFunctionSin");
   }
   static FUNCTION_NAME = "sin";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionSin.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    return tags;
-  }
+  static TAGS = ["math"];
   descriptionSyntax() {
     return _CFWQueryFunctionSin.FUNCTION_NAME + "(number, useDegrees)";
   }
@@ -28814,14 +26154,6 @@ var CFWQueryFunctionSin = class _CFWQueryFunctionSin extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>number:&nbsp;</b>The value you want the sine value for.</li><li><b>useDegrees:&nbsp;</b>(Optional)Set to true to use degrees instead of radians for first parameter.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionSin.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -28854,17 +26186,7 @@ var CFWQueryFunctionSeparators = class _CFWQueryFunctionSeparators extends CFWQu
     __name(this, "CFWQueryFunctionSeparators");
   }
   static FUNCTION_NAME = "separators";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionSeparators.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionSeparators.FUNCTION_NAME + "(numberOrFieldname, separator, eachDigit)";
   }
@@ -28873,14 +26195,6 @@ var CFWQueryFunctionSeparators = class _CFWQueryFunctionSeparators extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>numberOrFieldname:&nbsp;</b>The number or a fieldname that should get separators.</li><li><b>separator:&nbsp;</b>(Optional)The separator to add, default is &quot;'&quot;.</li><li><b>eachDigit:&nbsp;</b>(Optional)Number of digits that should be separated, default is 3.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionSeparators.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -28932,18 +26246,7 @@ var CFWQueryFunctionSourceEach = class _CFWQueryFunctionSourceEach extends CFWQu
     __name(this, "CFWQueryFunctionSourceEach");
   }
   static FUNCTION_NAME = "sourceEach";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionSourceEach.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
+  static TAGS = ["coding", "general"];
   descriptionSyntax() {
     return _CFWQueryFunctionSourceEach.FUNCTION_NAME + "()";
   }
@@ -28952,14 +26255,6 @@ var CFWQueryFunctionSourceEach = class _CFWQueryFunctionSourceEach extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<p>This function doesn't take any parameters.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionSourceEach.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (this.parent instanceof CFWQueryCommandSource) {
@@ -28974,18 +26269,7 @@ var CFWQueryFunctionSourcepage = class _CFWQueryFunctionSourcepage extends CFWQu
     __name(this, "CFWQueryFunctionSourcepage");
   }
   static FUNCTION_NAME = "sourcepage";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionSourcepage.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
+  static TAGS = ["coding", "general"];
   descriptionSyntax() {
     return _CFWQueryFunctionSourcepage.FUNCTION_NAME + "()";
   }
@@ -28994,14 +26278,6 @@ var CFWQueryFunctionSourcepage = class _CFWQueryFunctionSourcepage extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<p>This function doesn't take any parameters.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionSourcepage.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (this.parent instanceof CFWQueryCommandSource) {
@@ -29017,17 +26293,7 @@ var CFWQueryFunctionSplit = class _CFWQueryFunctionSplit extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionSplit");
   }
   static FUNCTION_NAME = "split";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionSplit.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionSplit.FUNCTION_NAME + "(stringOrFieldname, regex)";
   }
@@ -29036,14 +26302,6 @@ var CFWQueryFunctionSplit = class _CFWQueryFunctionSplit extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should be substringed.</li><li><b>regex:&nbsp;</b>The delimiting regular expression.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionSplit.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -29080,17 +26338,7 @@ var CFWQueryFunctionStartsWith = class _CFWQueryFunctionStartsWith extends CFWQu
     __name(this, "CFWQueryFunctionStartsWith");
   }
   static FUNCTION_NAME = "startsWith";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionStartsWith.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionStartsWith.FUNCTION_NAME + "(stringOrFieldname, prefix)";
   }
@@ -29099,14 +26347,6 @@ var CFWQueryFunctionStartsWith = class _CFWQueryFunctionStartsWith extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should start with the specified prefix.</li><li><b>prefix:&nbsp;</b>The prefix the string should start with.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionStartsWith.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -29139,21 +26379,11 @@ var CFWQueryFunctionStdev = class _CFWQueryFunctionStdev extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionStdev");
   }
   static FUNCTION_NAME = "stdev";
+  static TAGS = ["aggregation"];
   values = new ArrayList();
   sum = new BigDecimal(0).setScale(6);
   isAggregated = false;
   precision = 3;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionStdev.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionStdev.FUNCTION_NAME + "(valueOrFieldname, includeNulls, precision, usePopulation)";
   }
@@ -29162,9 +26392,6 @@ var CFWQueryFunctionStdev = class _CFWQueryFunctionStdev extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the average.</p><p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included as zero in the average(Default:false).</p><p><b>precision:&nbsp;</b>(Optional)Decimal precision of the result.(Default:3)</p><p><b>usePopulation:&nbsp;</b>(Optional)If true use population formula, if false use sample formula.(Default: true)</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionStdev.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -29242,17 +26469,7 @@ var CFWQueryFunctionSubquery = class _CFWQueryFunctionSubquery extends CFWQueryF
     __name(this, "CFWQueryFunctionSubquery");
   }
   static FUNCTION_NAME = "subquery";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionSubquery.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionSubquery.FUNCTION_NAME + "(queryString, doUnpack, doSimplify)";
   }
@@ -29261,14 +26478,6 @@ var CFWQueryFunctionSubquery = class _CFWQueryFunctionSubquery extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>queryString:&nbsp;</b>The query to execute.</li><li><b>doUnpack:&nbsp;</b>(Optional)If true and only one result is returned, unpack the result out of the array.(Default:true)</li><li><b>doSimplify:&nbsp;</b>(Optional)If true and only one result is returned, and the result only contains a single value, return only the value.(Default:true)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionSubquery.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -29323,16 +26532,9 @@ var CFWQueryFunctionSubstring = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionSubstring");
   }
-  constructor(context) {
-    super(context);
-  }
+  static TAGS = ["strings"];
   uniqueName() {
     return "substring";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
   }
   descriptionSyntax() {
     return "substring(stringOrFieldname, beingIndex, endIndex)";
@@ -29342,14 +26544,6 @@ var CFWQueryFunctionSubstring = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should be substringed.</p><p><b>beginIndex:&nbsp;</b>The begin index.</p><p><b>endIndex:&nbsp;</b>(Optional)The end index.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_substring.html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const initialValue = parameters.get(0);
@@ -29397,19 +26591,9 @@ var CFWQueryFunctionSum = class _CFWQueryFunctionSum extends CFWQueryFunction {
     __name(this, "CFWQueryFunctionSum");
   }
   static FUNCTION_NAME = "sum";
+  static TAGS = ["aggregation"];
   sum = new BigDecimal(0);
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionSum.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionSum.FUNCTION_NAME + "(valueOrFieldname)";
   }
@@ -29418,9 +26602,6 @@ var CFWQueryFunctionSum = class _CFWQueryFunctionSum extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the sum.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionSum.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -29479,19 +26660,9 @@ var CFWQueryFunctionSumIf = class _CFWQueryFunctionSumIf extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionSumIf");
   }
   static FUNCTION_NAME = "sumif";
+  static TAGS = ["aggregation"];
   sum = new BigDecimal(0);
   isAggregated = false;
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionSumIf.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_AGGREGATION);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionSumIf.FUNCTION_NAME + "(valueOrFieldname, condition)";
   }
@@ -29500,9 +26671,6 @@ var CFWQueryFunctionSumIf = class _CFWQueryFunctionSumIf extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>valueOrFieldname:&nbsp;</b>The value or fieldname used to add to the sum.</li><li><b>condition:&nbsp;</b>(Optional)An expression, if evaluates to true, add the value to the sum. (default: true)</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionSumIf.FUNCTION_NAME + ".html");
   }
   supportsAggregation() {
     return true;
@@ -29549,17 +26717,7 @@ var CFWQueryFunctionTan = class _CFWQueryFunctionTan extends CFWQueryFunction {
     __name(this, "CFWQueryFunctionTan");
   }
   static FUNCTION_NAME = "tan";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionTan.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_MATH);
-    return tags;
-  }
+  static TAGS = ["math"];
   descriptionSyntax() {
     return _CFWQueryFunctionTan.FUNCTION_NAME + "(number, useDegrees)";
   }
@@ -29568,14 +26726,6 @@ var CFWQueryFunctionTan = class _CFWQueryFunctionTan extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>number:&nbsp;</b>The value you want the tangent value for.</li><li><b>useDegrees:&nbsp;</b>(Optional)Set to true to use degrees instead of radians for first parameter.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionTan.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -29608,21 +26758,11 @@ var CFWQueryFunctionTimeFormat = class _CFWQueryFunctionTimeFormat extends CFWQu
     __name(this, "CFWQueryFunctionTimeFormat");
   }
   static FUNCTION_NAME = "timeformat";
+  static TAGS = ["time"];
   now = LocalDate.now();
   formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
   formattedDate = this.now.format(this.formatter);
   parsedDate = LocalDate.parse(this.formattedDate, this.formatter);
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionTimeFormat.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
   descriptionSyntax() {
     return _CFWQueryFunctionTimeFormat.FUNCTION_NAME + "(format, epochMillis, useUTC)";
   }
@@ -29631,14 +26771,6 @@ var CFWQueryFunctionTimeFormat = class _CFWQueryFunctionTimeFormat extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have.</p><p><b>epochMillis:&nbsp;</b>(Optional)The time to be formatted in epoch milliseconds.</p><p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionTimeFormat.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -29683,17 +26815,7 @@ var CFWQueryFunctionTimeframeDuration = class _CFWQueryFunctionTimeframeDuration
     __name(this, "CFWQueryFunctionTimeframeDuration");
   }
   static FUNCTION_NAME = "timeframeDuration";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionTimeframeDuration.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionTimeframeDuration.FUNCTION_NAME + "(timeUnit)";
   }
@@ -29702,14 +26824,6 @@ var CFWQueryFunctionTimeframeDuration = class _CFWQueryFunctionTimeframeDuration
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>unit:&nbsp;</b>(Optional) The unit used to represent the duration. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionTimeframeDuration.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let offsetUnit = "m";
@@ -29742,17 +26856,7 @@ var CFWQueryFunctionTimeframeMax = class _CFWQueryFunctionTimeframeMax extends C
     __name(this, "CFWQueryFunctionTimeframeMax");
   }
   static FUNCTION_NAME = "timeframeMax";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionTimeframeMax.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionTimeframeMax.FUNCTION_NAME + "(amount, timeUnit)";
   }
@@ -29761,14 +26865,6 @@ var CFWQueryFunctionTimeframeMax = class _CFWQueryFunctionTimeframeMax extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>unit:&nbsp;</b>(Optional) The unit used to represent the duration. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionTimeframeMax.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let maxAmount = 0;
@@ -29816,17 +26912,7 @@ var CFWQueryFunctionTimeframeOffset = class _CFWQueryFunctionTimeframeOffset ext
     __name(this, "CFWQueryFunctionTimeframeOffset");
   }
   static FUNCTION_NAME = "timeframeOffset";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionTimeframeOffset.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionTimeframeOffset.FUNCTION_NAME + "(shiftMultiplier, offsetAmount, offsetUnit)";
   }
@@ -29835,14 +26921,6 @@ var CFWQueryFunctionTimeframeOffset = class _CFWQueryFunctionTimeframeOffset ext
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>shiftMultiplier:&nbsp;</b>(Optional)Shifts the timeframe N-times by this multiplier(Positive Values: into future, Negative Values: into past).</li><li><b>offsetAmount:&nbsp;</b>(Optional) The amount to offset from present time.(Default: 0)</li><li><b>offsetUnit:&nbsp;</b>(Optional) The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionTimeframeOffset.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let shiftMultiplier = 0;
@@ -29895,17 +26973,7 @@ var CFWQueryFunctionTimeOffset = class _CFWQueryFunctionTimeOffset extends CFWQu
     __name(this, "CFWQueryFunctionTimeOffset");
   }
   static FUNCTION_NAME = "timeOffset";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionTimeOffset.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionTimeOffset.FUNCTION_NAME + "(timeInMillis, offsetAmount, offsetUnit)";
   }
@@ -29914,14 +26982,6 @@ var CFWQueryFunctionTimeOffset = class _CFWQueryFunctionTimeOffset extends CFWQu
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>timeInMillis:&nbsp;</b>(Optional) The time in epoch milliseconds. If null, present time is used.</li><li><b>offsetAmount:&nbsp;</b>(Optional) The amount to offset from present time.(Default: 0)</li><li><b>offsetUnit:&nbsp;</b>(Optional) The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionTimeOffset.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let epochMillis = null;
@@ -29967,16 +27027,9 @@ var CFWQueryFunctionTimeParse = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionTimeParse");
   }
-  constructor(context) {
-    super(context);
-  }
+  static TAGS = ["time"];
   uniqueName() {
     return "timeparse";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
   }
   descriptionSyntax() {
     return "timeparse(format, timeString)";
@@ -29986,14 +27039,6 @@ var CFWQueryFunctionTimeParse = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>format:&nbsp;</b>(Optional)The The format of the input string. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</li><li><b>timeString:&nbsp;</b>(Optional). A string containing a time in the defined format.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_timeparse.html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const size = parameters.size();
@@ -30037,17 +27082,7 @@ var CFWQueryFunctionTimeRound = class _CFWQueryFunctionTimeRound extends CFWQuer
     __name(this, "CFWQueryFunctionTimeRound");
   }
   static FUNCTION_NAME = "timeround";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionTimeRound.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionTimeRound.FUNCTION_NAME + "(timeInMillis, amount, unit)";
   }
@@ -30056,14 +27091,6 @@ var CFWQueryFunctionTimeRound = class _CFWQueryFunctionTimeRound extends CFWQuer
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>timeInMillis:&nbsp;</b>(Optional) The time in epoch milliseconds. If null, current earliest time is used.</li><li><b>amount:&nbsp;</b>(Optional) The amount to offset from present time.(Default: 1)</li><li><b>unit:&nbsp;</b>(Optional) The unit used to offset the time. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionTimeRound.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let epochMillis = null;
@@ -30110,17 +27137,7 @@ var CFWQueryFunctionTimeTruncate = class _CFWQueryFunctionTimeTruncate extends C
     __name(this, "CFWQueryFunctionTimeTruncate");
   }
   static FUNCTION_NAME = "timetruncate";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionTimeTruncate.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_TIME);
-    return tags;
-  }
+  static TAGS = ["time"];
   descriptionSyntax() {
     return _CFWQueryFunctionTimeTruncate.FUNCTION_NAME + "(timeInMillis, unit)";
   }
@@ -30129,14 +27146,6 @@ var CFWQueryFunctionTimeTruncate = class _CFWQueryFunctionTimeTruncate extends C
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>timeInMillis:&nbsp;</b>(Optional) The time in epoch milliseconds. If null, current earliest time is used.</li><li><b>unit:&nbsp;</b>(Optional) The unit used to truncate the time, every smaller unit will be abandoned in the abysmal depths of eternally forgotten bytes. One of the following(Default: 'm'):" + XRTimeUnit.getOptionsHTMLList() + "</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionTimeTruncate.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     let epochMillis = null;
@@ -30174,19 +27183,9 @@ var CFWQueryFunctionToJSON = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionToJSON");
   }
-  constructor(context) {
-    super(context);
-  }
+  static TAGS = ["coding", "strings", "objects", "arrays"];
   uniqueName() {
     return "tojson";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    tags.add(_CFWQueryCommon.TAG_OBJECTS);
-    tags.add(_CFWQueryCommon.TAG_ARRAYS);
-    return tags;
   }
   descriptionSyntax() {
     return "tojson(valueOrFieldname)";
@@ -30196,14 +27195,6 @@ var CFWQueryFunctionToJSON = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value to convert to a JSON value.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_tojson.html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -30233,17 +27224,7 @@ var CFWQueryFunctionTrim = class _CFWQueryFunctionTrim extends CFWQueryFunction 
     __name(this, "CFWQueryFunctionTrim");
   }
   static FUNCTION_NAME = "trim";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionTrim.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionTrim.FUNCTION_NAME + "(stringToTrim)";
   }
@@ -30252,14 +27233,6 @@ var CFWQueryFunctionTrim = class _CFWQueryFunctionTrim extends CFWQueryFunction 
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>stringToTrim:&nbsp;</b>The string that should be trimmed.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionTrim.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -30278,16 +27251,9 @@ var CFWQueryFunctionType = class extends CFWQueryFunction {
   static {
     __name(this, "CFWQueryFunctionType");
   }
-  constructor(context) {
-    super(context);
-  }
+  static TAGS = ["coding"];
   uniqueName() {
     return "type";
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
   }
   descriptionSyntax() {
     return "type(valueOrFieldname)";
@@ -30297,14 +27263,6 @@ var CFWQueryFunctionType = class extends CFWQueryFunction {
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>valueOrFieldname:&nbsp;</b>The value to get the type for.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_type.html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const paramCount = parameters.size();
@@ -30337,17 +27295,7 @@ var CFWQueryFunctionUppercase = class _CFWQueryFunctionUppercase extends CFWQuer
     __name(this, "CFWQueryFunctionUppercase");
   }
   static FUNCTION_NAME = "uppercase";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionUppercase.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_STRINGS);
-    return tags;
-  }
+  static TAGS = ["strings"];
   descriptionSyntax() {
     return _CFWQueryFunctionUppercase.FUNCTION_NAME + "(string)";
   }
@@ -30356,14 +27304,6 @@ var CFWQueryFunctionUppercase = class _CFWQueryFunctionUppercase extends CFWQuer
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>string:&nbsp;</b>The string that should be uppercased.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionUppercase.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -30383,17 +27323,7 @@ var CFWQueryFunctionUserdata = class _CFWQueryFunctionUserdata extends CFWQueryF
     __name(this, "CFWQueryFunctionUserdata");
   }
   static FUNCTION_NAME = "userdata";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionUserdata.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    return tags;
-  }
+  static TAGS = ["coding"];
   descriptionSyntax() {
     return _CFWQueryFunctionUserdata.FUNCTION_NAME + "(usernameOrEmail)";
   }
@@ -30402,14 +27332,6 @@ var CFWQueryFunctionUserdata = class _CFWQueryFunctionUserdata extends CFWQueryF
   }
   descriptionSyntaxDetailsHTML() {
     return "<p><b>usernameOrEmail:&nbsp;</b>(Optional) The username or email to return data for, if not specified return data for the current user.</p>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionUserdata.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     const userdata = new JsonObject();
@@ -30438,17 +27360,7 @@ var CFWQueryFunctionValue = class _CFWQueryFunctionValue extends CFWQueryFunctio
     __name(this, "CFWQueryFunctionValue");
   }
   static FUNCTION_NAME = "value";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionValue.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
+  static TAGS = ["general"];
   descriptionSyntax() {
     return _CFWQueryFunctionValue.FUNCTION_NAME + "(fieldname)";
   }
@@ -30457,14 +27369,6 @@ var CFWQueryFunctionValue = class _CFWQueryFunctionValue extends CFWQueryFunctio
   }
   descriptionSyntaxDetailsHTML() {
     return "<ul><li><b>fieldname:&nbsp;</b>The name of the field the value should be returned for.</li></ul>";
-  }
-  descriptionHTML() {
-    return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL + ".functions", "function_" + _CFWQueryFunctionValue.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (parameters.size() === 0) {
@@ -31092,18 +27996,7 @@ var CFWQueryFunctionSourceWebResponse = class _CFWQueryFunctionSourceWebResponse
     __name(this, "CFWQueryFunctionSourceWebResponse");
   }
   static FUNCTION_NAME = "sourceWebResponse";
-  constructor(context) {
-    super(context);
-  }
-  uniqueName() {
-    return _CFWQueryFunctionSourceWebResponse.FUNCTION_NAME;
-  }
-  getTags() {
-    const tags = new TreeSet();
-    tags.add(_CFWQueryCommon.TAG_CODING);
-    tags.add(_CFWQueryCommon.TAG_GENERAL);
-    return tags;
-  }
+  static TAGS = ["coding", "general"];
   descriptionSyntax() {
     return _CFWQueryFunctionSourceWebResponse.FUNCTION_NAME + "()";
   }
@@ -31115,11 +28008,6 @@ var CFWQueryFunctionSourceWebResponse = class _CFWQueryFunctionSourceWebResponse
   }
   descriptionHTML() {
     return CFW.Files.readPackageResource(FeatureWebExtensions.PACKAGE_RESOURCES, "function_" + _CFWQueryFunctionSourceWebResponse.FUNCTION_NAME + ".html");
-  }
-  supportsAggregation() {
-    return false;
-  }
-  aggregate(object, parameters) {
   }
   execute(object, parameters, unevalParams) {
     if (this.parent instanceof CFWQueryCommandSource) {

@@ -1280,6 +1280,100 @@ Do the following:
 3. Shorten the seven long RPG lists (titles and name parts) to 100 entries each: about 17 KB. There are still plenty of combinations, but names repeat a bit more often.
 ````
 
+### Prompt 74: Repeated methods in the base classes
+
+````text
+Sounds good, implement the suggested changes.
+
+Suggested Changes:
+I would move the identical methods into the two base classes `CFWQueryFunction` and `CFWQueryCommand`, so each command and function only keeps what is special about it. I tried this on an in-memory copy of the built file, and nothing in the project was changed. It saves about **85 KB (47 KB after minification, not the 61 KB I estimated before)**.
+
+All 185 commands and functions still returned the same names, tags, descriptions and manual pages. I haven't run the full tests against it, because that needs the real change.
+
+## 1. The base class gets the shared code
+Today these methods only throw "has to be implemented". In `src/core/CFWQueryFunction.js` they would become:
+
+```js
+uniqueName() { return this.constructor.FUNCTION_NAME; }
+
+getTags() { return new TreeSet(this.constructor.TAGS); }
+
+descriptionHTML() {
+	return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+this.uniqueName()+".html");
+}
+
+supportsAggregation() { return false; }
+
+aggregate(object, parameters) { /* not supported by default */ }
+```
+
+`this.constructor` is the class of the actual function, so `abs` finds its own `FUNCTION_NAME`.
+
+## 2. Each function gets shorter
+`CFWQueryFunctionAbs.js` loses its constructor and the five methods above. It also needs four fewer imports:
+
+```js
+export class CFWQueryFunctionAbs extends CFWQueryFunction {
+
+	static FUNCTION_NAME = "abs";
+	static TAGS = ["math"];
+
+	descriptionSyntax() { return CFWQueryFunctionAbs.FUNCTION_NAME+"(number)"; }
+	descriptionShort() { return "Returns the absolute value of a number."; }
+	descriptionSyntaxDetailsHTML() { /* unchanged */ }
+	execute(object, parameters, unevalParams) { /* unchanged */ }
+}
+```
+
+Functions that differ, like `sum()`, keep their own method, which replaces the one of the base class.
+
+## 3. Commands work the same way
+`CFWQueryCommand.js` also gets a helper for the loop that 26 commands repeat today:
+
+```js
+uniqueNameAndAliases() { return [this.constructor.COMMAND_NAME]; }
+
+autocomplete(result, helper) { /* keep default */ }
+
+setAndValidateQueryParts(parser, parts) { this.parts = parts; }
+
+addAssignments(parser, parts) {
+	for(const part of parts) {
+		if(!(part instanceof QueryPartAssignment)) {
+			parser.throwParseException(this.getUniqueName()+": Only parameters(key=value) are allowed.", part);
+		}
+		this.assignmentParts.add(part);
+	}
+}
+```
+
+In a command like `bollbands`, 10 lines become one:
+
+```js
+setAndValidateQueryParts(parser, parts) { this.addAssignments(parser, parts); }
+```
+
+## What each step saves
+
+| Step | Methods removed or shortened | Saves now | After minification |
+|---|---|---|---|
+| `descriptionHTML()` | 176 | 29.6 KB | 20.4 KB |
+| `getTags()` becomes `TAGS` | 181 | 15.7 KB | 5.8 KB |
+| `uniqueName()`, `uniqueNameAndAliases()` | 159 | 11.9 KB | 6.4 KB |
+| `supportsAggregation()`, `aggregate()`, `autocomplete()` | 260 | 10.7 KB | 5.9 KB |
+| `setAndValidateQueryParts()` | 45 | 9.0 KB | 4.5 KB |
+| Constructors that only call `super()` | 181 | 8.5 KB | 4.2 KB |
+
+## What to watch out for
+- **Four functions keep their `descriptionHTML()`:** `globals`, `meta`, `param` and `randomFrom`. Otherwise the manual pages of `g()`, `m()`, `p()` and `randomFrom()` are empty.
+- **Tags have to be plain texts** like `"math"`, not `_CFWQueryCommon.TAG_MATH`. That class isn't loaded yet when `TAGS` is created, and the page would fail to start.
+- **The quality gate has to change:** it expects every Java method in the same JavaScript file, so it would also have to accept methods from the base class.
+- **Forgotten methods are noticed less easily:** a new function without `aggregate()` no longer shows an error.
+
+## My recommendation
+Start with `descriptionHTML()`, the names and the constructors. That is 50 of the 85 KB, and these methods contain no logic of their own. The downside is that about 180 files change and look less like the Java version, so it's only worth it if you no longer compare them side by side often. Should I implement all of it, or only this first part?
+````
+
 
 ## Open Points
 

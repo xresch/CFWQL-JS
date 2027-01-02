@@ -9,46 +9,22 @@
  **************************************************************************************************************/
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
-import { ArrayList, HashSet, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandFormatLink extends CFWQueryCommand {
 
 	static COMMAND_NAME = "formatlink";
+	static TAGS = ["format"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandFormatLink.name);
 
 	assignmentParts = new ArrayList();
 	newtabPart = null;
 	stylePart = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandFormatLink.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -73,14 +49,6 @@ export class CFWQueryCommandFormatLink extends CFWQueryCommand {
 			  +"<p><b>newtab:&nbsp;</b>Define if the URL should be opened in a new tab (Default:true).</p>"
 			  +"<p><b>style:&nbsp;</b>Defines the CSS style for the link (Default:null).</p>"
 				;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandFormatLink.COMMAND_NAME+".html");
 	}
 
 	/***********************************************************************************************
@@ -115,14 +83,6 @@ export class CFWQueryCommandFormatLink extends CFWQueryCommand {
 
 
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -211,5 +171,4 @@ export class CFWQueryCommandFormatLink extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

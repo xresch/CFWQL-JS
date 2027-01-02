@@ -19,6 +19,8 @@ import { JavaBoolean } from "../runtime/java/JavaNumbers.js";
 
 export class _CFWQueryCommon {
 
+	// All tags of commands and functions. The constant TAGS of a component contains them as text, as this
+	// class might not be loaded yet when the component is created.
 	static TAG_ANALYTICS = "analytics";
 	static TAG_AGGREGATION = "aggregation";
 	static TAG_ARRAYS = "arrays";

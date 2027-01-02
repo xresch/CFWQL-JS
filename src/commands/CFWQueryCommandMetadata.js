@@ -8,12 +8,8 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
-import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandMetadata extends CFWQueryCommand {
 
@@ -21,6 +17,7 @@ export class CFWQueryCommandMetadata extends CFWQueryCommand {
 	static META_PROPERTY_TEMPLATE = "template";
 
 	static COMMAND_NAME = "metadata";
+	static TAGS = ["general", "coding"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandMetadata.name);
 
@@ -39,16 +36,6 @@ export class CFWQueryCommandMetadata extends CFWQueryCommand {
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
 		return [CFWQueryCommandMetadata.COMMAND_NAME, "meta"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		tags.add(_CFWQueryCommon.TAG_CODING);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -77,38 +64,8 @@ export class CFWQueryCommandMetadata extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandMetadata.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-		for(let i = 0; i < parts.size(); i++) {
-
-			const currentPart = parts.get(i);
-
-			if(currentPart instanceof QueryPartAssignment) {
-				this.assignmentParts.add(currentPart);
-
-			}else {
-				parser.throwParseException(CFWQueryCommandMetadata.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
-			}
-		}
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-
+		this.addAssignments(parser, parts);
 	}
 
 	/***********************************************************************************************
@@ -144,5 +101,4 @@ export class CFWQueryCommandMetadata extends CFWQueryCommand {
 		// Do nothing, inQueue is the same as outQueue
 		this.setDoneIfPreviousDone();
 	}
-
 }

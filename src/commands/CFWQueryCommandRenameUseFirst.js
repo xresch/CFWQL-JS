@@ -8,17 +8,15 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
-import { HashMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { HashMap } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 
 	static COMMAND_NAME = "renameUseFirst";
+	static TAGS = ["format"];
 
 	static logger = CFWLog.getLogger(CFWQueryCommandRenameUseFirst.name);
 
@@ -28,29 +26,6 @@ export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 
 	// key:oldname / value: newname
 	fieldnameMap = new JsonObject();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandRenameUseFirst.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -72,35 +47,6 @@ export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 	descriptionSyntaxDetailsHTML() {
 		return "<p>This command does not take any parameters.</p>";
 	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandRenameUseFirst.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-		//------------------------------------------
-		this.parts = parts;
-
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -170,5 +116,4 @@ export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

@@ -8,16 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { AutocompleteList } from "../core/autocomplete/AutocompleteList.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandFormatRecord extends CFWQueryCommand {
 
 	static COMMAND_NAME = "formatrecord";
+	static TAGS = ["format"];
 	static FIELDNAME_TEXT_STYLE = "_textcolor";
 	static FIELDNAME_BG_STYLE = "_bgcolor";
 
@@ -26,24 +24,8 @@ export class CFWQueryCommandFormatRecord extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	constructor(parent) {
-		super(parent);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
 		return [CFWQueryCommandFormatRecord.COMMAND_NAME, "recordformat"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_FORMAT);
-		return tags;
 	}
 
 	/***********************************************************************************************
@@ -68,14 +50,6 @@ export class CFWQueryCommandFormatRecord extends CFWQueryCommand {
 			  +"<p><b>bgcolor:&nbsp;</b>The color to apply for the background.</p>"
 			  +"<p><b>textcolor:&nbsp;</b>The color to apply for the text.(Optional, default is white)</p>"
 				;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandFormatRecord.COMMAND_NAME+".html");
 	}
 
 	/***********************************************************************************************
@@ -325,5 +299,4 @@ export class CFWQueryCommandFormatRecord extends CFWQueryCommand {
 		this.setDoneIfPreviousDone();
 
 	}
-
 }

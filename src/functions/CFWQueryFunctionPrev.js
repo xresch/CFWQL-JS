@@ -9,40 +9,16 @@
  **************************************************************************************************************/
 import { JavaUtils } from "../runtime/java/JavaUtils.js";
 import { CFWQueryFunction } from "../core/CFWQueryFunction.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
-import { ArrayList, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionPrev extends CFWQueryFunction {
 
 
 	static FUNCTION_NAME = "prev";
+	static TAGS = ["general", "math"];
 
 	previousList = new ArrayList();
-
-	constructor(context) {
-		super(context);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	uniqueName() {
-		return CFWQueryFunctionPrev.FUNCTION_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_GENERAL);
-		tags.add(_CFWQueryCommon.TAG_MATH);
-		return tags;
-	}
-
 
 	/***********************************************************************************************
 	 *
@@ -68,28 +44,6 @@ export class CFWQueryFunctionPrev extends CFWQueryFunction {
 			+"<li><b>default:&nbsp;</b>The value that should be returned if there are not enough values yet. (Default: null)</li>"
 			+"</ul>"
 		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionPrev.FUNCTION_NAME+".html");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
-		return false;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	aggregate(object, parameters) {
-		// not supported
 	}
 
 	/***********************************************************************************************
@@ -130,5 +84,4 @@ export class CFWQueryFunctionPrev extends CFWQueryFunction {
 			return QueryPartValue.newNull();
 		}
 	}
-
 }

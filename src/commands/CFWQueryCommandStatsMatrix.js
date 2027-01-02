@@ -11,19 +11,17 @@ import { AggregationGroup } from "./AggregationGroup.js";
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { EnhancedJsonObject } from "../core/EnhancedJsonObject.js";
-import { FeatureQuery } from "../core/FeatureQuery.js";
-import { _CFWQueryCommon } from "../core/_CFWQueryCommon.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartFunction } from "../parse/QueryPartFunction.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFW } from "../runtime/cfw/CFW.js";
 import { JsonArray, JsonObject } from "../runtime/gson/Gson.js";
-import { ArrayList, LinkedHashMap, LinkedHashSet, TreeMap, TreeSet } from "../runtime/java/JavaCollections.js";
+import { ArrayList, LinkedHashMap, LinkedHashSet, TreeMap } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 
 	static COMMAND_NAME = "statsmatrix";
+	static TAGS = ["statistics"];
 
 	parts = null;
 
@@ -56,22 +54,6 @@ export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	uniqueNameAndAliases() {
-		return [CFWQueryCommandStatsMatrix.COMMAND_NAME];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	getTags() {
-		const tags = new TreeSet();
-		tags.add(_CFWQueryCommon.TAG_STATS);
-		return tags;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	descriptionShort() {
 		return "Creates statistics based on two fields used for columns, rows and an aggregation of values.";
 	}
@@ -94,32 +76,6 @@ export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 			  +"<p><b>function(params):&nbsp;</b>Call of an aggregation function.</p>"
 			  +"</p>"
 		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionHTML() {
-
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandStatsMatrix.COMMAND_NAME+".html");
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	setAndValidateQueryParts(parser, parts) {
-
-		//------------------------------------------
-		// Get Parameters
-		this.parts = parts;
-
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	autocomplete(result, helper) {
-		// keep default
 	}
 
 	/***********************************************************************************************
@@ -270,5 +226,4 @@ export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 		}
 
 	}
-
 }
