@@ -5,7 +5,7 @@
  * @ai-model Claude Opus 5.6
  * @author Reto Scheiwiller, (c) Copyright 2027
  *
- * @license MIT-License, Copyright (c) 2020 xresch
+ * @license MIT-License
  */
 (function(root, factory) {
 	if(typeof module === "object" && module.exports) { module.exports = factory(require("./cfwquery-core.js")); }
@@ -18,37 +18,24 @@ var exports = module.exports;
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
-// use-core:core
 var CFWQuery = core;
 var { CFWInternalQuery, CFWQueryAutocompleteHandler, CFWQueryCommand, CFWQueryComponentType, CFWQueryContext, CFWQueryExecutor, CFWQueryFunction, CFWQueryRegistry, CFWQuerySource, EnhancedJsonObject, FeatureQuery, Steps, CFWQueryParser, CFWQueryTokenType, CFWQueryTokenizer, QueryPartArray, QueryPartAssignment, QueryPartBinaryExpression, QueryPartGroup, QueryPartJsonMemberAccess, QueryPartValue, QuoteSensitiveTokenizer, CFW, CFWContextRequest, CFWLog, CFWField, CFWObject, FormFieldType, User, fromPlainValue, JsonArray, JsonNull, JsonObject, JsonPrimitive, toPlainValue, BigDecimal, ArrayList, JavaDouble, ParseException, JavaRegex, Pattern, Calendar, Instant, JavaDate, setWeekDefinition, SimpleDateFormat, JavaUtils, System, XRTimeUnit, FeatureWebExtensions, CFWQueryMode, HTMLSanitizer, $, Libraries, ManualAccess, Overlays, RenderUtils, CFWFiles, CFWSecurity } = core.internals;
 
-// src/manual/ManualLink.js
 var ManualLink = class _ManualLink {
   static {
     __name(this, "ManualLink");
   }
-  /** All manuals that are visible. The address is the one of the last manual, a window is above the others. */
   static visibleManuals = [];
-  /** the page that is shown: { type, name }, or null if it is something without a link, like a search */
   page = null;
-  /******************************************************************************************************
-   * @param element the DOM element of the manual
-   ******************************************************************************************************/
   constructor(element) {
     new ResizeObserver((entries) => this.setVisible(entries.at(-1).contentRect.width > 0)).observe(element);
   }
-  /******************************************************************************************************
-   *
-   ******************************************************************************************************/
   setPage(page) {
     this.page = page;
     if (_ManualLink.visibleManuals.includes(this)) {
       _ManualLink.updateAddress();
     }
   }
-  /******************************************************************************************************
-   *
-   ******************************************************************************************************/
   setVisible(isVisible) {
     if (isVisible === _ManualLink.visibleManuals.includes(this)) {
       return;
@@ -57,10 +44,6 @@ var ManualLink = class _ManualLink {
     _ManualLink.visibleManuals = isVisible ? [...others, this] : others;
     _ManualLink.updateAddress();
   }
-  /******************************************************************************************************
-   * Replaces the address without a new entry in the history of the browser: the button "Back" leaves the
-   * website, like before.
-   ******************************************************************************************************/
   static updateAddress() {
     const page = _ManualLink.visibleManuals.at(-1)?.page ?? null;
     const address = ManualAccess.createLink(window.location.href, page);
@@ -72,15 +55,11 @@ var ManualLink = class _ManualLink {
     } catch {
     }
   }
-  /******************************************************************************************************
-   * Shows the page of the link that was used to open the website. Waits until the website is loaded. If it has
-   * not shown the page by itself until then, for example with renderManual(), the page is shown in a window.
-   ******************************************************************************************************/
   static openRequestedPage() {
     if (ManualAccess.requestedPage === null) {
       return;
     }
-    const open = /* @__PURE__ */ __name(() => {
+    const open =  __name(() => {
       if (ManualAccess.requestedPage === null) {
         return;
       }
@@ -98,39 +77,24 @@ var ManualLink = class _ManualLink {
   }
 };
 
-// src/manual/ManualSearch.js
 var ManualSearch = class _ManualSearch {
   static {
     __name(this, "ManualSearch");
   }
-  /** Maximal number of characters of the text that is shown for a page. */
   static SNIPPET_SIZE = 400;
-  /** Number of characters that are shown before the first word that was found. */
   static SNIPPET_BEFORE = 80;
-  /******************************************************************************************************
-   * @param pages array of objects with a title
-   * @param getHTML function(page) that returns the content
-   ******************************************************************************************************/
   constructor(pages, getHTML) {
     this.pages = pages;
     this.getHTML = getHTML;
     this.index = null;
   }
-  /******************************************************************************************************
-   * Returns the words of the text in lower case with their position: [ { word, start, end } ]
-   ******************************************************************************************************/
   static getWords(text) {
     return [...text.matchAll(/[\p{L}\p{N}_]+/gu)].map((match) => ({ word: match[0].toLowerCase(), start: match.index, end: match.index + match[0].length }));
   }
-  /******************************************************************************************************
-   * Returns the text of a page without elements. Neighbours are separated with a blank, otherwise the last
-   * word of a paragraph and the first one of the next would become a single word.
-   ******************************************************************************************************/
   static getPlainText(html) {
     const walker = document.createTreeWalker(
       new DOMParser().parseFromString(html, "text/html").body,
       4
-      /* only texts */
     );
     const texts = [];
     while (walker.nextNode()) {
@@ -138,9 +102,6 @@ var ManualSearch = class _ManualSearch {
     }
     return texts.join(" ").replace(/\s+/g, " ").trim();
   }
-  /******************************************************************************************************
-   * Reads all pages, is done once for the first search.
-   ******************************************************************************************************/
   getIndex() {
     this.index ??= this.pages.map((page) => {
       const text = _ManualSearch.getPlainText(this.getHTML(page));
@@ -148,17 +109,13 @@ var ManualSearch = class _ManualSearch {
     });
     return this.index;
   }
-  /******************************************************************************************************
-   * Returns the pages that contain the words, the best one first: [ { page, snippet } ]. The snippet is an
-   * array of texts: [ { text, isHit } ].
-   ******************************************************************************************************/
   search(query) {
     const terms = [...new Set(_ManualSearch.getWords(query).map(({ word }) => word))];
     const index = this.getIndex();
     const averageLength = index.reduce((sum, { words }) => sum + words.length, 0) / index.length;
     const found = index.map((entry) => ({ ...entry, score: 0, hits: entry.words.filter(({ word }) => terms.some((term) => word.startsWith(term))) })).filter(({ hits }) => hits.length > 0);
     for (const term of terms) {
-      const getCount = /* @__PURE__ */ __name(({ hits }) => hits.filter(({ word }) => word.startsWith(term)).length, "getCount");
+      const getCount =  __name(({ hits }) => hits.filter(({ word }) => word.startsWith(term)).length, "getCount");
       const rarity = Math.log(1 + index.length / Math.max(1, found.filter((entry) => getCount(entry) > 0).length));
       for (const entry of found) {
         const count = getCount(entry);
@@ -170,9 +127,6 @@ var ManualSearch = class _ManualSearch {
     }
     return found.sort((a, b) => b.score - a.score).map(({ page, text, hits }) => ({ page, snippet: _ManualSearch.createSnippet(text, hits) }));
   }
-  /******************************************************************************************************
-   * Returns the part of the text that contains the most of the different words.
-   ******************************************************************************************************/
   static createSnippet(text, hits) {
     const size = _ManualSearch.SNIPPET_SIZE - _ManualSearch.SNIPPET_BEFORE;
     let best = [];
@@ -210,7 +164,6 @@ var ManualSearch = class _ManualSearch {
   }
 };
 
-// virtual:manual-pages:virtual:manual-pages
 var virtual_manual_pages_default = { "general/000_query.html": `<h1>Query Language</h1>
 <p>
 	The query language gives you the possibility to fetch data from various sources and manipulate the data with commands to fit your needs.
@@ -6938,15 +6891,10 @@ Without this hook, the result contains an error message.</p>
 });</code></pre>
 `, "functions/function_value.html": '<p>The value function is used in the rare cases where you are unable to retrieve a value for a fieldname.\nThe opposite of this function is the literal()-function.</p>\n\n<pre><code class="language-cfwquery">| source random\n| set # one of the rare known cases where you cannot use a fieldname is in array expressions\n	array = []\n	array[value(INDEX)] = FIRSTNAME </code></pre>\n' };
 
-// src/manual/CFWQueryManual.js
 var CFWQueryManual = class _CFWQueryManual {
   static {
     __name(this, "CFWQueryManual");
   }
-  /******************************************************************************************************
-   * Returns all pages in the order of the manual: [ { type, name, title } ]. Aliases of commands have their
-   * own page, which only contains a link to the page of the command.
-   ******************************************************************************************************/
   static getPages() {
     const result = [];
     for (const [path, html] of Object.entries(virtual_manual_pages_default)) {
@@ -6967,9 +6915,6 @@ var CFWQueryManual = class _CFWQueryManual {
     }
     return result;
   }
-  /******************************************************************************************************
-   * Returns the name of the page in lower case, for an alias the name of the command.
-   ******************************************************************************************************/
   static resolveAlias(type, name) {
     name = String(name).trim().toLowerCase();
     if (type !== "COMMAND" || !CFWQueryRegistry.commandExists(name)) {
@@ -6977,9 +6922,6 @@ var CFWQueryManual = class _CFWQueryManual {
     }
     return CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name).getUniqueName().toLowerCase();
   }
-  /******************************************************************************************************
-   * Returns the page as HTML, or null if it does not exist.
-   ******************************************************************************************************/
   static getPageHTML(type, name) {
     const escape = CFWSecurity.escapeHTMLEntities;
     name = String(name).trim().toLowerCase();
@@ -7016,13 +6958,6 @@ var CFWQueryManual = class _CFWQueryManual {
         return null;
     }
   }
-  /******************************************************************************************************
-   * Creates the element with a page.
-   *
-   * @param onTry (optional) function(query): shows a button "Try it" for every example
-   * @param onOpen (optional) function(type, name): opens another page, called for links between the pages. The
-   *        default is to show it in a window
-   ******************************************************************************************************/
   static createPage(type, name, onTry = null, onOpen = (otherType, otherName) => _CFWQueryManual.openPage(otherType, otherName, onTry)) {
     const html = _CFWQueryManual.getPageHTML(type, name);
     const page = $("<div>").addClass("cfwq-manual-page");
@@ -7044,22 +6979,10 @@ var CFWQueryManual = class _CFWQueryManual {
     });
     return page;
   }
-  /******************************************************************************************************
-   * Returns true if the text can be executed. Some examples only show data, results or a part of a query.
-   * A query starts with a pipe or with a command after its comments. It does not need the command source,
-   * records can also be created with others like "record" or "stored".
-   ******************************************************************************************************/
   static isQuery(text) {
     const query = text.replace(/^(?:\s|#[^\n]*|\/\*[\s\S]*?\*\/)+/, "");
     return query.startsWith("|") || CFWQueryRegistry.commandExists(/^\w*/.exec(query)[0].toLowerCase());
   }
-  /******************************************************************************************************
-   * Shows the whole manual in a window, see render(). The window is closed when an example is tried.
-   *
-   * @param type (optional) type of the page to start with, the default is the first page
-   * @param name (optional) name of the page to start with
-   * @return function that closes the window
-   ******************************************************************************************************/
   static openPage(type = null, name = null, onTry = null) {
     const container = $("<div>").addClass("cfwq-manual-window");
     const close = Overlays.showModal("Manual", container);
@@ -7069,13 +6992,6 @@ var CFWQueryManual = class _CFWQueryManual {
     }, type, name);
     return close;
   }
-  /******************************************************************************************************
-   * Creates the element with the results of a search.
-   *
-   * @param results as returned by ManualSearch.search()
-   * @param getPath function(page) that returns the text shown below the title
-   * @param onOpen function(page) that is called when a title is clicked
-   ******************************************************************************************************/
   static createSearchResults(results, getPath, onOpen) {
     const element = $("<div>").addClass("cfwq-manual-page").append($("<h1>").text("Search: " + results.length + (results.length === 1 ? " Result" : " Results")));
     for (const { page, snippet } of results) {
@@ -7091,17 +7007,6 @@ var CFWQueryManual = class _CFWQueryManual {
     }
     return element;
   }
-  /******************************************************************************************************
-   * Shows the whole manual with a list of all pages and two fields:
-   *   - Search Manual: searches in the content of the pages and shows the results instead of a page
-   *   - Filter Menu: only shows the pages in the list which have the text in their title
-   *
-   * As long as the manual is visible, the address of the browser is a link to the page, see ManualLink.
-   *
-   * @param onTry (optional) function(query): shows a button "Try it" for every example
-   * @param startType (optional) "GENERAL", "SOURCE", "COMMAND" or "FUNCTION", the default is the first page
-   * @param startName (optional) name of the page to start with, like "sort"
-   ******************************************************************************************************/
   static render(element, onTry = null, startType = null, startName = null) {
     RenderUtils.clear($(element));
     const list = $("<nav>").attr("aria-label", "Pages of the manual");
@@ -7113,18 +7018,18 @@ var CFWQueryManual = class _CFWQueryManual {
     const labels = { GENERAL: "General", SOURCE: "Sources", COMMAND: "Commands", FUNCTION: "Functions" };
     const allPages = _CFWQueryManual.getPages();
     const groups = [];
-    const findPage = /* @__PURE__ */ __name((type, name) => {
+    const findPage =  __name((type, name) => {
       const mainType = String(type).toUpperCase();
       const mainName = _CFWQueryManual.resolveAlias(mainType, name);
       return allPages.find((other) => other.type === mainType && [mainName, mainName + ".html"].includes(other.name.toLowerCase()));
     }, "findPage");
-    const showByName = /* @__PURE__ */ __name((type, name) => {
+    const showByName =  __name((type, name) => {
       const page = findPage(type, name);
       if (page !== void 0) {
         show(page);
       }
     }, "showByName");
-    const show = /* @__PURE__ */ __name((page) => {
+    const show =  __name((page) => {
       content.empty().append(_CFWQueryManual.createPage(page.type, page.name, onTry, showByName)).scrollTop(0);
       for (const other of allPages) {
         other.button.attr("aria-current", other === page ? "page" : null);
@@ -7188,7 +7093,6 @@ var CFWQueryManual = class _CFWQueryManual {
   }
 };
 
-// src/manual/ManualPages.js
 function registerManualPages() {
   for (const [path, content] of Object.entries(virtual_manual_pages_default)) {
     const [folder, filename] = path.includes("/") ? path.split("/") : ["", path];
@@ -7200,7 +7104,6 @@ function registerManualPages() {
 }
 __name(registerManualPages, "registerManualPages");
 
-// src/manual/index.js
 registerManualPages();
 ManualAccess.manual = CFWQueryManual;
 ManualLink.openRequestedPage();

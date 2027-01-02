@@ -130,10 +130,12 @@ This creates the files in the folder `dist`. Build again after changing somethin
 
 | File | Size | Content |
 |---|---|---|
-| `cfwquery-bundle.js` | 3.9 MB | Everything in one file: the core, the manual, the styles and all external libraries |
-| `cfwquery-core.js` | 2.1 MB | The language, the display of results and the editor, including the short descriptions for the suggestions of the editor |
+| `cfwquery-bundle.js` | 3.1 MB | Everything in one file: the core, the manual, the styles and all external libraries |
+| `cfwquery-core.js` | 1.3 MB | The language, the display of results and the editor, including the short descriptions for the suggestions of the editor |
 | `cfwquery-manual.js` | 0.3 MB | The manual. Optional, needs `cfwquery-core.js` |
-| `cfwquery.css` | 24 KB | The styles for results, the editor and the manual |
+| `cfwquery.css` | 32 KB | The styles for results, the editor and the manual |
+
+The files are not minified. They do not contain the comments of the source code, see the folder `src` for them.
 
 Use either the bundle, or the core with the other files:
 

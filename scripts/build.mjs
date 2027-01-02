@@ -11,12 +11,15 @@
  * The code works with a <script> tag (defines the global variable CFWQuery). The core and the manual also work with
  * require() in Node. External libraries are only included in the bundle.
  *
+ * The comments of the source code are not part of the files, they would be a third of their size.
+ *
  * @ai-provider Anthropic
  * @ai-model Claude Opus 5.6
  * @author Reto Scheiwiller, (c) Copyright 2027
  *
  * @license MIT-License
  **************************************************************************************************************/
+import { parse } from "acorn";
 import esbuild from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
@@ -102,7 +105,7 @@ const createTitle = (text = "") => `/*!
  * @ai-model Claude Opus 5.6
  * @author Reto Scheiwiller, (c) Copyright 2027
  *
- * @license MIT-License, Copyright (c) 2020 xresch
+ * @license MIT-License
  */`;
 
 const START = `
@@ -122,6 +125,30 @@ const EXTEND_CFWQUERY = `
 	else if(root.CFWQuery === undefined) { throw new Error("Load the file cfwquery-core.js before cfwquery-manual.js."); }
 	else { factory(root.CFWQuery); }
 })(typeof globalThis !== "undefined" ? globalThis : this, function(core) {`+START;
+
+//--------------------------------------------------
+// Comments
+/**
+ * Removes all comments except the title, which starts with "/*!". Lines that only contain a comment are removed
+ * completely. The parser makes sure that texts and regular expressions that look like a comment are not changed.
+ */
+function removeComments(code) {
+	const comments = [];
+	parse(code, { ecmaVersion: "latest", onComment: comments });
+
+	let result = "";
+	let position = 0;
+	for(const { value, start, end } of comments) {
+		if(value.startsWith("!")) { continue; }
+
+		const before = code.substring(position, start);
+		const isEndOfLine = code[end] === "\n";
+		const isWholeLine = isEndOfLine && /(^|\n)[ \t]*$/.test(before);
+		result += isEndOfLine ? before.replace(/[ \t]+$/, "") : before;
+		position = isWholeLine ? end + 1 : end;
+	}
+	return result+code.substring(position);
+}
 
 //--------------------------------------------------
 // Build
@@ -154,7 +181,8 @@ async function build(name, entry, options) {
 		, ...options
 		, define: { "CFWQUERY_VERSION": JSON.stringify(version), ...options.define }
 	});
-	files[name] = outputFiles[0].text;
+	const { text } = outputFiles[0];
+	files[name] = name.endsWith(".js") ? removeComments(text) : text;
 	return Object.keys(metafile.inputs);
 }
 

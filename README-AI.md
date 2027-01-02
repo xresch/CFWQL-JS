@@ -1257,6 +1257,19 @@ Example Header Comment:
 ```
 ````
 
+### Prompt 71: No comments in the built files
+
+````text
+Implement the following improvement:
+| 1 | Leave comments out of the built file (they stay in the source code). 413 KB of them are empty comment blocks | 761 KB | 0 KB | None; the code stays identical |
+````
+
+### Prompt 72: Copyright in the built files
+
+````text
+Remove "Copyright (c) 2020 xresch" from the dist file headers.
+````
+
 
 ## Open Points
 
