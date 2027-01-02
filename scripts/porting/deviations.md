@@ -87,6 +87,8 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `avg()` without any numbers | 0 | null, like `min()`, `max()` and `median()` |
 | `changepoint`, position | The first record that exceeds the limit, which can be some records before the change | The record with the biggest difference, which is the first one after the change |
 | `changepoint`, `sensitivity` of 2 or more | Never finds a change, because the change itself makes the limit higher | The change is not part of the limit. The default of 1.5 finds about the same changes as before |
+| `movoutlier`, more than half of the values are equal | Never finds an outlier, because the median of the distances is 0 | Uses the average of the distances, as it is defined for the modified Z-score |
+| `percentiles` with equal values | Every record gets another percentile | The same percentile: percentage of the records with the same or a lower value |
 | `topn others=true` | The last record is missing in the sum of "Others" | Sum of all other records |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |
@@ -149,7 +151,7 @@ The Core Framework and the library XRUtils have the MIT license.
 
 ### Manual
 
-194 pages have been taken over. 30 of them contained something that is not correct for the JavaScript version (database, file manager, dashboards, menus of the application, icons) or a mistake in the text, and have been corrected: `000_query`, `100_query_cheatsheet`, `300_query_time`, `800_query_specialcases`, `chart`, `display`, `formatquery`, `renameusefirst`, `set`, `source`, `statsmatrix`, `stored`, `credentials`, `earliest`, `fileCSV`, `fileExcel`, `fileJson`, `fileString`, `latest`, `max`, `message`, `now`, `sourceWebResponse`, `timeformat`, `timetruncate`, `userdata`, `csv`, `random`, `text` and `web`. The pages `source_direct` and `900_query_api` are new.
+194 pages have been taken over. 32 of them contained something that is not correct for the JavaScript version (database, file manager, dashboards, menus of the application, icons) or a mistake in the text, and have been corrected: `000_query`, `100_query_cheatsheet`, `300_query_time`, `800_query_specialcases`, `chart`, `display`, `formatquery`, `movoutlier`, `percentiles`, `renameusefirst`, `set`, `source`, `statsmatrix`, `stored`, `credentials`, `earliest`, `fileCSV`, `fileExcel`, `fileJson`, `fileString`, `latest`, `max`, `message`, `now`, `sourceWebResponse`, `timeformat`, `timetruncate`, `userdata`, `csv`, `random`, `text` and `web`. The pages `source_direct` and `900_query_api` are new.
 
 The examples of the formatters on the page `formatfield` are marked as queries instead of `bash`, and are separated with `;` if there are multiple ones, so that they can be tried in the editor.
 

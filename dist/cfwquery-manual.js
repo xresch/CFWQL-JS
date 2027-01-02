@@ -3645,7 +3645,8 @@ Values should be properly sorted before using this command.
 	y=['sma', 'movdiff']
 	ymin=null
 	height="500"</code></pre>
-`, "commands/command_move.html": '<p>The move command is used to move fields before or after another field, for example to order columns in a table.</p>\n\n\n<p>Following code will create random records, and moves the LIKES_TIRAMISU field before the ID field:</p>\n<pre><code class="language-cfwquery">| source random \n| move before=ID LIKES_TIRAMISU</code></pre>\n\n\n<p>Following moves two fields after the ID field:</p>\n\n<pre><code class="language-cfwquery">| source random \n| move after=ID TIME LAST_LOGIN </code></pre>\n\n\n<p>You can combine move with before and after, as well as define the fieldnames comma-separated or as an array:</p>\n\n<pre><code class="language-cfwquery">| source random \n| move before=ID INDEX, LIKES_TIRAMISU\n| move after=ID ["TIME", "LAST_LOGIN"]</code></pre>\n', "commands/command_movoutlier.html": `<p>This command will detect outliers based on Inter-Quantile-Range().
+`, "commands/command_move.html": '<p>The move command is used to move fields before or after another field, for example to order columns in a table.</p>\n\n\n<p>Following code will create random records, and moves the LIKES_TIRAMISU field before the ID field:</p>\n<pre><code class="language-cfwquery">| source random \n| move before=ID LIKES_TIRAMISU</code></pre>\n\n\n<p>Following moves two fields after the ID field:</p>\n\n<pre><code class="language-cfwquery">| source random \n| move after=ID TIME LAST_LOGIN </code></pre>\n\n\n<p>You can combine move with before and after, as well as define the fieldnames comma-separated or as an array:</p>\n\n<pre><code class="language-cfwquery">| source random \n| move before=ID INDEX, LIKES_TIRAMISU\n| move after=ID ["TIME", "LAST_LOGIN"]</code></pre>\n', "commands/command_movoutlier.html": `<p>This command will detect outliers based on a modified Z-score. For every value, the distance to the median of the surrounding values is compared
+with the median of all these distances. If more than half of the surrounding values are equal, the average of the distances is used instead.
 You can group the statistics by specific fields using the by-parameter.
 Results will be booleans, which can also be displayed with the chart command.
 </p>
@@ -3846,6 +3847,7 @@ Here is an example that uses the skip-command to remove some lines that are in t
 | unbox line replace=true</code></pre>
 `, "commands/command_percentiles.html": `<p>The percentiles command will sort the values by the given field and calculates the percentile value for all the records.
 This command is useful to create percentile distribution charts.
+The percentile is the percentage of the records that have the same or a lower value. Records with equal values have the same percentile.
 </p>
 
 <p>Following query creates a percentile chart for the BOX_SIZE values. </p>

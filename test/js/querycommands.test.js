@@ -397,6 +397,84 @@ describe("changepoint", () => {
 });
 
 /*****************************************************************************************************
+ * Command movoutlier: finds values that are far away from the values around them.
+ *****************************************************************************************************/
+describe("movoutlier", () => {
+
+	/** Returns the positions of the records that are an outlier. */
+	function find(values, parameters = "") {
+		const query = new CFWQuery("| source direct | movoutlier field=V name=R period=10 "+parameters).data(values.map(V => ({ V })));
+		return getRecords(query).flatMap(({ R }, index) => R ? [index] : []);
+	}
+
+	/** Returns 21 equal values with some changes: position >> value */
+	const createValues = changes => Object.assign(Array(21).fill(10), changes);
+
+	//================================================================
+	// The median of the distances is zero if more than half of the values are equal.
+	// The outliers have to be found anyway.
+	//================================================================
+	it("most of the values are equal", () => {
+		assert.deepEqual(find(createValues({ 10: 100 })), [10]);
+		assert.deepEqual(find(createValues({ 10: -100 })), [10]);
+		assert.deepEqual(find(createValues({ 10: 100 }), "sensitivity=3.5"), [10]);
+		assert.deepEqual(find(createValues({ 8: 100, 12: 100 }), "sensitivity=3.5"), [8, 12]);
+		assert.deepEqual(find(createValues({ 8: 11, 12: 100 })), [12]);
+		assert.deepEqual(find(createValues({})), []);
+	});
+
+	//================================================================
+	// Values that are all different use the median of the distances.
+	//================================================================
+	it("different values", () => {
+		const values = Array.from({ length: 21 }, (_, i) => 10 + [0, 3, 1, 4, 2][i % 5]);
+		assert.deepEqual(find(values, "sensitivity=3.5"), []);
+		values[10] = 50;
+		assert.deepEqual(find(values, "sensitivity=3.5"), [10]);
+	});
+
+	//================================================================
+	// The manual has to explain the method that is used.
+	//================================================================
+	it("the manual describes the modified Z-score", () => {
+		const html = CFWQuery.CFWQueryManual.getPageHTML("COMMAND", "movoutlier");
+		assert.match(html, /modified Z-score/);
+		assert.doesNotMatch(html, /Quantile|IQR|changepoint/i);
+	});
+});
+
+/*****************************************************************************************************
+ * Command percentiles: percentage of the records with the same or a lower value.
+ *****************************************************************************************************/
+describe("percentiles", () => {
+
+	/** Returns value and percentile of all records. */
+	function calculate(values, target = "P") {
+		const query = new CFWQuery("| source direct | percentiles "+target+"=V").data(values.map(V => ({ V })));
+		return getRecords(query).map(record => (target === "V") ? record.V : [record.V, record.P]);
+	}
+
+	//================================================================
+	// Records with equal values have the same percentile, whatever their order is.
+	//================================================================
+	it("equal values have the same percentile", () => {
+		assert.deepEqual(calculate([5, 1, 5, 9]), [[1, 25], [5, 75], [5, 75], [9, 100]]);
+		assert.deepEqual(calculate([5, 5, 5]), [[5, 100], [5, 100], [5, 100]]);
+		assert.deepEqual(calculate([2, 1, 1]), [[1, 66.667], [1, 66.667], [2, 100]]);
+		assert.deepEqual(calculate(["b", "a", "b"]), [["a", 33.333], ["b", 100], ["b", 100]]);
+		assert.deepEqual(calculate([4, null, null, 4]), [[null, 50], [null, 50], [4, 100], [4, 100]]);
+	});
+
+	//================================================================
+	// Different values are not changed, and the value can be replaced.
+	//================================================================
+	it("different values", () => {
+		assert.deepEqual(calculate([3, 1, 10]), [[1, 33.333], [3, 66.667], [10, 100]]);
+		assert.deepEqual(calculate([5, 1, 5, 9], "V"), [25, 75, 75, 100]);
+	});
+});
+
+/*****************************************************************************************************
  * Command crates: puts the values into ranges.
  *****************************************************************************************************/
 describe("crates", () => {

@@ -5013,11 +5013,16 @@ var XRMath = class _XRMath {
       sensitivity = new BigDecimal("3.5");
     }
     const median = _XRMath.bigMedian(values);
-    const mad = _XRMath.bigMedianAbsoluteDeviation(values, median);
-    if (mad.compareTo(BigDecimal.ZERO) === 0) {
+    let deviation = _XRMath.bigMedianAbsoluteDeviation(values, median);
+    let factor = new BigDecimal("0.6745");
+    if (deviation.signum() === 0) {
+      deviation = _XRMath.bigMeanAbsoluteDeviation(values, median);
+      factor = new BigDecimal("0.797885");
+    }
+    if (deviation.signum() === 0) {
       return false;
     }
-    const modifiedZ = value.subtract(median).divide(mad, precision, RoundingMode.HALF_UP).multiply(new BigDecimal("0.6745"));
+    const modifiedZ = value.subtract(median).multiply(factor).divide(deviation, precision, RoundingMode.HALF_UP);
     return modifiedZ.abs().compareTo(sensitivity) > 0;
   }
   /***********************************************************************************************
@@ -5073,6 +5078,18 @@ var XRMath = class _XRMath {
       deviations.add(num.subtract(median).abs());
     }
     return _XRMath.bigMedian(deviations);
+  }
+  /***********************************************************************************************
+   * Returns the average distance of the values to the median.
+   *
+   * @param values the list of values, must not be empty or contain null
+   ***********************************************************************************************/
+  static bigMeanAbsoluteDeviation(values, median) {
+    let sum = _XRMath.ZERO;
+    for (const value of values) {
+      sum = sum.add(value.subtract(median).abs());
+    }
+    return sum.divide(new BigDecimal(values.size()), MathContext.DECIMAL64);
   }
   /***********************************************************************************************
    * Extract Seasonality plus Residual from time series.
@@ -26001,7 +26018,7 @@ var CFWQueryCommandMovOutlier = class _CFWQueryCommandMovOutlier extends CFWQuer
    *
    ***********************************************************************************************/
   descriptionSyntaxDetailsHTML() {
-    return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value changepoints should be detected in.</li><li><b>name:&nbsp;</b>The name of the target field to store the detected changepoints. (Default: name+'_outlier')</li><li><b>period:&nbsp;</b>The number of datapoints used for the changepoint detection. (Default: 10)</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li><li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li></ul>";
+    return "<ul><li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li><li><b>field:&nbsp;</b>Name of the field which contains the value outliers should be detected in.</li><li><b>name:&nbsp;</b>The name of the target field to store the detected outliers. (Default: name+'_outlier')</li><li><b>period:&nbsp;</b>The number of datapoints used for the outlier detection. (Default: 10)</li><li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li><li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li></ul>";
   }
   /***********************************************************************************************
    *
@@ -26829,10 +26846,15 @@ var CFWQueryCommandPercentiles = class _CFWQueryCommandPercentiles extends CFWQu
         this.objectListToSort.sort(comparator);
         const targetField = assignment.getLeftSideAsString(null);
         const count = this.objectListToSort.size();
-        for (let i = 0; i < count; i++) {
-          let percentile = new BigDecimal(Math.fround(Math.fround(100 / count) * (i + 1)));
-          percentile = percentile.setScale(3, RoundingMode.HALF_UP);
-          this.objectListToSort.get(i).addProperty(targetField, percentile);
+        let position = count;
+        for (let i = count - 1; i >= 0; i--) {
+          const record = this.objectListToSort.get(i);
+          const isSameAsPrevious = i > 0 && comparator(this.objectListToSort.get(i - 1), record) === 0;
+          const percentile = new BigDecimal(position * 100).divide(new BigDecimal(count), 3, RoundingMode.HALF_UP);
+          record.addProperty(targetField, percentile);
+          if (!isSameAsPrevious) {
+            position = i;
+          }
         }
       }
       for (const object of this.objectListToSort) {

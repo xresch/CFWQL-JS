@@ -1217,6 +1217,14 @@ Fix or improve the following:
 - `changepoint` can report a change a few records too early, and never finds one with a sensitivity of 2 or more.
 ````
 
+### Prompt 68: Improve movoutlier and percentiles
+
+````text
+Improve the following:
+- `movoutlier` finds nothing if more than half of the values in the window are equal. Its manual page also names the wrong method (IQR instead of modified Z-score).
+- `percentiles` gives equal values different percentiles.
+````
+
 
 ## Open Points
 

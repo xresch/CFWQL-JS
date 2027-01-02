@@ -940,17 +940,25 @@ export class XRMath {
 
 
 		const median = XRMath.bigMedian(values);
-		const mad = XRMath.bigMedianAbsoluteDeviation(values, median);
+		let deviation = XRMath.bigMedianAbsoluteDeviation(values, median);
+		let factor = new BigDecimal("0.6745");
 
-		if (mad.compareTo(BigDecimal.ZERO) === 0) {
-			return false; // Avoid division by zero
+		// The median of the deviations is zero if more than half of the values are equal. In this case, the
+		// Modified Z-score is defined with the average of the deviations: distance / (1.253314 * average)
+		if (deviation.signum() === 0) {
+			deviation = XRMath.bigMeanAbsoluteDeviation(values, median);
+			factor = new BigDecimal("0.797885");
+		}
+
+		if (deviation.signum() === 0) {
+			return false; // all values are equal
 		}
 
 		// Compute the Modified Z-score
 		const modifiedZ =
 				value.subtract(median)
-					 .divide(mad, precision, RoundingMode.HALF_UP)
-					 .multiply(new BigDecimal("0.6745"));
+					 .multiply(factor)
+					 .divide(deviation, precision, RoundingMode.HALF_UP);
 
 		 return modifiedZ.abs().compareTo(sensitivity) > 0; // Threshold for outlier detection
 
@@ -1041,6 +1049,21 @@ export class XRMath {
 
         return XRMath.bigMedian(deviations);
 
+	}
+
+	/***********************************************************************************************
+	 * Returns the average distance of the values to the median.
+	 *
+	 * @param values the list of values, must not be empty or contain null
+	 ***********************************************************************************************/
+	static bigMeanAbsoluteDeviation(values, median) {
+
+		let sum = XRMath.ZERO;
+		for(const value of values) {
+			sum = sum.add(value.subtract(median).abs());
+		}
+
+		return sum.divide(new BigDecimal(values.size()), MathContext.DECIMAL64);
 	}
 
 

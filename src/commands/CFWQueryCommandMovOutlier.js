@@ -76,9 +76,9 @@ export class CFWQueryCommandMovOutlier extends CFWQueryCommand {
 	descriptionSyntaxDetailsHTML() {
 		return "<ul>"
 			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value changepoints should be detected in.</li>"
-			  +"<li><b>name:&nbsp;</b>The name of the target field to store the detected changepoints. (Default: name+'_outlier')</li>"
-			  +"<li><b>period:&nbsp;</b>The number of datapoints used for the changepoint detection. (Default: 10)</li>"
+			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value outliers should be detected in.</li>"
+			  +"<li><b>name:&nbsp;</b>The name of the target field to store the detected outliers. (Default: name+'_outlier')</li>"
+			  +"<li><b>period:&nbsp;</b>The number of datapoints used for the outlier detection. (Default: 10)</li>"
 			  +"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
 			  +"<li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li>"
 			  +"</ul>"

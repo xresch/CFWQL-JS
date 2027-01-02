@@ -1,4 +1,5 @@
-<p>This command will detect outliers based on Inter-Quantile-Range().
+<p>This command will detect outliers based on a modified Z-score. For every value, the distance to the median of the surrounding values is compared
+with the median of all these distances. If more than half of the surrounding values are equal, the average of the distances is used instead.
 You can group the statistics by specific fields using the by-parameter.
 Results will be booleans, which can also be displayed with the chart command.
 </p>

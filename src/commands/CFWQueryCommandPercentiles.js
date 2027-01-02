@@ -159,14 +159,22 @@ export class CFWQueryCommandPercentiles extends CFWQueryCommand {
 				this.objectListToSort.sort(comparator);
 
 				//-------------------------------------
-				// Add percentile value
+				// Add percentile value: percentage of the records with the same or a lower value.
+				// Starts with the highest value, so that equal values get the position of the last one.
 				const targetField = assignment.getLeftSideAsString(null);
 				const count = this.objectListToSort.size();
-				for(let i = 0; i < count; i++  ) {
+				let position = count;
+				for(let i = count-1; i >= 0; i--  ) {
 
-					let percentile = new BigDecimal( Math.fround( Math.fround(100 / count) * (i+1) ) );
-					percentile = percentile.setScale(3, RoundingMode.HALF_UP);
-					this.objectListToSort.get(i).addProperty(targetField, percentile);
+					const record = this.objectListToSort.get(i);
+
+					// compare first, as the target can be the same field
+					const isSameAsPrevious = i > 0 && comparator(this.objectListToSort.get(i-1), record) === 0;
+
+					const percentile = new BigDecimal(position * 100).divide(new BigDecimal(count), 3, RoundingMode.HALF_UP);
+					record.addProperty(targetField, percentile);
+
+					if(!isSameAsPrevious) { position = i; }
 				}
 			}
 
