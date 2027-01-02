@@ -1374,6 +1374,56 @@ setAndValidateQueryParts(parser, parts) { this.addAssignments(parser, parts); }
 Start with `descriptionHTML()`, the names and the constructors. That is 50 of the 85 KB, and these methods contain no logic of their own. The downside is that about 180 files change and look less like the Java version, so it's only worth it if you no longer compare them side by side often. Should I implement all of it, or only this first part?
 ````
 
+### Prompt 75: Smaller build, constants for descriptions, shorter names
+
+````text
+Implement the following changes, I have removed some suggestions and also changed some of the renamings:
+
+## Changes to the build only
+
+| # | Idea | Saves | Downside |
+|---|---|---|---|
+| 1 | Minify only the external libraries in the bundle (1,423 → 593 KB) | **830 KB** in the bundle | None for your code, which stays readable |
+| 2 | Indent with tabs instead of spaces | **74 KB** in core and bundle | None |
+| 3 | Store the manual pages in backticks, so quotes and line breaks need no escaping | **21 KB** in manual and bundle | None |
+
+## Changes to the source code
+
+| # | Idea | Saves in the core | Downside |
+|---|---|---|---|
+| 6 | Remove 104 methods that nothing in the project seems to call | 12 KB | Each needs a check, as someone's extension could use them |
+| 7 | Turn 546 description methods into constants like `TAGS` | 11 KB | About 180 files change; overlaps with the renames |
+| 9 | Remove 39 of 53 loggers that are never used | 2.5 KB | None |
+
+## Shorter names
+
+| Name now | Shorter name | Uses | Saves |
+|---|---|---|---|
+| `descriptionSyntaxDetailsHTML` * | `syntaxDetails` | 186 | 2.7 KB |
+| `descriptionSyntax` * | `syntax` | 190 | 2.0 KB |
+| `COMMAND_NAME` * | `NAME` | 261 | 2.0 KB |
+| `FUNCTION_NAME` * | `NAME` | 226 | 2.0 KB |
+| `descriptionShort` * | `summary` | 203 | 1.8 KB |
+| `addProperty` * | `addProp` | 316 | 1.2 KB |
+| `isNumberOrNumberString` | `isNumeric` | 84 | 1.1 KB |
+| `newFromJsonElement` | `ofJson` | 88 | 1.0 KB |
+| `getAsString` * | `asString` | 310 | 0.9 KB |
+| `getAsJsonArray` | `asArray` | 72 | 0.5 KB |
+| `getAsBigDecimal` | `asDecimal` | 83 | 0.5 KB |
+| `getAsJsonObject` | `asObject` | 69 | 0.5 KB |
+| `throwParseException` | `failAt` | 29 | 0.4 KB |
+| `formatterDefinitionArray` | `formatterList` | 31 | 0.3 KB |
+| `getAsBoolean` | `asBoolean` | 104 | 0.3 KB |
+| `isBoolOrBoolString` | `isBoolLike` | 34 | 0.3 KB |
+| `getAsInteger` | `asInteger` | 70 | 0.2 KB |
+| `supportsAggregation` * | `canAggregate` | 23 | 0.2 KB |
+
+- **Names marked with \*:** they appear in the README chapter about extensions, so existing extensions would stop working.
+- **Already in use:** `NAME` and `isNumeric` exist elsewhere in the code, so I would check those for conflicts first.
+- **Little effect on downloads:** with gzip, all the renames together save only 0.6 KB, because compression already handles repeated names well.
+- **Class names:** shortening the prefixes, like `CFWQueryFunctionAbs` to `FnAbs`, would save another 6 KB.
+````
+
 
 ## Open Points
 

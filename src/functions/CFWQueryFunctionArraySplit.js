@@ -14,34 +14,16 @@ import { JsonArray } from "../runtime/gson/Gson.js";
 export class CFWQueryFunctionArraySplit extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "arraySplit";
+	static NAME = "arraySplit";
 	static TAGS = ["arrays"];
+	static SUMMARY = "Splits an array into chunks and returns a new array containing the chunked arrays.";
+	static SYNTAX = this.NAME+"(arrayOrFieldname, chunkSize)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The array, value or fieldname that should be concatenated.</li>"
+		+"<li><b>chunkSize:&nbsp;</b>(Optional)The size of the chunk, default 10.</li>"
+		+"</ul>";
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionArraySplit.FUNCTION_NAME+"(arrayOrFieldname, chunkSize)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Splits an array into chunks and returns a new array containing the chunked arrays.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>valueOrFieldname:&nbsp;</b>The array, value or fieldname that should be concatenated.</li>"
-			  +"<li><b>chunkSize:&nbsp;</b>(Optional)The size of the chunk, default 10.</li>"
-			  +"</ul>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -69,8 +51,8 @@ export class CFWQueryFunctionArraySplit extends CFWQueryFunction {
 				if(parameters.size() > 1){
 					const chunkParam = parameters.get(1);
 
-					if(chunkParam.isNumberOrNumberString()) {
-						chunkSize = chunkParam.getAsInteger();
+					if(chunkParam.isNumeric()) {
+						chunkSize = chunkParam.asInteger();
 
 						// the Java original never finishes with such a size
 						if(chunkSize < 1) { chunkSize = 10; }
@@ -79,7 +61,7 @@ export class CFWQueryFunctionArraySplit extends CFWQueryFunction {
 
 				//----------------------------
 				// Chunkify
-				const original = firstParam.getAsJsonArray();
+				const original = firstParam.asArray();
 
 				for(let i = 0; i < original.size(); ) {
 					const chunk = new JsonArray();
@@ -100,7 +82,7 @@ export class CFWQueryFunctionArraySplit extends CFWQueryFunction {
 
 		//----------------------------------
 		// Return result
-		return QueryPartValue.newFromJsonElement(result);
+		return QueryPartValue.ofJson(result);
 
 	}
 }

@@ -14,29 +14,11 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionDecode extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "decode";
+	static NAME = "decode";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionDecode.FUNCTION_NAME+"(stringToDecode)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Decodes URI entities in a string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>stringToDecode:&nbsp;</b>The string that should be decoded.</p>"
-			;
-	}
+	static SUMMARY = "Decodes URI entities in a string.";
+	static SYNTAX = this.NAME+"(stringToDecode)";
+	static SYNTAX_DETAILS = "<p><b>stringToDecode:&nbsp;</b>The string that should be decoded.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -49,7 +31,7 @@ export class CFWQueryFunctionDecode extends CFWQueryFunction {
 
 		//----------------------------------
 		// Get String
-		const stringToEncode = parameters.get(0).getAsString();
+		const stringToEncode = parameters.get(0).asString();
 
 		if(stringToEncode == null) {
 			return QueryPartValue.newString("");

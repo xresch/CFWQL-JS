@@ -16,8 +16,19 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandRSI extends CFWQueryCommand {
 
-	static COMMAND_NAME = "rsi";
+	static NAME = "rsi";
 	static TAGS = ["analytics"];
+	static SUMMARY = "Calculates a relative strength index for the values of a field.";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
+		+"<li><b>field:&nbsp;</b>Name of the field which contains the value.</li>"
+		+"<li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: name+'_SMA').</li>"
+		+"<li><b>period:&nbsp;</b>The number of changes used for the calculation. The first result needs one datapoint more(Default: 10).</li>"
+		+"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
+		+"</ul>";
+
 	static MINUS_ONE = new BigDecimal(-1);
 
 	assignmentParts = new ArrayList();
@@ -32,34 +43,6 @@ export class CFWQueryCommandRSI extends CFWQueryCommand {
 	precision = null;
 	period = null;
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Calculates a relative strength index for the values of a field.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandRSI.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value.</li>"
-			  +"<li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: name+'_SMA').</li>"
-			  +"<li><b>period:&nbsp;</b>The number of changes used for the calculation. The first result needs one datapoint more(Default: 10).</li>"
-			  +"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
-			  +"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -93,13 +76,13 @@ export class CFWQueryCommandRSI extends CFWQueryCommand {
 					const fieldnames = assignmentValue.getAsStringArray();
 					this.groupByFieldnames.addAll(fieldnames);
 				}
-				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.getAsInteger(); }
+				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.asString(); }
+				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.asInteger(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandRSI.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+					throw new ParseException(CFWQueryCommandRSI.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 				}
 
 			}
@@ -125,7 +108,7 @@ export class CFWQueryCommandRSI extends CFWQueryCommand {
 		//boolean printed = false;
 		while(this.keepPolling()) {
 			const record = this.inQueue.poll();
-			const value = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
+			const value = QueryPartValue.ofJson(record.get(this.fieldname));
 
 			//----------------------------
 			// Create Group String
@@ -138,12 +121,12 @@ export class CFWQueryCommandRSI extends CFWQueryCommand {
 			}
 
 			const mathPeriodic = this.periodicMap.get(groupID);
-			let big = value.getAsBigDecimal();
+			let big = value.asDecimal();
 			if(big == null) { big = BigDecimal.ZERO; }
 
 			const rsi = mathPeriodic.calcRSI(big);
 
-			record.addProperty(this.name, rsi);
+			record.addProp(this.name, rsi);
 
 			this.outQueue.add(record);
 

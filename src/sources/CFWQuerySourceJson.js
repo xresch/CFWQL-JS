@@ -16,6 +16,8 @@ import { JsonTimerangeChecker } from "../runtime/ported/JsonTimerangeChecker.js"
 
 export class CFWQuerySourceJson extends CFWQuerySource {
 
+	static SUMMARY = "Takes a json string as an input.";
+
 	static FIELDNAME_DATA = "data";
 	static FIELDNAME_TIMEFIELD = "timefield";
 	static FIELDNAME_TIMEFORMAT = "timeformat";
@@ -34,13 +36,6 @@ export class CFWQuerySourceJson extends CFWQuerySource {
 	 ******************************************************************/
 	uniqueName() {
 		return "json";
-	}
-
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	descriptionShort() {
-		return "Takes a json string as an input.";
 	}
 
 	/******************************************************************
@@ -127,26 +122,26 @@ export class CFWQuerySourceJson extends CFWQuerySource {
 
 		if(element.isJsonObject()) {
 
-			if(timefield != null && !timerangeChecker.isInTimerange(element.getAsJsonObject(), false)) {
+			if(timefield != null && !timerangeChecker.isInTimerange(element.asObject(), false)) {
 				return;
 			}
 
-			outQueue.add( new EnhancedJsonObject(element.getAsJsonObject()) );
+			outQueue.add( new EnhancedJsonObject(element.asObject()) );
 			return;
 		}
 
 		if(element.isJsonArray()) {
 			let recordCounter = 0;
-			for(const current of element.getAsJsonArray()) {
+			for(const current of element.asArray()) {
 				if(current.isJsonObject()) {
 
 					if( this.isLimitReached(limit, recordCounter)) { break; }
 
-					if(timefield != null && !timerangeChecker.isInTimerange(current.getAsJsonObject(), false)) {
+					if(timefield != null && !timerangeChecker.isInTimerange(current.asObject(), false)) {
 						continue;
 					}
 
-					outQueue.add( new EnhancedJsonObject(current.getAsJsonObject()) );
+					outQueue.add( new EnhancedJsonObject(current.asObject()) );
 					recordCounter++;
 				}
 
@@ -154,5 +149,4 @@ export class CFWQuerySourceJson extends CFWQuerySource {
 		}
 
 	}
-
 }

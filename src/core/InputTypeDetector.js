@@ -45,7 +45,7 @@ export class InputTypeDetector {
 		try {
 			const element = CFW.JSON.fromJson(text);
 			// for the tolerant parser, a text like "[INFO]" is an array too
-			return element.isJsonObject() || [...element.getAsJsonArray()].some(value => value.isJsonObject());
+			return element.isJsonObject() || [...element.asArray()].some(value => value.isJsonObject());
 		}catch(e) {
 			return false;
 		}
@@ -82,5 +82,4 @@ export class InputTypeDetector {
 
 		return recordCount > 0;
 	}
-
 }

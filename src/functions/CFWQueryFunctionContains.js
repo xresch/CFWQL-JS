@@ -14,34 +14,17 @@ import { JsonNull, JsonPrimitive } from "../runtime/gson/Gson.js";
 export class CFWQueryFunctionContains extends CFWQueryFunction {
 
 	static TAGS = ["arrays", "objects"];
+	static SUMMARY = "Checks whether a item is present in a value or not.";
+	static SYNTAX = "contains(valueOrFieldname, itemToFind)";
+	static SYNTAX_DETAILS =
+		 "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname to bechecked by the contains operation.</p>"
+		+ "<p><b>itemToFind:&nbsp;</b>The item that should be searched in the value.</p>";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	uniqueName() {
 		return "contains";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "contains(valueOrFieldname, itemToFind)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Checks whether a item is present in a value or not.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname to bechecked by the contains operation.</p>"
-			 + "<p><b>itemToFind:&nbsp;</b>The item that should be searched in the value.</p>"
-			;
 	}
 
 	/***********************************************************************************************
@@ -69,11 +52,11 @@ export class CFWQueryFunctionContains extends CFWQueryFunction {
 				// Check String
 				case QueryPartValueType.STRING:
 				case QueryPartValueType.NUMBER:
-					result = itemToFind.containedInElement(new JsonPrimitive(valueToCheck.getAsString()));
+					result = itemToFind.containedInElement(new JsonPrimitive(valueToCheck.asString()));
 					return QueryPartValue.newBoolean(result);
 
 				case QueryPartValueType.BOOLEAN:
-					result = itemToFind.containedInElement(new JsonPrimitive(valueToCheck.getAsBoolean()));
+					result = itemToFind.containedInElement(new JsonPrimitive(valueToCheck.asBoolean()));
 					return QueryPartValue.newBoolean(result);
 
 				case QueryPartValueType.NULL:
@@ -88,7 +71,7 @@ export class CFWQueryFunctionContains extends CFWQueryFunction {
 
 						//------------------------------
 						// Check Array
-						const array = valueToCheck.getAsJsonArray();
+						const array = valueToCheck.asArray();
 
 						for(const current of array) {
 							result = itemToFind.equalsElement(current);
@@ -100,7 +83,7 @@ export class CFWQueryFunctionContains extends CFWQueryFunction {
 					}else if(valueToCheck.isJsonObject()) {
 						//-----------------------------
 						// Check Object
-						const objectToCheck = valueToCheck.getAsJsonObject();
+						const objectToCheck = valueToCheck.asObject();
 						for(const current of objectToCheck.keySet()) {
 							result = itemToFind.equalsElement(new JsonPrimitive(current));
 							if(result === true) {

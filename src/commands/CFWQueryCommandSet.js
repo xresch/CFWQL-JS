@@ -13,38 +13,20 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandSet extends CFWQueryCommand {
 
-	static COMMAND_NAME = "set";
+	static NAME = "set";
 	static TAGS = ["general", "coding"];
+	static SUMMARY = "Sets the value of a field by evaluating an expression.";
+	static SYNTAX = this.NAME+" <fieldname>=<expression> [<fieldname>=<expression> ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>fieldname:&nbsp;</b>Name of the field to assign the value to.</p>"
+		+"<p><b>expression:&nbsp;</b>Expression to evaluate.</p>"
+		+"</p>";
 
 	fieldnames = new ArrayList();
 	assignments = new ArrayList();
 	assignmentParts = new ArrayList();
 
 	areFieldnamesAdded = false;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Sets the value of a field by evaluating an expression.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandSet.COMMAND_NAME+" <fieldname>=<expression> [<fieldname>=<expression> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldname:&nbsp;</b>Name of the field to assign the value to.</p>"
-			  +"<p><b>expression:&nbsp;</b>Expression to evaluate.</p>"
-			  +"</p>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *

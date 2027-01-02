@@ -15,37 +15,19 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionParam extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "param";
+	static NAME = "param";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionParam.FUNCTION_NAME+"(propertyName [, fallbackForNullOrEmpty])";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Gets the value for the parameter..";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<p><b>propertyName:&nbsp;</b>The name of the property to get or set.</p>"
-			  + "<p><b>fallbackForNullOrEmpty:&nbsp;</b>(Optional)if given, this value will be used if the parameter value is null or empty string.</p>"
-		);
-	}
+	static SUMMARY = "Gets the value for the parameter..";
+	static SYNTAX = this.NAME+"(propertyName [, fallbackForNullOrEmpty])";
+	static SYNTAX_DETAILS =
+		 "<p><b>propertyName:&nbsp;</b>The name of the property to get or set.</p>"
+		+ "<p><b>fallbackForNullOrEmpty:&nbsp;</b>(Optional)if given, this value will be used if the parameter value is null or empty string.</p>";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionParam.FUNCTION_NAME+".html");
+		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionParam.NAME+".html");
 	}
 
 
@@ -60,7 +42,7 @@ export class CFWQueryFunctionParam extends CFWQueryFunction {
 
 		//----------------------------------
 		// Get / Set Global Value
-		const propertyName = parameters.get(0).getAsString();
+		const propertyName = parameters.get(0).asString();
 
 		if(propertyName != null) {
 
@@ -73,7 +55,7 @@ export class CFWQueryFunctionParam extends CFWQueryFunction {
 			if(parameters.size() > 1) {
 				if(param == null
 				|| param.isJsonNull()
-				|| (param.isJsonPrimitive() && param.getAsString().trim().length === 0)
+				|| (param.isJsonPrimitive() && param.asString().trim().length === 0)
 				) {
 					return parameters.get(1);
 				}
@@ -81,7 +63,7 @@ export class CFWQueryFunctionParam extends CFWQueryFunction {
 
 			//----------------------------------
 			// Get Param Value
-			return QueryPartValue.newFromJsonElement(param);
+			return QueryPartValue.ofJson(param);
 		}
 
 		return QueryPartValue.newString("");

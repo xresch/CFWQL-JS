@@ -1,9 +1,12 @@
 /**************************************************************************************************************
  * Base class of all commands. A command reads records from its input, and passes its results to the next command.
- * It defines its name and its tags as constants:
+ * It defines its name, its tags and its descriptions as constants:
  *
- *   static COMMAND_NAME = "top";
- *   static TAGS = ["general"];
+ *   static NAME = "top";
+ *   static TAGS = ["filter"];
+ *   static SUMMARY = "Takes the first N records and ignores the rest.";
+ *   static SYNTAX = this.NAME+" [<number>]";
+ *   static SYNTAX_DETAILS = "<p><b>number:&nbsp;</b>The number of records to pass to the next command.</p>";
  *
  * Methods that are the same for most commands are implemented here, override them if a command differs.
  *
@@ -53,10 +56,10 @@ export class CFWQueryCommand extends PipelineAction {
 	/***********************************************************************************************
 	 * Return the unique name and aliases of the command. The first one is the main name, under which
 	 * the command is listed in the manual. All others are aliases.
-	 * By default, this is the constant COMMAND_NAME of the class, without aliases.
+	 * By default, this is the constant NAME of the class, without aliases.
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [this.constructor.COMMAND_NAME];
+		return [this.constructor.NAME];
 	}
 
 	/***********************************************************************************************
@@ -93,7 +96,7 @@ export class CFWQueryCommand extends PipelineAction {
 	}
 
 	/***********************************************************************************************
-	 * Return the tags, the manual uses them to group the commands.
+	 * Return the tags, they describe what the command is used for.
 	 * By default, this is the constant TAGS of the class.
 	 ***********************************************************************************************/
 	getTags() {
@@ -104,20 +107,29 @@ export class CFWQueryCommand extends PipelineAction {
 	/***********************************************************************************************
 	 * Return a short description that can be shown in content assist and will be used as intro text
 	 * in the manual. Do not use newlines in this description.
+	 * By default, this is the constant SUMMARY of the class.
 	 ***********************************************************************************************/
-	descriptionShort() { throw new Error("CFWQueryCommand.descriptionShort() has to be implemented."); }
+	summary() {
+		return this.constructor.SUMMARY;
+	}
 
 	/***********************************************************************************************
 	 * Return the syntax as a single line. This will be shown in the manual and in content assist.
 	 * Will be added in the manual under the header " <h2>Syntax</h2>" as a "<pre><code>" element.
+	 * By default, this is the constant SYNTAX of the class.
 	 ***********************************************************************************************/
-	descriptionSyntax() { throw new Error("CFWQueryCommand.descriptionSyntax() has to be implemented."); }
+	syntax() {
+		return this.constructor.SYNTAX;
+	}
 
 	/***********************************************************************************************
 	 * If you want to add further details to the syntax section.
 	 * If you add headers to your description it is recommended to use <h3> or lower headers.
+	 * By default, this is the constant SYNTAX_DETAILS of the class.
 	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() { throw new Error("CFWQueryCommand.descriptionSyntaxDetailsHTML() has to be implemented."); }
+	syntaxDetails() {
+		return this.constructor.SYNTAX_DETAILS;
+	}
 
 	/***********************************************************************************************
 	 * Return the description for the manual page.
@@ -167,7 +179,7 @@ export class CFWQueryCommand extends PipelineAction {
 				assignmentParts.add((QueryPartAssignment)currentPart);
 
 			}else {
-				parser.throwParseException(COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
+				parser.failAt(NAME+": Only parameters(key=value) are allowed.", currentPart);
 			}
 		}
 	}
@@ -182,11 +194,11 @@ export class CFWQueryCommand extends PipelineAction {
 
 			if(assignmentName != null) {
 				assignmentName = assignmentName.trim().toLowerCase();
-				if		 (assignmentName.equals("name")) {		queryName = assignmentValue.getAsString(); }
+				if		 (assignmentName.equals("name")) {		queryName = assignmentValue.asString(); }
 				else if	 (assignmentName.equals("remove")) {	commandsToRemove = assignmentValue.getAsStringArray(); }
 
 				else {
-					throw new ParseException(COMMAND_NAME+": Unsupported argument.", -1);
+					throw new ParseException(NAME+": Unsupported argument.", -1);
 				}
 
 			}
@@ -208,7 +220,7 @@ export class CFWQueryCommand extends PipelineAction {
 	addAssignments(parser, parts) {
 		for(const part of parts) {
 			if(!(part instanceof QueryPartAssignment)) {
-				parser.throwParseException(this.getUniqueName()+": Only parameters(key=value) are allowed.", part);
+				parser.failAt(this.getUniqueName()+": Only parameters(key=value) are allowed.", part);
 			}
 			this.assignmentParts.add(part);
 		}
@@ -288,28 +300,6 @@ export class CFWQueryCommand extends PipelineAction {
 	}
 
 	/***********************************************************************************************
-	 * Returns the last action in the pipeline of type CFWQueryCommand.
-	 * Can return null if the executing command is the last action.
-	 ***********************************************************************************************/
-	getLastCommand() {
-
-		let lastCommand = null;
-
-		let nextCommand = this.getNextAction();
-		while(nextCommand != null) {
-
-			if(nextCommand instanceof CFWQueryCommand) {
-				lastCommand = nextCommand;
-				break;
-			}
-
-			nextCommand = nextCommand.getNextAction();
-
-		}
-		return lastCommand;
-	}
-
-	/***********************************************************************************************
 	 * Internal use to manage changes to fieldnames.
 	 ***********************************************************************************************/
 	getSourceFieldmanager() {
@@ -383,7 +373,7 @@ export class CFWQueryCommand extends PipelineAction {
 			}else if(e.isJsonPrimitive()
 			&& e.getAsJsonPrimitive().isString()
 			) {
-				sourceFieldmanager.add(e.getAsString());
+				sourceFieldmanager.add(e.asString());
 			}
 		}
 
@@ -519,5 +509,4 @@ export class CFWQueryCommand extends PipelineAction {
 	handleException(e) {
 		new CFWLog(CFWQueryCommand.logger).severe(e.message, e);
 	}
-
 }

@@ -10,7 +10,6 @@
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { AutocompleteList } from "../core/autocomplete/AutocompleteList.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandDisplay extends CFWQueryCommand {
@@ -71,10 +70,11 @@ export class CFWQueryCommandDisplay extends CFWQueryCommand {
 			+"<li><b>print:&nbsp;</b>(Optional) Toggle the print button in the menu. This button does not work with 'menu=button' (Default:false).</li>"
 			+"<li><b>settings:&nbsp;</b>(Optional) Json Object containing more options for the selected display type.</li>";
 
-	static COMMAND_NAME = "display";
+	static NAME = "display";
 	static TAGS = ["format"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandDisplay.name);
+	static SUMMARY = "Defines how to display the results.";
+	static SYNTAX = this.NAME+this.DESCIRPTION_SYNTAX;
+	static SYNTAX_DETAILS = this.DESCRIPTION_SYNTAX_DETAILS;
 
 	assignmentParts = new ArrayList();
 
@@ -84,30 +84,6 @@ export class CFWQueryCommandDisplay extends CFWQueryCommand {
 	constructor(parent) {
 		super(parent);
 		this.isManipulativeCommand(false);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Defines how to display the results.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandDisplay.COMMAND_NAME+CFWQueryCommandDisplay.DESCIRPTION_SYNTAX;
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return  CFWQueryCommandDisplay.DESCRIPTION_SYNTAX_DETAILS
-				;
-
 	}
 
 	/***********************************************************************************************
@@ -162,9 +138,9 @@ export class CFWQueryCommandDisplay extends CFWQueryCommand {
 
 			const valuePart = assignment.getRightSide().determineValue(null);
 			if(valuePart.isString()) {
-				let value = valuePart.getAsString();
+				let value = valuePart.asString();
 				value = CFW.Security.sanitizeHTML(value);
-				displaySettings.addProperty(propertyName, value);
+				displaySettings.addProp(propertyName, value);
 			}else {
 				valuePart.addToJsonObject(propertyName, displaySettings);
 			}

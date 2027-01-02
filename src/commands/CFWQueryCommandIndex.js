@@ -16,8 +16,18 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandIndex extends CFWQueryCommand {
 
-	static COMMAND_NAME = "index";
+	static NAME = "index";
 	static TAGS = ["analytics", "statistics"];
+	static SUMMARY = "Calculates an index for the values of a field.";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
+		+"<li><b>field:&nbsp;</b>Name of the field which contains the value.</li>"
+		+"<li><b>name:&nbsp;</b>The name of the target field to store the calculated index value(Default: name+'_index').</li>"
+		+"<li><b>base:&nbsp;</b>The base of the index, e.g 100. By default, percentage will be returned. (Default: null).</li>"
+		+"<li><b>precision:&nbsp;</b>The maximum decimal precision used in the calculation. (Default: 6).</li>"
+		+"</ul>";
 
 	assignmentParts = new ArrayList();
 
@@ -31,34 +41,6 @@ export class CFWQueryCommandIndex extends CFWQueryCommand {
 	precision = null;
 	base = null;
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Calculates an index for the values of a field.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandIndex.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value.</li>"
-			  +"<li><b>name:&nbsp;</b>The name of the target field to store the calculated index value(Default: name+'_index').</li>"
-			  +"<li><b>base:&nbsp;</b>The base of the index, e.g 100. By default, percentage will be returned. (Default: null).</li>"
-			  +"<li><b>precision:&nbsp;</b>The maximum decimal precision used in the calculation. (Default: 6).</li>"
-			  +"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -92,13 +74,13 @@ export class CFWQueryCommandIndex extends CFWQueryCommand {
 					const fieldnames = assignmentValue.getAsStringArray();
 					this.groupByFieldnames.addAll(fieldnames);
 				}
-				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "base")) {	this.base = assignmentValue.getAsBigDecimal(); }
+				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.asString(); }
+				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "base")) {	this.base = assignmentValue.asDecimal(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandIndex.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+					throw new ParseException(CFWQueryCommandIndex.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 				}
 
 			}
@@ -124,8 +106,8 @@ export class CFWQueryCommandIndex extends CFWQueryCommand {
 		//boolean printed = false;
 		while(this.keepPolling()) {
 			const record = this.inQueue.poll();
-			const valuePart = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
-			const currentValue = valuePart.getAsBigDecimal();
+			const valuePart = QueryPartValue.ofJson(record.get(this.fieldname));
+			const currentValue = valuePart.asDecimal();
 
 			//----------------------------
 			// Create Group String
@@ -159,13 +141,13 @@ export class CFWQueryCommandIndex extends CFWQueryCommand {
 							currentValue.subtract(firstValue)
 									  .multiply(CFW.Math.BIG_100)
 									  .divide(firstValue, this.precision, CFW.Math.ROUND_UP);
-					record.addProperty(this.name, percentageIndex);
+					record.addProp(this.name, percentageIndex);
 				}else {
 					// Return index
 					const percentageIndex =
 							currentValue.multiply(this.base)
 									  .divide(firstValue, this.precision, CFW.Math.ROUND_UP);
-					record.addProperty(this.name, percentageIndex);
+					record.addProp(this.name, percentageIndex);
 				}
 			}
 

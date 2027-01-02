@@ -15,8 +15,16 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionStdev extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "stdev";
+	static NAME = "stdev";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to calculate standard deviation.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, includeNulls, precision, usePopulation)";
+	static SYNTAX_DETAILS =
+		 "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the average.</p>"
+		+ "<p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included as zero in the average(Default:false).</p>"
+		+ "<p><b>precision:&nbsp;</b>(Optional)Decimal precision of the result.(Default:3)</p>"
+		+ "<p><b>usePopulation:&nbsp;</b>(Optional)If true use population formula, if false use sample formula.(Default: true)</p>";
+
 	values = new ArrayList();
 	sum = new BigDecimal(0).setScale(6);
 
@@ -26,31 +34,7 @@ export class CFWQueryFunctionStdev extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionStdev.FUNCTION_NAME+"(valueOrFieldname, includeNulls, precision, usePopulation)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to calculate standard deviation.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the average.</p>"
-			 + "<p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included as zero in the average(Default:false).</p>"
-			 + "<p><b>precision:&nbsp;</b>(Optional)Decimal precision of the result.(Default:3)</p>"
-			 + "<p><b>usePopulation:&nbsp;</b>(Optional)If true use population formula, if false use sample formula.(Default: true)</p>"
-			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -60,9 +44,9 @@ export class CFWQueryFunctionStdev extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	addValueToAggregation(value, countNulls) {
 
-		if(value.isNumberOrNumberString()) {
-			this.values.add(value.getAsBigDecimal());
-			this.sum = this.sum.add(value.getAsBigDecimal());
+		if(value.isNumeric()) {
+			this.values.add(value.asDecimal());
+			this.sum = this.sum.add(value.asDecimal());
 		}else if(countNulls && value.isNull()) {
 			this.values.add(BigDecimal.ZERO);
 		}
@@ -91,7 +75,7 @@ export class CFWQueryFunctionStdev extends CFWQueryFunction {
 		const value = parameters.get(0);
 		let countNulls = false;
 		if(parameters.size() > 1) {
-			countNulls = parameters.get(1).getAsBoolean();
+			countNulls = parameters.get(1).asBoolean();
 		}
 
 		this.addValueToAggregation(value, countNulls);
@@ -107,16 +91,16 @@ export class CFWQueryFunctionStdev extends CFWQueryFunction {
 		//----------------------------
 		// Handle Precision
 		if(parameters.size() > 2
-		&& parameters.get(2).isNumberOrNumberString()) {
-			this.precision = parameters.get(2).getAsInteger();
+		&& parameters.get(2).isNumeric()) {
+			this.precision = parameters.get(2).asInteger();
 		}
 
 		//----------------------------
 		// Handle usePopulation
 		let usePopulation = true;
 		if(parameters.size() > 3
-		&& parameters.get(3).isBoolOrBoolString()) {
-			usePopulation = parameters.get(3).getAsBoolean();
+		&& parameters.get(3).isBoolLike()) {
+			usePopulation = parameters.get(3).asBoolean();
 		}
 
 
@@ -130,29 +114,29 @@ export class CFWQueryFunctionStdev extends CFWQueryFunction {
 			const param = parameters.get(0);
 			let countNulls = false;
 			if(parameters.size() > 1) {
-				countNulls = parameters.get(1).getAsBoolean();
+				countNulls = parameters.get(1).asBoolean();
 			}
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 
 					//Be lazy, use QueryPart for conversion
-					const value = QueryPartValue.newFromJsonElement(array.get(i));
+					const value = QueryPartValue.ofJson(array.get(i));
 					this.addValueToAggregation(value, countNulls);
 				}
 				result = this.calculateStandardDeviation(usePopulation);
 
 			}else if(param.isJsonObject()) {
 
-				for(const entry of param.getAsJsonObject().entrySet()){
-					const value = QueryPartValue.newFromJsonElement(entry.getValue());
+				for(const entry of param.asObject().entrySet()){
+					const value = QueryPartValue.ofJson(entry.getValue());
 					this.addValueToAggregation(value, countNulls);
 				}
 				result = this.calculateStandardDeviation(usePopulation);
-			}else if(param.isNumberOrNumberString()) {
+			}else if(param.isNumeric()) {
 
 				this.addValueToAggregation(param, countNulls);
 				result = this.calculateStandardDeviation(usePopulation);

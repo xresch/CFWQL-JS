@@ -15,6 +15,9 @@ import { JsonObject } from "../runtime/gson/Gson.js";
 export class CFWQueryFunctionToJSON extends CFWQueryFunction {
 
 	static TAGS = ["coding", "strings", "objects", "arrays"];
+	static SUMMARY = "Returns a value as a json object or array.";
+	static SYNTAX = "tojson(valueOrFieldname)";
+	static SYNTAX_DETAILS = "<p><b>valueOrFieldname:&nbsp;</b>The value to convert to a JSON value.</p>";
 
 
 	/***********************************************************************************************
@@ -24,27 +27,6 @@ export class CFWQueryFunctionToJSON extends CFWQueryFunction {
 		return "tojson";
 	}
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "tojson(valueOrFieldname)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a value as a json object or array.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value to convert to a JSON value.</p>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -59,13 +41,13 @@ export class CFWQueryFunctionToJSON extends CFWQueryFunction {
 		const valueToConvert = parameters.get(0);
 
 		if(valueToConvert.isNullOrEmptyString()) {
-			return QueryPartValue.newFromJsonElement(new JsonObject());
+			return QueryPartValue.ofJson(new JsonObject());
 		}
 
 		if(valueToConvert.isString()) {
-			const stringValue = valueToConvert.getAsString();
+			const stringValue = valueToConvert.asString();
 			if(stringValue.startsWith("{") || stringValue.startsWith("[") ) {
-				return QueryPartValue.newFromJsonElement(
+				return QueryPartValue.ofJson(
 						CFW.JSON.stringToJsonElement(stringValue)
 					);
 			}else {

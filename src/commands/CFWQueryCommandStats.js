@@ -17,8 +17,15 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandStats extends CFWQueryCommand {
 
-	static COMMAND_NAME = "stats";
+	static NAME = "stats";
 	static TAGS = ["statistics"];
+	static SUMMARY = "Creates statistics based on field values.";
+	static SYNTAX = this.NAME+" by=<arrayOfFieldnames> <targetFieldname>=function(params) [<targetFieldname>=function(params) ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>arrayOfFieldnames:&nbsp;</b>The names of the fields used to group the statistics.</p>"
+		+"<p><b>targetFieldname:&nbsp;</b>Name of the field to assign the resulting aggregation value.</p>"
+		+"<p><b>function(params):&nbsp;</b>Call of an aggregation function.</p>"
+		+"</p>";
 
 	parts = null;
 
@@ -30,31 +37,6 @@ export class CFWQueryCommandStats extends CFWQueryCommand {
 
 	detectedFieldnames = new ArrayList();
 	assignments = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates statistics based on field values.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandStats.COMMAND_NAME+" by=<arrayOfFieldnames> <targetFieldname>=function(params) [<targetFieldname>=function(params) ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>arrayOfFieldnames:&nbsp;</b>The names of the fields used to group the statistics.</p>"
-			  +"<p><b>targetFieldname:&nbsp;</b>Name of the field to assign the resulting aggregation value.</p>"
-			  +"<p><b>function(params):&nbsp;</b>Call of an aggregation function.</p>"
-			  +"</p>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -90,18 +72,18 @@ export class CFWQueryCommandStats extends CFWQueryCommand {
 						if(assignmentValuePart instanceof QueryPartFunction) {
 							const func = (assignmentValuePart);
 							const functionInstance = func.getFunctionInstance();
-							if(functionInstance.supportsAggregation()) {
+							if(functionInstance.canAggregate()) {
 								this.functionMap.put(assignmentName, func);
 							}else {
-								throw new ParseException(CFWQueryCommandStats.COMMAND_NAME+": Function '"+functionInstance.uniqueName()+"' does not support aggregations.", -1);
+								throw new ParseException(CFWQueryCommandStats.NAME+": Function '"+functionInstance.uniqueName()+"' does not support aggregations.", -1);
 							}
 						}else {
-							throw new ParseException(CFWQueryCommandStats.COMMAND_NAME+": Value must be an aggregation function.", -1);
+							throw new ParseException(CFWQueryCommandStats.NAME+": Value must be an aggregation function.", -1);
 						}
 					}
 
 				}else {
-					throw new ParseException(CFWQueryCommandStats.COMMAND_NAME+": left side of an assignment cannot be null.", -1);
+					throw new ParseException(CFWQueryCommandStats.NAME+": left side of an assignment cannot be null.", -1);
 				}
 
 				this.assignments.add(currentPart);
@@ -114,14 +96,14 @@ export class CFWQueryCommandStats extends CFWQueryCommand {
 
 				this.detectedFieldnames.add(fieldname);
 
-				if(functionInstance.supportsAggregation()) {
+				if(functionInstance.canAggregate()) {
 					this.functionMap.put(fieldname, func);
 				}else {
-					throw new ParseException(CFWQueryCommandStats.COMMAND_NAME+": Function '"+functionInstance.uniqueName()+"' does not support aggregations.", -1);
+					throw new ParseException(CFWQueryCommandStats.NAME+": Function '"+functionInstance.uniqueName()+"' does not support aggregations.", -1);
 				}
 
 			}else {
-				throw new ParseException(CFWQueryCommandStats.COMMAND_NAME+": Only assignment expressions(key=value) allowed.", -1);
+				throw new ParseException(CFWQueryCommandStats.NAME+": Only assignment expressions(key=value) allowed.", -1);
 			}
 		}
 

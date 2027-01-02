@@ -14,33 +14,15 @@ import { JsonNull, JsonObject } from "../runtime/gson/Gson.js";
 export class CFWQueryFunctionObject extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "object";
+	static NAME = "object";
 	static TAGS = ["objects"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionObject.FUNCTION_NAME+"(fieldnameA, valueA, fieldnameB, valueB, ...)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates a new object assigning the values to the specified fieldnames.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>fieldname:&nbsp;</b>The name of the new field in the object.</li>"
-			  +"<li><b>value:&nbsp;</b>The value that should be assigned to the field.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Creates a new object assigning the values to the specified fieldnames.";
+	static SYNTAX = this.NAME+"(fieldnameA, valueA, fieldnameB, valueB, ...)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>fieldname:&nbsp;</b>The name of the new field in the object.</li>"
+		+"<li><b>value:&nbsp;</b>The value that should be assigned to the field.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -57,7 +39,7 @@ export class CFWQueryFunctionObject extends CFWQueryFunction {
 			for(let i = 0; i < parameters.size(); i++) {
 
 				const fieldnameValue = parameters.get(i);
-				const fieldname = fieldnameValue.getAsString();
+				const fieldname = fieldnameValue.asString();
 
 				if(i++ < parameters.size()) {
 					const value = parameters.get(i);

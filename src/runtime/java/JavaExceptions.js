@@ -35,7 +35,6 @@ export class Exception extends Error {
 	}
 
 	getMessage() { return this.message; }
-	getCause() { return this.cause ?? null; }
 	toString() { return Exception.toText(this); }
 	printStackTrace() { console.error(this); }
 }
@@ -72,6 +71,4 @@ export class ParseException extends Exception {
 		super(message);
 		this.errorOffset = errorOffset;
 	}
-
-	getErrorOffset() { return this.errorOffset; }
 }

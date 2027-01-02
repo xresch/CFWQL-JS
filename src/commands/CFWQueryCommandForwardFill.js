@@ -11,17 +11,16 @@ import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, LinkedHashMap } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandForwardFill extends CFWQueryCommand {
 
-	static COMMAND_NAME = "forwardfill";
+	static NAME = "forwardfill";
 	static TAGS = ["analytics"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandForwardFill.name);
-
+	static SUMMARY = "Uses forward fill approach to replace null values with the last observed value.";
+	static SYNTAX = this.NAME+" <fieldname> [, <fieldname>, <fieldname>...]";
+	static SYNTAX_DETAILS = "<p><b>fieldname:&nbsp;</b> Names of the fields that should be forward filled.</p>";
 
 	groupByFieldnames = new ArrayList();
 	groupedRecords = new LinkedHashMap();
@@ -33,34 +32,13 @@ export class CFWQueryCommandForwardFill extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Uses forward fill approach to replace null values with the last observed value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandForwardFill.COMMAND_NAME+" <fieldname> [, <fieldname>, <fieldname>...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be forward filled.</p>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		//------------------------------------------
 		// Get Fieldnames
 
 		if(parts.size() === 0) {
-			throw new ParseException(CFWQueryCommandForwardFill.COMMAND_NAME+": please specify at least one fieldname.", -1);
+			throw new ParseException(CFWQueryCommandForwardFill.NAME+": please specify at least one fieldname.", -1);
 		}
 
 		this.parts = parts;
@@ -87,7 +65,7 @@ export class CFWQueryCommandForwardFill extends CFWQueryCommand {
 						const fieldnames = assignmentValue.getAsStringArray();
 						this.groupByFieldnames.addAll(fieldnames);
 					}else {
-						throw new ParseException(CFWQueryCommandForwardFill.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+						throw new ParseException(CFWQueryCommandForwardFill.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 					}
 
 				}
@@ -95,10 +73,10 @@ export class CFWQueryCommandForwardFill extends CFWQueryCommand {
 			}else if(part instanceof QueryPartArray) {
 				const array = part;
 
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.fieldnames.add(element.getAsString());
+						this.fieldnames.add(element.asString());
 					}
 				}
 
@@ -107,7 +85,7 @@ export class CFWQueryCommandForwardFill extends CFWQueryCommand {
 				if(value.isJsonArray()) {
 					this.fieldnames.addAll(value.getAsStringArray());
 				}else if(!value.isNull()) {
-					this.fieldnames.add(value.getAsString());
+					this.fieldnames.add(value.asString());
 				}
 			}
 		}

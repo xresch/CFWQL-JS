@@ -16,6 +16,12 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 export class CFWQueryFunctionPerc extends CFWQueryFunction {
 
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to calculate percentile values.";
+	static SYNTAX = "perc(valueOrFieldname, percentile, includeNulls)";
+	static SYNTAX_DETAILS =
+		 "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the count.</p>"
+		+ "<p><b>percentile:&nbsp;</b>(Optional)Value from 0 to 100 to define which percentile to calculate(Default:50).</p>"
+		+ "<p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the percentile calculation(Default:false).</p>";
 
 	values = new ArrayList();
 
@@ -32,30 +38,7 @@ export class CFWQueryFunctionPerc extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "perc(valueOrFieldname, percentile, includeNulls)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to calculate percentile values.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the count.</p>"
-			 + "<p><b>percentile:&nbsp;</b>(Optional)Value from 0 to 100 to define which percentile to calculate(Default:50).</p>"
-			 + "<p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the percentile calculation(Default:false).</p>"
-			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -67,8 +50,8 @@ export class CFWQueryFunctionPerc extends CFWQueryFunction {
 
 		//---------------------------------
 		// Store values
-		if(value.isNumberOrNumberString()) {
-			this.values.add(value.getAsBigDecimal());
+		if(value.isNumeric()) {
+			this.values.add(value.asDecimal());
 		}else if(countNulls && value.isNull()) {
 			this.values.add(new BigDecimal(0));
 		}
@@ -115,7 +98,7 @@ export class CFWQueryFunctionPerc extends CFWQueryFunction {
 		// Resolve countNulls
 		let countNulls = false;
 		if(paramCount > 2) {
-			countNulls = parameters.get(2).getAsBoolean();
+			countNulls = parameters.get(2).asBoolean();
 		}
 
 		this.addValueToAggregation(value, countNulls);
@@ -129,9 +112,9 @@ export class CFWQueryFunctionPerc extends CFWQueryFunction {
 		//---------------------------------
 		// Resolve Percentile
 		if(this.percentile == null && parameters.size() > 1) {
-			if(parameters.get(1).isNumberOrNumberString()) {
+			if(parameters.get(1).isNumeric()) {
 				// can have decimals, like 99.9
-				this.percentile = parameters.get(1).getAsBigDecimal()
+				this.percentile = parameters.get(1).asDecimal()
 										.max(CFW.Math.ZERO)
 										.min(CFW.Math.BIG_100);
 			}
@@ -156,29 +139,29 @@ export class CFWQueryFunctionPerc extends CFWQueryFunction {
 
 			let countNulls = false;
 			if(parameters.size() > 2) {
-				countNulls = parameters.get(2).getAsBoolean();
+				countNulls = parameters.get(2).asBoolean();
 			}
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 
 					//Be lazy, use QueryPart for conversion
-					const value = QueryPartValue.newFromJsonElement(array.get(i));
+					const value = QueryPartValue.ofJson(array.get(i));
 					this.addValueToAggregation(value, countNulls);
 				}
 				return this.calculatePercentile();
 
 			}else if(param.isJsonObject()) {
 
-				for(const entry of param.getAsJsonObject().entrySet()){
-					const value = QueryPartValue.newFromJsonElement(entry.getValue());
+				for(const entry of param.asObject().entrySet()){
+					const value = QueryPartValue.ofJson(entry.getValue());
 					this.addValueToAggregation(value, countNulls);
 				}
 				return this.calculatePercentile();
-			}else if(param.isNumberOrNumberString()) {
+			}else if(param.isNumeric()) {
 
 				this.addValueToAggregation(param, countNulls);
 				return this.calculatePercentile();

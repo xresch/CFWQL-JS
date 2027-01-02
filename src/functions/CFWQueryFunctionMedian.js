@@ -19,6 +19,12 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 											// vvvvvvvvvvvvvvvvvvvvvv
 export class CFWQueryFunctionMedian extends CFWQueryFunctionPerc {
 
+	static SUMMARY = "Aggregation function to calculate median values.";
+	static SYNTAX = "median(valueOrFieldname, includeNulls)";
+	static SYNTAX_DETAILS =
+		 "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the count.</p>"
+		+ "<p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the median(Default:false).</p>";
+
 	constructor(context) {
 		super(context);
 
@@ -30,28 +36,6 @@ export class CFWQueryFunctionMedian extends CFWQueryFunctionPerc {
 	 ***********************************************************************************************/
 	uniqueName() {
 		return "median";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "median(valueOrFieldname, includeNulls)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to calculate median values.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the count.</p>"
-			 + "<p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the median(Default:false).</p>"
-			;
 	}
 
 	/***********************************************************************************************

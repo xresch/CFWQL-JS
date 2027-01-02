@@ -54,8 +54,8 @@ function autocompleteList(result, helper, hookName, textPrefix, prefix) {
 	let count = 0;
 	for(const element of CFWServerData.list(hookName, searchValue)) {
 		const json = new JsonObject();
-		json.addProperty("id", element.id);
-		json.addProperty("name", element.name);
+		json.addProp("id", element.id);
+		json.addProp("name", element.name);
 
 		const item = new AutocompleteItem();
 		item.value((prefix ?? "") + CFWJson.toJSON(json)+" ");

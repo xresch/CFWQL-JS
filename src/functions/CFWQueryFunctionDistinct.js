@@ -14,8 +14,16 @@ import { LinkedHashSet, TreeSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionDistinct extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "distinct";
+	static NAME = "distinct";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to create an array of distinct values.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, includeNulls, doSort)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
+		+"<li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li>"
+		+"<li><b>doSort:&nbsp;</b>(Optional) Specify if the resulting array should be sorted.(Default: true)</li>"
+		+"</ul>";
 
 	distinctValues = new LinkedHashSet();
 	isAggregated = false;
@@ -23,33 +31,7 @@ export class CFWQueryFunctionDistinct extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionDistinct.FUNCTION_NAME+"(valueOrFieldname, includeNulls, doSort)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to create an array of distinct values.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
-			+"<li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li>"
-			+"<li><b>doSort:&nbsp;</b>(Optional) Specify if the resulting array should be sorted.(Default: true)</li>"
-			+"</ul>"
-		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -81,7 +63,7 @@ export class CFWQueryFunctionDistinct extends CFWQueryFunction {
 		const value = parameters.get(0);
 		let includeNulls = false;
 		if(parameters.size() > 1) {
-			includeNulls = parameters.get(1).getAsBoolean();
+			includeNulls = parameters.get(1).asBoolean();
 		}
 
 
@@ -106,24 +88,24 @@ export class CFWQueryFunctionDistinct extends CFWQueryFunction {
 			const param = parameters.get(0);
 			let includeNulls = false;
 			if(parameters.size() > 1) {
-				includeNulls = parameters.get(1).getAsBoolean();
+				includeNulls = parameters.get(1).asBoolean();
 			}
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 					const current = array.get(i);
 					if(!current.isJsonNull() || includeNulls) {
-						this.distinctValues.add( QueryPartValue.newFromJsonElement(current) );
+						this.distinctValues.add( QueryPartValue.ofJson(current) );
 					}
 				}
 
 			}else if(param.isJsonObject()) {
-				for(const entry of param.getAsJsonObject().entrySet()){
+				for(const entry of param.asObject().entrySet()){
 					this.distinctValues.add(
-						QueryPartValue.newFromJsonElement( entry.getValue() )
+						QueryPartValue.ofJson( entry.getValue() )
 					);
 				}
 
@@ -139,7 +121,7 @@ export class CFWQueryFunctionDistinct extends CFWQueryFunction {
 		let finalSet = this.distinctValues;
 		let doSort = true;
 		if(parameters.size() >= 3 ) {
-			 doSort = parameters.get(2).getAsBoolean();
+			 doSort = parameters.get(2).asBoolean();
 		}
 
 		if(doSort) {
@@ -155,7 +137,7 @@ export class CFWQueryFunctionDistinct extends CFWQueryFunction {
 			array.add(value.getAsJsonElement());
 		}
 		this.distinctValues = new LinkedHashSet(); // reset values
-		return QueryPartValue.newFromJsonElement(array);
+		return QueryPartValue.ofJson(array);
 
 	}
 }

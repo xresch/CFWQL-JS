@@ -32,14 +32,14 @@ export class RPGName {
         toJsonObject() {
             const json = new JsonObject();
 
-            json.addProperty("GENDER", this._gender);
-            json.addProperty("HONORIFIC", this._honorific);
-            json.addProperty("FIRSTNAME", this._firstname);
-            json.addProperty("MIDDLENAME", this._middlename);
-            json.addProperty("LASTNAME", this._lastname);
-            json.addProperty("TITLE", this._title);
-            json.addProperty("FULLNAME", this._fullname);
-            json.addProperty("HONORED_FULLNAME", this._honoredFullname);
+            json.addProp("GENDER", this._gender);
+            json.addProp("HONORIFIC", this._honorific);
+            json.addProp("FIRSTNAME", this._firstname);
+            json.addProp("MIDDLENAME", this._middlename);
+            json.addProp("LASTNAME", this._lastname);
+            json.addProp("TITLE", this._title);
+            json.addProp("FULLNAME", this._fullname);
+            json.addProp("HONORED_FULLNAME", this._honoredFullname);
 
             return json;
         }
@@ -187,30 +187,6 @@ export class XRRandomRPGName {
      * Constructor
      *******************************************************************/
     constructor() {}
-
-    /*******************************************************************
-     *
-     *******************************************************************/
-    middleNamePercent(percent) {
-        this._middleNamePercent = percent;
-        return this;
-    }
-
-    /*******************************************************************
-     *
-     *******************************************************************/
-    honorificPercent(percent) {
-        this._honorificPercent = percent;
-        return this;
-    }
-
-    /*******************************************************************
-     *
-     *******************************************************************/
-    titlePercent(percent) {
-        this._titlePercent = percent;
-        return this;
-    }
 
     // =========================================================================
     // Random generation helpers

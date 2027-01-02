@@ -17,13 +17,10 @@ import { QueryPartFunction } from "./QueryPartFunction.js";
 import { QueryPartGroup } from "./QueryPartGroup.js";
 import { QueryPartValue } from "./QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonArray, JsonNull, JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class QueryPartArray extends QueryPart {
-
-	static logger = CFWLog.getLogger(QueryPartArray.name);
 
 	partsArray = null;
 	cachedJsonArray = null;
@@ -110,7 +107,7 @@ export class QueryPartArray extends QueryPart {
 	determineValue(object) {
 
 		// cannot cache here, even if it would be nice
-		const array = this.getAsJsonArray(object, false);
+		const array = this.asArray(object, false);
 
 		return QueryPartValue.newJson(array);
 	}
@@ -133,7 +130,7 @@ export class QueryPartArray extends QueryPart {
 	 * @param getFromCache TODO
 	 *
 	 ******************************************************************************************************/
-	getAsJsonArray(object, getFromCache) {
+	asArray(object, getFromCache) {
 
 		//cache instance
 		if(!getFromCache || this.cachedJsonArray == null) {
@@ -166,7 +163,7 @@ export class QueryPartArray extends QueryPart {
 			for(const part of this.partsArray) {
 				if(part != null) {
 
-					this.cachedStringArray.add(part.determineValue(object).getAsString());
+					this.cachedStringArray.add(part.determineValue(object).asString());
 				}
 			}
 		}
@@ -209,7 +206,7 @@ export class QueryPartArray extends QueryPart {
 
 			const value = this.partsArray.get(0).determineValue(object);
 			if((value.isNumber() && value.isInteger()) ) {
-				this.arrayIndex = value.getAsInteger();
+				this.arrayIndex = value.asInteger();
 				return this._isIndex = true;
 			}
 
@@ -223,7 +220,7 @@ export class QueryPartArray extends QueryPart {
 	 *
 	 ******************************************************************************************************/
 	getIndex(object) {
-		return this.partsArray.get(0).determineValue(object).getAsInteger();
+		return this.partsArray.get(0).determineValue(object).asInteger();
 	}
 
 	/******************************************************************************************************
@@ -269,7 +266,7 @@ export class QueryPartArray extends QueryPart {
 
 		const debugObject = new JsonObject();
 
-		debugObject.addProperty(QueryPart.FIELD_PARTTYPE, "Array");
+		debugObject.addProp(QueryPart.FIELD_PARTTYPE, "Array");
 
 		let i = 0;
 		for(const part of this.partsArray) {
@@ -292,6 +289,4 @@ export class QueryPartArray extends QueryPart {
 		}
 
 	}
-
-
 }

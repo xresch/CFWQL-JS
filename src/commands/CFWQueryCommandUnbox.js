@@ -14,43 +14,23 @@ import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { QueryPartFunction } from "../parse/QueryPartFunction.js";
 import { QueryPartJsonMemberAccess } from "../parse/QueryPartJsonMemberAccess.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandUnbox extends CFWQueryCommand {
 
-	static COMMAND_NAME = "unbox";
+	static NAME = "unbox";
 	static TAGS = ["arrays", "objects"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandUnbox.name);
+	static SUMMARY = "Replaces records by unboxing one or more of their fields. Uses the value of the fields as new records.";
+	static SYNTAX = this.NAME+" <fieldnameOrPath> [, <fieldnameOrPath> ...] [replace=<boolean>]";
+	static SYNTAX_DETAILS =
+		 "<p><b>fieldnameOrPath:&nbsp;</b> Fieldnames or JSON paths that should be used as replacement.</p>"
+		+"<p><b>replace:&nbsp;</b> Toogle if the original fields should be replaced.(Default: false)</p>";
 
 	unboxFields = null;
 
 	firstExecution = true;
 	doReplaceOriginal = false;
 	parts = null;
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Replaces records by unboxing one or more of their fields. Uses the value of the fields as new records.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandUnbox.COMMAND_NAME+" <fieldnameOrPath> [, <fieldnameOrPath> ...] [replace=<boolean>]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldnameOrPath:&nbsp;</b> Fieldnames or JSON paths that should be used as replacement.</p>"
-		 	  +"<p><b>replace:&nbsp;</b> Toogle if the original fields should be replaced.(Default: false)</p>";
-	}
-
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
@@ -66,11 +46,11 @@ export class CFWQueryCommandUnbox extends CFWQueryCommand {
 			if(part instanceof QueryPartAssignment) {
 
 				const parameter = part;
-				const paramName = parameter.getLeftSide().determineValue(null).getAsString();
+				const paramName = parameter.getLeftSide().determineValue(null).asString();
 				if(paramName != null && (paramName === "replace")) {
 					const paramValue = parameter.getRightSide().determineValue(null);
-					if(paramValue.isBoolOrBoolString()) {
-						this.doReplaceOriginal = paramValue.getAsBoolean();
+					if(paramValue.isBoolLike()) {
+						this.doReplaceOriginal = paramValue.asBoolean();
 					}
 				}
 
@@ -137,7 +117,7 @@ export class CFWQueryCommandUnbox extends CFWQueryCommand {
 				//------------------------------------
 				// Handle Single Fieldname
 				if(part instanceof QueryPartValue) {
-					const fieldname = (part).getAsString();
+					const fieldname = (part).asString();
 					const newRecordValue = originalRecord.get(fieldname);
 					this.addJsonElementToRecords(fieldname, newRecordValue, newRecordsArray);
 
@@ -147,7 +127,7 @@ export class CFWQueryCommandUnbox extends CFWQueryCommand {
 					const access = part;
 					const newRecordValue = access.determineValue(originalRecord);
 
-					let fieldname = access.determineValue(null).getAsString();
+					let fieldname = access.determineValue(null).asString();
 					fieldname = fieldname.substring(fieldname.lastIndexOf(".")+1);
 					this.addJsonElementToRecords(fieldname, newRecordValue.getAsJsonElement(), newRecordsArray);
 				}else {
@@ -183,7 +163,7 @@ export class CFWQueryCommandUnbox extends CFWQueryCommand {
 		if(newRecordValue.isJsonObject()) {
 
 			for(const existingRecord of recordsArray) {
-				existingRecord.addAll(newRecordValue.getAsJsonObject());
+				existingRecord.addAll(newRecordValue.asObject());
 			}
 
 		}else if(newRecordValue.isJsonArray()) {
@@ -192,7 +172,7 @@ export class CFWQueryCommandUnbox extends CFWQueryCommand {
 
 			for(const existingRecord of recordsArray) {
 
-				for(const entry of newRecordValue.getAsJsonArray()) {
+				for(const entry of newRecordValue.asArray()) {
 
 					const recordForEntry = new EnhancedJsonObject();
 					recordForEntry.addAll(existingRecord);

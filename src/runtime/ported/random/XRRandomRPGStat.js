@@ -164,14 +164,14 @@ export class XRRandomRPGStat extends JavaEnum {
 
 			const object = new JsonObject();
 
-			object.addProperty("STAT", stat.toString());
-			object.addProperty("NAME", stat.getFullName());
-			object.addProperty("DESCRIPTION", stat.getDescription());
-			object.addProperty("IS_CORE_STAT", stat.isCoreStat());
-			object.addProperty("MINIMUM", JavaDouble.box(stat.getMinimum()));
-			object.addProperty("BASE_SCALE", JavaDouble.box(stat.getBaseScale()));
-			object.addProperty("GROWTH_SCALE", JavaDouble.box(stat.getGrowthScale()));
-			object.addProperty("FORMULA", stat.expression());
+			object.addProp("STAT", stat.toString());
+			object.addProp("NAME", stat.getFullName());
+			object.addProp("DESCRIPTION", stat.getDescription());
+			object.addProp("IS_CORE_STAT", stat.isCoreStat());
+			object.addProp("MINIMUM", JavaDouble.box(stat.getMinimum()));
+			object.addProp("BASE_SCALE", JavaDouble.box(stat.getBaseScale()));
+			object.addProp("GROWTH_SCALE", JavaDouble.box(stat.getGrowthScale()));
+			object.addProp("FORMULA", stat.expression());
 
 			result.add(object);
 		}

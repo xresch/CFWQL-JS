@@ -10,16 +10,21 @@
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandMove extends CFWQueryCommand {
 
-	static COMMAND_NAME = "move";
+	static NAME = "move";
 	static TAGS = ["format", "general"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandMove.name);
+	static SUMMARY = "Moves the specified fields before or after a defined field.";
+	static SYNTAX = this.NAME+" before=<before> after=<after> <fieldname> [, <fieldname>, <fieldname>...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>before:&nbsp;</b>The name of the field where the other fields should be placed before.</li>"
+		+"<li><b>after:&nbsp;</b>The name of the field where the other fields should be placed after.</li>"
+		+"<li><b>fieldname:&nbsp;</b> Names of the fields that should be moved.</li>"
+		+"</ul>";
 
 	parts = null;
 
@@ -32,38 +37,12 @@ export class CFWQueryCommandMove extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Moves the specified fields before or after a defined field.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandMove.COMMAND_NAME+" before=<before> after=<after> <fieldname> [, <fieldname>, <fieldname>...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-				+"<li><b>before:&nbsp;</b>The name of the field where the other fields should be placed before.</li>"
-				+"<li><b>after:&nbsp;</b>The name of the field where the other fields should be placed after.</li>"
-				+"<li><b>fieldname:&nbsp;</b> Names of the fields that should be moved.</li>"
-				+"</ul>"
-				;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		//------------------------------------------
 		// Get Fieldnames
 		if(parts.size() === 0) {
-			throw new ParseException(CFWQueryCommandMove.COMMAND_NAME+": please specify at least one fieldname.", -1);
+			throw new ParseException(CFWQueryCommandMove.NAME+": please specify at least one fieldname.", -1);
 		}
 
 		this.parts = parts;
@@ -89,19 +68,19 @@ export class CFWQueryCommandMove extends CFWQueryCommand {
 
 					switch(assignmentName) {
 
-						case "before": this.beforeField = assignmentValue.getAsString();  break;
-						case "after":  this.afterField = assignmentValue.getAsString();  break;
+						case "before": this.beforeField = assignmentValue.asString();  break;
+						case "after":  this.afterField = assignmentValue.asString();  break;
 
-						default: throw new ParseException(CFWQueryCommandMove.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+						default: throw new ParseException(CFWQueryCommandMove.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 					}
 
 				}
 			}else if(part instanceof QueryPartArray) {
 				const array = part;
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.fieldsToMove.add(element.getAsString());
+						this.fieldsToMove.add(element.asString());
 					}
 				}
 			}else {
@@ -109,7 +88,7 @@ export class CFWQueryCommandMove extends CFWQueryCommand {
 				if(value.isJsonArray()) {
 					this.fieldsToMove.addAll(value.getAsStringArray());
 				}else if(!value.isNull()) {
-					this.fieldsToMove.add(value.getAsString());
+					this.fieldsToMove.add(value.asString());
 				}
 			}
 		}

@@ -14,8 +14,15 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandFormatRecord extends CFWQueryCommand {
 
-	static COMMAND_NAME = "formatrecord";
+	static NAME = "formatrecord";
 	static TAGS = ["format"];
+	static SUMMARY = "Formats the record based on field values.";
+	static SYNTAX = this.NAME+" [<condition>, <bgcolor>, <textcolor>] ...";
+	static SYNTAX_DETAILS =
+		 "<p><b>condition:&nbsp;</b>The condition to be true for the record to be colored.</p>"
+		+"<p><b>bgcolor:&nbsp;</b>The color to apply for the background.</p>"
+		+"<p><b>textcolor:&nbsp;</b>The color to apply for the text.(Optional, default is white)</p>";
+
 	static FIELDNAME_TEXT_STYLE = "_textcolor";
 	static FIELDNAME_BG_STYLE = "_bgcolor";
 
@@ -25,31 +32,7 @@ export class CFWQueryCommandFormatRecord extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandFormatRecord.COMMAND_NAME, "recordformat"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Formats the record based on field values.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandFormatRecord.COMMAND_NAME+" [<condition>, <bgcolor>, <textcolor>] ...";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>condition:&nbsp;</b>The condition to be true for the record to be colored.</p>"
-			  +"<p><b>bgcolor:&nbsp;</b>The color to apply for the background.</p>"
-			  +"<p><b>textcolor:&nbsp;</b>The color to apply for the text.(Optional, default is white)</p>"
-				;
+		return [CFWQueryCommandFormatRecord.NAME, "recordformat"];
 	}
 
 	/***********************************************************************************************
@@ -70,7 +53,7 @@ export class CFWQueryCommandFormatRecord extends CFWQueryCommand {
 				}
 
 			}else {
-				parser.throwParseException(CFWQueryCommandFormatRecord.COMMAND_NAME+": Only array expression allowed.", currentPart);
+				parser.failAt(CFWQueryCommandFormatRecord.NAME+": Only array expression allowed.", currentPart);
 			}
 		}
 
@@ -244,8 +227,8 @@ export class CFWQueryCommandFormatRecord extends CFWQueryCommand {
 		//--------------------------------------
 		// Do this here to make the command removable for command 'mimic'
 		const displaySettings = this.getParent().getContext().getDisplaySettings();
-		displaySettings.addProperty("bgstylefield", CFWQueryCommandFormatRecord.FIELDNAME_BG_STYLE);
-		displaySettings.addProperty("textstylefield", CFWQueryCommandFormatRecord.FIELDNAME_TEXT_STYLE);
+		displaySettings.addProp("bgstylefield", CFWQueryCommandFormatRecord.FIELDNAME_BG_STYLE);
+		displaySettings.addProp("textstylefield", CFWQueryCommandFormatRecord.FIELDNAME_TEXT_STYLE);
 
 	}
 
@@ -267,25 +250,25 @@ export class CFWQueryCommandFormatRecord extends CFWQueryCommand {
 					const condition = conditionDefinition.get(0);
 					const evalResult = condition.determineValue(record);
 
-					if(evalResult.isBoolOrBoolString()) {
+					if(evalResult.isBoolLike()) {
 
-						if(evalResult.getAsBoolean()) {
+						if(evalResult.asBoolean()) {
 
 							//-------------------------------
 							// Get BG Color
 							let bgcolor = "";
 							if(conditionDefinition.size() > 1) {
-								bgcolor = conditionDefinition.get(1).determineValue(record).getAsString();
+								bgcolor = conditionDefinition.get(1).determineValue(record).asString();
 							}
 							//-------------------------------
 							// Get Text Color
 							let textcolor = "white";
 							if(conditionDefinition.size() > 2) {
-								textcolor = conditionDefinition.get(2).determineValue(record).getAsString();
+								textcolor = conditionDefinition.get(2).determineValue(record).asString();
 							}
 
-							record.addProperty(CFWQueryCommandFormatRecord.FIELDNAME_BG_STYLE, bgcolor);
-							record.addProperty(CFWQueryCommandFormatRecord.FIELDNAME_TEXT_STYLE, textcolor);
+							record.addProp(CFWQueryCommandFormatRecord.FIELDNAME_BG_STYLE, bgcolor);
+							record.addProp(CFWQueryCommandFormatRecord.FIELDNAME_TEXT_STYLE, textcolor);
 							break;
 						}
 					}

@@ -12,29 +12,11 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 
 export class CFWQueryFunctionRecord extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "record";
+	static NAME = "record";
 	static TAGS = ["objects"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionRecord.FUNCTION_NAME+"()";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the current record as an object.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "&nbsp;"
-			;
-	}
+	static SUMMARY = "Returns the current record as an object.";
+	static SYNTAX = this.NAME+"()";
+	static SYNTAX_DETAILS = "&nbsp;";
 
 	/***********************************************************************************************
 	 *

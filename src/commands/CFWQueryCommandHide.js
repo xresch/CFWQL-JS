@@ -9,16 +9,16 @@
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandHide extends CFWQueryCommand {
 
-	static COMMAND_NAME = "hide";
+	static NAME = "hide";
 	static TAGS = ["format"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandHide.name);
+	static SUMMARY = "Hides the specified fields from the UI but keeps the data(e.g. for export).";
+	static SYNTAX = this.NAME+" <fieldname> [, <fieldname>, <fieldname>...]";
+	static SYNTAX_DETAILS = "<p><b>fieldname:&nbsp;</b> Names of the fields that should be hidden.</p>";
 
 	parts = null;
 
@@ -29,34 +29,13 @@ export class CFWQueryCommandHide extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Hides the specified fields from the UI but keeps the data(e.g. for export).";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandHide.COMMAND_NAME+" <fieldname> [, <fieldname>, <fieldname>...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be hidden.</p>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	setAndValidateQueryParts(parser, parts) {
 
 		//------------------------------------------
 		// Get Fieldnames
 
 		if(parts.size() === 0) {
-			throw new ParseException(CFWQueryCommandHide.COMMAND_NAME+": please specify at least one fieldname.", -1);
+			throw new ParseException(CFWQueryCommandHide.NAME+": please specify at least one fieldname.", -1);
 		}
 
 		this.parts = parts;
@@ -73,10 +52,10 @@ export class CFWQueryCommandHide extends CFWQueryCommand {
 			if(part instanceof QueryPartArray) {
 				const array = part;
 
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.fieldnames.add(element.getAsString());
+						this.fieldnames.add(element.asString());
 					}
 				}
 
@@ -85,7 +64,7 @@ export class CFWQueryCommandHide extends CFWQueryCommand {
 				if(value.isJsonArray()) {
 					this.fieldnames.addAll(value.getAsStringArray());
 				}else if(!value.isNull()) {
-					this.fieldnames.add(value.getAsString());
+					this.fieldnames.add(value.asString());
 				}
 			}
 		}

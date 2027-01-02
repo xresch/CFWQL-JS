@@ -55,11 +55,11 @@ export class CFWQueryResult {
 
 		//-------------------------------------
 		// Take over Records
-		const recordsArray = resultObject.get(CFWQueryResult.RESULTFIELDS_RESULTS).getAsJsonArray();
+		const recordsArray = resultObject.get(CFWQueryResult.RESULTFIELDS_RESULTS).asArray();
 
 		for(const record of recordsArray) {
 			if(record.isJsonObject()) {
-				this.enhancedRecords.add(new EnhancedJsonObject( record.getAsJsonObject() ));
+				this.enhancedRecords.add(new EnhancedJsonObject( record.asObject() ));
 			}
 		}
 
@@ -96,7 +96,7 @@ export class CFWQueryResult {
 	 *
 	 ****************************************************/
 	updateResultCount() {
-		this.object.addProperty(CFWQueryResult.RESULTFIELDS_RESULT_COUNT, this.getRecords().size());
+		this.object.addProp(CFWQueryResult.RESULTFIELDS_RESULT_COUNT, this.getRecords().size());
 		return this;
 	}
 
@@ -118,17 +118,9 @@ export class CFWQueryResult {
 	 *
 	 ****************************************************/
 	setExecTimeMillis(value) {
-		this.object.addProperty(CFWQueryResult.RESULTFIELDS_EXEC_TIME_MILLIS, value);
+		this.object.addProp(CFWQueryResult.RESULTFIELDS_EXEC_TIME_MILLIS, value);
 		return this;
 	}
-
-	/****************************************************
-	 *
-	 ****************************************************/
-	getExecTimeMillis() {
-		return this.object.get(CFWQueryResult.RESULTFIELDS_EXEC_TIME_MILLIS).getAsLong();
-	}
-
 
 	/****************************************************
 	 *
@@ -142,7 +134,7 @@ export class CFWQueryResult {
 	 *
 	 ****************************************************/
 	getGlobals() {
-		return this.object.get(CFWQueryResult.RESULTFIELDS_GLOBALS).getAsJsonObject();
+		return this.object.get(CFWQueryResult.RESULTFIELDS_GLOBALS).asObject();
 	}
 
 	/****************************************************
@@ -158,7 +150,7 @@ export class CFWQueryResult {
 	 * property if a name is given.
 	 ****************************************************/
 	getMetadata(memberName) {
-		const metadata = this.object.get(CFWQueryResult.RESULTFIELDS_METADATA).getAsJsonObject();
+		const metadata = this.object.get(CFWQueryResult.RESULTFIELDS_METADATA).asObject();
 
 		if(memberName === undefined) { return metadata; }
 
@@ -169,11 +161,11 @@ export class CFWQueryResult {
 	 * Returns the metadata property by the given name.
 	 ****************************************************/
 	isMetadataValueTrue(memberName) {
-		const metadata = this.object.get(CFWQueryResult.RESULTFIELDS_METADATA).getAsJsonObject();
+		const metadata = this.object.get(CFWQueryResult.RESULTFIELDS_METADATA).asObject();
 		const member = metadata.getAsJsonPrimitive(memberName);
 		if(member != null
 		&& member.isBoolean()
-		&& member.getAsBoolean()) {
+		&& member.asBoolean()) {
 			return true;
 		}
 
@@ -192,7 +184,7 @@ export class CFWQueryResult {
 	 *
 	 ****************************************************/
 	getDisplaySettings() {
-		return this.object.get(CFWQueryResult.RESULTFIELDS_DISPLAY_SETTINGS).getAsJsonObject();
+		return this.object.get(CFWQueryResult.RESULTFIELDS_DISPLAY_SETTINGS).asObject();
 	}
 
 	/****************************************************
@@ -216,7 +208,7 @@ export class CFWQueryResult {
 	 *
 	 ****************************************************/
 	getDetectedFields() {
-		return this.object.get(CFWQueryResult.RESULTFIELDS_DETECTED_FIELDS).getAsJsonArray();
+		return this.object.get(CFWQueryResult.RESULTFIELDS_DETECTED_FIELDS).asArray();
 	}
 
 	/****************************************************
@@ -233,7 +225,7 @@ export class CFWQueryResult {
 			for(const e of records) {
 
 				if(e.isJsonObject()) {
-					newRecords.add(new EnhancedJsonObject(e.getAsJsonObject()) );
+					newRecords.add(new EnhancedJsonObject(e.asObject()) );
 				}
 			}
 			this.enhancedRecords = newRecords;
@@ -278,6 +270,4 @@ export class CFWQueryResult {
 	getRecordAsObject(index) {
 		return this.enhancedRecords.get(index).getWrappedObject();
 	}
-
-
 }

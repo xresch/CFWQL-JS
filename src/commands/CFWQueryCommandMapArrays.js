@@ -15,8 +15,16 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandMapArrays extends CFWQueryCommand {
 
-	static COMMAND_NAME = "maparrays";
+	static NAME = "maparrays";
 	static TAGS = ["arrays", "objects"];
+	static SUMMARY = "Maps the values of multiple arrays by index into a new array of objects.";
+	static SYNTAX = this.NAME+" <fieldname> [, <fieldname> ...] [name=<name>] [replace=<replace>]";
+	static SYNTAX_DETAILS =
+		 "</ul>"
+			+"<li><b>fieldname:&nbsp;</b> Names of the fields containing the arrays that should be mapped by index.</li>"
+			+"<li><b>name:&nbsp;</b> (Optional) Name of the target field. (Default: 'maparrays')</li>"
+			+"<li><b>replace:&nbsp;</b> (Optional) Toogle if the original fields should be replaced.(Default: false)</li>"
+		+"</ul>";
 
 	fieldnames = new ArrayList();
 
@@ -28,32 +36,6 @@ export class CFWQueryCommandMapArrays extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Maps the values of multiple arrays by index into a new array of objects.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandMapArrays.COMMAND_NAME+" <fieldname> [, <fieldname> ...] [name=<name>] [replace=<replace>]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "</ul>"
-				  +"<li><b>fieldname:&nbsp;</b> Names of the fields containing the arrays that should be mapped by index.</li>"
-			 	  +"<li><b>name:&nbsp;</b> (Optional) Name of the target field. (Default: 'maparrays')</li>"
-			 	  +"<li><b>replace:&nbsp;</b> (Optional) Toogle if the original fields should be replaced.(Default: false)</li>"
-		 	  +"</ul>"
-			  ;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	initializeAction() {
 
 		for(const part of this.parts) {
@@ -61,7 +43,7 @@ export class CFWQueryCommandMapArrays extends CFWQueryCommand {
 			if(part instanceof QueryPartAssignment) {
 
 				const parameter = part;
-				const paramName = parameter.getLeftSide().determineValue(null).getAsString();
+				const paramName = parameter.getLeftSide().determineValue(null).asString();
 				if(paramName != null) {
 
 					//----------------------------------
@@ -69,15 +51,15 @@ export class CFWQueryCommandMapArrays extends CFWQueryCommand {
 					if((paramName === "name")) {
 						const paramValue = parameter.getRightSide().determineValue(null);
 						if(paramValue.isString()) {
-							this.newName = paramValue.getAsString();
+							this.newName = paramValue.asString();
 						}
 					}
 					//----------------------------------
 					// Parameter replace
 					else if((paramName === "replace")) {
 						const paramValue = parameter.getRightSide().determineValue(null);
-						if(paramValue.isBoolOrBoolString()) {
-							this.doReplace = paramValue.getAsBoolean();
+						if(paramValue.isBoolLike()) {
+							this.doReplace = paramValue.asBoolean();
 						}
 					}
 
@@ -86,10 +68,10 @@ export class CFWQueryCommandMapArrays extends CFWQueryCommand {
 			}else if(part instanceof QueryPartArray) {
 				const array = part;
 
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.fieldnames.add(element.getAsString());
+						this.fieldnames.add(element.asString());
 					}
 				}
 			}else {
@@ -97,7 +79,7 @@ export class CFWQueryCommandMapArrays extends CFWQueryCommand {
 				if(value.isJsonArray()) {
 					this.fieldnames.addAll(value.getAsStringArray());
 				}else if(!value.isNull()) {
-					this.fieldnames.add(value.getAsString());
+					this.fieldnames.add(value.asString());
 				}
 			}
 		}
@@ -129,14 +111,14 @@ export class CFWQueryCommandMapArrays extends CFWQueryCommand {
 				&& record.get(fieldname).isJsonArray()) {
 					//----------------------------
 					// Iterate Array
-					const currentArray = potentialArray.getAsJsonArray();
+					const currentArray = potentialArray.asArray();
 					for(let k = 0; k < currentArray.size(); k++ ) {
 						//----------------------------
 						// Get Object at current index
 						// or create new one
 						let targetObject;
 						if(k < newObjectArray.size()) {
-							targetObject = newObjectArray.get(k).getAsJsonObject();
+							targetObject = newObjectArray.get(k).asObject();
 						}else {
 							targetObject = new JsonObject();
 							newObjectArray.add(targetObject);

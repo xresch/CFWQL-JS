@@ -155,7 +155,7 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 	 * @return a string or null
 	 ******************************************************************************************************/
 	getLeftSideAsString(object) {
-		return this.leftside.determineValue(object).getAsString();
+		return this.leftside.determineValue(object).asString();
 	}
 
 	/******************************************************************************************************
@@ -264,21 +264,21 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 	 *
 	 ******************************************************************************************************/
 	bothNumbers(leftValue, rightValue) {
-		return leftValue.isNumberOrNumberString() && rightValue.isNumberOrNumberString();
+		return leftValue.isNumeric() && rightValue.isNumeric();
 	}
 
 	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
 	bothBooleans(leftValue, rightValue) {
-		return leftValue.isBoolOrBoolString() && rightValue.isBoolOrBoolString();
+		return leftValue.isBoolLike() && rightValue.isBoolLike();
 	}
 
 	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
 	eitherBoolean(leftValue, rightValue) {
-		return leftValue.isBoolOrBoolString() || rightValue.isBoolOrBoolString();
+		return leftValue.isBoolLike() || rightValue.isBoolLike();
 	}
 
 	/******************************************************************************************************
@@ -318,7 +318,7 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 		switch(this.type) {
 			case CFWQueryTokenType.OPERATOR_AND:
 				if(this.bothBooleans(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(leftValue.getAsBoolean() && rightValue.getAsBoolean());
+					evalResult = new JsonPrimitive(leftValue.asBoolean() && rightValue.asBoolean());
 				}else {
 					evalResult = new JsonPrimitive(false);
 				}
@@ -326,15 +326,15 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 
 			case CFWQueryTokenType.OPERATOR_OR:
 				if(this.eitherBoolean(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(leftValue.getAsBoolean() || rightValue.getAsBoolean());
+					evalResult = new JsonPrimitive(leftValue.asBoolean() || rightValue.asBoolean());
 				}else {
 					evalResult = new JsonPrimitive(false);
 				}
 			break;
 
 			case CFWQueryTokenType.OPERATOR_NOT:
-				if(rightValue.isBoolOrBoolString()) {
-					evalResult = new JsonPrimitive(!rightValue.getAsBoolean());
+				if(rightValue.isBoolLike()) {
+					evalResult = new JsonPrimitive(!rightValue.asBoolean());
 				}else {
 					//in any other case use right value as string
 					evalResult = rightValue.getAsJsonElement();
@@ -344,11 +344,11 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 			case CFWQueryTokenType.OPERATOR_EQUAL:
 				if(leftValue.isString()) {
 					// null as search text is an error, includes() would search for the text 'null'
-					evalResult = new JsonPrimitive(leftValue.getAsString().includes(JavaUtils.unbox(rightValue.getAsString())));
+					evalResult = new JsonPrimitive(leftValue.asString().includes(JavaUtils.unbox(rightValue.asString())));
 				}else if(this.bothNumbers(leftValue, rightValue)) {
 					evalResult = new JsonPrimitive(0 === JavaUtils.compare(leftValue.getAsDouble(), rightValue.getAsDouble()));
 				}else if(this.bothBooleans(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(0 === JavaUtils.compare(leftValue.getAsBoolean(), rightValue.getAsBoolean()));
+					evalResult = new JsonPrimitive(0 === JavaUtils.compare(leftValue.asBoolean(), rightValue.asBoolean()));
 				}
 			break;
 
@@ -356,14 +356,14 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 
 				if(leftValue.isString() || rightValue.isString()) {
 					if(!leftValue.isNull()) {
-						evalResult = new JsonPrimitive((leftValue.getAsString() === rightValue.getAsString()));
+						evalResult = new JsonPrimitive((leftValue.asString() === rightValue.asString()));
 					}else {
 						evalResult = new JsonPrimitive(false);
 					}
 				}else if(this.bothNumbers(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(0 === leftValue.getAsBigDecimal().compareTo(rightValue.getAsBigDecimal()));
+					evalResult = new JsonPrimitive(0 === leftValue.asDecimal().compareTo(rightValue.asDecimal()));
 				}else if(this.bothBooleans(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(0 === JavaUtils.compare(leftValue.getAsBoolean(), rightValue.getAsBoolean()));
+					evalResult = new JsonPrimitive(0 === JavaUtils.compare(leftValue.asBoolean(), rightValue.asBoolean()));
 				}else if(this.bothNull(leftValue, rightValue)) {
 					evalResult = new JsonPrimitive(true);
 				}
@@ -375,11 +375,11 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 				}else if (this.eitherNull(leftValue, rightValue)) {
 					evalResult = new JsonPrimitive(true);
 				}else if(leftValue.isString() || rightValue.isString()) {
-					evalResult = new JsonPrimitive(!(leftValue.getAsString() === rightValue.getAsString()));
+					evalResult = new JsonPrimitive(!(leftValue.asString() === rightValue.asString()));
 				}else if(this.bothNumbers(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(0 !== leftValue.getAsBigDecimal().compareTo(rightValue.getAsBigDecimal()));
+					evalResult = new JsonPrimitive(0 !== leftValue.asDecimal().compareTo(rightValue.asDecimal()));
 				}else if(this.bothBooleans(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(0 !== JavaUtils.compare(leftValue.getAsBoolean(), rightValue.getAsBoolean()));
+					evalResult = new JsonPrimitive(0 !== JavaUtils.compare(leftValue.asBoolean(), rightValue.asBoolean()));
 				}
 			break;
 
@@ -403,8 +403,8 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 					evalResult = new JsonPrimitive(false);
 				}else {
 					try {
-						const pattern = Pattern.compile(rightValue.getAsString());
-						evalResult = new JsonPrimitive(pattern.matcher(leftValue.getAsString()).find());
+						const pattern = Pattern.compile(rightValue.asString());
+						evalResult = new JsonPrimitive(pattern.matcher(leftValue.asString()).find());
 					}catch(e) {
 						context.addMessage(MessageType.ERROR, e.message);
 					}
@@ -429,24 +429,24 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 			case CFWQueryTokenType.OPERATOR_PLUS:
 				this.nullToZero(leftValue, rightValue);
 				if(this.bothNumbers(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(leftValue.getAsBigDecimal().add(rightValue.getAsBigDecimal()));
+					evalResult = new JsonPrimitive(leftValue.asDecimal().add(rightValue.asDecimal()));
 				}else {
 					//Do concatination
-					evalResult = new JsonPrimitive(leftValue.getAsString() + rightValue.getAsString());
+					evalResult = new JsonPrimitive(leftValue.asString() + rightValue.asString());
 				}
 			break;
 
 			case CFWQueryTokenType.OPERATOR_MINUS:
 				this.nullToZero(leftValue, rightValue);
 				if(this.bothNumbers(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(leftValue.getAsBigDecimal().subtract(rightValue.getAsBigDecimal()));
+					evalResult = new JsonPrimitive(leftValue.asDecimal().subtract(rightValue.asDecimal()));
 				}
 			break;
 
 			case CFWQueryTokenType.OPERATOR_MULTIPLY:
 				this.nullToZero(leftValue, rightValue);
 				if(this.bothNumbers(leftValue, rightValue)) {
-					evalResult = new JsonPrimitive(leftValue.getAsBigDecimal().multiply(rightValue.getAsBigDecimal()));
+					evalResult = new JsonPrimitive(leftValue.asDecimal().multiply(rightValue.asDecimal()));
 				}
 			break;
 
@@ -454,8 +454,8 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 
 				this.nullToZero(leftValue, rightValue);
 
-				leftDeci = leftValue.getAsBigDecimal();
-				rightDeci = rightValue.getAsBigDecimal();
+				leftDeci = leftValue.asDecimal();
+				rightDeci = rightValue.asDecimal();
 
 				if(rightDeci == null || rightDeci.compareTo(QueryPartBinaryExpression.BIG_ZERO) === 0) {
 
@@ -473,8 +473,8 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 
 			case CFWQueryTokenType.OPERATOR_MODULO:
 				this.nullToZero(leftValue, rightValue);
-				leftDeci = leftValue.getAsBigDecimal();
-				rightDeci = rightValue.getAsBigDecimal();
+				leftDeci = leftValue.asDecimal();
+				rightDeci = rightValue.asDecimal();
 				if(rightDeci.compareTo(QueryPartBinaryExpression.BIG_ZERO) === 0) {
 
 					evalResult = JsonNull.INSTANCE;
@@ -492,7 +492,7 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 			case CFWQueryTokenType.OPERATOR_POWER:
 				this.nullToZero(leftValue, rightValue);
 				if(this.bothNumbers(leftValue, rightValue)) {
-					const power = QueryPartBinaryExpression.power(leftValue.getAsBigDecimal(), rightValue.getAsBigDecimal());
+					const power = QueryPartBinaryExpression.power(leftValue.asDecimal(), rightValue.asDecimal());
 					evalResult = (power != null) ? new JsonPrimitive(power) : JsonNull.INSTANCE;
 				}
 			break;
@@ -504,7 +504,7 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 		}
 
 		if(evalResult != null) {
-			return QueryPartValue.newFromJsonElement(evalResult);
+			return QueryPartValue.ofJson(evalResult);
 		}else {
 			return QueryPartValue.newNull();
 		}
@@ -556,7 +556,7 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 
 		const debugObject = new JsonObject();
 
-		debugObject.addProperty(QueryPart.FIELD_PARTTYPE, "Binary");
+		debugObject.addProp(QueryPart.FIELD_PARTTYPE, "Binary");
 
 		if(this.leftside != null) {
 			debugObject.add("leftside", this.leftside.createDebugObject(object) );
@@ -565,7 +565,7 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 		}
 
 
-		debugObject.addProperty("binaryType", this.type.toString());
+		debugObject.addProp("binaryType", this.type.toString());
 
 
 		if(this.rightside != null) {
@@ -573,7 +573,7 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 		}else {
 			debugObject.add("rightside", JsonNull.INSTANCE);
 		}
-		debugObject.addProperty("determinedValue", this.determineValue(object).toString());
+		debugObject.addProp("determinedValue", this.determineValue(object).toString());
 		return debugObject;
 	}
 
@@ -587,5 +587,4 @@ export class QueryPartBinaryExpression extends QueryPart /* implements LeftRight
 		if(this.rightside != null) {	this.rightside.setParentCommand(parent); }
 
 	}
-
 }

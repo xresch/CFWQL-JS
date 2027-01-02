@@ -13,29 +13,11 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionLength extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "length";
+	static NAME = "length";
 	static TAGS = ["strings", "arrays", "objects"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionLength.FUNCTION_NAME+"(valueOrFieldname)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the length of an array, object or string representation of a value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value to get the length for.</p>"
-			;
-	}
+	static SUMMARY = "Returns the length of an array, object or string representation of a value.";
+	static SYNTAX = this.NAME+"(valueOrFieldname)";
+	static SYNTAX_DETAILS = "<p><b>valueOrFieldname:&nbsp;</b>The value to get the length for.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -60,15 +42,15 @@ export class CFWQueryFunctionLength extends CFWQueryFunction {
 		// Handle Array and Object
 		if(initialValue.isJson()) {
 			if(initialValue.isJsonArray()) {
-				return QueryPartValue.newNumber(initialValue.getAsJsonArray().size());
+				return QueryPartValue.newNumber(initialValue.asArray().size());
 			}else {
-				return QueryPartValue.newNumber(initialValue.getAsJsonObject().size());
+				return QueryPartValue.newNumber(initialValue.asObject().size());
 			}
 		}
 
 		//-----------------------------
 		// Handle others
-		return QueryPartValue.newNumber(initialValue.getAsString().length);
+		return QueryPartValue.newNumber(initialValue.asString().length);
 
 
 	}

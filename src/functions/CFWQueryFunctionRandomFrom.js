@@ -15,6 +15,13 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionRandomFrom extends CFWQueryFunction {
 
 	static TAGS = ["coding"];
+	static SUMMARY = "Returns a random item from an array or object.";
+	static SYNTAX = "randomFrom(arrayOrObject, nullPercentage)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>arrayOrObject:&nbsp;</b>An array or object with values to be picked.</li>"
+			+"<li><b>nullPercentage:&nbsp;</b>Percentage of null values, define an integer between 0 and 100 (Default: 0).</li>"
+		+ "</ul>";
 
 
 	/***********************************************************************************************
@@ -22,31 +29,6 @@ export class CFWQueryFunctionRandomFrom extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	uniqueName() {
 		return "randomFrom";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "randomFrom(arrayOrObject, nullPercentage)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a random item from an array or object.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<ul>"
-					+"<li><b>arrayOrObject:&nbsp;</b>An array or object with values to be picked.</li>"
-					+"<li><b>nullPercentage:&nbsp;</b>Percentage of null values, define an integer between 0 and 100 (Default: 0).</li>"
-				+ "</ul>"
-		);
 	}
 
 	/***********************************************************************************************
@@ -84,8 +66,8 @@ export class CFWQueryFunctionRandomFrom extends CFWQueryFunction {
 
 			if(parameters.size() >= 2) {
 				const percentageValue = parameters.get(1);
-				if(percentageValue.isNumberOrNumberString()) {
-					nullPercentage = percentageValue.getAsInteger();
+				if(percentageValue.isNumeric()) {
+					nullPercentage = percentageValue.asInteger();
 				}
 			}
 		}
@@ -98,13 +80,13 @@ export class CFWQueryFunctionRandomFrom extends CFWQueryFunction {
 		//----------------------------------
 		// Check Return Null
 		if(listValue != null && listValue.isJsonArray()) {
-			const array = listValue.getAsJsonArray();
+			const array = listValue.asArray();
 
 			const randomIndex = CFW.Random.fromZeroToInteger(array.size()-1);
-			return QueryPartValue.newFromJsonElement(array.get(randomIndex));
+			return QueryPartValue.ofJson(array.get(randomIndex));
 
 		}else if(listValue.isJsonObject()) {
-			const json = listValue.getAsJsonObject();
+			const json = listValue.asObject();
 			const memberNames = json.keySet().toArray([]);
 
 			const random = CFW.Random.fromArray(memberNames);

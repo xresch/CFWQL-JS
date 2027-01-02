@@ -16,5 +16,4 @@ export class CFWQueryMemoryException extends RuntimeException {
 	 *
 	 */
 	static serialVersionUID = 1;
-
 }

@@ -16,8 +16,14 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionCorr extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "corr";
+	static NAME = "corr";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to calculate the correlation of two values.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, valueOrFieldname)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		 +"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
+		+"</ul>";
 
 	valuesX = new ArrayList();
 	valuesY = new ArrayList();
@@ -27,31 +33,7 @@ export class CFWQueryFunctionCorr extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionCorr.FUNCTION_NAME+"(valueOrFieldname, valueOrFieldname)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to calculate the correlation of two values.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			 +"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
-			+"</ul>"
-		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -107,12 +89,12 @@ export class CFWQueryFunctionCorr extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	addValueToAggregation(valueX, valueY) {
 
-		if(valueX instanceof JsonElement) { valueX = QueryPartValue.newFromJsonElement(valueX); }
-		if(valueY instanceof JsonElement) { valueY = QueryPartValue.newFromJsonElement(valueY); }
+		if(valueX instanceof JsonElement) { valueX = QueryPartValue.ofJson(valueX); }
+		if(valueY instanceof JsonElement) { valueY = QueryPartValue.ofJson(valueY); }
 
-		if(valueX.isNumberOrNumberString() && valueY.isNumberOrNumberString()) {
-			this.valuesX.add(valueX.getAsBigDecimal());
-			this.valuesY.add(valueY.getAsBigDecimal());
+		if(valueX.isNumeric() && valueY.isNumeric()) {
+			this.valuesX.add(valueX.asDecimal());
+			this.valuesY.add(valueY.asDecimal());
 		}
 	}
 
@@ -160,8 +142,8 @@ export class CFWQueryFunctionCorr extends CFWQueryFunction {
 			//---------------------
 			// ValueX
 			if(valueX.isJsonArray() && valueY.isJsonArray() ){
-				const arrayX = valueX.getAsJsonArray();
-				const arrayY = valueY.getAsJsonArray();
+				const arrayX = valueX.asArray();
+				const arrayY = valueY.asArray();
 				const size = Math.min(arrayX.size(), arrayY.size());
 				for(let i = 0; i < size; i++) {
 					this.addValueToAggregation(arrayX.get(i), arrayY.get(i));

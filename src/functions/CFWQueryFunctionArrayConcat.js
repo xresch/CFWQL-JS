@@ -14,33 +14,15 @@ import { JsonArray } from "../runtime/gson/Gson.js";
 export class CFWQueryFunctionArrayConcat extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "arrayConcat";
+	static NAME = "arrayConcat";
 	static TAGS = ["arrays"];
+	static SUMMARY = "Creates a new array that contains all the values of the given arrays. Non-array values are added too.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, valueOrFieldname, ...)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The array, value or fieldname that should be concatenated.</li>"
+		+"</ul>";
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionArrayConcat.FUNCTION_NAME+"(valueOrFieldname, valueOrFieldname, ...)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates a new array that contains all the values of the given arrays. Non-array values are added too.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>valueOrFieldname:&nbsp;</b>The array, value or fieldname that should be concatenated.</li>"
-			  +"</ul>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -55,7 +37,7 @@ export class CFWQueryFunctionArrayConcat extends CFWQueryFunction {
 
 			for(const value of parameters) {
 				if(value.isJsonArray()) {
-					result.addAll(value.getAsJsonArray());
+					result.addAll(value.asArray());
 				}else {
 					result.add(value.getAsJsonElement());
 				}
@@ -65,7 +47,7 @@ export class CFWQueryFunctionArrayConcat extends CFWQueryFunction {
 
 		//----------------------------------
 		// Return result
-		return QueryPartValue.newFromJsonElement(result);
+		return QueryPartValue.ofJson(result);
 
 	}
 }

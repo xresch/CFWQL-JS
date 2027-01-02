@@ -17,8 +17,30 @@ import { ArrayList, HashMap } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandMessage extends CFWQueryCommand {
 
-	static COMMAND_NAME = "message";
+	static NAME = "message";
 	static TAGS = ["general"];
+	static SUMMARY = "Creates messages for the user based on conditions. Checks every record but will only add one message per type";
+	static SYNTAX = this.NAME+"mode=<mode> separator=<separator> [<condition>, <type>, <message>] ...";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>mode:&nbsp;</b>The mode the messages should be generated, one of:"
+			  +"<ul>"
+				  +"<li><b>first:&nbsp;</b> (Default) Only take the first message for every message type, ignore any other message.</li>"
+				  +"<li><b>all:&nbsp;</b> Concatenate all messages of the same type..</li>"
+			  +"</ul>"
+		+ "</li>"
+		+"<li><b>separator:&nbsp;</b>Separator put between contactenated messages.(default: ' / ')</li>"
+		+"<li><b>condition:&nbsp;</b>The condition to be true for the message to be thrown.</li>"
+		+"<li><b>type:&nbsp;</b>The type of the message, one of"
+				+"<ul>"
+				  +"<li><b>INFO:&nbsp;</b> Message will be displayed in blue.</li>"
+				  +"<li><b>SUCCESS:&nbsp;</b> Message will be displayed in green.</li>"
+				  +"<li><b>WARNING:&nbsp;</b> Message will be displayed in orange.</li>"
+				  +"<li><b>ERROR:&nbsp;</b> Message will be displayed in red.</li>"
+			  +"</ul>"
+		+ "</li>"
+		+"<li><b>message:&nbsp;</b>The text of the message</li>"
+		+"</ul>";
 
 	messageMap = new HashMap();
 
@@ -27,46 +49,6 @@ export class CFWQueryCommandMessage extends CFWQueryCommand {
 
 	separator = " / ";
 	mode = "first";
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates messages for the user based on conditions. Checks every record but will only add one message per type";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandMessage.COMMAND_NAME+"mode=<mode> separator=<separator> [<condition>, <type>, <message>] ...";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>mode:&nbsp;</b>The mode the messages should be generated, one of:"
-					+"<ul>"
-						+"<li><b>first:&nbsp;</b> (Default) Only take the first message for every message type, ignore any other message.</li>"
-						+"<li><b>all:&nbsp;</b> Concatenate all messages of the same type..</li>"
-					+"</ul>"
-			  + "</li>"
-			  +"<li><b>separator:&nbsp;</b>Separator put between contactenated messages.(default: ' / ')</li>"
-			  +"<li><b>condition:&nbsp;</b>The condition to be true for the message to be thrown.</li>"
-			  +"<li><b>type:&nbsp;</b>The type of the message, one of"
-					  +"<ul>"
-						+"<li><b>INFO:&nbsp;</b> Message will be displayed in blue.</li>"
-						+"<li><b>SUCCESS:&nbsp;</b> Message will be displayed in green.</li>"
-						+"<li><b>WARNING:&nbsp;</b> Message will be displayed in orange.</li>"
-						+"<li><b>ERROR:&nbsp;</b> Message will be displayed in red.</li>"
-					+"</ul>"
-			  + "</li>"
-			  +"<li><b>message:&nbsp;</b>The text of the message</li>"
-			  +"</ul>"
-			  ;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -89,7 +71,7 @@ export class CFWQueryCommandMessage extends CFWQueryCommand {
 				this.assignmentParts.add(currentPart);
 			} else {
 
-				parser.throwParseException(CFWQueryCommandMessage.COMMAND_NAME+": Only array and assignment expressions allowed.", currentPart);
+				parser.failAt(CFWQueryCommandMessage.NAME+": Only array and assignment expressions allowed.", currentPart);
 			}
 		}
 
@@ -132,8 +114,8 @@ export class CFWQueryCommandMessage extends CFWQueryCommand {
 			const valuePart = assignment.getRightSide().determineValue(null);
 
 			propertyName = propertyName.trim().toLowerCase();
-			if     ((propertyName === "mode") && valuePart.isString() ) { this.mode = valuePart.getAsString().trim().toLowerCase(); }
-			else if((propertyName === "separator") && valuePart.isString() ) { this.separator = valuePart.getAsString(); }
+			if     ((propertyName === "mode") && valuePart.isString() ) { this.mode = valuePart.asString().trim().toLowerCase(); }
+			else if((propertyName === "separator") && valuePart.isString() ) { this.separator = valuePart.asString(); }
 		}
 	}
 
@@ -155,15 +137,15 @@ export class CFWQueryCommandMessage extends CFWQueryCommand {
 					const condition = conditionDefinition.get(0);
 					const evalResult = condition.determineValue(record);
 
-					if(evalResult.isBoolOrBoolString()) {
+					if(evalResult.isBoolLike()) {
 
-						if(evalResult.getAsBoolean()) {
+						if(evalResult.asBoolean()) {
 
 							//-------------------------------
 							// Get Type
 							let typeString = "";
 							if(conditionDefinition.size() > 1) {
-								typeString = conditionDefinition.get(1).determineValue(record).getAsString();
+								typeString = conditionDefinition.get(1).determineValue(record).asString();
 							}
 
 							if(typeString == null) {
@@ -185,7 +167,7 @@ export class CFWQueryCommandMessage extends CFWQueryCommand {
 							// Get Message
 							let message = null;
 							if(conditionDefinition.size() > 2) {
-								message = conditionDefinition.get(2).determineValue(record).getAsString();
+								message = conditionDefinition.get(2).determineValue(record).asString();
 							}
 
 							if(message != null) {

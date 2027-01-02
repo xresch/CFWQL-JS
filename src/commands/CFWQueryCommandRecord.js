@@ -16,37 +16,19 @@ import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryCommandRecord extends CFWQueryCommand {
 
-	static COMMAND_NAME = "record";
+	static NAME = "record";
 	static TAGS = ["general"];
+	static SUMMARY = "Creates one or more records and adds them to the end of the queue.";
+	static SYNTAX = this.NAME+" names=<firstIsNames> [<value>, <value>, <value>, ...] ...";
+	static SYNTAX_DETAILS =
+		 "<p><b>firstIsNames:&nbsp;</b>If true, the first array will contain the field names. If false, uses the detected fieldnames.(Default: true)</p>"
+		+"<p><b>value:&nbsp;</b>The values .</p>";
 
 	recordArray = new ArrayList();
 
 	fieldnamesSet = null;
 	names = true;
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates one or more records and adds them to the end of the queue.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandRecord.COMMAND_NAME+" names=<firstIsNames> [<value>, <value>, <value>, ...] ...";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>firstIsNames:&nbsp;</b>If true, the first array will contain the field names. If false, uses the detected fieldnames.(Default: true)</p>"
-			  +"<p><b>value:&nbsp;</b>The values .</p>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -72,14 +54,14 @@ export class CFWQueryCommandRecord extends CFWQueryCommand {
 				const valuePart = assignment.getRightSide().determineValue(null);
 
 				if(propertyName != null && JavaUtils.equalsIgnoreCase(propertyName.trim(), "names")) {
-					if(valuePart.isBoolOrBoolString()) {
-						this.names = valuePart.getAsBoolean();
+					if(valuePart.isBoolLike()) {
+						this.names = valuePart.asBoolean();
 					}
 				}else {
-					parser.throwParseException(CFWQueryCommandRecord.COMMAND_NAME+": Paramter '"+propertyName+"' not supported.", currentPart);
+					parser.failAt(CFWQueryCommandRecord.NAME+": Paramter '"+propertyName+"' not supported.", currentPart);
 				}
 			}else  {
-				parser.throwParseException(CFWQueryCommandRecord.COMMAND_NAME+": Only names=<true/false> array expressions allowed.", currentPart);
+				parser.failAt(CFWQueryCommandRecord.NAME+": Only names=<true/false> array expressions allowed.", currentPart);
 			}
 		}
 
@@ -96,7 +78,7 @@ export class CFWQueryCommandRecord extends CFWQueryCommand {
 			this.fieldnamesSet = new LinkedHashSet();
 
 			for(const namePart of firstRecord) {
-				let value = namePart.determineValue(null).getAsString();
+				let value = namePart.determineValue(null).asString();
 				if(value == null) { value = "null"; }
 				this.fieldnamesSet.add(value);
 			}

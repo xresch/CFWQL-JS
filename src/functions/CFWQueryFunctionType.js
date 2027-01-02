@@ -13,6 +13,9 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionType extends CFWQueryFunction {
 
 	static TAGS = ["coding"];
+	static SUMMARY = "Returns the type of the value as a string.";
+	static SYNTAX = "type(valueOrFieldname)";
+	static SYNTAX_DETAILS = "<p><b>valueOrFieldname:&nbsp;</b>The value to get the type for.</p>";
 
 
 	/***********************************************************************************************
@@ -22,27 +25,6 @@ export class CFWQueryFunctionType extends CFWQueryFunction {
 		return "type";
 	}
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "type(valueOrFieldname)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the type of the value as a string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value to get the type for.</p>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *

@@ -1275,6 +1275,4 @@ export class XRMath {
 	static createParabolicSAR(acceleration, accelerationMax, precision) {
 		return new XRMathParabolicSAR(acceleration, accelerationMax, precision);
 	}
-
-
 }

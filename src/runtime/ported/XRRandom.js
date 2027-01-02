@@ -913,7 +913,7 @@ Macau|N/A|0|0|MO|Asia
 			const country = new JsonObject();
 			line.split("|").forEach((value, index) => {
 				const field = XRRandom.COUNTRY_FIELDS[index];
-				country.addProperty(field, /Latitude|Longitude/.test(field) ? Number(value) : value);
+				country.addProp(field, /Latitude|Longitude/.test(field) ? Number(value) : value);
 			});
 			array.add(country);
 		}
@@ -937,8 +937,8 @@ Macau|N/A|0|0|MO|Asia
 
 		for(let i = 0; i < count; i++) {
 			const person = XRRandom.jsonObjectMightyPerson(nullRatioPercent);
-			person.addProperty("INDEX", i );
-			person.addProperty("TIME", earliest +(i * diffStep));
+			person.addProp("INDEX", i );
+			person.addProp("TIME", earliest +(i * diffStep));
 			array.add(person);
 		}
 
@@ -961,7 +961,7 @@ Macau|N/A|0|0|MO|Asia
 
 		for(let i = 0; i < count; i++) {
 			const object = XRRandom.jsonObjectNumberData(nullRatioPercent);
-			object.addProperty("TIME", earliest +(i * diffStep));
+			object.addProp("TIME", earliest +(i * diffStep));
 			array.add(object);
 		}
 
@@ -984,7 +984,7 @@ Macau|N/A|0|0|MO|Asia
 
 		for(let i = 0; i < count; i++) {
 			const object = XRRandom.jsonObjectArrayData(nullRatioPercent);
-			object.addProperty("TIME", earliest +(i * diffStep));
+			object.addProp("TIME", earliest +(i * diffStep));
 			array.add(object);
 		}
 
@@ -1009,11 +1009,11 @@ Macau|N/A|0|0|MO|Asia
 			const object = XRRandom.jsonObjectVariousData(nullRatioPercent);
 
 			const graphData = new JsonObject();
-			graphData.addProperty("x", i+0);
-			graphData.addProperty("y", JavaDouble.box(Math.sin(i+1)));
+			graphData.addProp("x", i+0);
+			graphData.addProp("y", JavaDouble.box(Math.sin(i+1)));
 			object.add("GRAPH_DATA", graphData);
 
-			object.addProperty("TIME", earliest +(i * diffStep));
+			object.addProp("TIME", earliest +(i * diffStep));
 
 			array.add(object);
 		}
@@ -1063,15 +1063,15 @@ Macau|N/A|0|0|MO|Asia
 		// Additional Values
 		const currentItem = new JsonObject();
 
-		currentItem.addProperty("SERVICE", serviceName);
-		currentItem.addProperty("NAME", XRRandom.methodName());
-		currentItem.addProperty("QUEUED", earliest - XRRandom.longInRange( 0, (Math.trunc(span / 3)) ) );
-		currentItem.addProperty("START", earliest);
-		currentItem.addProperty("END", latest);
-		currentItem.addProperty("DURATION", latest - earliest);
-		currentItem.addProperty("REPORTED", latest + XRRandom.longInRange( 0 , (Math.trunc(span / 3)) ) );
-		currentItem.addProperty("RESULTS", XRRandom.integer(0,10000) );
-		currentItem.addProperty("ERRORS", (XRRandom.integer(0, 100) > 20)
+		currentItem.addProp("SERVICE", serviceName);
+		currentItem.addProp("NAME", XRRandom.methodName());
+		currentItem.addProp("QUEUED", earliest - XRRandom.longInRange( 0, (Math.trunc(span / 3)) ) );
+		currentItem.addProp("START", earliest);
+		currentItem.addProp("END", latest);
+		currentItem.addProp("DURATION", latest - earliest);
+		currentItem.addProp("REPORTED", latest + XRRandom.longInRange( 0 , (Math.trunc(span / 3)) ) );
+		currentItem.addProp("RESULTS", XRRandom.integer(0,10000) );
+		currentItem.addProp("ERRORS", (XRRandom.integer(0, 100) > 20)
 											? 0
 											: XRRandom.integer(5,1000)
 											);
@@ -1161,18 +1161,18 @@ Macau|N/A|0|0|MO|Asia
 				for(let k = 0; k < count; k++) {
 					values.add( XRRandom.bigDecimal(lowerBound, upperBound, XRRandom.fromArray(decimals) ) );
 				}
-				currentItem.addProperty("TIME", earliest+(timestep*j));
-				currentItem.addProperty("STATISTIC", statisticName);
+				currentItem.addProp("TIME", earliest+(timestep*j));
+				currentItem.addProp("STATISTIC", statisticName);
 
-				currentItem.addProperty("COUNT", count );
-				currentItem.addProperty("MIN", XRMath.bigMin(values) );
-				currentItem.addProperty("AVG", XRMath.bigAvg(values, XRMath.GLOBAL_SCALE, true) );
-				currentItem.addProperty("MAX", XRMath.bigMax(values) );
-				currentItem.addProperty("SUM", XRMath.bigSum(values, XRMath.GLOBAL_SCALE, true) );
-				currentItem.addProperty("MEDIAN", XRMath.bigMedian(values) );
-				currentItem.addProperty("STDEV", XRMath.bigStdev(values,true, XRMath.GLOBAL_SCALE) );
-				currentItem.addProperty("P90", XRMath.bigPercentile(90, values) );
-				currentItem.addProperty("P95", XRMath.bigPercentile(95, values) );
+				currentItem.addProp("COUNT", count );
+				currentItem.addProp("MIN", XRMath.bigMin(values) );
+				currentItem.addProp("AVG", XRMath.bigAvg(values, XRMath.GLOBAL_SCALE, true) );
+				currentItem.addProp("MAX", XRMath.bigMax(values) );
+				currentItem.addProp("SUM", XRMath.bigSum(values, XRMath.GLOBAL_SCALE, true) );
+				currentItem.addProp("MEDIAN", XRMath.bigMedian(values) );
+				currentItem.addProp("STDEV", XRMath.bigStdev(values,true, XRMath.GLOBAL_SCALE) );
+				currentItem.addProp("P90", XRMath.bigPercentile(90, values) );
+				currentItem.addProp("P95", XRMath.bigPercentile(95, values) );
 
 				//--------------------------------------
 				// Additional Values
@@ -1217,14 +1217,14 @@ Macau|N/A|0|0|MO|Asia
 				const low = XRRandom.floatInRange(Math.min(open, close), Math.min(open, close) * Math.fround(0.9));
 
 
-				currentItem.addProperty("TIME", earliest+(timestep*j));
-				currentItem.addProperty("SYMBOL", symbol);
-				currentItem.addProperty("NAME", stockName);
+				currentItem.addProp("TIME", earliest+(timestep*j));
+				currentItem.addProp("SYMBOL", symbol);
+				currentItem.addProp("NAME", stockName);
 
-				currentItem.addProperty("OPEN",  new BigDecimal(open).setScale(3, RoundingMode.HALF_UP) );
-				currentItem.addProperty("CLOSE", new BigDecimal(close).setScale(3, RoundingMode.HALF_UP) );
-				currentItem.addProperty("HIGH",  new BigDecimal(high).setScale(3, RoundingMode.HALF_UP) );
-				currentItem.addProperty("LOW",   new BigDecimal(low).setScale(3, RoundingMode.HALF_UP) );
+				currentItem.addProp("OPEN",  new BigDecimal(open).setScale(3, RoundingMode.HALF_UP) );
+				currentItem.addProp("CLOSE", new BigDecimal(close).setScale(3, RoundingMode.HALF_UP) );
+				currentItem.addProp("HIGH",  new BigDecimal(high).setScale(3, RoundingMode.HALF_UP) );
+				currentItem.addProp("LOW",   new BigDecimal(low).setScale(3, RoundingMode.HALF_UP) );
 
 
 				open = close;
@@ -1262,23 +1262,23 @@ Macau|N/A|0|0|MO|Asia
 			const generator = new RandomSeriesGenerator(valuesCount);
 			for(let j = 0; j < valuesCount; j++) {
 				const currentItem = new JsonObject();
-				currentItem.addProperty("TIME", earliest+(timestep*j));
-				currentItem.addProperty("WAREHOUSE", warehouse);
-				currentItem.addProperty("ITEM", item);
-				currentItem.addProperty("CLASS", XRRandom.fromArray(classesArray));
+				currentItem.addProp("TIME", earliest+(timestep*j));
+				currentItem.addProp("WAREHOUSE", warehouse);
+				currentItem.addProp("ITEM", item);
+				currentItem.addProp("CLASS", XRRandom.fromArray(classesArray));
 
-				currentItem.addProperty("COUNT", generator.getValue(j) );
+				currentItem.addProp("COUNT", generator.getValue(j) );
 
 				//--------------------------------------
 				// Additional Values
 				const price = Math.fround( XRRandom.floatInRange(0.5, 1.6) * priceMultiplier );
 				const boxSize = XRRandom.fromArray(boxsizeArray);
 
-				currentItem.addProperty("PRICE", JavaFloat.box(price));
-				currentItem.addProperty("BOX_SIZE", boxSize);
-				currentItem.addProperty("PERCENT", XRRandom.integer(1, 100));
+				currentItem.addProp("PRICE", JavaFloat.box(price));
+				currentItem.addProp("BOX_SIZE", boxSize);
+				currentItem.addProp("PERCENT", XRRandom.integer(1, 100));
 
-				currentItem.addProperty("TOTAL", JavaFloat.box(price * boxSize) );
+				currentItem.addProp("TOTAL", JavaFloat.box(price * boxSize) );
 
 				array.add(currentItem);
 			}
@@ -1298,15 +1298,15 @@ Macau|N/A|0|0|MO|Asia
 		const object = new JsonObject();
 
 		const id = UUID.randomUUID().toString().substring(0, 22);
-		object.addProperty("ID",  id);
-		object.addProperty("FIRSTNAME", XRRandom.firstnameOfGod());
-		object.addProperty("LASTNAME", XRRandom.lastnameSweden(nullRatioPercent));
-		object.addProperty("LOCATION", XRRandom.mythicalLocation(nullRatioPercent));
+		object.addProp("ID",  id);
+		object.addProp("FIRSTNAME", XRRandom.firstnameOfGod());
+		object.addProp("LASTNAME", XRRandom.lastnameSweden(nullRatioPercent));
+		object.addProp("LOCATION", XRRandom.mythicalLocation(nullRatioPercent));
 
-		object.addProperty("LIKES_TIRAMISU", XRRandom.bool(nullRatioPercent));
-		object.addProperty("LAST_LOGIN", currentTime-(XRRandom.longInRange(100, 10000)*1000000) );
-		object.addProperty("URL", "http://www.example.url/mightyperson?id="+id);
-		object.addProperty("VALUE", XRRandom.integer(1, 100));
+		object.addProp("LIKES_TIRAMISU", XRRandom.bool(nullRatioPercent));
+		object.addProp("LAST_LOGIN", currentTime-(XRRandom.longInRange(100, 10000)*1000000) );
+		object.addProp("URL", "http://www.example.url/mightyperson?id="+id);
+		object.addProp("VALUE", XRRandom.integer(1, 100));
 
 
 		return object;
@@ -1349,7 +1349,7 @@ Macau|N/A|0|0|MO|Asia
 	   //--------------------------------
 	   // Create Character
 	   const character = new JsonObject();
-	   character.addProperty("NAME", name.fullname());
+	   character.addProp("NAME", name.fullname());
 	   rpgData.appendToJsonObject(character);
 
 	   // move to end of table
@@ -1401,15 +1401,15 @@ Macau|N/A|0|0|MO|Asia
 		//--------------------------------------
 		// Base Values
 		const id = UUID.randomUUID().toString().substring(0, 22);
-		object.addProperty("LINK", "http://serviceportal.example.url/ticket?id="+id);
-		object.addProperty("TICKET_ID",  "TKT-00"+XRRandom.integer(10000, 99999));
+		object.addProp("LINK", "http://serviceportal.example.url/ticket?id="+id);
+		object.addProp("TICKET_ID",  "TKT-00"+XRRandom.integer(10000, 99999));
 		const status = XRRandom.fromArray(XRRandom.ticketStatus);
-		object.addProperty("STATUS",  status);
-		object.addProperty("PRIORITY",  XRRandom.integer(1, 9));
-		object.addProperty("TITLE",  XRRandom.fromArray(XRRandom.firstWorldProblemTitles));
-		object.addProperty("SERVICE",  XRRandom.ultimateServiceName());
-		object.addProperty("USER_ID", "u"+XRRandom.integer(10000, 99999) );
-		object.addProperty("USERNAME", XRRandom.lastnameSweden().toUpperCase()+" "+XRRandom.firstnameOfGod());
+		object.addProp("STATUS",  status);
+		object.addProp("PRIORITY",  XRRandom.integer(1, 9));
+		object.addProp("TITLE",  XRRandom.fromArray(XRRandom.firstWorldProblemTitles));
+		object.addProp("SERVICE",  XRRandom.ultimateServiceName());
+		object.addProp("USER_ID", "u"+XRRandom.integer(10000, 99999) );
+		object.addProp("USERNAME", XRRandom.lastnameSweden().toUpperCase()+" "+XRRandom.firstnameOfGod());
 
 		//--------------------------------------
 		// Assignee: 50% Unassigned when Status == New
@@ -1417,8 +1417,8 @@ Macau|N/A|0|0|MO|Asia
 			object.add("ASSIGNEE_ID", JsonNull.INSTANCE );
 			object.add("ASSIGNEE_NAME", JsonNull.INSTANCE);
 		}else {
-			object.addProperty("ASSIGNEE_ID", "u"+XRRandom.integer(10000, 99999) );
-			object.addProperty("ASSIGNEE_NAME", XRRandom.lastnameSweden().toUpperCase()+" "+XRRandom.firstnameOfGod());
+			object.addProp("ASSIGNEE_ID", "u"+XRRandom.integer(10000, 99999) );
+			object.addProp("ASSIGNEE_NAME", XRRandom.lastnameSweden().toUpperCase()+" "+XRRandom.firstnameOfGod());
 		}
 
 		//--------------------------------------
@@ -1429,12 +1429,12 @@ Macau|N/A|0|0|MO|Asia
 		const updatedOffsetMinutes = XRRandom.integer(10, createdOffsetMinutes-(Math.trunc(createdOffsetMinutes/6)));
 		const updatedMillis = Instant.now().minus(updatedOffsetMinutes, ChronoUnit.MINUTES).toEpochMilli();
 
-		object.addProperty("TIME_CREATED", createdMillis );
-		object.addProperty("LAST_UPDATED", updatedMillis );
+		object.addProp("TIME_CREATED", createdMillis );
+		object.addProp("LAST_UPDATED", updatedMillis );
 
 		//--------------------------------------
 		// Health
-		object.addProperty("HEALTH", XRRandom.integer(1, 100));
+		object.addProp("HEALTH", XRRandom.integer(1, 100));
 
 
 		return object;
@@ -1454,11 +1454,11 @@ Macau|N/A|0|0|MO|Asia
 
 		const object = new JsonObject();
 
-		object.addProperty("UUID", UUID.randomUUID().toString());
-		object.addProperty("THOUSANDS",   JavaDouble.box(thousands));
-		object.addProperty("FLOAT",   JavaFloat.box(XRRandom.floatInRange(1, 10000000)));
-		object.addProperty("TINY_DECIMAL",   tiny);
-		object.addProperty("BIG_DECIMAL",   XRRandom.bigDecimal(1, 1000000, 2));
+		object.addProp("UUID", UUID.randomUUID().toString());
+		object.addProp("THOUSANDS",   JavaDouble.box(thousands));
+		object.addProp("FLOAT",   JavaFloat.box(XRRandom.floatInRange(1, 10000000)));
+		object.addProp("TINY_DECIMAL",   tiny);
+		object.addProp("BIG_DECIMAL",   XRRandom.bigDecimal(1, 1000000, 2));
 
 
 		return object;
@@ -1490,16 +1490,13 @@ Macau|N/A|0|0|MO|Asia
 
 		const object = new JsonObject();
 
-		object.addProperty("UUID", UUID.randomUUID().toString());
-		object.addProperty("BOOLEAN_STRING", ""+XRRandom.bool(nullRatioPercent));
+		object.addProp("UUID", UUID.randomUUID().toString());
+		object.addProp("BOOLEAN_STRING", ""+XRRandom.bool(nullRatioPercent));
 		object.add("ALWAYS_NULL", JsonNull.INSTANCE);
-		object.addProperty("COLOR", XRRandom.colorName(nullRatioPercent));
-		object.addProperty("FRUIT", XRRandom.fruitName(nullRatioPercent));
-		object.addProperty("STATUS", XRRandom.fromArray(["Excellent", "Good", "Warning", "Emergency", "Danger"]));
+		object.addProp("COLOR", XRRandom.colorName(nullRatioPercent));
+		object.addProp("FRUIT", XRRandom.fruitName(nullRatioPercent));
+		object.addProp("STATUS", XRRandom.fromArray(["Excellent", "Good", "Warning", "Emergency", "Danger"]));
 
 		return object;
 	}
-
-
-
 }

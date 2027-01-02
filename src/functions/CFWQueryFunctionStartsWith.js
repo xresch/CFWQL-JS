@@ -14,32 +14,15 @@ import { JsonArray } from "../runtime/gson/Gson.js";
 export class CFWQueryFunctionStartsWith extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "startsWith";
+	static NAME = "startsWith";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionStartsWith.FUNCTION_NAME+"(stringOrFieldname, prefix)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Checks if a string starts with a specific prefix.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-				  +"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should start with the specified prefix.</li>"
-				  +"<li><b>prefix:&nbsp;</b>The prefix the string should start with.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Checks if a string starts with a specific prefix.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, prefix)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should start with the specified prefix.</li>"
+			+"<li><b>prefix:&nbsp;</b>The prefix the string should start with.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -68,7 +51,7 @@ export class CFWQueryFunctionStartsWith extends CFWQueryFunction {
 			//----------------------------------
 			// Get String
 			const initialValue = parameters.get(0);
-			const initialString = initialValue.getAsString();
+			const initialString = initialValue.asString();
 
 			if(initialValue.isNull()) { return QueryPartValue.newBoolean(false); }
 
@@ -80,7 +63,7 @@ export class CFWQueryFunctionStartsWith extends CFWQueryFunction {
 				 return QueryPartValue.newBoolean(false);
 			}
 
-			prefixString = parameters.get(1).getAsString();
+			prefixString = parameters.get(1).asString();
 
 			//----------------------------------
 			// Do The Split
@@ -90,6 +73,6 @@ export class CFWQueryFunctionStartsWith extends CFWQueryFunction {
 		}
 
 		// return empty in other cases
-		return QueryPartValue.newFromJsonElement( new JsonArray() );
+		return QueryPartValue.ofJson( new JsonArray() );
 	}
 }

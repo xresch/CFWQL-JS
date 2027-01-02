@@ -15,8 +15,16 @@ import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryFunctionDistinctStream extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "distinctStream";
+	static NAME = "distinctStream";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to create an array of values, where successively equal values are reduced to a single entry.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, includeNulls, doSort)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
+		+"<li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: true)</li>"
+		+"<li><b>doSort:&nbsp;</b>(Optional) Specify if the resulting array should be sorted.(Default: false)</li>"
+		+"</ul>";
 
 	distinctValues = new ArrayList();
 	isAggregated = false;
@@ -24,33 +32,7 @@ export class CFWQueryFunctionDistinctStream extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionDistinctStream.FUNCTION_NAME+"(valueOrFieldname, includeNulls, doSort)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to create an array of values, where successively equal values are reduced to a single entry.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
-			+"<li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: true)</li>"
-			+"<li><b>doSort:&nbsp;</b>(Optional) Specify if the resulting array should be sorted.(Default: false)</li>"
-			+"</ul>"
-		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -92,7 +74,7 @@ export class CFWQueryFunctionDistinctStream extends CFWQueryFunction {
 		const value = parameters.get(0);
 		let includeNulls = true;
 		if(parameters.size() > 1) {
-			includeNulls = parameters.get(1).getAsBoolean();
+			includeNulls = parameters.get(1).asBoolean();
 		}
 
 
@@ -117,22 +99,22 @@ export class CFWQueryFunctionDistinctStream extends CFWQueryFunction {
 			const param = parameters.get(0);
 			let includeNulls = true;
 			if(parameters.size() > 1) {
-				includeNulls = parameters.get(1).getAsBoolean();
+				includeNulls = parameters.get(1).asBoolean();
 			}
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 					const current = array.get(i);
-					this.addValueToAggregation(QueryPartValue.newFromJsonElement(current), includeNulls);
+					this.addValueToAggregation(QueryPartValue.ofJson(current), includeNulls);
 				}
 
 			}else if(param.isJsonObject()) {
-				for(const entry of param.getAsJsonObject().entrySet()){
+				for(const entry of param.asObject().entrySet()){
 					const current = entry.getValue();
-					this.addValueToAggregation(QueryPartValue.newFromJsonElement(current), includeNulls);
+					this.addValueToAggregation(QueryPartValue.ofJson(current), includeNulls);
 				}
 
 			}else {
@@ -147,7 +129,7 @@ export class CFWQueryFunctionDistinctStream extends CFWQueryFunction {
 		const finalSet = this.distinctValues;
 		let doSort = false;
 		if(parameters.size() >= 3 ) {
-			 doSort = parameters.get(2).getAsBoolean();
+			 doSort = parameters.get(2).asBoolean();
 		}
 
 		if(doSort) {
@@ -162,7 +144,7 @@ export class CFWQueryFunctionDistinctStream extends CFWQueryFunction {
 			array.add(value.getAsJsonElement());
 		}
 		this.distinctValues = new ArrayList(); // reset values
-		return QueryPartValue.newFromJsonElement(array);
+		return QueryPartValue.ofJson(array);
 
 	}
 }

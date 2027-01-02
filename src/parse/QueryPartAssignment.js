@@ -61,7 +61,7 @@ export class QueryPartAssignment extends QueryPart {
 	 * @return a string or null
 	 ******************************************************************************************************/
 	getLeftSideAsString(object) {
-		return this.leftside.determineValue(object).getAsString();
+		return this.leftside.determineValue(object).asString();
 	}
 
 	/******************************************************************************************************
@@ -113,7 +113,7 @@ export class QueryPartAssignment extends QueryPart {
 		}else {
 			const memberName = this.getLeftSideAsString(object);
 
-			object.addProperty(memberName, valueToAssign);
+			object.addProp(memberName, valueToAssign);
 
 		}
 
@@ -126,7 +126,7 @@ export class QueryPartAssignment extends QueryPart {
 
 		const debugObject = new JsonObject();
 
-		debugObject.addProperty(QueryPart.FIELD_PARTTYPE, "Assignment");
+		debugObject.addProp(QueryPart.FIELD_PARTTYPE, "Assignment");
 		debugObject.add("leftside", this.leftside.createDebugObject(object));
 		debugObject.add("rightside", this.rightside.createDebugObject(object));
 
@@ -143,5 +143,4 @@ export class QueryPartAssignment extends QueryPart {
 		if(this.rightside != null) {	this.rightside.setParentCommand(parent); }
 
 	}
-
 }

@@ -53,8 +53,6 @@ export class NotNullOrEmptyValidator extends CustomValidator {
  **************************************************************************************************************/
 export class CFWField {
 
-	static logger = CFWLog.getLogger("CFWField");
-
 	value = null;
 	description = null;
 	validators = [];
@@ -90,8 +88,6 @@ export class CFWField {
 		this.sanitizeStrings = false;
 		return this;
 	}
-
-	allowHTMLContent(isAllowed) { this.allowHTML = isAllowed; return this; }
 
 	addValidator(validator) {
 		validator.setValidateable(this);
@@ -184,7 +180,7 @@ export class CFWObject {
 
 			const value = entry.getValue();
 			if(value.isJsonNull()) { isValid = field.setValueValidated(null) && isValid; }
-			else if(value.isJsonPrimitive()) { isValid = field.setValueValidated(value.getAsString()) && isValid; }
+			else if(value.isJsonPrimitive()) { isValid = field.setValueValidated(value.asString()) && isValid; }
 			else { isValid = field.setValueValidated(CFWJson.toJSON(value)) && isValid; }
 		}
 		return isValid;

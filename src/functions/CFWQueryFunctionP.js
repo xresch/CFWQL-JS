@@ -12,18 +12,7 @@ import { CFWQueryFunctionParam } from "./CFWQueryFunctionParam.js";
 export class CFWQueryFunctionP extends CFWQueryFunctionParam {
 
 
-	static FUNCTION_NAME = "p";
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionP.FUNCTION_NAME+"(propertyName [, fallbackForNullOrEmpty])";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Shorthand for the param()-function. Gets the value for the parameter or uses the fallback value.";
-	}
+	static NAME = "p";
+	static SUMMARY = "Shorthand for the param()-function. Gets the value for the parameter or uses the fallback value.";
+	static SYNTAX = this.NAME+"(propertyName [, fallbackForNullOrEmpty])";
 }

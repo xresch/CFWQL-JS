@@ -22,6 +22,4 @@ export class LeftRightEvaluatable {
 	 * and the right value will be taken from the right object.
 	 ******************************************************************************************************/
 	evaluateLeftRightValues(leftObject, rightObject) { throw new Error("LeftRightEvaluatable.evaluateLeftRightValues() has to be implemented."); }
-
-
 }

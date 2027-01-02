@@ -92,7 +92,7 @@ export class QueryPart {
 	 ***********************************************************************************************/
 	toString() {
 
-		return this.determineValue(null).getAsString();
+		return this.determineValue(null).asString();
 
 	}
 
@@ -116,6 +116,4 @@ export class QueryPart {
 //	protected CFWQueryCommand getParentCommand() {
 //		return parent;
 //	}
-
-
 }

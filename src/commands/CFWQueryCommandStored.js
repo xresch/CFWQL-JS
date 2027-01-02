@@ -12,16 +12,21 @@ import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryExecutor } from "../core/CFWQueryExecutor.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException, ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandStored extends CFWQueryCommand {
 
-	static COMMAND_NAME = "stored";
+	static NAME = "stored";
 	static TAGS = ["coding", "general"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandStored.name);
+	static SUMMARY = "Inserts executes all the commands of the selected stored query in this place.";
+	static SYNTAX = this.NAME+" query=<query> [params=<params>]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>query:&nbsp;</b>The stored query that should be executed (use Ctrl + Space for autocomplete).</li>"
+			+"<li><b>params:&nbsp;</b>(Optional)The parameters for the stored query (use Ctrl + Space for autocomplete).</li>"
+			+"<li><b>remove:&nbsp;</b>(Optional)Names of commands that should be removed.</li>"
+		+"</ul>";
 
 	parts = null;
 
@@ -31,32 +36,6 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 	commandsToRemove = new ArrayList();
 
 	queuingQueue = new LinkedBlockingQueue();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Inserts executes all the commands of the selected stored query in this place.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandStored.COMMAND_NAME+" query=<query> [params=<params>]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-					+"<li><b>query:&nbsp;</b>The stored query that should be executed (use Ctrl + Space for autocomplete).</li>"
-					+"<li><b>params:&nbsp;</b>(Optional)The parameters for the stored query (use Ctrl + Space for autocomplete).</li>"
-					+"<li><b>remove:&nbsp;</b>(Optional)Names of commands that should be removed.</li>"
-				+"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -87,10 +66,10 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 					switch(assignmentName) {
 
 						case "query":  queryValue = assignmentValue; break;
-						case "params": this.params = assignmentValue.getAsJsonObject();  break;
+						case "params": this.params = assignmentValue.asObject();  break;
 						case "remove": this.commandsToRemove = assignmentValue.getAsStringArray(); break;
 
-						default: throw new ParseException(CFWQueryCommandStored.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+						default: throw new ParseException(CFWQueryCommandStored.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 					}
 
 				}
@@ -104,21 +83,21 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 		if(queryValue != null) {
 
 			if(queryValue.isJsonObject()) {
-				const queryObject = queryValue.getAsJsonObject();
+				const queryObject = queryValue.asObject();
 
 				if(queryObject.has("id")) {
 					queryID = queryObject.get("id").getAsInt();
 				}else {
-					throw new IllegalArgumentException(CFWQueryCommandStored.COMMAND_NAME+": Please specify a query ID.");
+					throw new IllegalArgumentException(CFWQueryCommandStored.NAME+": Please specify a query ID.");
 				}
-			}else if(queryValue.isNumberOrNumberString()) {
-				queryID = queryValue.getAsInteger();
+			}else if(queryValue.isNumeric()) {
+				queryID = queryValue.asInteger();
 			}else {
-				throw new IllegalArgumentException(CFWQueryCommandStored.COMMAND_NAME+": Unsupported type for parameter 'query':"+queryValue.type().name());
+				throw new IllegalArgumentException(CFWQueryCommandStored.NAME+": Unsupported type for parameter 'query':"+queryValue.type().name());
 			}
 
 		}else {
-			throw new IllegalArgumentException(CFWQueryCommandStored.COMMAND_NAME+": Please specify a query.");
+			throw new IllegalArgumentException(CFWQueryCommandStored.NAME+": Please specify a query.");
 		}
 
 		//----------------------------------
@@ -130,7 +109,7 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 		if(context.checkPermissions()
 		&& ! CFW.DB.StoredQuery.hasUserAccessToStoredQuery(queryID)
 		){
-			throw new ParseException(CFWQueryCommandStored.COMMAND_NAME + ": You are not allowed to use the specified stored query.", -1);
+			throw new ParseException(CFWQueryCommandStored.NAME + ": You are not allowed to use the specified stored query.", -1);
 		}
 
 		//----------------------------------
@@ -143,7 +122,7 @@ export class CFWQueryCommandStored extends CFWQueryCommand {
 		// Handle not found, would be a null
 		// pointer exception in Java
 		if(this.storedQuery == null) {
-			throw new IllegalArgumentException(CFWQueryCommandStored.COMMAND_NAME+": The stored query with ID '"+queryID+"' could not be found.");
+			throw new IllegalArgumentException(CFWQueryCommandStored.NAME+": The stored query with ID '"+queryID+"' could not be found.");
 		}
 
 	}

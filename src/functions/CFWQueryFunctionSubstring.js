@@ -14,6 +14,12 @@ import { JavaString, Strings } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionSubstring extends CFWQueryFunction {
 
 	static TAGS = ["strings"];
+	static SUMMARY = "Returns a substring for the given string.";
+	static SYNTAX = "substring(stringOrFieldname, beingIndex, endIndex)";
+	static SYNTAX_DETAILS =
+		 "<p><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should be substringed.</p>"
+		+"<p><b>beginIndex:&nbsp;</b>The begin index.</p>"
+		+"<p><b>endIndex:&nbsp;</b>(Optional)The end index.</p>";
 
 
 	/***********************************************************************************************
@@ -23,29 +29,6 @@ export class CFWQueryFunctionSubstring extends CFWQueryFunction {
 		return "substring";
 	}
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "substring(stringOrFieldname, beingIndex, endIndex)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a substring for the given string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should be substringed.</p>"
-			  +"<p><b>beginIndex:&nbsp;</b>The begin index.</p>"
-			  +"<p><b>endIndex:&nbsp;</b>(Optional)The end index.</p>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -61,14 +44,14 @@ export class CFWQueryFunctionSubstring extends CFWQueryFunction {
 
 			//----------------------------------
 			// Get String
-			const initialString = initialValue.getAsString();
+			const initialString = initialValue.asString();
 			if(Strings.isNullOrEmpty(initialString)) { return initialValue; }
 
 			//----------------------------------
 			// Get Begin Index
 			let beginIndex;
-			if(parameters.get(1).isNumberOrNumberString()) {
-				beginIndex = parameters.get(1).getAsInteger();
+			if(parameters.get(1).isNumeric()) {
+				beginIndex = parameters.get(1).asInteger();
 
 				if(beginIndex < 0) {
 					beginIndex = 0;
@@ -82,8 +65,8 @@ export class CFWQueryFunctionSubstring extends CFWQueryFunction {
 			//----------------------------------
 			// Get End Index
 			let endIndex = null;
-			if(paramCount > 2 && parameters.get(2).isNumberOrNumberString()) {
-				endIndex = parameters.get(2).getAsInteger();
+			if(paramCount > 2 && parameters.get(2).isNumeric()) {
+				endIndex = parameters.get(2).asInteger();
 
 				if(endIndex >= initialString.length) {
 					endIndex = initialString.length;

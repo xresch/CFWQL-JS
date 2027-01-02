@@ -8,15 +8,17 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandGlobals extends CFWQueryCommand {
 
-	static COMMAND_NAME = "globals";
+	static NAME = "globals";
 	static TAGS = ["coding", "general"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandGlobals.name);
+	static SUMMARY = "Sets global values which are shared between all query results.";
+	static SYNTAX = this.NAME+" <key>=<value> [, <key>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>key:&nbsp;</b>The key of the global.</p>"
+		+"<p><b>value:&nbsp;</b>The value of the global.</p>";
 
 	assignmentParts = new ArrayList();
 
@@ -33,30 +35,7 @@ export class CFWQueryCommandGlobals extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandGlobals.COMMAND_NAME, "global"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Sets global values which are shared between all query results.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandGlobals.COMMAND_NAME+" <key>=<value> [, <key>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>key:&nbsp;</b>The key of the global.</p>"
-			  +"<p><b>value:&nbsp;</b>The value of the global.</p>"
-				;
+		return [CFWQueryCommandGlobals.NAME, "global"];
 	}
 
 	/***********************************************************************************************

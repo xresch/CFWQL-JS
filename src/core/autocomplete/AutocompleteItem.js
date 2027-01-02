@@ -50,18 +50,8 @@ export class AutocompleteItem {
 		return this;
 	}
 
-	setMethodReplaceLast(replaceThis) {
-		this.method = "replacelast:"+replaceThis;
-		return this;
-	}
-
 	setMethodReplaceBeforeCursor(replaceThis) {
 		this.method = "replacebeforecursor:"+replaceThis;
-		return this;
-	}
-
-	setMethodAppend() {
-		this.method = "append";
 		return this;
 	}
 
@@ -77,5 +67,4 @@ export class AutocompleteItem {
 		CFW.JSON.addObject(jsonItem, "method", this.method);
 		return jsonItem;
 	}
-
 }

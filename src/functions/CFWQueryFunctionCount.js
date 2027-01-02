@@ -12,8 +12,13 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 
 export class CFWQueryFunctionCount extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "count";
+	static NAME = "count";
 	static TAGS = ["math", "aggregation"];
+	static SUMMARY = "Aggregation function to create counts.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, countNulls)";
+	static SYNTAX_DETAILS =
+		 "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the count.</p>"
+		+ "<p><b>countNulls:&nbsp;</b>(Optional)Toggle if null values and empty strings should be counted or not(Default:false).</p>";
 
 	count = 0;
 	isAggregated = false;
@@ -21,29 +26,7 @@ export class CFWQueryFunctionCount extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionCount.FUNCTION_NAME+"(valueOrFieldname, countNulls)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to create counts.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the count.</p>"
-			 + "<p><b>countNulls:&nbsp;</b>(Optional)Toggle if null values and empty strings should be counted or not(Default:false).</p>"
-			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -64,7 +47,7 @@ export class CFWQueryFunctionCount extends CFWQueryFunction {
 		const value = parameters.get(0);
 		let countNulls = false;
 		if(paramCount > 1) {
-			countNulls = parameters.get(1).getAsBoolean();
+			countNulls = parameters.get(1).asBoolean();
 		}
 
 		if(!value.isNullOrEmptyString()) {
@@ -88,9 +71,9 @@ export class CFWQueryFunctionCount extends CFWQueryFunction {
 			const param = parameters.get(0);
 
 			if(param.isJsonArray()) {
-				result = QueryPartValue.newNumber(param.getAsJsonArray().size());
+				result = QueryPartValue.newNumber(param.asArray().size());
 			}else if(param.isJsonObject()) {
-				result = QueryPartValue.newNumber(param.getAsJsonObject().entrySet().size());
+				result = QueryPartValue.newNumber(param.asObject().entrySet().size());
 			}else if(param.isNull()) {
 				result = QueryPartValue.newNull();
 			}else {

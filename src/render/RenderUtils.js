@@ -75,17 +75,6 @@ export class RenderUtils {
 	static isTrue(value) { return value === true || String(value).trim().toLowerCase() === "true"; }
 
 	/******************************************************************************************************
-	 * Adds a value to the element: elements are appended, everything else is added as text.
-	 ******************************************************************************************************/
-	static appendValue(target, value) {
-		if(value === null || value === undefined) { return target; }
-		if(value.jquery !== undefined && typeof value.get === "function") { target.append(value); }
-		else if(value instanceof Node) { target.append(value); }
-		else { target.append(document.createTextNode(RenderUtils.toText(value))); }
-		return target;
-	}
-
-	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
 	static toText(value) {

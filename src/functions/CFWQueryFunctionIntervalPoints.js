@@ -15,32 +15,14 @@ export class CFWQueryFunctionIntervalPoints extends CFWQueryFunction {
 
 	static FIELDNAME_META_INTERVALPOINTS = "cfw-intervalMaxPoints";
 
-	static FUNCTION_NAME = "intervalpoints";
+	static NAME = "intervalpoints";
 	static TAGS = ["time"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionIntervalPoints.FUNCTION_NAME+"(maxPoints)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Sets the maximum amount of datapoints for the functions interval() and intervalunit(). ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return   "<ul>"
-				+"<li><b>maxPoints:&nbsp;</b> Maximum number of points for interval calculations.</li>"
-				+"</ul>"
-				;
-	}
+	static SUMMARY = "Sets the maximum amount of datapoints for the functions interval() and intervalunit(). ";
+	static SYNTAX = this.NAME+"(maxPoints)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>maxPoints:&nbsp;</b> Maximum number of points for interval calculations.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -51,8 +33,8 @@ export class CFWQueryFunctionIntervalPoints extends CFWQueryFunction {
 
 			const value = parameters.get(0);
 
-			if(value.isNumberOrNumberString()) {
-				this.context.addMetadata(CFWQueryFunctionIntervalPoints.FIELDNAME_META_INTERVALPOINTS, value.getAsInteger());
+			if(value.isNumeric()) {
+				this.context.addMetadata(CFWQueryFunctionIntervalPoints.FIELDNAME_META_INTERVALPOINTS, value.asInteger());
 			}
 		}
 

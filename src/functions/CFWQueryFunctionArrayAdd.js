@@ -13,34 +13,16 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionArrayAdd extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "arrayAdd";
+	static NAME = "arrayAdd";
 	static TAGS = ["arrays"];
+	static SUMMARY = "Adds values to an array(modifies the original) and also returns the array.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, addThis, addThis, ...)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The array the value should be added to.</li>"
+		+"<li><b>addThis:&nbsp;</b>The values that should be added.</li>"
+		+"</ul>";
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionArrayAdd.FUNCTION_NAME+"(valueOrFieldname, addThis, addThis, ...)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Adds values to an array(modifies the original) and also returns the array.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>valueOrFieldname:&nbsp;</b>The array the value should be added to.</li>"
-			  +"<li><b>addThis:&nbsp;</b>The values that should be added.</li>"
-			  +"</ul>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -58,7 +40,7 @@ export class CFWQueryFunctionArrayAdd extends CFWQueryFunction {
 		let array;
 
 		const arrayValue = parameters.get(0);
-		array = arrayValue.getAsJsonArray();
+		array = arrayValue.asArray();
 
 		//----------------------------------
 		// Concat Arrays
@@ -72,7 +54,7 @@ export class CFWQueryFunctionArrayAdd extends CFWQueryFunction {
 
 		//----------------------------------
 		// Return result
-		return QueryPartValue.newFromJsonElement(array);
+		return QueryPartValue.ofJson(array);
 
 	}
 }

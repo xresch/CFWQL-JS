@@ -13,34 +13,16 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionIf extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "if";
+	static NAME = "if";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionIf.FUNCTION_NAME+"(condition, trueValue, falseValue)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Evaluates the condition, returns the respective value for true or false.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>condition:&nbsp;</b>The condition to evaluate for the if-statement.</li>"
-			  +"<li><b>trueValue:&nbsp;</b>The value to return if the condition is true.</li>"
-			  +"<li><b>falseValue:&nbsp;</b>The value to return if the condition is false.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Evaluates the condition, returns the respective value for true or false.";
+	static SYNTAX = this.NAME+"(condition, trueValue, falseValue)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>condition:&nbsp;</b>The condition to evaluate for the if-statement.</li>"
+		+"<li><b>trueValue:&nbsp;</b>The value to return if the condition is true.</li>"
+		+"<li><b>falseValue:&nbsp;</b>The value to return if the condition is false.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -71,7 +53,7 @@ export class CFWQueryFunctionIf extends CFWQueryFunction {
 			let trueValue = unevalParams.get(1);
 			let falseValue = (unevalParams.size() >= 3) ? unevalParams.get(2) : QueryPartValue.newString("");
 
-			if(condition.determineValue(object).getAsBoolean()) {
+			if(condition.determineValue(object).asBoolean()) {
 
 				//---------------------
 				// Return True Value

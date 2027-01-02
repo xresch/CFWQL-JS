@@ -11,7 +11,7 @@ import { CFWInternalQuery } from "./CFWInternalQuery.js";
 import { FeatureQuery } from "./FeatureQuery.js";
 import { CFW } from "../runtime/cfw/CFW.js";
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, TreeMap } from "../runtime/java/JavaCollections.js";
+import { TreeMap } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryRegistry {
 
@@ -127,17 +127,6 @@ export class CFWQueryRegistry {
 
 
 	/***********************************************************************
-	 * Get a list of all registered QuerySource s.
-	 *
-	 ***********************************************************************/
-	static getSourceNames() {
-		const names = new ArrayList();
-		names.addAll(CFWQueryRegistry.querySourceMap.keySet());
-
-		return names;
-	}
-
-	/***********************************************************************
 	 * Return true if a source with the specified name is registered, false
 	 * otherwise.
 	 *
@@ -186,31 +175,6 @@ export class CFWQueryRegistry {
 	}
 
 	/***********************************************************************
-	 * Returns a list of commands by tags without aliases.
-	 * @param objectClass
-	 ***********************************************************************/
-	static getCommandsByTags() {
-		const commandsByTags = new TreeMap();
-		const pseudoQuery = new CFWInternalQuery();
-
-		for(const entry of CFWQueryRegistry.queryCommandMap.entrySet()) {
-			const current = CFWQueryRegistry.createCommandInstance(pseudoQuery, entry.getKey());
-
-			// skip aliases
-			if( !(entry.getKey() === current.getUniqueName())) { continue; }
-
-			for(const tag of current.getTags()) {
-				if( !commandsByTags.containsKey(tag) ){
-					commandsByTags.put(tag, new ArrayList() );
-				}
-				commandsByTags.get(tag).add(current);
-			}
-		}
-
-		return commandsByTags;
-	}
-
-	/***********************************************************************
 	 * Get a Map with lower case command names as keys and the instances
 	 * as values.
 	 *
@@ -250,17 +214,6 @@ export class CFWQueryRegistry {
 		return instance;
 	}
 
-
-	/***********************************************************************
-	 * Get a list of all registered QueryCommand s.
-	 *
-	 ***********************************************************************/
-	static getCommandNames() {
-		const names = new ArrayList();
-		names.addAll(CFWQueryRegistry.queryCommandMap.keySet());
-
-		return names;
-	}
 
 	/***********************************************************************
 	 * Return true if a command with the specified name is registered, false
@@ -309,48 +262,6 @@ export class CFWQueryRegistry {
 
 
 	/***********************************************************************
-	 *
-	 * @param objectClass
-	 ***********************************************************************/
-	static getFunctionsByTags() {
-		const functionsByTags = new TreeMap();
-		const pseudoQuery = new CFWInternalQuery();
-
-		for(const entry of CFWQueryRegistry.queryFunctionMap.entrySet()) {
-			const current = CFWQueryRegistry.createFunctionInstance(pseudoQuery.getContext(), entry.getKey());
-
-			for(const tag of current.getTags()) {
-				if( !functionsByTags.containsKey(tag) ){
-					functionsByTags.put(tag, new ArrayList() );
-				}
-				functionsByTags.get(tag).add(current);
-			}
-		}
-
-		return functionsByTags;
-	}
-
-	/***********************************************************************
-	 * Get a list of Environment instances.
-	 *
-	 ***********************************************************************/
-	static createFunctionInstances(parent) {
-		const instanceMap = new TreeMap();
-
-		for(const entry of CFWQueryRegistry.queryFunctionMap.entrySet()) {
-			try {
-				const functionName = entry.getKey();
-				const clazz = entry.getValue();
-				const instance = new clazz(parent);
-				instanceMap.put(functionName, instance);
-			}catch(e) {
-				new CFWLog(CFWQueryRegistry.logger).severe("Issue creating instance for Function: "+e.message, e);
-			}
-		}
-		return instanceMap;
-	}
-
-	/***********************************************************************
 	 * Get a new instance for the specified QueryFunction.
 	 * Returns null if the  is undefined.
 	 ***********************************************************************/
@@ -371,17 +282,6 @@ export class CFWQueryRegistry {
 
 
 	/***********************************************************************
-	 * Get a list of all registered QueryFunctions.
-	 *
-	 ***********************************************************************/
-	static getFunctionNames() {
-		const names = new ArrayList();
-		names.addAll(CFWQueryRegistry.queryFunctionMap.keySet());
-
-		return names;
-	}
-
-	/***********************************************************************
 	 * Return true if a function with the specified name is registered, false
 	 * otherwise.
 	 *
@@ -389,5 +289,4 @@ export class CFWQueryRegistry {
 	static functionExists(functionName) {
 		return CFWQueryRegistry.queryFunctionMap.containsKey(functionName.trim().toLowerCase());
 	}
-
 }

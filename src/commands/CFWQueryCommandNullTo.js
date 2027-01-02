@@ -8,48 +8,26 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandNullTo extends CFWQueryCommand {
 
-	static COMMAND_NAME = "nullto";
+	static NAME = "nullto";
 	static TAGS = ["general", "coding"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandNullTo.name);
+	static SUMMARY = "Replaces null values with another value.";
+	static SYNTAX = this.NAME+" value=<replacement> fields=<fieldnames>";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>replacement:&nbsp;</b> The value that should be used instead of null.</li>"
+		+"<li><b>fieldnames:&nbsp;</b> Names of the fields that should be affected by the command. Affects all if not specified.</li>"
+		+"</ul>";
 
 	assignmentParts = new ArrayList();
 
 	replacement = " ";
 	fieldnames = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Replaces null values with another value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandNullTo.COMMAND_NAME+" value=<replacement> fields=<fieldnames>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>replacement:&nbsp;</b> The value that should be used instead of null.</li>"
-			+"<li><b>fieldnames:&nbsp;</b> Names of the fields that should be affected by the command. Affects all if not specified.</li>"
-			+"</ul>"
-		);
-	}
 
 	/***********************************************************************************************
 	 *
@@ -72,10 +50,10 @@ export class CFWQueryCommandNullTo extends CFWQueryCommand {
 
 			if(assignmentName != null) {
 				assignmentName = assignmentName.trim().toLowerCase();
-				if		 ((assignmentName === "value")) {		this.replacement = assignmentValue.getAsString(); }
+				if		 ((assignmentName === "value")) {		this.replacement = assignmentValue.asString(); }
 				else if	 ((assignmentName === "fields")) {	this.fieldnames =  assignmentValue.getAsStringArray(); }
 				else {
-					throw new ParseException(CFWQueryCommandNullTo.COMMAND_NAME+": Unsupported parameter: "+assignmentName, -1);
+					throw new ParseException(CFWQueryCommandNullTo.NAME+": Unsupported parameter: "+assignmentName, -1);
 				}
 			}
 		}
@@ -96,7 +74,7 @@ export class CFWQueryCommandNullTo extends CFWQueryCommand {
 				// Replace in all fields
 				for(const entry of record.entrySet()) {
 					if(entry.getValue().isJsonNull()) {
-						record.addProperty(entry.getKey(), this.replacement);
+						record.addProp(entry.getKey(), this.replacement);
 					}
 				}
 			}else {
@@ -105,7 +83,7 @@ export class CFWQueryCommandNullTo extends CFWQueryCommand {
 				for(const fieldname of this.fieldnames) {
 					if( record.has(fieldname)
 					&&  record.get(fieldname).isJsonNull() ) {
-						record.addProperty(fieldname, this.replacement);
+						record.addProp(fieldname, this.replacement);
 					}
 				}
 			}

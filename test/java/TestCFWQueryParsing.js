@@ -377,8 +377,8 @@ export class TestCFWQueryParsing extends DBTestMaster {
 	testArrayWithBinaryExpression() {
 
 		const object = new JsonObject();
-		object.addProperty("myString", "testString");
-		object.addProperty("myNumber", 33);
+		object.addProp("myString", "testString");
+		object.addProp("myNumber", 33);
 
 		const enhanced = new EnhancedJsonObject(object);
 
@@ -406,13 +406,13 @@ export class TestCFWQueryParsing extends DBTestMaster {
 
 		Assertions.assertTrue(evaluationResult.isJsonArray());
 
-		const resultArray = evaluationResult.getAsJsonArray();
+		const resultArray = evaluationResult.asArray();
 		System.out.println("===== testArrayWithBinaryExpression Array  =====");
 		System.out.println( CFW.JSON.toJSONPrettyDebugOnly(resultArray) );
 
 		Assertions.assertEquals(42, resultArray.get(0).getAsInt());
-		Assertions.assertEquals(true, resultArray.get(1).getAsBoolean());
-		Assertions.assertEquals(true, resultArray.get(2).getAsBoolean());
+		Assertions.assertEquals(true, resultArray.get(1).asBoolean());
+		Assertions.assertEquals(true, resultArray.get(2).asBoolean());
 		Assertions.assertEquals(99, resultArray.get(3).getAsInt());
 	}
 
@@ -422,8 +422,8 @@ export class TestCFWQueryParsing extends DBTestMaster {
 	testArraysWithinArrays() {
 
 		const object = new JsonObject();
-		object.addProperty("myString", "testString");
-		object.addProperty("myNumber", 33);
+		object.addProp("myString", "testString");
+		object.addProp("myNumber", 33);
 
 		const enhanced = new EnhancedJsonObject(object);
 
@@ -451,16 +451,16 @@ export class TestCFWQueryParsing extends DBTestMaster {
 
 		Assertions.assertTrue(evaluationResult.isJsonArray());
 
-		const resultArray = evaluationResult.getAsJsonArray();
+		const resultArray = evaluationResult.asArray();
 		System.out.println("===== testArraysWithinArrays Array  =====");
 		System.out.println( CFW.JSON.toJSONPrettyDebugOnly(resultArray) );
 
 		Assertions.assertEquals(5, resultArray.size());
-		Assertions.assertEquals(0, resultArray.get(0).getAsJsonArray().size());
-		Assertions.assertEquals(1, resultArray.get(1).getAsJsonArray().size());
-		Assertions.assertEquals(2, resultArray.get(2).getAsJsonArray().size());
+		Assertions.assertEquals(0, resultArray.get(0).asArray().size());
+		Assertions.assertEquals(1, resultArray.get(1).asArray().size());
+		Assertions.assertEquals(2, resultArray.get(2).asArray().size());
 		Assertions.assertEquals(42, resultArray.get(3).getAsInt());
-		Assertions.assertEquals(3, resultArray.get(4).getAsJsonArray().size());
+		Assertions.assertEquals(3, resultArray.get(4).asArray().size());
 
 
 	}
@@ -472,8 +472,8 @@ export class TestCFWQueryParsing extends DBTestMaster {
 	testBinaryExpression() {
 
 		const object = new JsonObject();
-		object.addProperty("myString", "testString");
-		object.addProperty("myNumber", 33);
+		object.addProp("myString", "testString");
+		object.addProp("myNumber", 33);
 
 		const enhanced = new EnhancedJsonObject(object);
 
@@ -501,7 +501,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 		evaluationResult = (parsedPart).determineValue(enhanced);
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------------------------
 		// Test Evaluate != Expression
@@ -511,7 +511,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 		evaluationResult = (parsedPart).determineValue(enhanced);
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 		//-------------------------------------------------
 		// Test Evaluate >= Expression
@@ -521,7 +521,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 		evaluationResult = (parsedPart).determineValue(enhanced);
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 		//-------------------------------------------------
 		// Test Evaluate <= Expression
@@ -531,7 +531,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 		evaluationResult = (parsedPart).determineValue(enhanced);
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------------------------
 		// Test Evaluate * Expression (multiply)
@@ -541,7 +541,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 		evaluationResult = (parsedPart).determineValue(enhanced);
 
 		Assertions.assertTrue(evaluationResult.isInteger());
-		Assertions.assertEquals(99, evaluationResult.getAsInteger());
+		Assertions.assertEquals(99, evaluationResult.asInteger());
 
 		//-------------------------------------------------
 		// Test Evaluate ^ Expression (power)
@@ -551,7 +551,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 		evaluationResult = (parsedPart).determineValue(enhanced);
 
 		Assertions.assertTrue(evaluationResult.isInteger());
-		Assertions.assertEquals(100000, evaluationResult.getAsInteger());
+		Assertions.assertEquals(100000, evaluationResult.asInteger());
 	}
 
 
@@ -561,8 +561,8 @@ export class TestCFWQueryParsing extends DBTestMaster {
 	testBinaryExpressionKeywords() {
 
 		const object = new JsonObject();
-		object.addProperty("myString", "testString");
-		object.addProperty("myNumber", 33);
+		object.addProp("myString", "testString");
+		object.addProp("myNumber", 33);
 
 		const enhanced = new EnhancedJsonObject(object);
 
@@ -598,7 +598,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 		evaluationResult = (binaryExpression).determineValue(enhanced);
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 
 		//-------------------------------------------------
@@ -627,7 +627,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 		evaluationResult = (binaryExpression).determineValue(enhanced);
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 		//-------------------------------------------------
 		// Test Parsing AND Expressions
@@ -655,7 +655,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 		evaluationResult = (binaryExpression).determineValue(enhanced);
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 	}
 
 
@@ -665,8 +665,8 @@ export class TestCFWQueryParsing extends DBTestMaster {
 	testGroupWithBinaryExpression() {
 
 		const object = new JsonObject();
-		object.addProperty("myString", "testString");
-		object.addProperty("myNumber", 33);
+		object.addProp("myString", "testString");
+		object.addProp("myNumber", 33);
 
 		const enhanced = new EnhancedJsonObject(object);
 
@@ -694,7 +694,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
 
-		Assertions.assertEquals(true, evaluationResult.getAsBoolean());
+		Assertions.assertEquals(true, evaluationResult.asBoolean());
 	}
 
 	/****************************************************************
@@ -703,8 +703,8 @@ export class TestCFWQueryParsing extends DBTestMaster {
 	testGroupWithBinaryExpression2() {
 
 		const object = new JsonObject();
-		object.addProperty("myString", "testString");
-		object.addProperty("myNumber", 33);
+		object.addProp("myString", "testString");
+		object.addProp("myNumber", 33);
 
 		const enhanced = new EnhancedJsonObject(object);
 
@@ -731,7 +731,7 @@ export class TestCFWQueryParsing extends DBTestMaster {
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
 
-		Assertions.assertEquals(true, evaluationResult.getAsBoolean());
+		Assertions.assertEquals(true, evaluationResult.asBoolean());
 	}
 }
 

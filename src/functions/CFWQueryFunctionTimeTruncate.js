@@ -14,26 +14,15 @@ import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 export class CFWQueryFunctionTimeTruncate extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "timetruncate";
+	static NAME = "timetruncate";
 	static TAGS = ["time"];
+	static SUMMARY = "Takes epoch milliseconds and truncates it to the specified unit. ";
+	static SYNTAX = this.NAME+"(timeInMillis, unit)";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionTimeTruncate.FUNCTION_NAME+"(timeInMillis, unit)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Takes epoch milliseconds and truncates it to the specified unit. ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return "<ul>"
 				  +"<li><b>timeInMillis:&nbsp;</b>(Optional) The time in epoch milliseconds. If null, current earliest time is used.</li>"
 				  +"<li><b>unit:&nbsp;</b>(Optional) The unit used to truncate the time, every smaller unit will be abandoned in the abysmal depths of eternally forgotten bytes. One of the following(Default: 'm'):"
@@ -62,14 +51,14 @@ export class CFWQueryFunctionTimeTruncate extends CFWQueryFunction {
 		if(size >index) {
 
 			const millisValue = parameters.get(index);
-			if(millisValue.isNumberOrNumberString()) { epochMillis = millisValue.getAsLong(); };
+			if(millisValue.isNumeric()) { epochMillis = millisValue.getAsLong(); };
 			index++;
 
 			//----------------------------------
 			// Amount
 			if(size > index) {
 				const offsetUnitValue = parameters.get(index);
-				if(offsetUnitValue.isString()) { unit = offsetUnitValue.getAsString(); };
+				if(offsetUnitValue.isString()) { unit = offsetUnitValue.asString(); };
 				index++;
 			}
 		}

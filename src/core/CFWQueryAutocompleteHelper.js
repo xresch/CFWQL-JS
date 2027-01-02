@@ -9,7 +9,6 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWQueryCommandParamDefaults } from "../commands/CFWQueryCommandParamDefaults.js";
 import { AutocompleteItem } from "./autocomplete/AutocompleteItem.js";
 import { CFWQueryTokenType } from "../parse/CFWQueryToken.js";
 import { CFWQueryTokenizer } from "../parse/CFWQueryTokenizer.js";
@@ -199,56 +198,6 @@ export class CFWQueryAutocompleteHelper {
 	}
 
 
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	getRequest() {
-		return this.request;
-	}
-
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	getFullQuery() {
-		return this.fullQueryString;
-	}
-
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	getCursorPosition() {
-		return this.cursorPosition;
-	}
-
-	/******************************************************************
-	 * Returns true if the query contains the command paramdefaults or
-	 * defaulparams.
-	 ******************************************************************/
-	hasParameters() {
-
-		for(let i = 0; i < this.tokens.size(); i++) {
-
-			const token = this.tokens.get(i);
-
-			if(token.type() === CFWQueryTokenType.OPERATOR_OR) {
-				i++;
-				if(i < this.tokens.size()) {
-
-					const commandName = this.tokens.get(i).value().toLowerCase();
-
-					if((commandName === CFWQueryCommandParamDefaults.COMMAND_NAME.toLowerCase())
-					 ||(commandName === CFWQueryCommandParamDefaults.COMMAND_NAME_ALIAS.toLowerCase())
-					 ){
-						return true;
-					}
-				}
-			}
-		}
-
-		return false;
-
-	}
-
 	/********************************************************
 	 * Creates s html string, representing a button opening
 	 * the manual page on the query editor.
@@ -261,6 +210,4 @@ export class CFWQueryAutocompleteHelper {
 				+ " data-manual-name=\""+CFW.Security.escapeHTMLAttribute(componentName)+"\""
 				+ ">"+CFW.Security.escapeHTMLAttribute(buttonLabel)+"</span>";
 	}
-
-
 }

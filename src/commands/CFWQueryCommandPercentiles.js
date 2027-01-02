@@ -16,8 +16,15 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandPercentiles extends CFWQueryCommand {
 
-	static COMMAND_NAME = "percentiles";
+	static NAME = "percentiles";
 	static TAGS = ["analytics", "statistics"];
+	static SUMMARY = "Calculates percentile values based on the specified fields.";
+	static SYNTAX = this.NAME+" <targetfield>=<valuefield> [ <targetfield>=<valuefield> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>targetfield:&nbsp;</b> Name of the new field.</li>"
+		+"<li><b>valuefield:&nbsp;</b> Name of the field containing the values the percentiles should be calculated for.</li>"
+		+ "</ul>";
 
 	fieldnames = new ArrayList();
 
@@ -25,31 +32,6 @@ export class CFWQueryCommandPercentiles extends CFWQueryCommand {
 	assignmentParts = new ArrayList();
 
 	objectListToSort = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Calculates percentile values based on the specified fields.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandPercentiles.COMMAND_NAME+" <targetfield>=<valuefield> [ <targetfield>=<valuefield> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>targetfield:&nbsp;</b> Name of the new field.</li>"
-		 	  +"<li><b>valuefield:&nbsp;</b> Name of the field containing the values the percentiles should be calculated for.</li>"
-		 	  + "</ul>"
-			  ;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -68,11 +50,11 @@ export class CFWQueryCommandPercentiles extends CFWQueryCommand {
 				const newName = assignment.getLeftSideAsString(null);
 
 				if(newName == null) {
-					throw new ParseException(CFWQueryCommandPercentiles.COMMAND_NAME+": New name cannot be null.", assignment.position());
+					throw new ParseException(CFWQueryCommandPercentiles.NAME+": New name cannot be null.", assignment.position());
 				}
 
 				if(CFW.Security.containsSequence(newName, "<", ">", "\"", "&")) {
-					throw new ParseException(CFWQueryCommandPercentiles.COMMAND_NAME+": New name cannot contain the following characters: < > \" &", assignment.position());
+					throw new ParseException(CFWQueryCommandPercentiles.NAME+": New name cannot contain the following characters: < > \" &", assignment.position());
 				}
 
 				this.fieldnames.add(newName);
@@ -98,7 +80,7 @@ export class CFWQueryCommandPercentiles extends CFWQueryCommand {
 
 				//-------------------------------------
 				// Sort the List List
-				const fieldname = assignment.getRightSide().determineValue(null).getAsString();
+				const fieldname = assignment.getRightSide().determineValue(null).asString();
 
 				const comparator = (o1, o2) => {
 
@@ -122,7 +104,7 @@ export class CFWQueryCommandPercentiles extends CFWQueryCommand {
 					const isSameAsPrevious = i > 0 && comparator(this.objectListToSort.get(i-1), record) === 0;
 
 					const percentile = new BigDecimal(position * 100).divide(new BigDecimal(count), 3, RoundingMode.HALF_UP);
-					record.addProperty(targetField, percentile);
+					record.addProp(targetField, percentile);
 
 					if(!isSameAsPrevious) { position = i; }
 				}

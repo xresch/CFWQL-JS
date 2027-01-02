@@ -14,34 +14,16 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionRandom extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "random";
+	static NAME = "random";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionRandom.FUNCTION_NAME+"(min, max, nullPercentage)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a random integer.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<ul>"
-					+"<li><b>min:&nbsp;</b>The minimum value(inclusive, default 0).</li>"
-					+"<li><b>max:&nbsp;</b>The maximum value(inclusive, default 100).</li>"
-					+"<li><b>nullPercentage:&nbsp;</b>Percentage of null values, define an integer between 0 and 100 (Default: 0).</li>"
-				+ "</ul>"
-		);
-	}
+	static SUMMARY = "Returns a random integer.";
+	static SYNTAX = this.NAME+"(min, max, nullPercentage)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>min:&nbsp;</b>The minimum value(inclusive, default 0).</li>"
+			+"<li><b>max:&nbsp;</b>The maximum value(inclusive, default 100).</li>"
+			+"<li><b>nullPercentage:&nbsp;</b>Percentage of null values, define an integer between 0 and 100 (Default: 0).</li>"
+		+ "</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -59,16 +41,16 @@ export class CFWQueryFunctionRandom extends CFWQueryFunction {
 		if(parameters.size() >= 1) {
 
 			const lowerValue = parameters.get(0);
-			if(lowerValue.isNumberOrNumberString()) {
-				lowerInclusive = lowerValue.getAsInteger();
+			if(lowerValue.isNumeric()) {
+				lowerInclusive = lowerValue.asInteger();
 			}
 
 			//----------------------------------
 			// Max Value
 			if(parameters.size() >= 2) {
 				const upperValue = parameters.get(1);
-				if(upperValue.isNumberOrNumberString()) {
-					upperInclusive = upperValue.getAsInteger();
+				if(upperValue.isNumeric()) {
+					upperInclusive = upperValue.asInteger();
 				}
 
 				//----------------------------------
@@ -76,8 +58,8 @@ export class CFWQueryFunctionRandom extends CFWQueryFunction {
 
 				if(parameters.size() >= 3) {
 					const percentageValue = parameters.get(2);
-					if(percentageValue.isNumberOrNumberString()) {
-						nullPercentage = percentageValue.getAsInteger();
+					if(percentageValue.isNumeric()) {
+						nullPercentage = percentageValue.asInteger();
 					}
 				}
 			}

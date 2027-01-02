@@ -197,7 +197,6 @@ export class LinkedBlockingQueue extends JavaCollection {
 	clear() { this.elements = []; this.head = 0; }
 	add(element) { this.elements.push(element); return true; }
 	put(element) { this.elements.push(element); }
-	offer(element) { return this.add(element); }
 	peek() { return (this.size() > 0) ? this.elements[this.head] : null; }
 
 	/** Removes and returns the first element, null if the queue is empty. */
@@ -350,11 +349,6 @@ export class LinkedHashMap {
 	get(key) {
 		const entry = this.entryByKey.get(this.normalizeKey(key));
 		return (entry === undefined) ? null : entry.value;
-	}
-
-	getOrDefault(key, defaultValue) {
-		const entry = this.entryByKey.get(this.normalizeKey(key));
-		return (entry === undefined) ? defaultValue : entry.value;
 	}
 
 	put(key, value) {
@@ -600,12 +594,6 @@ export class Collections {
 
 	static sort(list, comparator) { list.sort(comparator ?? null); }
 
-	static shuffle(list) {
-		for(let i = list.size() - 1; i > 0; i--) {
-			const other = Math.floor(Math.random() * (i + 1));
-			list.set(i, list.set(other, list.get(i)));
-		}
-	}
 }
 
 export class Arrays {

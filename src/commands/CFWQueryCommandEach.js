@@ -14,33 +14,16 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 export class CFWQueryCommandEach extends CFWQueryCommand {
 
 
-	static COMMAND_NAME = "each";
+	static NAME = "each";
 	static TAGS = ["coding"];
+	static SUMMARY = "Executes one or multiple functions for every record. ";
+	static SYNTAX = this.NAME+" function(params...) [function(params...) ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>function:&nbsp;</b>A function call to be executed.</p>"
+		+"<p><b>params:&nbsp;</b>Parameters of the function.</p>"
+		+"</p>";
+
 	functions = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Executes one or multiple functions for every record. ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandEach.COMMAND_NAME+" function(params...) [function(params...) ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>function:&nbsp;</b>A function call to be executed.</p>"
-			  +"<p><b>params:&nbsp;</b>Parameters of the function.</p>"
-			  +"</p>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -57,7 +40,7 @@ export class CFWQueryCommandEach extends CFWQueryCommand {
 			if(currentPart instanceof QueryPartFunction) {
 				this.functions.add(currentPart);
 			}else {
-				parser.throwParseException(CFWQueryCommandEach.COMMAND_NAME+": Only functions calls are allowed.", currentPart);
+				parser.failAt(CFWQueryCommandEach.NAME+": Only functions calls are allowed.", currentPart);
 			}
 		}
 

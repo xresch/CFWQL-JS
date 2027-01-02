@@ -291,15 +291,15 @@ export class CFWQueryParser {
 
 			//-------------------------------
 			// Create Trace object
-			object.addProperty("Key", 		(key != null) ? key.toString() : null);
-			object.addProperty("Value", 	(value != null) ? value.toString() : null);
-			object.addProperty("Message", 	finalMessage);
-			object.addProperty("TokenPosition", this._cursor);
+			object.addProp("Key", 		(key != null) ? key.toString() : null);
+			object.addProp("Value", 	(value != null) ? value.toString() : null);
+			object.addProp("Message", 	finalMessage);
+			object.addProp("TokenPosition", this._cursor);
 
 			if(this._cursor < this.tokenlist.size()) {
 				const token = this.tokenlist.get(this._cursor);
-				object.addProperty("nextTokenType", (token != null) ? token.type().toString()  : null);
-				object.addProperty("nextTokenValue",(token != null) ? this.tokenlist.get(this._cursor).value()  : null);
+				object.addProp("nextTokenType", (token != null) ? token.type().toString()  : null);
+				object.addProp("nextTokenValue",(token != null) ? this.tokenlist.get(this._cursor).value()  : null);
 			}
 
 			this.traceArray.add(object);
@@ -324,14 +324,14 @@ export class CFWQueryParser {
 
 		//-----------------------------
 		// Set Metadata
-		traceResult.getMetadata().addProperty("name", "[#TRACE] Parsing");
-		traceResult.getMetadata().addProperty("title", true);
+		traceResult.getMetadata().addProp("name", "[#TRACE] Parsing");
+		traceResult.getMetadata().addProp("title", true);
 
 		//-----------------------------
 		// Create Trace Records
 		if(this.traceArray != null) {
 			for(const element of this.traceArray) {
-				traceRecords.add(new EnhancedJsonObject(element.getAsJsonObject()));
+				traceRecords.add(new EnhancedJsonObject(element.asObject()));
 			}
 		}
 
@@ -357,8 +357,8 @@ export class CFWQueryParser {
 
 		//-----------------------------
 		// Set Metadata
-		partsResult.getMetadata().addProperty("name", "[#PARTS] List of Final Query Parts");
-		partsResult.getMetadata().addProperty("title", true);
+		partsResult.getMetadata().addProp("name", "[#PARTS] List of Final Query Parts");
+		partsResult.getMetadata().addProp("title", true);
 
 		//-----------------------------
 		// Create Records
@@ -376,13 +376,13 @@ export class CFWQueryParser {
 					  , debugObject.remove(QueryPart.FIELD_PARTTYPE)
 				);
 				partObject.add("value", debugObject);
-				partObject.addProperty("originalText", queryPart.getOriginalQueryText());
+				partObject.addProp("originalText", queryPart.getOriginalQueryText());
 
 			}else if(part instanceof CFWQueryCommand) {
 				const command = part;
-				partObject.addProperty(QueryPart.FIELD_PARTTYPE, "command");
-				partObject.addProperty("value", command.getUniqueName());
-				partObject.addProperty("originalText", "");
+				partObject.addProp(QueryPart.FIELD_PARTTYPE, "command");
+				partObject.addProp("value", command.getUniqueName());
+				partObject.addProp("originalText", "");
 			}
 		}
 
@@ -424,8 +424,8 @@ export class CFWQueryParser {
 
 		//-----------------------------
 		// Set Metadata
-		result.getMetadata().addProperty("name", "[#TOKENS] List of Tokens");
-		result.getMetadata().addProperty("title", true);
+		result.getMetadata().addProp("name", "[#TOKENS] List of Tokens");
+		result.getMetadata().addProp("title", true);
 
 		//-----------------------------
 		// Create Records
@@ -501,13 +501,6 @@ export class CFWQueryParser {
 	lookahead() {
 		return this.lookat(0);
 	}
-	/***********************************************************************************************
-	 * Returns the token before the current token.
-	 ***********************************************************************************************/
-	lookbehind() {
-		return this.lookat(-2);
-	}
-
 	/***********************************************************************************************
 	 * Returns the token with a specific offset to the token that will be consumed next by consumeToken().
 	 * Returns null if index is out of bounds.
@@ -661,7 +654,7 @@ export class CFWQueryParser {
 		//------------------------------------
 		// Check Has More Tokens
 		if(!this.hasMoreTokens()) {
-			this.throwParseException("Query cannot end with a pipe symbol", 0);
+			this.failAt("Query cannot end with a pipe symbol", 0);
 		}
 
 		//------------------------------------
@@ -671,7 +664,7 @@ export class CFWQueryParser {
 		}
 
 		if(!this.hasMoreTokens()) {
-			this.throwParseException("Query cannot end with a pipe symbol", 0);
+			this.failAt("Query cannot end with a pipe symbol", 0);
 		}
 
 		//------------------------------------
@@ -693,7 +686,7 @@ export class CFWQueryParser {
 				this.addTrace(commandName, commandName, commandName);
 
 				if(!this.hasMoreTokens()) {
-					this.throwParseException("Query cannot end with the super ultimate GIB as this would also end the universe.", 0);
+					this.failAt("Query cannot end with the super ultimate GIB as this would also end the universe.", 0);
 				}else {
 					CFW.Messages.addSuccessMessage(this.obedienceMessage);
 					commandNameToken = this.consumeToken();
@@ -701,7 +694,7 @@ export class CFWQueryParser {
 
 					while((commandName === "!")) {
 						if(!this.hasMoreTokens()) {
-							this.throwParseException("Query cannot end with the super ultimate GIB as this would also end the universe.", 0);
+							this.failAt("Query cannot end with the super ultimate GIB as this would also end the universe.", 0);
 						}else {
 							commandNameToken = this.consumeToken();
 							commandName = commandNameToken.value();
@@ -713,7 +706,7 @@ export class CFWQueryParser {
 			//------------------------------------
 			// Registry Check exists
 			if(!CFW.Registry.Query.commandExists(commandName)) {
-				this.throwParseException("Unknown command '"+commandName+"'.", 0);
+				this.failAt("Unknown command '"+commandName+"'.", 0);
 			}
 
 			//------------------------------------
@@ -764,7 +757,7 @@ export class CFWQueryParser {
 
 			return command;
 		}else {
-			this.throwParseException("Expected command name.", 0);
+			this.failAt("Expected command name.", 0);
 		}
 
 		this.addTrace("Parse", "Command", "[END] return null");
@@ -868,7 +861,7 @@ export class CFWQueryParser {
 					const token = this.consumeToken();
 					firstPart = QueryPartValue.newNumber(token.valueAsNumber().negate());
 				}else {
-					this.throwParseException("Unexpected '-'", firstToken.position());
+					this.failAt("Unexpected '-'", firstToken.position());
 				}
 
 			break;
@@ -891,7 +884,7 @@ export class CFWQueryParser {
 						firstPart = this.parseJsonMemberAccess(context, firstPart);
 					}
 				}else {
-					this.throwParseException("expected parameters after function: "+functionName, firstToken.position());
+					this.failAt("expected parameters after function: "+functionName, firstToken.position());
 				}
 
 			break;
@@ -1027,7 +1020,7 @@ export class CFWQueryParser {
 				this.addTrace("End Part", "Close Array", firstToken.value());
 				const shouldBeArrayContext = this.contextStack.pop();
 				if(shouldBeArrayContext !== CFWQueryParserContext.ARRAY) {
-					this.throwParseException("Expected end of '"+shouldBeArrayContext+"' but found ']'", firstToken.position());
+					this.failAt("Expected end of '"+shouldBeArrayContext+"' but found ']'", firstToken.position());
 				}
 
 			return this.setQueryText(new QueryPartEnd(null), beginCursor);
@@ -1062,7 +1055,7 @@ export class CFWQueryParser {
 						// Parse Next Part
 						groupMember = this.parseQueryPart(CFWQueryParserContext.GROUP);
 					}else {
-						this.throwParseException("A opening '(' is missing a matching ')', or a syntax error is preventing it. ", firstToken.position());
+						this.failAt("A opening '(' is missing a matching ')', or a syntax error is preventing it. ", firstToken.position());
 					}
 				}
 
@@ -1091,7 +1084,7 @@ export class CFWQueryParser {
 				this.addTrace("End Part", "Group", firstToken.value());
 				const shouldBeGroupContext = this.contextStack.pop();
 				if(shouldBeGroupContext !== CFWQueryParserContext.GROUP) {
-					this.throwParseException("Expected end of '"+shouldBeGroupContext+"' but found ')'", firstToken.position());
+					this.failAt("Expected end of '"+shouldBeGroupContext+"' but found ')'", firstToken.position());
 				}
 			return this.setQueryText(new QueryPartEnd(null), beginCursor);
 
@@ -1111,7 +1104,7 @@ export class CFWQueryParser {
 					case CFWQueryParser.KEYWORD_OR: 	return this.setQueryText(this.parseBinaryExpressionPart(context, lastPart, CFWQueryTokenType.OPERATOR_OR, false ), beginCursor);
 										// Add a boolean as left side to not mess up the parsing, will not be used. Looks a bit ugly, and it is! ^^'
 					case CFWQueryParser.KEYWORD_NOT: 	return this.setQueryText(this.parseBinaryExpressionPart(context, QueryPartValue.newBoolean(false), CFWQueryTokenType.OPERATOR_NOT, false ), beginCursor);
-					default:			this.throwParseException("Unknown keyword:"+keyword, firstToken.position());
+					default:			this.failAt("Unknown keyword:"+keyword, firstToken.position());
 				}
 			break;
 
@@ -1120,7 +1113,7 @@ export class CFWQueryParser {
 //				break;
 
 
-			default:					//this.throwParseException("Unexpected token.", firstToken.position());
+			default:					//this.failAt("Unexpected token.", firstToken.position());
 										break;
 
 		}
@@ -1287,7 +1280,7 @@ export class CFWQueryParser {
 				}
 
 			}else {
-				this.throwParseException("Expected string, function or '[fieldname]' after dot operator '.'. ", this.cursor()-1);
+				this.failAt("Expected string, function or '[fieldname]' after dot operator '.'. ", this.cursor()-1);
 			}
 
 		}
@@ -1424,7 +1417,7 @@ export class CFWQueryParser {
 	 * @param tokenOffsetOrPart either the QueryPart that caused the issue, or the offset of the token: 0 is the
 	 *        next token to consume, -1 is the last consumed token.
 	 ***********************************************************************************************/
-	throwParseException(message, tokenOffsetOrPart) {
+	failAt(message, tokenOffsetOrPart) {
 
 		//-----------------------------------
 		// Exception for a QueryPart
@@ -1455,60 +1448,58 @@ export class CFWQueryParser {
 
 		//-------------------------
 		let object = new JsonObject();
-		object.addProperty("KEY", "Description");
-		object.addProperty("VALUE", "This result contains debug information to analyze the error which occured during the parsing of the query.");
+		object.addProp("KEY", "Description");
+		object.addProp("VALUE", "This result contains debug information to analyze the error which occured during the parsing of the query.");
 		resultArray.add(object);
 
 		//-------------------------
 		object = new JsonObject();
-		object.addProperty("KEY", "Query Before Issue");
-		object.addProperty("VALUE", (lastToken == null) ? "" : this.query.substring(0,lastToken.position()) );
+		object.addProp("KEY", "Query Before Issue");
+		object.addProp("VALUE", (lastToken == null) ? "" : this.query.substring(0,lastToken.position()) );
 		resultArray.add(object);
 
 		//-------------------------
 		object = new JsonObject();
-		object.addProperty("KEY", "Query After Issue");
-		object.addProperty("VALUE", (currentToken == null) ? "" : this.query.substring(currentToken.position()) );
+		object.addProp("KEY", "Query After Issue");
+		object.addProp("VALUE", (currentToken == null) ? "" : this.query.substring(currentToken.position()) );
 		resultArray.add(object);
 
 		//-------------------------
 		object = new JsonObject();
-		object.addProperty("KEY", "Last Token");
+		object.addProp("KEY", "Last Token");
 		object.add("VALUE", (lastToken == null) ? JsonNull.INSTANCE : lastToken.toJson());
 		resultArray.add(object);
 
 		//-------------------------
 		object = new JsonObject();
-		object.addProperty("KEY", "Next Token");
+		object.addProp("KEY", "Next Token");
 		object.add("VALUE", (nextToken == null) ? JsonNull.INSTANCE : nextToken.toJson());
 		resultArray.add(object);
 
 		//-------------------------
 		object = new JsonObject();
-		object.addProperty("KEY", "Current Token");
+		object.addProp("KEY", "Current Token");
 		object.add("VALUE", (currentToken == null) ? JsonNull.INSTANCE : currentToken.toJson());
 		resultArray.add(object);
 
 		//-------------------------
 		object = new JsonObject();
-		object.addProperty("KEY", "Current Token Index");
-		object.addProperty("VALUE", this._cursor-1);
+		object.addProp("KEY", "Current Token Index");
+		object.addProp("VALUE", this._cursor-1);
 		resultArray.add(object);
 
 		//-------------------------
 		object = new JsonObject();
-		object.addProperty("KEY", "Query Part Count");
-		object.addProperty("VALUE", this.currentQueryParts.size());
+		object.addProp("KEY", "Query Part Count");
+		object.addProp("VALUE", this.currentQueryParts.size());
 		resultArray.add(object);
 
 		//-------------------------
 		object = new JsonObject();
-		object.addProperty("KEY", "Full Query");
-		object.addProperty("VALUE", this.query);
+		object.addProp("KEY", "Full Query");
+		object.addProp("VALUE", this.query);
 		resultArray.add(object);
 
 		return resultArray;
 	}
-
-
 }

@@ -90,7 +90,7 @@ export class QueryPartGroup extends QueryPart /* implements LeftRightEvaluatable
 				||  part instanceof QueryPartGroup
 				||  (
 						part instanceof QueryPartValue
-						&& (part).isBoolOrBoolString()
+						&& (part).isBoolLike()
 					)
 				);
 	}
@@ -153,7 +153,7 @@ export class QueryPartGroup extends QueryPart /* implements LeftRightEvaluatable
 		}
 
 		//Return evaluated array by default
-		const array = this.getAsJsonArray(object, true);
+		const array = this.asArray(object, true);
 		return QueryPartValue.newJson(array);
 
 	}
@@ -186,7 +186,7 @@ export class QueryPartGroup extends QueryPart /* implements LeftRightEvaluatable
 	 * @param getFromCache TODO
 	 *
 	 ******************************************************************************************************/
-	getAsJsonArray(object, getFromCache) {
+	asArray(object, getFromCache) {
 
 		//cache instance
 		if(!getFromCache || this.jsonArray == null) {
@@ -213,7 +213,7 @@ export class QueryPartGroup extends QueryPart /* implements LeftRightEvaluatable
 //
 //			for(QueryPart part : partsGroup) {
 //				if(part != null) {
-//					stringArray.add(part.determineValue(object).getAsString());
+//					stringArray.add(part.determineValue(object).asString());
 //				}
 //			}
 //		}
@@ -235,7 +235,7 @@ export class QueryPartGroup extends QueryPart /* implements LeftRightEvaluatable
 
 		const debugObject = new JsonObject();
 
-		debugObject.addProperty(QueryPart.FIELD_PARTTYPE, "Group");
+		debugObject.addProp(QueryPart.FIELD_PARTTYPE, "Group");
 
 		let i = 0;
 		for(const part of this.partsGroup) {
@@ -262,5 +262,4 @@ export class QueryPartGroup extends QueryPart /* implements LeftRightEvaluatable
 		}
 
 	}
-
 }

@@ -15,33 +15,16 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionExtractBounds extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "extractBounds";
+	static NAME = "extractBounds";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionExtractBounds.FUNCTION_NAME+"(stringOrFieldname, leftBound, rightBound)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Extract one or multiple values from a string between a right and left bound.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-					+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</li>"
-					+"<li><b>leftBound:&nbsp;</b>The left bound for the extraction.</li>"
-					+"<li><b>rightBound:&nbsp;</b>The right bound for the extraction..</li>"
-				+"</ul>"
-			;
-	}
+	static SUMMARY = "Extract one or multiple values from a string between a right and left bound.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, leftBound, rightBound)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</li>"
+			+"<li><b>leftBound:&nbsp;</b>The left bound for the extraction.</li>"
+			+"<li><b>rightBound:&nbsp;</b>The right bound for the extraction..</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -78,9 +61,9 @@ export class CFWQueryFunctionExtractBounds extends CFWQueryFunction {
 
 		//-------------------------
 		// Prepare Variables
-		const searchThis = valueToSearch.getAsString();
-		const left = leftBound.getAsString();
-		const right = rightBound.getAsString();
+		const searchThis = valueToSearch.asString();
+		const left = leftBound.asString();
+		const right = rightBound.asString();
 
 
 		const results = CFW.Text.extractBounds(left, right, searchThis);

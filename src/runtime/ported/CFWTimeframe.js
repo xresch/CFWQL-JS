@@ -38,7 +38,7 @@ export class CFWTimeframe {
 
 		const element = CFW.JSON.stringToJsonElement(jsonString);
 		if(!element.isJsonNull() && element.isJsonObject()) {
-			const object = element.getAsJsonObject();
+			const object = element.asObject();
 
 			if(object.keySet().isEmpty()) {
 				return;
@@ -107,7 +107,7 @@ export class CFWTimeframe {
 	setOffset(amount, unit) {
 
 		const offset = amount + "-" + unit.toString();
-		this.timeframeData.addProperty(CFWTimeframe.MEMBER_OFFSET, offset);
+		this.timeframeData.addProp(CFWTimeframe.MEMBER_OFFSET, offset);
 		this.timeframeData.add(CFWTimeframe.MEMBER_EARLIEST, JsonNull.INSTANCE);
 		this.timeframeData.add(CFWTimeframe.MEMBER_LATEST, JsonNull.INSTANCE);
 
@@ -121,15 +121,8 @@ export class CFWTimeframe {
 		const earliestMillis = (typeof earliest === "number") ? earliest : earliest.getTime();
 
 		this.timeframeData.add(CFWTimeframe.MEMBER_OFFSET, JsonNull.INSTANCE);
-		this.timeframeData.addProperty(CFWTimeframe.MEMBER_EARLIEST, earliestMillis);
+		this.timeframeData.addProp(CFWTimeframe.MEMBER_EARLIEST, earliestMillis);
 		return this;
-	}
-
-	/***************************************************************************************
-	 * Returns true if a timeframe is set, either offset or earliest latest
-	 ***************************************************************************************/
-	isSetAny() {
-		return this.isOffsetDefined() || this.isSetTime();
 	}
 
 	/***************************************************************************************
@@ -153,20 +146,11 @@ export class CFWTimeframe {
 	getOffsetString() {
 
 		if( this.isOffsetDefined() ) {
-			return this.timeframeData.get(CFWTimeframe.MEMBER_OFFSET).getAsString();
+			return this.timeframeData.get(CFWTimeframe.MEMBER_OFFSET).asString();
 		}
 
 		return null;
 
-	}
-	/***************************************************************************************
-	 * Returns true if custom time is set
-	 ***************************************************************************************/
-	isSetTime() {
-		return (
-					this.timeframeData.get(CFWTimeframe.MEMBER_EARLIEST) != null
-				&&  this.timeframeData.get(CFWTimeframe.MEMBER_LATEST) != null
-				);
 	}
 	/***************************************************************************************
 	 * Returns the earliest time of the timeframe as epoch millis.
@@ -175,7 +159,7 @@ export class CFWTimeframe {
 
 		const offsetString = this.timeframeData.get(CFWTimeframe.MEMBER_OFFSET);
 		if( this.isOffsetDefined() ) {
-			const splitted = JavaRegex.split(offsetString.getAsString().trim(), "-");
+			const splitted = JavaRegex.split(offsetString.asString().trim(), "-");
 
 			const offsetCount = -1 * Integer.parseInt(splitted[0]);
 			const unit = splitted[1];
@@ -183,7 +167,7 @@ export class CFWTimeframe {
 			if(XRTimeUnit.has(unit)) {
 				return XRTimeUnit.valueOf(unit).offset(System.currentTimeMillis(), offsetCount);
 			}else {
-				CFW.Messages.addWarningMessage("Unrecognized timeframe preset '"+offsetString.getAsString()+"', use last 30 minutes.");
+				CFW.Messages.addWarningMessage("Unrecognized timeframe preset '"+offsetString.asString()+"', use last 30 minutes.");
 				return XRTimeUnit.m.offset(System.currentTimeMillis(), -30);
 			}
 
@@ -203,7 +187,7 @@ export class CFWTimeframe {
 		const latestMillis = (typeof latest === "number") ? latest : latest.getTime();
 
 		this.timeframeData.add(CFWTimeframe.MEMBER_OFFSET, JsonNull.INSTANCE);
-		this.timeframeData.addProperty(CFWTimeframe.MEMBER_LATEST, latestMillis);
+		this.timeframeData.addProp(CFWTimeframe.MEMBER_LATEST, latestMillis);
 		return this;
 	}
 
@@ -251,8 +235,7 @@ export class CFWTimeframe {
 	/***************************************************************************************
 	 *
 	 ***************************************************************************************/
-	getAsJsonObject() {
+	asObject() {
 		return this.timeframeData.deepCopy();
 	}
-
 }

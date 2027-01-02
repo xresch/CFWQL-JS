@@ -9,7 +9,6 @@
  **************************************************************************************************************/
 import { Calendar, DateTimeFormatter, Duration, Instant, SimpleDateFormat, TimeZone, Timestamp, ZoneId, ZoneOffset } from "../java/JavaTime.js";
 import { System } from "../java/JavaUtils.js";
-import { XRTimeUnit } from "./XRTimeUnit.js";
 
 export class XRTime {
 
@@ -24,8 +23,6 @@ export class XRTime {
 	static baseNanos = System.nanoTime();
 
 	static get formatterTimestamp() { return DateTimeFormatter.ofPattern(XRTime.FORMAT_TIMESTAMP).withZone(XRTime.machineTimezone.toZoneId()); }
-	static get formatterISODate() { return DateTimeFormatter.ofPattern(XRTime.FORMAT_ISO8601_DATE).withZone(XRTime.machineTimezone.toZoneId()); }
-
 	static SECONDS_OF_1MIN = 60;
 	static SECONDS_OF_5MIN = 60 * 5;
 	static SECONDS_OF_10MIN = 60 * 10;
@@ -121,31 +118,6 @@ export class XRTime {
 		const sdf = new SimpleDateFormat(formatPattern);
 		sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
 		return sdf.parse(parseThis).getTime();
-
-	}
-
-
-
-	/********************************************************************************************
-	 *
-	 *
-	 ********************************************************************************************/
-	static getMachineTimeZone() {
-		return XRTime.machineTimezone;
-	}
-
-	/********************************************************************************************
-	 * Returns an offset similar to what you will get from javascript:
-	 *     var timeZoneOffset = new Date().getTimezoneOffset();
-	 * The offset will represent minutes you have to add to a time to get UTC, e.g. GMT+2 will
-	 * result in -120.
-	 *
-	 * @return offset in minutes for the machine
-	 ********************************************************************************************/
-	static getMachineTimeZoneOffSetMinutes() {
-		const offsetMillis = XRTime.getMachineTimeZone().getOffset(System.currentTimeMillis());
-
-		return ( -1 * XRTimeUnit.m.convert(offsetMillis) );
 
 	}
 
@@ -261,7 +233,4 @@ export class XRTime {
 
 		return "7"+s+"d";
 	}
-
-
-
 }

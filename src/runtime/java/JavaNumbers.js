@@ -80,10 +80,7 @@ export class Character {
 	}
 
 	static isLowerCase(char) { return /^\p{Lowercase}$/u.test(char); }
-	static isUpperCase(char) { return /^\p{Uppercase}$/u.test(char); }
 	static isDigit(char) { return /^\p{Nd}$/u.test(char); }
-	static isWhitespace(char) { return /^[\t-\r\x1C-\x1F\p{Zs}\p{Zl}\p{Zp}]$/u.test(char) && !/[\u00A0\u2007\u202F]/.test(char); }
-
 	/** Returns the numeric value of the digit, or -1 if the character is not a digit in the given radix. */
 	static digit(char, radix) {
 		const value = /^[0-9a-zA-Z]$/.test(char) ? parseInt(char, 36) : -1;

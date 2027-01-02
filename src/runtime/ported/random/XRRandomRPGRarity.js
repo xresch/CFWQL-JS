@@ -84,5 +84,4 @@ export class XRRandomRPGRarity extends JavaEnum {
 
         return XRRandomRPGRarity.CELESTIAL;
     }
-
 }

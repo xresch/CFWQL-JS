@@ -14,35 +14,17 @@ import { StringBuilder } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionArrayStringify extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "arrayStringify";
+	static NAME = "arrayStringify";
 	static TAGS = ["arrays", "strings"];
+	static SUMMARY = "Converts an array into a string by joining the string values together with a separator.";
+	static SYNTAX = this.NAME+"(arrayOrFieldname, separator, quoteCharacter)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The array, value or fieldname that should be concatenated.</li>"
+		+"<li><b>separator:&nbsp;</b>(Optional)The separator, default comma.</li>"
+		+"<li><b>quoteCharacter:&nbsp;</b>(Optional)The character used to quote the string, default double quotes.</li>"
+		+"</ul>";
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionArrayStringify.FUNCTION_NAME+"(arrayOrFieldname, separator, quoteCharacter)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Converts an array into a string by joining the string values together with a separator.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>valueOrFieldname:&nbsp;</b>The array, value or fieldname that should be concatenated.</li>"
-			  +"<li><b>separator:&nbsp;</b>(Optional)The separator, default comma.</li>"
-			  +"<li><b>quoteCharacter:&nbsp;</b>(Optional)The character used to quote the string, default double quotes.</li>"
-			  +"</ul>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -70,28 +52,28 @@ export class CFWQueryFunctionArrayStringify extends CFWQueryFunction {
 				// Get Separator
 				if(parameters.size() > 1){
 					const separatorParam = parameters.get(1);
-					separator = separatorParam.getAsString();
+					separator = separatorParam.asString();
 
 					//----------------------------
 					// Get Quote Character
 					if(parameters.size() > 2){
 						const quoteParam = parameters.get(2);
-						quoteCharacter = quoteParam.getAsString();
+						quoteCharacter = quoteParam.asString();
 					}
 
 				}
 
 				//----------------------------
 				// Chunkify
-				const array = firstParam.getAsJsonArray();
+				const array = firstParam.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 
 					// Using this to get string values without the quotes you would get from JsonElement.toString()
-					const value = QueryPartValue.newFromJsonElement(array.get(i));
+					const value = QueryPartValue.ofJson(array.get(i));
 					result
 						.append(quoteCharacter)
-						.append(value.getAsString())
+						.append(value.asString())
 						.append(quoteCharacter)
 						.append(separator)
 						;

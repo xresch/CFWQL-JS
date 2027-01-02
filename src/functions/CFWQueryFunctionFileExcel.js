@@ -16,34 +16,16 @@ import { IOException } from "../runtime/java/JavaExceptions.js";
 export class CFWQueryFunctionFileExcel extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "fileExcel";
+	static NAME = "fileExcel";
 	static TAGS = ["coding", "file"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionFileExcel.FUNCTION_NAME+"(fileID, sheetName, header)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the contents of a Excel file stored in the file manager.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li>"
-			  +"<li><b>sheetName:&nbsp;</b>(Optional) The name of the Excel sheet that should be read. (default: first sheet in the excel file)</li>"
-			  +"<li><b>header:&nbsp;</b>(Optional) Toggle if the first row in the sheet is table a header. (default: true)</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Returns the contents of a Excel file stored in the file manager.";
+	static SYNTAX = this.NAME+"(fileID, sheetName, header)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li>"
+		+"<li><b>sheetName:&nbsp;</b>(Optional) The name of the Excel sheet that should be read. (default: first sheet in the excel file)</li>"
+		+"<li><b>header:&nbsp;</b>(Optional) Toggle if the first row in the sheet is table a header. (default: true)</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -69,7 +51,7 @@ export class CFWQueryFunctionFileExcel extends CFWQueryFunction {
 		const fileID = _CFWQueryCommon.getIDFromValue(parameters.get(0));
 
 		if(fileID == null) {
-			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileExcel.FUNCTION_NAME+": The ID "+fileID+" could not be resolved to an integer.");
+			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileExcel.NAME+": The ID "+fileID+" could not be resolved to an integer.");
 			return QueryPartValue.newNull();
 		}
 
@@ -77,7 +59,7 @@ export class CFWQueryFunctionFileExcel extends CFWQueryFunction {
 		// Get sheetName
 		let sheetName =  null;
 		if(parameters.size() >= 2) {
-			sheetName = parameters.get(1).getAsString();
+			sheetName = parameters.get(1).asString();
 		}
 
 		//------------------------------------
@@ -85,7 +67,7 @@ export class CFWQueryFunctionFileExcel extends CFWQueryFunction {
 		let header = true;
 		if(parameters.size() >= 3) {
 
-			header = parameters.get(2).getAsBoolean();
+			header = parameters.get(2).asBoolean();
 		}
 
 		//------------------------------------
@@ -93,7 +75,7 @@ export class CFWQueryFunctionFileExcel extends CFWQueryFunction {
 		const file = CFW.DB.StoredFile.selectByID(fileID);
 
 		if(file == null) {
-			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileExcel.FUNCTION_NAME+": The file with ID "+fileID+" could not be found.");
+			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileExcel.NAME+": The file with ID "+fileID+" could not be found.");
 			return QueryPartValue.newNull();
 		}
 
@@ -103,7 +85,7 @@ export class CFWQueryFunctionFileExcel extends CFWQueryFunction {
 
 		try {
 			const array = CFW.Excel.readExcelSheetAsJsonArray(excelData, sheetName, header);
-			return QueryPartValue.newFromJsonElement( array );
+			return QueryPartValue.ofJson( array );
 		}catch(e) {
 			if(e instanceof IOException) {
 				CFW.Messages.addErrorMessage("Error while reading Excel file: "+e.message);

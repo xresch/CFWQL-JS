@@ -14,32 +14,15 @@ import { JsonArray } from "../runtime/gson/Gson.js";
 export class CFWQueryFunctionEndsWith extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "endsWith";
+	static NAME = "endsWith";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionEndsWith.FUNCTION_NAME+"(stringOrFieldname, suffix)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Checks if a string ends with a specific suffix.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-				  +"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should end with the specified suffix.</li>"
-				  +"<li><b>suffix:&nbsp;</b>The suffix the string should start with.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Checks if a string ends with a specific suffix.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, suffix)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should end with the specified suffix.</li>"
+			+"<li><b>suffix:&nbsp;</b>The suffix the string should start with.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -68,7 +51,7 @@ export class CFWQueryFunctionEndsWith extends CFWQueryFunction {
 			//----------------------------------
 			// Get String
 			const initialValue = parameters.get(0);
-			const initialString = initialValue.getAsString();
+			const initialString = initialValue.asString();
 
 			if(initialValue.isNull()) { return QueryPartValue.newBoolean(false); }
 
@@ -80,7 +63,7 @@ export class CFWQueryFunctionEndsWith extends CFWQueryFunction {
 				 return QueryPartValue.newBoolean(false);
 			}
 
-			suffixString = parameters.get(1).getAsString();
+			suffixString = parameters.get(1).asString();
 
 			//----------------------------------
 			// Do The Split
@@ -90,6 +73,6 @@ export class CFWQueryFunctionEndsWith extends CFWQueryFunction {
 		}
 
 		// return empty in other cases
-		return QueryPartValue.newFromJsonElement( new JsonArray() );
+		return QueryPartValue.ofJson( new JsonArray() );
 	}
 }

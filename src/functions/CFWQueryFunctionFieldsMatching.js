@@ -16,35 +16,16 @@ import { Pattern } from "../runtime/java/JavaRegex.js";
 export class CFWQueryFunctionFieldsMatching extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "fieldsMatching";
+	static NAME = "fieldsMatching";
 	static TAGS = ["general"];
+	static SUMMARY = "Returns an arrayof fieldnames from the detected fieldnames that match any of the specified regular expressions.";
+	static SYNTAX = this.NAME+"(regex, regex...)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>regex:&nbsp;</b>The regular expression to match.</li>"
+		+"</ul>";
 
 	static patternCache = new HashMap();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionFieldsMatching.FUNCTION_NAME+"(regex, regex...)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns an arrayof fieldnames from the detected fieldnames that match any of the specified regular expressions.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			"<ul>"
-				+"<li><b>regex:&nbsp;</b>The regular expression to match.</li>"
-			+"</ul>"
-		);
-	}
 
 	/***********************************************************************************************
 	 *
@@ -63,7 +44,7 @@ export class CFWQueryFunctionFieldsMatching extends CFWQueryFunction {
 
 		const detectedFieldnames = this.context.getFinalFieldnames();
 		for(const regex of parameters) {
-			const regexString = regex.getAsString();
+			const regexString = regex.asString();
 
 			//-----------------------
 			// Get Pattern

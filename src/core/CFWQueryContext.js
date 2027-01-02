@@ -200,7 +200,7 @@ export class CFWQueryContext {
 
 			const current = this.resultArray.get(i);
 			const name = current.getMetadata().get("name");
-			const nameString = (name != null && !name.isJsonNull()) ? name.getAsString() : null;
+			const nameString = (name != null && !name.isJsonNull()) ? name.asString() : null;
 
 			if(nameString != null && (resultName === nameString)
 			) {
@@ -209,20 +209,6 @@ export class CFWQueryContext {
 		}
 
 		return null;
-	}
-
-	/***********************************************************************************************
-	 * Returns the object stored in the meta objects.
-	 ***********************************************************************************************/
-	getMetaObject(key) {
-		return this.metaObjects.get(key);
-	}
-
-	/***********************************************************************************************
-	 * Add the object to the meta objects.
-	 ***********************************************************************************************/
-	addMetaObject(key, value) {
-		this.metaObjects.put(key, value);
 	}
 
 	/***********************************************************************************************
@@ -245,7 +231,7 @@ export class CFWQueryContext {
 		}else if(value instanceof JsonElement) {
 			this.metadata.add(propertyName, value);
 		}else {
-			this.metadata.addProperty(propertyName, value);
+			this.metadata.addProp(propertyName, value);
 		}
 	}
 
@@ -264,18 +250,6 @@ export class CFWQueryContext {
 	}
 
 	/***********************************************************************************************
-	 * Adds a global value.
-	 * @param value a QueryPartValue or a string
-	 ***********************************************************************************************/
-	addGlobal(propertyName, value) {
-		if(value instanceof QueryPartValue) {
-			value.addToJsonObject(propertyName, this.globals);
-		}else {
-			this.globals.addProperty(propertyName, value);
-		}
-	}
-
-	/***********************************************************************************************
 	 * Sets the globals object that is shared by various queries.
 	 ***********************************************************************************************/
 	setGlobals(globalsObject) {
@@ -287,16 +261,6 @@ export class CFWQueryContext {
 	 ***********************************************************************************************/
 	getParameters() {
 		return this.parameters;
-	}
-
-	/***********************************************************************************************
-	 * Sets a parameter default value.
-	 * If a parameter is already present, this method does nothing.
-	 ***********************************************************************************************/
-	setParameterDefaultValue(paramName, value) {
-		if(!this.parameters.has(paramName)) {
-			this.parameters.addProperty(paramName, value);
-		}
 	}
 
 	/***********************************************************************************************
@@ -322,13 +286,6 @@ export class CFWQueryContext {
 		return this.displaySettings;
 	}
 
-
-	/***********************************************************************************************
-	 * Returns the object containing the metadata of the query.
-	 ***********************************************************************************************/
-	addDisplaySetting(propertyName, value) {
-		this.displaySettings.addProperty(propertyName, value);
-	}
 
 	/***********************************************************************************************
 	 * Returns the object containing the metadata of the query.
@@ -380,13 +337,6 @@ export class CFWQueryContext {
 	}
 
 	/***********************************************************************************************
-	 * Add a success message for the user.
-	 ***********************************************************************************************/
-	addMessageSuccess(message) {
-		return this.addMessage(MessageType.SUCCESS, message);
-	}
-
-	/***********************************************************************************************
 	 * Add a warning message for the user.
 	 ***********************************************************************************************/
 	addMessageWarning(message) {
@@ -399,6 +349,4 @@ export class CFWQueryContext {
 	addMessageError(message) {
 		return this.addMessage(MessageType.ERROR, message);
 	}
-
-
 }

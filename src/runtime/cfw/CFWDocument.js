@@ -57,9 +57,9 @@ class ElementConverter {
 			//----------------------------------
 			// CDATA
 			if(node.nodeType === NODE_CDATA) {
-				row.addProperty("tag", "cdata");
-				row.addProperty("key", level.prefix+".cdata");
-				row.addProperty("text", cleanText(node.nodeValue));
+				row.addProp("tag", "cdata");
+				row.addProp("key", level.prefix+".cdata");
+				row.addProp("text", cleanText(node.nodeValue));
 				row.add("attributes", attributes);
 				level.result.add(row);
 				continue;
@@ -73,11 +73,11 @@ class ElementConverter {
 			let key = level.prefix + name;
 			if(count.total > 1) { key += "["+(count.next++)+"]"; }
 
-			row.addProperty("tag", name);
-			row.addProperty("key", key);
-			row.addProperty("text", this.getText(node));
+			row.addProp("tag", name);
+			row.addProp("key", key);
+			row.addProp("text", this.getText(node));
 			row.add("attributes", attributes);
-			for(const attribute of this.getAttributes(node)) { attributes.addProperty(attribute.name, attribute.value); }
+			for(const attribute of this.getAttributes(node)) { attributes.addProp(attribute.name, attribute.value); }
 			level.result.add(row);
 
 			//----------------------------------
@@ -198,19 +198,19 @@ export class CFWHTML {
 			const headers = [...table.getElementsByTagName("th")].map(CFWHTML.text);
 
 			const attributes = new JsonObject();
-			for(const attribute of table.attributes) { attributes.addProperty(attribute.name, attribute.value); }
+			for(const attribute of table.attributes) { attributes.addProp(attribute.name, attribute.value); }
 
 			for(const row of table.getElementsByTagName("tr")) {
 				const record = new JsonObject();
 				const data = new JsonObject();
-				record.addProperty("tableindex", tableIndex);
+				record.addProp("tableindex", tableIndex);
 				record.add("attributes", attributes);
 				record.add("data", data);
 
 				let columnIndex = 0;
 				for(const cell of row.getElementsByTagName("td")) {
 					const columnName = (columnIndex < headers.length) ? headers[columnIndex] : "column-"+columnIndex;
-					data.addProperty(columnName, CFWHTML.text(cell));
+					data.addProp(columnName, CFWHTML.text(cell));
 					columnIndex++;
 				}
 				result.add(record);

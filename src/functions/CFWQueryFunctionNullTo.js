@@ -13,30 +13,13 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionNullTo extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "nullto";
+	static NAME = "nullto";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionNullTo.FUNCTION_NAME+"(fieldname, valueForNulls)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the value, if it is null sets it to another value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldname:&nbsp;</b>The field which null values should be manipulated.</p>"
-			  +"<p><b>valueForNulls:&nbsp;</b>The value that should be used for null values.</p>"
-			;
-	}
+	static SUMMARY = "Returns the value, if it is null sets it to another value.";
+	static SYNTAX = this.NAME+"(fieldname, valueForNulls)";
+	static SYNTAX_DETAILS =
+		 "<p><b>fieldname:&nbsp;</b>The field which null values should be manipulated.</p>"
+		+"<p><b>valueForNulls:&nbsp;</b>The value that should be used for null values.</p>";
 
 	/***********************************************************************************************
 	 *

@@ -9,16 +9,19 @@
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandParamDefaults extends CFWQueryCommand {
 
-	static COMMAND_NAME = "paramdefaults";
+	static NAME = "paramdefaults";
 	static TAGS = ["coding"];
-	static COMMAND_NAME_ALIAS = "defaultparams";
+	static SUMMARY = "Sets default values for parameters, which are shared globally.";
+	static SYNTAX = this.NAME+" <name>=<value> [, <name>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>name:&nbsp;</b>The name of the parameter.</p>"
+		+"<p><b>value:&nbsp;</b>The value of the parameter.</p>";
 
-	static logger = CFWLog.getLogger(CFWQueryCommandParamDefaults.name);
+	static COMMAND_NAME_ALIAS = "defaultparams";
 
 	assignmentParts = new ArrayList();
 
@@ -35,30 +38,7 @@ export class CFWQueryCommandParamDefaults extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandParamDefaults.COMMAND_NAME, CFWQueryCommandParamDefaults.COMMAND_NAME_ALIAS];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Sets default values for parameters, which are shared globally.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandParamDefaults.COMMAND_NAME+" <name>=<value> [, <name>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>name:&nbsp;</b>The name of the parameter.</p>"
-			  +"<p><b>value:&nbsp;</b>The value of the parameter.</p>"
-				;
+		return [CFWQueryCommandParamDefaults.NAME, CFWQueryCommandParamDefaults.COMMAND_NAME_ALIAS];
 	}
 
 	/***********************************************************************************************
@@ -77,7 +57,7 @@ export class CFWQueryCommandParamDefaults extends CFWQueryCommand {
 
 			}else {
 				// this is a must for CFWStoredQuery.updateQueryParams()
-				parser.throwParseException(CFWQueryCommandParamDefaults.COMMAND_NAME+": Only parameters(name=value) are allowed.", currentPart);
+				parser.failAt(CFWQueryCommandParamDefaults.NAME+": Only parameters(name=value) are allowed.", currentPart);
 			}
 		}
 

@@ -13,33 +13,15 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionCase extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "case";
+	static NAME = "case";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionCase.FUNCTION_NAME+"(condition1, value1, condition2, value2, ...)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Evaluates the conditions, returns the value next to the matching condition.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>condition:&nbsp;</b>The condition to evaluate for the case-statement.</li>"
-			  +"<li><b>trueValue:&nbsp;</b>The value to return if the condition is true.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Evaluates the conditions, returns the value next to the matching condition.";
+	static SYNTAX = this.NAME+"(condition1, value1, condition2, value2, ...)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>condition:&nbsp;</b>The condition to evaluate for the case-statement.</li>"
+		+"<li><b>trueValue:&nbsp;</b>The value to return if the condition is true.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -69,7 +51,7 @@ export class CFWQueryFunctionCase extends CFWQueryFunction {
 					condition = (condition).convertFieldnameToFieldvalue(object);
 				}
 
-				if(condition.determineValue(object).getAsBoolean()) {
+				if(condition.determineValue(object).asBoolean()) {
 
 					if(i++ < unevalParams.size()) {
 						//---------------------

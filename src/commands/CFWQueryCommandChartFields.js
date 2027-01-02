@@ -13,17 +13,15 @@ import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResult } from "../core/CFWQueryResult.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonArray, JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { JavaRegex } from "../runtime/java/JavaRegex.js";
 
 export class CFWQueryCommandChartFields extends CFWQueryCommand {
 
-	static COMMAND_NAME = "chartfields";
+	static NAME = "chartfields";
 	static TAGS = ["format"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandChartFields.name);
+	static SUMMARY = "Formats the specified fields as charts with the defined chart settings.";
 
 	chartSettingsParts = new ArrayList();
 	fieldsPart = null;
@@ -37,27 +35,20 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandChartFields.COMMAND_NAME, "formatchart"];
+		return [CFWQueryCommandChartFields.NAME, "formatchart"];
 	}
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Formats the specified fields as charts with the defined chart settings.";
+	syntax() {
+		return CFWQueryCommandChartFields.NAME+" fields=<fields> height=<height> width=<width> "+CFWQueryCommandChart.DESCIRPTION_SYNTAX;
 	}
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandChartFields.COMMAND_NAME+" fields=<fields> height=<height> width=<width> "+CFWQueryCommandChart.DESCIRPTION_SYNTAX;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return JavaRegex.replaceAll(CFWQueryCommandChart.DESCRIPTION_SYNTAX_DETAILS, "<!-- placeholder -->", ` 	<p><b>fields:&nbsp;</b>Array of the fieldnames these display settings should be applied too.</p>
 	<p><b>height:&nbsp;</b>(Optional) CSS height attribute to control the size of the display.</p>
 	<p><b>width:&nbsp;</b>(Optional) CSS width attribute to control the size of the display.</p>
@@ -93,7 +84,7 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 				}
 
 			}else {
-				parser.throwParseException(CFWQueryCommandChartFields.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
+				parser.failAt(CFWQueryCommandChartFields.NAME+": Only parameters(key=value) are allowed.", currentPart);
 			}
 		}
 
@@ -123,13 +114,13 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 
 				let height = "100%";
 				if(this.heightPart != null) {
-					height = this.heightPart.determineValue(record).getAsString();
+					height = this.heightPart.determineValue(record).asString();
 				}
 				let width = "150px";
 				if(this.widthPart != null) {
-					width = this.widthPart.determineValue(record).getAsString();
+					width = this.widthPart.determineValue(record).asString();
 					if(width.endsWith("%")) {
-						this.getQueryContext().addMessageWarning(CFWQueryCommandChartFields.COMMAND_NAME+": percentage values for parameter 'width' are not supported. Using 150px as default.");
+						this.getQueryContext().addMessageWarning(CFWQueryCommandChartFields.NAME+": percentage values for parameter 'width' are not supported. Using 150px as default.");
 						width = "150px";
 					}
 
@@ -150,9 +141,9 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 					// Create object for Special Formatter
 					const specialObject = new JsonObject();
 
-					specialObject.addProperty("format", "display");
-					specialObject.addProperty("height", height);
-					specialObject.addProperty("width", width);
+					specialObject.addProp("format", "display");
+					specialObject.addProp("height", height);
+					specialObject.addProp("width", width);
 
 					//--------------------------------------
 					// Create Display Settings
@@ -169,17 +160,17 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 
 					//--------------------------------------
 					// Override Original Display Settings
-					displaySettings.addProperty("as", "chart");
-					displaySettings.addProperty("menu", false);
+					displaySettings.addProp("as", "chart");
+					displaySettings.addProp("menu", false);
 					for(const assignment of this.chartSettingsParts) {
 
 						const propertyName = assignment.getLeftSideAsString(record);
 
 						const valuePart = assignment.getRightSide().determineValue(record);
 						if(valuePart.isString()) {
-							let value = valuePart.getAsString();
+							let value = valuePart.asString();
 							value = CFW.Security.sanitizeHTML(value);
-							displaySettings.addProperty(propertyName, value);
+							displaySettings.addProp(propertyName, value);
 						}else {
 							valuePart.addToJsonObject(propertyName, displaySettings);
 						}
@@ -189,10 +180,10 @@ export class CFWQueryCommandChartFields extends CFWQueryCommand {
 					// Add the data
 					const data = record.get(fieldname);
 					if(data.isJsonArray()) {
-						result.setRecords(data.getAsJsonArray());
+						result.setRecords(data.asArray());
 					}else if(data.isJsonObject()) {
 						const array = new JsonArray();
-						array.add(data.getAsJsonObject());
+						array.add(data.asObject());
 						result.setRecords(array);
 					}else {
 						const array = new JsonArray();

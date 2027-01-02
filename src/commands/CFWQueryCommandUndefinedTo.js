@@ -8,16 +8,20 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandUndefinedTo extends CFWQueryCommand {
 
-	static COMMAND_NAME = "undefinedto";
+	static NAME = "undefinedto";
 	static TAGS = ["general", "coding"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandUndefinedTo.name);
+	static SUMMARY = "Handles undefined values(missing fields) by specifying the value.";
+	static SYNTAX = this.NAME+" value=<value> fields=<fieldnames>";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>value:&nbsp;</b> The value that should be used instead of undefined.</li>"
+		+"<li><b>fieldnames:&nbsp;</b> Names of the fields that should be affected by the command. Affects all if not specified.</li>"
+		+"</ul>";
 
 	assignmentParts = new ArrayList();
 
@@ -30,33 +34,7 @@ export class CFWQueryCommandUndefinedTo extends CFWQueryCommand {
 	 * be found in the manual. All other will be used as aliases.
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandUndefinedTo.COMMAND_NAME, "undefto"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Handles undefined values(missing fields) by specifying the value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandUndefinedTo.COMMAND_NAME+" value=<value> fields=<fieldnames>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>value:&nbsp;</b> The value that should be used instead of undefined.</li>"
-			+"<li><b>fieldnames:&nbsp;</b> Names of the fields that should be affected by the command. Affects all if not specified.</li>"
-			+"</ul>"
-		);
+		return [CFWQueryCommandUndefinedTo.NAME, "undefto"];
 	}
 
 	/***********************************************************************************************
@@ -80,10 +58,10 @@ export class CFWQueryCommandUndefinedTo extends CFWQueryCommand {
 
 			if(assignmentName != null) {
 				assignmentName = assignmentName.trim().toLowerCase();
-				if		 ((assignmentName === "value")) {		this.replacement = assignmentValue.getAsString(); }
+				if		 ((assignmentName === "value")) {		this.replacement = assignmentValue.asString(); }
 				else if	 ((assignmentName === "fields")) {	this.fieldnames =  assignmentValue.getAsStringArray(); }
 				else {
-					throw new ParseException(CFWQueryCommandUndefinedTo.COMMAND_NAME+": Unsupported parameter: "+assignmentName, -1);
+					throw new ParseException(CFWQueryCommandUndefinedTo.NAME+": Unsupported parameter: "+assignmentName, -1);
 				}
 			}
 		}
@@ -113,7 +91,7 @@ export class CFWQueryCommandUndefinedTo extends CFWQueryCommand {
 				const detectedNames = this.getQueryContext().getFinalFieldnames();
 				for(const fieldname of detectedNames) {
 					if(!record.has(fieldname)) {
-						record.addProperty(fieldname, this.replacement);
+						record.addProp(fieldname, this.replacement);
 					}
 				}
 			}else {
@@ -121,7 +99,7 @@ export class CFWQueryCommandUndefinedTo extends CFWQueryCommand {
 				// Replace in selected fields
 				for(const fieldname of this.fieldnames) {
 					if(!record.has(fieldname)) {
-						record.addProperty(fieldname, this.replacement);
+						record.addProp(fieldname, this.replacement);
 					}
 				}
 			}

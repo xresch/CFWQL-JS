@@ -18,5 +18,4 @@ export class CFWToken {
 	getText() {
 		return this.token;
 	}
-
 }

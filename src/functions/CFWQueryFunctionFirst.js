@@ -12,8 +12,16 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 
 export class CFWQueryFunctionFirst extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "first";
+	static NAME = "first";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to get the first value.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, includeNulls)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
+		+"<li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li>"
+		+"</ul>";
+
 	isFirstFound = false;
 	firstValue = QueryPartValue.newNull();
 	isAggregated = false;
@@ -21,32 +29,7 @@ export class CFWQueryFunctionFirst extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionFirst.FUNCTION_NAME+"(valueOrFieldname, includeNulls)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to get the first value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
-			+"<li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li>"
-			+"</ul>"
-		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -80,7 +63,7 @@ export class CFWQueryFunctionFirst extends CFWQueryFunction {
 		const value = parameters.get(0);
 		let includeNulls = false;
 		if(parameters.size() > 1) {
-			includeNulls = parameters.get(1).getAsBoolean();
+			includeNulls = parameters.get(1).asBoolean();
 		}
 
 
@@ -106,24 +89,24 @@ export class CFWQueryFunctionFirst extends CFWQueryFunction {
 			const param = parameters.get(0);
 			let includeNulls = false;
 			if(parameters.size() > 1) {
-				includeNulls = parameters.get(1).getAsBoolean();
+				includeNulls = parameters.get(1).asBoolean();
 			}
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 
 					if(!array.get(i).isJsonNull() || includeNulls) {
-						return QueryPartValue.newFromJsonElement(array.get(i));
+						return QueryPartValue.ofJson(array.get(i));
 					}
 
 				}
 				return QueryPartValue.newNull();
 
 			}else if(param.isJsonObject()) {
-				for(const entry of param.getAsJsonObject().entrySet()){
+				for(const entry of param.asObject().entrySet()){
 					return QueryPartValue.newString(entry.getKey());
 				}
 

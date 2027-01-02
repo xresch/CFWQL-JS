@@ -12,43 +12,22 @@ import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResultList } from "../core/CFWQueryResultList.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandResultConcat extends CFWQueryCommand {
 
-	static COMMAND_NAME = "resultconcat";
+	static NAME = "resultconcat";
 	static TAGS = ["coding"];
+	static SUMMARY = "Concatenates completed result of previous queries into one. Removes the original results.";
+	static SYNTAX = this.NAME+" <resultname> [, <resultname>, <resultname>...]";
+	static SYNTAX_DETAILS = "<p><b>resultname:&nbsp;</b>(Optional) Names of the results  to be concatenated. Names are set with metadata command. If none is given, all are merged.</p>";
 
 	parts = null;
-
-	static logger = CFWLog.getLogger(CFWQueryCommandResultConcat.name);
 
 	source = null;
 	resultnames = new ArrayList();
 
 	encounters = new HashSet();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Concatenates completed result of previous queries into one. Removes the original results.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandResultConcat.COMMAND_NAME+" <resultname> [, <resultname>, <resultname>...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>resultname:&nbsp;</b>(Optional) Names of the results  to be concatenated. Names are set with metadata command. If none is given, all are merged.</p>";
-	}
 
 	/***********************************************************************************************
 	 *
@@ -63,16 +42,16 @@ export class CFWQueryCommandResultConcat extends CFWQueryCommand {
 			}else if(part instanceof QueryPartArray) {
 				const array = part;
 
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.resultnames.add(element.getAsString());
+						this.resultnames.add(element.asString());
 					}
 				}
 			}else {
 				const value = part.determineValue(null);
 				if(!value.isNull()) {
-					this.resultnames.add(value.getAsString());
+					this.resultnames.add(value.asString());
 				}
 			}
 		}

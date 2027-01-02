@@ -39,19 +39,6 @@ export class CFWQueryResultList {
 	}
 
 	/****************************************************
-	 * Returns an array of records
-	 ****************************************************/
-	toJsonRecords() {
-
-		const array = new JsonArray();
-
-		for(const result of this.resultList) {
-			array.addAll(result.getRecordsAsJsonArray());
-		}
-		return array;
-	}
-
-	/****************************************************
 	 *
 	 ****************************************************/
 	size() {
@@ -94,6 +81,4 @@ export class CFWQueryResultList {
 	getResultList() {
 		return this.resultList;
 	}
-
-
 }

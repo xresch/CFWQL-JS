@@ -15,42 +15,25 @@ import { HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionMessage extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "message";
+	static NAME = "message";
 	static TAGS = ["arrays", "objects"];
+	static SUMMARY = "Adds a message to the output.";
+	static SYNTAX = this.NAME+"(message, type)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>message:&nbsp;</b>The value for the message.</li>"
+			+"<li><b>type:&nbsp;</b>The type of the message, one of:"
+			   +"<ul>"
+				+"<li><b>INFO:&nbsp;</b> Message will be displayed in blue.</li>"
+				+"<li><b>SUCCESS:&nbsp;</b> Message will be displayed in green.</li>"
+				+"<li><b>WARNING:&nbsp;</b> Message will be displayed in orange.</li>"
+				+"<li><b>ERROR:&nbsp;</b> Message will be displayed in red.</li>"
+			   +"</ul>"
+			+"</li>"
+		+"</ul>";
 
 	// Contains unique message
 	messageSet = new HashSet();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionMessage.FUNCTION_NAME+"(message, type)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Adds a message to the output.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-					+"<li><b>message:&nbsp;</b>The value for the message.</li>"
-					+"<li><b>type:&nbsp;</b>The type of the message, one of:"
-					   +"<ul>"
-						+"<li><b>INFO:&nbsp;</b> Message will be displayed in blue.</li>"
-						+"<li><b>SUCCESS:&nbsp;</b> Message will be displayed in green.</li>"
-						+"<li><b>WARNING:&nbsp;</b> Message will be displayed in orange.</li>"
-						+"<li><b>ERROR:&nbsp;</b> Message will be displayed in red.</li>"
-					   +"</ul>"
-					+"</li>"
-				+"</ul>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -66,7 +49,7 @@ export class CFWQueryFunctionMessage extends CFWQueryFunction {
 		// Get Type
 		let type = MessageType.INFO;
 		if(paramCount > 1) {
-			let typeString = parameters.get(1).getAsString();
+			let typeString = parameters.get(1).asString();
 
 			if(typeString != null) {
 				typeString = typeString.trim().toUpperCase();
@@ -81,7 +64,7 @@ export class CFWQueryFunctionMessage extends CFWQueryFunction {
 		//-------------------------------
 		// Get Message
 		const messagePart = parameters.get(0);
-		let message = parameters.get(0).getAsString();
+		let message = parameters.get(0).asString();
 
 		if(message == null) {
 			return QueryPartValue.newNull();

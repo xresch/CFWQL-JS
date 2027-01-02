@@ -14,29 +14,11 @@ import { Base64 } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionDecodeBase64 extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "decodeBase64";
+	static NAME = "decodeBase64";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionDecodeBase64.FUNCTION_NAME+"(stringToDecode)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Decodes Base64 values int a plaintext string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>stringToDecode:&nbsp;</b>The string that should be decoded.</p>"
-			;
-	}
+	static SUMMARY = "Decodes Base64 values int a plaintext string.";
+	static SYNTAX = this.NAME+"(stringToDecode)";
+	static SYNTAX_DETAILS = "<p><b>stringToDecode:&nbsp;</b>The string that should be decoded.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -49,7 +31,7 @@ export class CFWQueryFunctionDecodeBase64 extends CFWQueryFunction {
 
 		//----------------------------------
 		// Get String
-		const stringToDecode = parameters.get(0).getAsString();
+		const stringToDecode = parameters.get(0).asString();
 
 		if(stringToDecode == null) {
 			return QueryPartValue.newString("");

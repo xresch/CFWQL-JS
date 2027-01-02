@@ -15,37 +15,19 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionGlobals extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "globals";
+	static NAME = "globals";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionGlobals.FUNCTION_NAME+"(propertyName [, propertyValue])";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Sets or gets the value for the global property set with the command globals.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<p><b>propertyName:&nbsp;</b>The name of the property to get or set.</p>"
-			  + "<p><b>propertyValue:&nbsp;</b>(Optional)if given, the value will be set.</p>"
-		);
-	}
+	static SUMMARY = "Sets or gets the value for the global property set with the command globals.";
+	static SYNTAX = this.NAME+"(propertyName [, propertyValue])";
+	static SYNTAX_DETAILS =
+		 "<p><b>propertyName:&nbsp;</b>The name of the property to get or set.</p>"
+		+ "<p><b>propertyValue:&nbsp;</b>(Optional)if given, the value will be set.</p>";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionGlobals.FUNCTION_NAME+".html");
+		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionGlobals.NAME+".html");
 	}
 
 
@@ -60,7 +42,7 @@ export class CFWQueryFunctionGlobals extends CFWQueryFunction {
 
 		//----------------------------------
 		// Get / Set Global Value
-		const propertyName = parameters.get(0).getAsString();
+		const propertyName = parameters.get(0).asString();
 
 		if(propertyName != null) {
 
@@ -74,7 +56,7 @@ export class CFWQueryFunctionGlobals extends CFWQueryFunction {
 
 			//----------------------------------
 			// Get Global Value
-			return QueryPartValue.newFromJsonElement(globalsObject.get(propertyName));
+			return QueryPartValue.ofJson(globalsObject.get(propertyName));
 		}
 
 		return QueryPartValue.newString("");

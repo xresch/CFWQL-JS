@@ -17,8 +17,20 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandTopN extends CFWQueryCommand {
 
-	static COMMAND_NAME = "topN";
+	static NAME = "topN";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Sorts the records by a specified value and only keeps the top N records.";
+	static SYNTAX = this.NAME+" <fieldname> [, <fieldname> ...] [reverse=true] ";
+	static SYNTAX_DETAILS =
+		`<ul>
+	<li><b>n:&nbsp;</b> Number of records to keep.</li>
+	<li><b>value:&nbsp;</b> Field to sort by.</li>
+	<li><b>label:&nbsp;</b> Name of the field that contains the labels.</li>
+	<li><b>others:&nbsp;</b> Toggle if all other values should be summarized in new record "Others".</li>
+	<li><b>reverse:&nbsp;</b> Set to true to reverse the sort order.</li>
+	<li><b>reversenulls:&nbsp;</b> Set to true to list null values first.</li>
+</ul>
+`;
 
 	fieldnames = new ArrayList();
 
@@ -35,36 +47,6 @@ export class CFWQueryCommandTopN extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Sorts the records by a specified value and only keeps the top N records.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandTopN.COMMAND_NAME+" <fieldname> [, <fieldname> ...] [reverse=true] ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return `<ul>
-	<li><b>n:&nbsp;</b> Number of records to keep.</li>
-	<li><b>value:&nbsp;</b> Field to sort by.</li>
-	<li><b>label:&nbsp;</b> Name of the field that contains the labels.</li>
-	<li><b>others:&nbsp;</b> Toggle if all other values should be summarized in new record "Others".</li>
-	<li><b>reverse:&nbsp;</b> Set to true to reverse the sort order.</li>
-	<li><b>reversenulls:&nbsp;</b> Set to true to list null values first.</li>
-</ul>
-`
-			  ;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	initializeAction() {
 
 		for(const part of this.parts) {
@@ -72,16 +54,16 @@ export class CFWQueryCommandTopN extends CFWQueryCommand {
 			if(part instanceof QueryPartAssignment) {
 
 				const parameter = part;
-				const paramName = parameter.getLeftSide().determineValue(null).getAsString();
+				const paramName = parameter.getLeftSide().determineValue(null).asString();
 				const paramValue = parameter.getRightSide().determineValue(null);
 				if(paramName != null) {
 					switch(paramName.trim().toLowerCase()) {
-						case "n": 				this.N = paramValue.getAsInteger(); break;
-						case "value": 			this.valueField = paramValue.getAsString(); break;
-						case "label": 			this.labelField = paramValue.getAsString(); break;
-						case "others":	 		this.others = paramValue.getAsBoolean(); break;
-						case "reverse": 		this.isReverseOrder = paramValue.getAsBoolean(); break;
-						case "reversenulls": 	this.isReverseNulls = paramValue.getAsBoolean(); break;
+						case "n": 				this.N = paramValue.asInteger(); break;
+						case "value": 			this.valueField = paramValue.asString(); break;
+						case "label": 			this.labelField = paramValue.asString(); break;
+						case "others":	 		this.others = paramValue.asBoolean(); break;
+						case "reverse": 		this.isReverseOrder = paramValue.asBoolean(); break;
+						case "reversenulls": 	this.isReverseNulls = paramValue.asBoolean(); break;
 
 					}
 				}
@@ -146,16 +128,16 @@ export class CFWQueryCommandTopN extends CFWQueryCommand {
 				let sum = CFW.Math.ZERO;
 				for(let i = this.N; i < this.objectListToSort.size(); i++) {
 					const current = this.objectListToSort.get(i);
-					const value = QueryPartValue.newFromJsonElement(current.get(this.valueField));
+					const value = QueryPartValue.ofJson(current.get(this.valueField));
 
-					if(value.isNumberOrNumberString()) {
-						sum = sum.add(value.getAsBigDecimal());
+					if(value.isNumeric()) {
+						sum = sum.add(value.asDecimal());
 					}
 				}
 
 				const others = new EnhancedJsonObject();
-				others.addProperty(this.valueField, sum);
-				others.addProperty(this.labelField, "Others");
+				others.addProp(this.valueField, sum);
+				others.addProp(this.labelField, "Others");
 				this.outQueue.add(others);
 			}
 			this.setDone();

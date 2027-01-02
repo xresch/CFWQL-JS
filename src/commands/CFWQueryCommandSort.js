@@ -15,8 +15,14 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandSort extends CFWQueryCommand {
 
-	static COMMAND_NAME = "sort";
+	static NAME = "sort";
 	static TAGS = ["general"];
+	static SUMMARY = "Sorts the values based on the specified fields.";
+	static SYNTAX = this.NAME+" <fieldname> [, <fieldname> ...] [reverse=false] [reversenulls=false]";
+	static SYNTAX_DETAILS =
+		 "<p><b>fieldname:&nbsp;</b> Names of the fields that should be used for sorting.</p>"
+		+"<p><b>reverse:&nbsp;</b> Set to true to reverse the sort order.</p>"
+		+"<p><b>reversenulls:&nbsp;</b> Set to true to list null values first.</p>";
 
 	fieldnames = new ArrayList();
 
@@ -29,30 +35,6 @@ export class CFWQueryCommandSort extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Sorts the values based on the specified fields.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandSort.COMMAND_NAME+" <fieldname> [, <fieldname> ...] [reverse=false] [reversenulls=false]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be used for sorting.</p>"
-		 	  +"<p><b>reverse:&nbsp;</b> Set to true to reverse the sort order.</p>"
-			  +"<p><b>reversenulls:&nbsp;</b> Set to true to list null values first.</p>"
-			  ;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	initializeAction() {
 
 		for(const part of this.parts) {
@@ -60,15 +42,15 @@ export class CFWQueryCommandSort extends CFWQueryCommand {
 			if(part instanceof QueryPartAssignment) {
 
 				const parameter = part;
-				const paramName = parameter.getLeftSide().determineValue(null).getAsString();
+				const paramName = parameter.getLeftSide().determineValue(null).asString();
 				if(paramName != null) {
 
 					//----------------------------------
 					// Parameter Reverse
 					if((paramName === "reverse")) {
 						const paramValue = parameter.getRightSide().determineValue(null);
-						if(paramValue.isBoolOrBoolString()) {
-							this.isReverseOrder = paramValue.getAsBoolean();
+						if(paramValue.isBoolLike()) {
+							this.isReverseOrder = paramValue.asBoolean();
 						}
 					}
 
@@ -76,8 +58,8 @@ export class CFWQueryCommandSort extends CFWQueryCommand {
 					// Parameter ReverseNulls
 					if((paramName === "reversenulls")) {
 						const paramValue = parameter.getRightSide().determineValue(null);
-						if(paramValue.isBoolOrBoolString()) {
-							this.isReverseNulls = paramValue.getAsBoolean();
+						if(paramValue.isBoolLike()) {
+							this.isReverseNulls = paramValue.asBoolean();
 						}
 					}
 				}
@@ -85,10 +67,10 @@ export class CFWQueryCommandSort extends CFWQueryCommand {
 			}else if(part instanceof QueryPartArray) {
 				const array = part;
 
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.fieldnames.add(element.getAsString());
+						this.fieldnames.add(element.asString());
 					}
 				}
 			}else {
@@ -96,7 +78,7 @@ export class CFWQueryCommandSort extends CFWQueryCommand {
 				if(value.isJsonArray()) {
 					this.fieldnames.addAll(value.getAsStringArray());
 				}else if(!value.isNull()) {
-					this.fieldnames.add(value.getAsString());
+					this.fieldnames.add(value.asString());
 				}
 			}
 		}

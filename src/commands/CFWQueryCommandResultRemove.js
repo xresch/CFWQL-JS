@@ -11,43 +11,22 @@ import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResultList } from "../core/CFWQueryResultList.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandResultRemove extends CFWQueryCommand {
 
-	static COMMAND_NAME = "resultremove";
+	static NAME = "resultremove";
 	static TAGS = ["coding"];
+	static SUMMARY = "Removes completed result of previous queries by name. Useful to cleanup empty or temporary results.";
+	static SYNTAX = this.NAME+" <resultname> [, <resultname>, <resultname>...]";
+	static SYNTAX_DETAILS = "<p><b>resultname:&nbsp;</b>(Optional) Names of the results  to be removed. Names are set with metadata command. If none is given, all are merged.</p>";
 
 	parts = null;
-
-	static logger = CFWLog.getLogger(CFWQueryCommandResultRemove.name);
 
 	source = null;
 	resultnames = new ArrayList();
 
 	encounters = new HashSet();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Removes completed result of previous queries by name. Useful to cleanup empty or temporary results.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandResultRemove.COMMAND_NAME+" <resultname> [, <resultname>, <resultname>...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>resultname:&nbsp;</b>(Optional) Names of the results  to be removed. Names are set with metadata command. If none is given, all are merged.</p>";
-	}
 
 	/***********************************************************************************************
 	 *
@@ -62,16 +41,16 @@ export class CFWQueryCommandResultRemove extends CFWQueryCommand {
 			}else if(part instanceof QueryPartArray) {
 				const array = part;
 
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.resultnames.add(element.getAsString());
+						this.resultnames.add(element.asString());
 					}
 				}
 			}else {
 				const value = part.determineValue(null);
 				if(!value.isNull()) {
-					this.resultnames.add(value.getAsString());
+					this.resultnames.add(value.asString());
 				}
 			}
 		}

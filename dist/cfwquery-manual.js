@@ -22,149 +22,150 @@ var CFWQuery = core;
 var { CFWInternalQuery, CFWQueryAutocompleteHandler, CFWQueryCommand, CFWQueryComponentType, CFWQueryContext, CFWQueryExecutor, CFWQueryFunction, CFWQueryRegistry, CFWQuerySource, EnhancedJsonObject, FeatureQuery, Steps, CFWQueryParser, CFWQueryTokenType, CFWQueryTokenizer, QueryPartArray, QueryPartAssignment, QueryPartBinaryExpression, QueryPartGroup, QueryPartJsonMemberAccess, QueryPartValue, QuoteSensitiveTokenizer, CFW, CFWContextRequest, CFWLog, CFWField, CFWObject, FormFieldType, User, fromPlainValue, JsonArray, JsonNull, JsonObject, JsonPrimitive, toPlainValue, BigDecimal, ArrayList, JavaDouble, ParseException, JavaRegex, Pattern, Calendar, Instant, JavaDate, setWeekDefinition, SimpleDateFormat, JavaUtils, System, XRTimeUnit, FeatureWebExtensions, CFWQueryMode, HTMLSanitizer, $, Libraries, ManualAccess, Overlays, RenderUtils, CFWFiles, CFWSecurity } = core.internals;
 
 var ManualLink = class _ManualLink {
-  static {
-    __name(this, "ManualLink");
-  }
-  static visibleManuals = [];
-  page = null;
-  constructor(element) {
-    new ResizeObserver((entries) => this.setVisible(entries.at(-1).contentRect.width > 0)).observe(element);
-  }
-  setPage(page) {
-    this.page = page;
-    if (_ManualLink.visibleManuals.includes(this)) {
-      _ManualLink.updateAddress();
-    }
-  }
-  setVisible(isVisible) {
-    if (isVisible === _ManualLink.visibleManuals.includes(this)) {
-      return;
-    }
-    const others = _ManualLink.visibleManuals.filter((other) => other !== this);
-    _ManualLink.visibleManuals = isVisible ? [...others, this] : others;
-    _ManualLink.updateAddress();
-  }
-  static updateAddress() {
-    const page = _ManualLink.visibleManuals.at(-1)?.page ?? null;
-    const address = ManualAccess.createLink(window.location.href, page);
-    if (address === window.location.href) {
-      return;
-    }
-    try {
-      window.history.replaceState(window.history.state, "", address);
-    } catch {
-    }
-  }
-  static openRequestedPage() {
-    if (ManualAccess.requestedPage === null) {
-      return;
-    }
-    const open =  __name(() => {
-      if (ManualAccess.requestedPage === null) {
-        return;
-      }
-      if (ManualAccess.editor !== null) {
-        ManualAccess.editor.openManual();
-      } else {
-        ManualAccess.open();
-      }
-    }, "open");
-    if (document.readyState === "complete") {
-      setTimeout(open);
-    } else {
-      window.addEventListener("load", open, { once: true });
-    }
-  }
+	static {
+		__name(this, "ManualLink");
+	}
+	static visibleManuals = [];
+	page = null;
+	constructor(element) {
+		new ResizeObserver((entries) => this.setVisible(entries.at(-1).contentRect.width > 0)).observe(element);
+	}
+	setPage(page) {
+		this.page = page;
+		if (_ManualLink.visibleManuals.includes(this)) {
+			_ManualLink.updateAddress();
+		}
+	}
+	setVisible(isVisible) {
+		if (isVisible === _ManualLink.visibleManuals.includes(this)) {
+			return;
+		}
+		const others = _ManualLink.visibleManuals.filter((other) => other !== this);
+		_ManualLink.visibleManuals = isVisible ? [...others, this] : others;
+		_ManualLink.updateAddress();
+	}
+	static updateAddress() {
+		const page = _ManualLink.visibleManuals.at(-1)?.page ?? null;
+		const address = ManualAccess.createLink(window.location.href, page);
+		if (address === window.location.href) {
+			return;
+		}
+		try {
+			window.history.replaceState(window.history.state, "", address);
+		} catch {
+		}
+	}
+	static openRequestedPage() {
+		if (ManualAccess.requestedPage === null) {
+			return;
+		}
+		const open =  __name(() => {
+			if (ManualAccess.requestedPage === null) {
+				return;
+			}
+			if (ManualAccess.editor !== null) {
+				ManualAccess.editor.openManual();
+			} else {
+				ManualAccess.open();
+			}
+		}, "open");
+		if (document.readyState === "complete") {
+			setTimeout(open);
+		} else {
+			window.addEventListener("load", open, { once: true });
+		}
+	}
 };
 
 var ManualSearch = class _ManualSearch {
-  static {
-    __name(this, "ManualSearch");
-  }
-  static SNIPPET_SIZE = 400;
-  static SNIPPET_BEFORE = 80;
-  constructor(pages, getHTML) {
-    this.pages = pages;
-    this.getHTML = getHTML;
-    this.index = null;
-  }
-  static getWords(text) {
-    return [...text.matchAll(/[\p{L}\p{N}_]+/gu)].map((match) => ({ word: match[0].toLowerCase(), start: match.index, end: match.index + match[0].length }));
-  }
-  static getPlainText(html) {
-    const walker = document.createTreeWalker(
-      new DOMParser().parseFromString(html, "text/html").body,
-      4
-    );
-    const texts = [];
-    while (walker.nextNode()) {
-      texts.push(walker.currentNode.data);
-    }
-    return texts.join(" ").replace(/\s+/g, " ").trim();
-  }
-  getIndex() {
-    this.index ??= this.pages.map((page) => {
-      const text = _ManualSearch.getPlainText(this.getHTML(page));
-      return { page, text, words: _ManualSearch.getWords(text), titleWords: _ManualSearch.getWords(page.title).map(({ word }) => word) };
-    });
-    return this.index;
-  }
-  search(query) {
-    const terms = [...new Set(_ManualSearch.getWords(query).map(({ word }) => word))];
-    const index = this.getIndex();
-    const averageLength = index.reduce((sum, { words }) => sum + words.length, 0) / index.length;
-    const found = index.map((entry) => ({ ...entry, score: 0, hits: entry.words.filter(({ word }) => terms.some((term) => word.startsWith(term))) })).filter(({ hits }) => hits.length > 0);
-    for (const term of terms) {
-      const getCount =  __name(({ hits }) => hits.filter(({ word }) => word.startsWith(term)).length, "getCount");
-      const rarity = Math.log(1 + index.length / Math.max(1, found.filter((entry) => getCount(entry) > 0).length));
-      for (const entry of found) {
-        const count = getCount(entry);
-        entry.score += rarity * count / (count + 0.3 + 0.9 * entry.words.length / averageLength);
-        if (entry.titleWords.includes(term)) {
-          entry.score += 2 * rarity;
-        }
-      }
-    }
-    return found.sort((a, b) => b.score - a.score).map(({ page, text, hits }) => ({ page, snippet: _ManualSearch.createSnippet(text, hits) }));
-  }
-  static createSnippet(text, hits) {
-    const size = _ManualSearch.SNIPPET_SIZE - _ManualSearch.SNIPPET_BEFORE;
-    let best = [];
-    let bestCount = 0;
-    for (let i = 0; i < hits.length; i++) {
-      const part = [];
-      for (let k = i; k < hits.length && hits[k].end <= hits[i].start + size; k++) {
-        part.push(hits[k]);
-      }
-      const count = new Set(part.map(({ word }) => word)).size;
-      if (count > bestCount || best.length === 0) {
-        best = part;
-        bestCount = count;
-      }
-    }
-    if (best.length === 0) {
-      best = [hits[0]];
-    }
-    let start = Math.max(0, best[0].start - _ManualSearch.SNIPPET_BEFORE);
-    if (start > 0) {
-      start = Math.min(best[0].start, text.indexOf(" ", start) + 1);
-    }
-    let end = Math.min(text.length, start + _ManualSearch.SNIPPET_SIZE);
-    if (end < text.length) {
-      end = Math.max(best.at(-1).end, text.lastIndexOf(" ", end));
-    }
-    const snippet = [{ text: start > 0 ? "[...] " : "", isHit: false }];
-    let position = start;
-    for (const hit of best) {
-      snippet.push({ text: text.substring(position, hit.start), isHit: false }, { text: text.substring(hit.start, hit.end), isHit: true });
-      position = hit.end;
-    }
-    snippet.push({ text: text.substring(position, end) + (end < text.length ? " [...]" : ""), isHit: false });
-    return snippet.filter((part) => part.text !== "");
-  }
+	static {
+		__name(this, "ManualSearch");
+	}
+	static SNIPPET_SIZE = 400;
+	static SNIPPET_BEFORE = 80;
+	constructor(pages, getHTML) {
+		this.pages = pages;
+		this.getHTML = getHTML;
+		this.index = null;
+	}
+	static getWords(text) {
+		return [...text.matchAll(/[\p{L}\p{N}_]+/gu)].map((match) => ({ word: match[0].toLowerCase(), start: match.index, end: match.index + match[0].length }));
+	}
+	static getPlainText(html) {
+		const walker = document.createTreeWalker(
+			new DOMParser().parseFromString(html, "text/html").body,
+			4
+		);
+		const texts = [];
+		while (walker.nextNode()) {
+			texts.push(walker.currentNode.data);
+		}
+		return texts.join(" ").replace(/\s+/g, " ").trim();
+	}
+	getIndex() {
+		this.index ??= this.pages.map((page) => {
+			const text = _ManualSearch.getPlainText(this.getHTML(page));
+			return { page, text, words: _ManualSearch.getWords(text), titleWords: _ManualSearch.getWords(page.title).map(({ word }) => word) };
+		});
+		return this.index;
+	}
+	search(query) {
+		const terms = [...new Set(_ManualSearch.getWords(query).map(({ word }) => word))];
+		const index = this.getIndex();
+		const averageLength = index.reduce((sum, { words }) => sum + words.length, 0) / index.length;
+		const found = index.map((entry) => ({ ...entry, score: 0, hits: entry.words.filter(({ word }) => terms.some((term) => word.startsWith(term))) })).filter(({ hits }) => hits.length > 0);
+		for (const term of terms) {
+			const getCount =  __name(({ hits }) => hits.filter(({ word }) => word.startsWith(term)).length, "getCount");
+			const rarity = Math.log(1 + index.length / Math.max(1, found.filter((entry) => getCount(entry) > 0).length));
+			for (const entry of found) {
+				const count = getCount(entry);
+				entry.score += rarity * count / (count + 0.3 + 0.9 * entry.words.length / averageLength);
+				if (entry.titleWords.includes(term)) {
+					entry.score += 2 * rarity;
+				}
+			}
+		}
+		return found.sort((a, b) => b.score - a.score).map(({ page, text, hits }) => ({ page, snippet: _ManualSearch.createSnippet(text, hits) }));
+	}
+	static createSnippet(text, hits) {
+		const size = _ManualSearch.SNIPPET_SIZE - _ManualSearch.SNIPPET_BEFORE;
+		let best = [];
+		let bestCount = 0;
+		for (let i = 0; i < hits.length; i++) {
+			const part = [];
+			for (let k = i; k < hits.length && hits[k].end <= hits[i].start + size; k++) {
+				part.push(hits[k]);
+			}
+			const count = new Set(part.map(({ word }) => word)).size;
+			if (count > bestCount || best.length === 0) {
+				best = part;
+				bestCount = count;
+			}
+		}
+		if (best.length === 0) {
+			best = [hits[0]];
+		}
+		let start = Math.max(0, best[0].start - _ManualSearch.SNIPPET_BEFORE);
+		if (start > 0) {
+			start = Math.min(best[0].start, text.indexOf(" ", start) + 1);
+		}
+		let end = Math.min(text.length, start + _ManualSearch.SNIPPET_SIZE);
+		if (end < text.length) {
+			end = Math.max(best.at(-1).end, text.lastIndexOf(" ", end));
+		}
+		const snippet = [{ text: start > 0 ? "[...] " : "", isHit: false }];
+		let position = start;
+		for (const hit of best) {
+			snippet.push({ text: text.substring(position, hit.start), isHit: false }, { text: text.substring(hit.start, hit.end), isHit: true });
+			position = hit.end;
+		}
+		snippet.push({ text: text.substring(position, end) + (end < text.length ? " [...]" : ""), isHit: false });
+		return snippet.filter((part) => part.text !== "");
+	}
 };
 
-var virtual_manual_pages_default = { "general/000_query.html": `<h1>Query Language</h1>
+var virtual_manual_pages_default = {
+	"general/000_query.html": `<h1>Query Language</h1>
 <p>
 	The query language gives you the possibility to fetch data from various sources and manipulate the data with commands to fit your needs.
 	This is the JavaScript version, it runs completely in the browser. The website can provide data to the queries, see <a href="../general/900_query_api.html" data-manual-type="GENERAL" data-manual-name="900_query_api.html">JavaScript API</a>.
@@ -202,7 +203,8 @@ var virtual_manual_pages_default = { "general/000_query.html": `<h1>Query Langua
 | source random records=22 
 | keep LAST_LOGIN, FIRSTNAME, LASTNAME, LIKES_TIRAMISU, STATUS, VALUE, _source 
 </code></pre>
-`, "general/100_query_cheatsheet.html": `<h1>Cheat Sheet</h1>
+`,
+	"general/100_query_cheatsheet.html": `<h1>Cheat Sheet</h1>
 <p>
 	This cheat sheet gives you a quick introduction to the concepts of the query language and how to use it.
 	You can also find a tutorial on youtube, which is covering many of the topics on this cheat sheet:
@@ -1223,7 +1225,8 @@ for each query with the metadata "multipercent". There are various commands to w
 	</div>
 	
 </div>
-`, "general/200_query_objects_arrays.html": `<h1>Using Objects and Arrays</h1>
+`,
+	"general/200_query_objects_arrays.html": `<h1>Using Objects and Arrays</h1>
 <p>
 	The query language supports the creation and use of objects and arrays (further in this text 'objects' will include arrays too).
 	This can be helpful in use cases like  fetching data from sources returning JSON structures, 
@@ -1384,7 +1387,8 @@ Here is an example on how to create your own array in a global variable:</p>
 	g(ARRAY)[count()] = "A"+count() 
 	length = length( g(ARRAY) )
 	test =  g(ARRAY)[count()]</code></pre>
-`, "general/300_query_time.html": `<h1>Working with Time</h1>
+`,
+	"general/300_query_time.html": `<h1>Working with Time</h1>
 <p>
 	This page gives you an overview how to work with time in queries.
 </p>
@@ -1476,7 +1480,8 @@ This was introduced as some API calls are easier created by providing an offset 
 
 <p>Other functions still work with UTC: timeparse() reads a text as UTC, and functions like timeround() and timetruncate() calculate the start of a day in UTC. Set useUTC to true to format their results without a difference in the hours.
 The website can choose another time zone for the calculation, but not for timeparse(), with CFWQuery.setTimezone().</p>
-`, "general/800_query_specialcases.html": `<h1>Special Cases</h1>
+`,
+	"general/800_query_specialcases.html": `<h1>Special Cases</h1>
 <p>
 	This page shows some special things you can do with queries.
 </p>
@@ -1503,7 +1508,8 @@ The website can choose another time zone for the calculation, but not for timepa
 	# zoom &amp; sizefactor used to hack away some padding
 	zoom = 30
 	settings = {sizefactor: 3}</code></pre>
-`, "general/900_query_api.html": `<h1>JavaScript API</h1>
+`,
+	"general/900_query_api.html": `<h1>JavaScript API</h1>
 <p>Everything is available in the global variable CFWQuery, after the file cfwquery-core.js has been loaded.
 Results, the editor and the manual also need the styles in the file cfwquery.css, and the external libraries.
 The file cfwquery-bundle.js contains all of this, no other file is needed.
@@ -1661,7 +1667,46 @@ The files in the folder src are examples for all of them.</p>
 	<li>The value of a placeholder like &#36;name&#36; becomes a part of the query. Use the function param('name') for values that are entered by a user: with this function, a value stays a value.</li>
 	<li>A query can send requests with the source web. Do not execute queries of people you do not trust.</li>
 </ul>
-`, "sources/source_csv.html": '<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=1aXFrUvWdiM&t=1s">Youtube</a> </p>\n\n<p>\n	The csv source takes csv data with a header line and converts it into records.\n	By default the values are separated by a comma \',\'.\n	\n</p>\n\n<p>A simple query that takes very simple csv input:</p>\n<pre><code class="language-cfwquery">| source csv \ndata=`\nid,item\n1,apple\n2,orange\n3, strawberry\n`</code></pre>\n\n<p>You can define a separator and use quotes to include separators in values:</p>\n<pre><code class="language-cfwquery">| source csv \nseparator=";"\ndata=`\n	id;item\n	1;"tiramisu"\n	2;"i;scream"\n	3;"\\"   panna cotta    \\""\n`</code></pre>\n\n\n<p>You can use multiple characters for a separator:</p>\n<pre><code class="language-cfwquery">| source csv \nseparator="---"\ndata=`\n	id---character---boolean\n	1---a---true\n	2---b---false\n	3---c---true\n`</code></pre>\n', "sources/source_direct.html": `<p>The source direct uses JavaScript objects, or a text like CSV, that have been passed to the query with the method data().
+`,
+	"sources/source_csv.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=1aXFrUvWdiM&t=1s">Youtube</a> </p>
+
+<p>
+	The csv source takes csv data with a header line and converts it into records.
+	By default the values are separated by a comma ','.
+	
+</p>
+
+<p>A simple query that takes very simple csv input:</p>
+<pre><code class="language-cfwquery">| source csv 
+data=\`
+id,item
+1,apple
+2,orange
+3, strawberry
+\`</code></pre>
+
+<p>You can define a separator and use quotes to include separators in values:</p>
+<pre><code class="language-cfwquery">| source csv 
+separator=";"
+data=\`
+	id;item
+	1;"tiramisu"
+	2;"i;scream"
+	3;"\\"   panna cotta    \\""
+\`</code></pre>
+
+
+<p>You can use multiple characters for a separator:</p>
+<pre><code class="language-cfwquery">| source csv 
+separator="---"
+data=\`
+	id---character---boolean
+	1---a---true
+	2---b---false
+	3---c---true
+\`</code></pre>
+`,
+	"sources/source_direct.html": `<p>The source direct uses JavaScript objects, or a text like CSV, that have been passed to the query with the method data().
 It only exists in the JavaScript version of the query language.</p>
 
 <p>The following code filters an array of objects:</p>
@@ -1749,7 +1794,25 @@ The parameter timeformat is needed if the time is not in milliseconds since epoc
 	.data([ { "TIME": "2026-02-02T12:10:00", "VALUE": 1 } ])
 	.timeframe({ earliest: new Date("2026-02-01"), latest: new Date("2026-03-01") })
 	.execute();</code></pre>
-`, "sources/source_empty.html": '<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=uGfe_SkAzsQ">Youtube</a> </p>\n\n<p>The empty source creates empty records that you can fill with data yourself. Useful for demo purposes or creating your own labels in combination with the query widget.</p>\n\n<p>The following query creates 1 empty record:</p>\n<pre><code class="language-cfwquery">source empty</code></pre>\n\n\n<p>Example on how to create 88 records and fill them with data:</p>\n<pre><code class="language-cfwquery">| source empty records=88\n| set \n	# add your own Values\n	INDEX=count()\n	MESSAGE="Hello World! #happyplanet #eattiramisu"\n	ENCODED=encode(MESSAGE)\n	LINK="https://cfw.message.sample/query?id="+INDEX+"&message="+ENCODED</code></pre>\n', "sources/source_json.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=1aXFrUvWdiM&t=1s">Youtube</a> </p>
+`,
+	"sources/source_empty.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=uGfe_SkAzsQ">Youtube</a> </p>
+
+<p>The empty source creates empty records that you can fill with data yourself. Useful for demo purposes or creating your own labels in combination with the query widget.</p>
+
+<p>The following query creates 1 empty record:</p>
+<pre><code class="language-cfwquery">source empty</code></pre>
+
+
+<p>Example on how to create 88 records and fill them with data:</p>
+<pre><code class="language-cfwquery">| source empty records=88
+| set 
+	# add your own Values
+	INDEX=count()
+	MESSAGE="Hello World! #happyplanet #eattiramisu"
+	ENCODED=encode(MESSAGE)
+	LINK="https://cfw.message.sample/query?id="+INDEX+"&message="+ENCODED</code></pre>
+`,
+	"sources/source_json.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=1aXFrUvWdiM&t=1s">Youtube</a> </p>
 
 <p>This source is parsing a JSON string. It is useful if you need to parse custom data.</p>
 
@@ -1787,7 +1850,19 @@ As the time is in epoch, this will work without specifying the time format. If y
 	, {"time":"2022-02-02T16:50:40.222", "level":"INFO",  "url":"/app/manual", "message":"Duration[ms]", "duration":"4567"}
 	, {"time":"2022-02-02T17:59:50.222", "level":"INFO",  "url":"/app/manual", "message":"Duration[ms]", "duration":"42"}
 ]'</code></pre>
-`, "sources/source_random.html": '<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=h1pI4FS1h68">Youtube</a> </p>\n\n<p>The random source creates randomized data useful for training, demonstration and testing.</p>\n\n<p>The following query creates 1000 random records:</p>\n<pre><code class="language-cfwquery">source random records=1000</code></pre>\n\n\n<p>Be aware that this source is also bound by the fetch limits. If you need more records increase the limit:</p>\n<pre><code class="language-cfwquery">source random records=60000 limit=60000</code></pre>\n', "sources/source_text.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=1aXFrUvWdiM&t=1s">Youtube</a> </p>
+`,
+	"sources/source_random.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=h1pI4FS1h68">Youtube</a> </p>
+
+<p>The random source creates randomized data useful for training, demonstration and testing.</p>
+
+<p>The following query creates 1000 random records:</p>
+<pre><code class="language-cfwquery">source random records=1000</code></pre>
+
+
+<p>Be aware that this source is also bound by the fetch limits. If you need more records increase the limit:</p>
+<pre><code class="language-cfwquery">source random records=60000 limit=60000</code></pre>
+`,
+	"sources/source_text.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=1aXFrUvWdiM&t=1s">Youtube</a> </p>
 
 <p>
 	The text source takes plain text input and converts it into records.
@@ -1832,7 +1907,8 @@ Will it split?
 Also lets count T!
 Count those T's and t's: TtTtTtTt
 	"</code></pre>
-`, "sources/source_web.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=FvRNFaxE2bw">Youtube</a> </p>
+`,
+	"sources/source_web.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=FvRNFaxE2bw">Youtube</a> </p>
 
 <div id="manual-toc"></div>
 
@@ -2179,7 +2255,40 @@ For a demo, the following loads all pages of a public test API. It uses the func
 | formatfield 
     [fields, issues] = list
     [CREATED, UPDATED] = date</code></pre>
-`, "commands/command_aggregate.html": '<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=hOjaO4KIdS0">Youtube</a> </p>\n\n<p>\nUsed to create aggregated values, while keeping all the records and adding the resulting values for every record.\nThe aggregation can be over all records or grouped by specified fields. If you do not want to keep the original fields, but want a result with one record per group, use the stats command.\n</p>\n\n\n<p>Following query creates 1000 records and creates aggregated statistics by FIRSTNAME:</p>\n<pre><code class="language-cfwquery">| source random records=1000\n| aggregate \n	by=[FIRSTNAME] \n	FIRST_ID=first(ID) \n	COUNT=count() \n	SUM=sum(VALUE)\n	MAX=max(VALUE)\n| sort FIRSTNAME</code></pre>\n\n<p>This command can be used to add the total amount of records to every row. Do not define the by-parameter to get statistics for all records:</p>\n<pre><code class="language-cfwquery">| source random records=123 \n| aggregate \n	TOTAL_RECORDS=count() </code></pre>\n', "commands/command_await.html": '<p>This command waits until all records have been processed before giving them to the next command.</p>\n\n<p>Here is an example that counts the total number of records using the await-command (this can also be achieved using the aggregate-command):</p>\n\n<pre><code class="language-cfwquery">| source random records = 1000\n| each globals(TOTAL, count()+1)\n| await\n| set TOTAL = g(TOTAL)</code></pre>\n', "commands/command_bollbands.html": `<p>Used to calculate Bollinger Bands values for a field.
+`,
+	"commands/command_aggregate.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=hOjaO4KIdS0">Youtube</a> </p>
+
+<p>
+Used to create aggregated values, while keeping all the records and adding the resulting values for every record.
+The aggregation can be over all records or grouped by specified fields. If you do not want to keep the original fields, but want a result with one record per group, use the stats command.
+</p>
+
+
+<p>Following query creates 1000 records and creates aggregated statistics by FIRSTNAME:</p>
+<pre><code class="language-cfwquery">| source random records=1000
+| aggregate 
+	by=[FIRSTNAME] 
+	FIRST_ID=first(ID) 
+	COUNT=count() 
+	SUM=sum(VALUE)
+	MAX=max(VALUE)
+| sort FIRSTNAME</code></pre>
+
+<p>This command can be used to add the total amount of records to every row. Do not define the by-parameter to get statistics for all records:</p>
+<pre><code class="language-cfwquery">| source random records=123 
+| aggregate 
+	TOTAL_RECORDS=count() </code></pre>
+`,
+	"commands/command_await.html": `<p>This command waits until all records have been processed before giving them to the next command.</p>
+
+<p>Here is an example that counts the total number of records using the await-command (this can also be achieved using the aggregate-command):</p>
+
+<pre><code class="language-cfwquery">| source random records = 1000
+| each globals(TOTAL, count()+1)
+| await
+| set TOTAL = g(TOTAL)</code></pre>
+`,
+	"commands/command_bollbands.html": `<p>Used to calculate Bollinger Bands values for a field.
 Can group the statistics by specific fields using the by-parameter. 
 Values should be properly sorted before using this command.
 </p>
@@ -2201,7 +2310,8 @@ Values should be properly sorted before using this command.
 	y=[META(FIELD), 'boll-upper', 'boll-movavg', 'boll-lower']
 	ymin=null
 	height="500"</code></pre>
-`, "commands/command_changepoint.html": `<p>This command will do changepoint detection using a Sliding Window Change Detection Algorithm.
+`,
+	"commands/command_changepoint.html": `<p>This command will do changepoint detection using a Sliding Window Change Detection Algorithm.
 You can group the statistics by specific fields using the by-parameter.
 Values should be sorted by time before using this command.
 The window size used for the calculations will be half the defined period.
@@ -2231,7 +2341,8 @@ Results will be booleans, which can also be displayed with the chart command.
 	ymin=null
 	height="300"
 	multichart=true</code></pre>
-`, "commands/command_chart.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=mzTP5OpVWMM&pp=0gcJCa0JAYcqIYzv">Youtube</a> </p>
+`,
+	"commands/command_chart.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=mzTP5OpVWMM&pp=0gcJCa0JAYcqIYzv">Youtube</a> </p>
 
 <p>This command lets you render a chart from your data.</p>
 
@@ -2479,7 +2590,40 @@ Following will give you a chart containing a time line for each group created wi
 	x=FROM # start time in epoch milliseconds
 	y=TO   # end time in epoch milliseconds
 	</code></pre>
-`, "commands/command_chartfields.html": '<p>This command lets you render the values of fields as charts. This is useful when the field contains an array of objects.\nIt works very similar to the chart-command, except that it is not applied to the main result but to the fields.\nThis command is often combined with aggregation commands (stats, statsmatrix, aggregate ...) that are using the aggregation function records().\n</p>\n\n\n<p>Following example makes a statsmatrix of ITEMS and BOX_SIZE, makes an array of records and renders them as a charts with series by "WAREHOUSE" and "CLASS".\nToo hard to explain, just copy and paste below code and look for yourself.\n</p>\n<pre><code class="language-cfwquery">| meta BY = [ITEM]\n| source random records=1000 type=series\n| formatrecord\n	[(COUNT == null), "cfw-gray"] \n	[(COUNT &lt; 20), "cfw-red"] \n	[(COUNT &lt; 40), "cfw-orange"]  \n	[(COUNT &lt; 60), "cfw-yellow"] \n	[(COUNT &lt; 80), "cfw-limegreen"] \n	[true, "cfw-green"] \n| sort meta(BY)\n| statsmatrix \n	column=BOX_SIZE\n	row=meta(BY)\n	records=records() # makes an array of the records\n| chartfields\n	fields=fields(meta(BY)) # All fields except "BY" fields\n	by=[WAREHOUSE, CLASS]\n	type=sparkarea\n	x=TIME\n	y=COUNT\n	height="50px"\n	width="200px"</code></pre>\n', "commands/command_comment.html": `<p>Use this command to either add your own comments to your query, or to turn off other commands without having to remove them from the query.</p>
+`,
+	"commands/command_chartfields.html": `<p>This command lets you render the values of fields as charts. This is useful when the field contains an array of objects.
+It works very similar to the chart-command, except that it is not applied to the main result but to the fields.
+This command is often combined with aggregation commands (stats, statsmatrix, aggregate ...) that are using the aggregation function records().
+</p>
+
+
+<p>Following example makes a statsmatrix of ITEMS and BOX_SIZE, makes an array of records and renders them as a charts with series by "WAREHOUSE" and "CLASS".
+Too hard to explain, just copy and paste below code and look for yourself.
+</p>
+<pre><code class="language-cfwquery">| meta BY = [ITEM]
+| source random records=1000 type=series
+| formatrecord
+	[(COUNT == null), "cfw-gray"] 
+	[(COUNT &lt; 20), "cfw-red"] 
+	[(COUNT &lt; 40), "cfw-orange"]  
+	[(COUNT &lt; 60), "cfw-yellow"] 
+	[(COUNT &lt; 80), "cfw-limegreen"] 
+	[true, "cfw-green"] 
+| sort meta(BY)
+| statsmatrix 
+	column=BOX_SIZE
+	row=meta(BY)
+	records=records() # makes an array of the records
+| chartfields
+	fields=fields(meta(BY)) # All fields except "BY" fields
+	by=[WAREHOUSE, CLASS]
+	type=sparkarea
+	x=TIME
+	y=COUNT
+	height="50px"
+	width="200px"</code></pre>
+`,
+	"commands/command_comment.html": `<p>Use this command to either add your own comments to your query, or to turn off other commands without having to remove them from the query.</p>
 
 <p>Following code will create 879 random records, adds a comment and turns of the 'distinct' command. 
 The keep command will still be executed.</p>
@@ -2487,7 +2631,8 @@ The keep command will still be executed.</p>
 <pre><code class="language-cfwquery">| source random records=879
 | comment "A guy named Rick was rolling here"
 | comment distinct FIRSTNAME | keep FIRSTNAME, LASTNAME VALUE INDEX</code></pre>
-`, "commands/command_crates.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=xhumN0TzfDc">Youtube</a> </p>
+`,
+	"commands/command_crates.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=xhumN0TzfDc">Youtube</a> </p>
 
 <p>The crates command is used to group records into 'crates'. Records with similar values will get the same create value added in a new field.
 This command is especially useful to make groups for statistical purposes and rounding time values for making time based statistics. 
@@ -2571,7 +2716,8 @@ This command is especially useful to make groups for statistical purposes and ro
 	x=CRATE
 	y=SUM
 	multichart=true</code></pre>
-`, "commands/command_decompose.html": `<p>This command is used to do statistical decomposition of time series into trend, seasonal and residual.
+`,
+	"commands/command_decompose.html": `<p>This command is used to do statistical decomposition of time series into trend, seasonal and residual.
 </p>
 
 <p>The following decompose example groups by WAREHOUSE AND ITEM and decomposes the data for each group:
@@ -2599,7 +2745,8 @@ This command is especially useful to make groups for statistical purposes and ro
 	height="300"
 	multichart=true
 	multichartcolumns=1</code></pre>
-`, "commands/command_display.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=tAkI2MJoqB8&pp=0gcJCa0JAYcqIYzv">Youtube</a> </p>
+`,
+	"commands/command_display.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=tAkI2MJoqB8&pp=0gcJCa0JAYcqIYzv">Youtube</a> </p>
 		
 <p>This command lets you change how the data is rendered. By default data is rendered as a table. 
 With the 'as' parameter you can choose the renderer that will be used to display the data.</p>
@@ -2679,7 +2826,65 @@ The parameter 'store' is accepted, but does not do anything in JavaScript: there
 | display as=table
 	download = false
 	# menu=button # above buttons do not work when the menu is displayed as a button</code></pre>
-`, "commands/command_displayfields.html": '<p>This command lets you define how values of fields should be rendered. This is useful when the field contains an array of objects.\nIt works very similar to the display-command, except that it is not applied to the main result but to the fields.\nThis command is often combined with aggregation commands (stats, statsmatrix, aggregate ...) that are using the aggregation function records().\n</p>\n\n\n<p>Following example makes a statsmatrix of ITEMS and CLASSES, makes an array of records and shows them in traffic lights style.\nToo hard to explain, just copy and paste below code and look for yourself.\n</p>\n<pre><code class="language-cfwquery">| meta BY = [ITEM]\n| source random records=100 type=series\n| formatrecord\n	[(COUNT == null), "cfw-gray"] \n	[(COUNT &lt; 20), "cfw-red"] \n	[(COUNT &lt; 40), "cfw-orange"]  \n	[(COUNT &lt; 60), "cfw-yellow"] \n	[(COUNT &lt; 80), "cfw-limegreen"] \n	[true, "cfw-green"] \n| statsmatrix \n	column=CLASS\n	row=meta(BY)\n	records=records() # makes an array of the whole records\n| displayfields\n	fields=fields(meta(BY)) # All fields except BY fields\n	as=tileandbar\n	visiblefields=[FIRSTNAME,LASTNAME]\n	height="100px"\n	#width="100px"</code></pre>\n', "commands/command_distinct.html": '<p>Distinct will filter the records by the values of the chosen fields. \nIt will only keep the first record that has a certain value. \nEvery following record with the same value will be removed. </p>\n\n<p>Following code will create 5000 random records and deduplicates them by FIRSTNAME:</p>\n\n<pre><code class="language-cfwquery">source random records=5000\n| distinct FIRSTNAME</code></pre>\n\n\n<p>Will remove duplicates based on a combination of LASTNAME and LIKES_TIRAMISU:</p>\n<pre><code class="language-cfwquery">source random records=5000\n| distinct LASTNAME, LIKES_TIRAMISU</code></pre>\n\n\n<p>By default, whitespaces are removed from the beginning and end of the values, if you want to keep the whitespaces you can set the trim parameter to false:</p>\n<pre><code class="language-cfwquery">source random records=5000\n| distinct trim=false LASTNAME, LIKES_TIRAMISU</code></pre>\n', "commands/command_each.html": '<p>This command executes the given functions for every command.  If you need to execute functions once per query, use the execute-command.</p>\n\n<p>Here is an example that counts the total number of records using the each-command (this can also be achieved using the aggregate-command):</p>\n\n<pre><code class="language-cfwquery">| source random records = 1000\n| each globals(TOTAL, count()+1)\n| await\n| set TOTAL = g(TOTAL)</code></pre>\n', "commands/command_else.html": `<p>The else-command is used to start an else- or elseif-block in an if-statement.
+`,
+	"commands/command_displayfields.html": `<p>This command lets you define how values of fields should be rendered. This is useful when the field contains an array of objects.
+It works very similar to the display-command, except that it is not applied to the main result but to the fields.
+This command is often combined with aggregation commands (stats, statsmatrix, aggregate ...) that are using the aggregation function records().
+</p>
+
+
+<p>Following example makes a statsmatrix of ITEMS and CLASSES, makes an array of records and shows them in traffic lights style.
+Too hard to explain, just copy and paste below code and look for yourself.
+</p>
+<pre><code class="language-cfwquery">| meta BY = [ITEM]
+| source random records=100 type=series
+| formatrecord
+	[(COUNT == null), "cfw-gray"] 
+	[(COUNT &lt; 20), "cfw-red"] 
+	[(COUNT &lt; 40), "cfw-orange"]  
+	[(COUNT &lt; 60), "cfw-yellow"] 
+	[(COUNT &lt; 80), "cfw-limegreen"] 
+	[true, "cfw-green"] 
+| statsmatrix 
+	column=CLASS
+	row=meta(BY)
+	records=records() # makes an array of the whole records
+| displayfields
+	fields=fields(meta(BY)) # All fields except BY fields
+	as=tileandbar
+	visiblefields=[FIRSTNAME,LASTNAME]
+	height="100px"
+	#width="100px"</code></pre>
+`,
+	"commands/command_distinct.html": `<p>Distinct will filter the records by the values of the chosen fields. 
+It will only keep the first record that has a certain value. 
+Every following record with the same value will be removed. </p>
+
+<p>Following code will create 5000 random records and deduplicates them by FIRSTNAME:</p>
+
+<pre><code class="language-cfwquery">source random records=5000
+| distinct FIRSTNAME</code></pre>
+
+
+<p>Will remove duplicates based on a combination of LASTNAME and LIKES_TIRAMISU:</p>
+<pre><code class="language-cfwquery">source random records=5000
+| distinct LASTNAME, LIKES_TIRAMISU</code></pre>
+
+
+<p>By default, whitespaces are removed from the beginning and end of the values, if you want to keep the whitespaces you can set the trim parameter to false:</p>
+<pre><code class="language-cfwquery">source random records=5000
+| distinct trim=false LASTNAME, LIKES_TIRAMISU</code></pre>
+`,
+	"commands/command_each.html": `<p>This command executes the given functions for every command.  If you need to execute functions once per query, use the execute-command.</p>
+
+<p>Here is an example that counts the total number of records using the each-command (this can also be achieved using the aggregate-command):</p>
+
+<pre><code class="language-cfwquery">| source random records = 1000
+| each globals(TOTAL, count()+1)
+| await
+| set TOTAL = g(TOTAL)</code></pre>
+`,
+	"commands/command_else.html": `<p>The else-command is used to start an else- or elseif-block in an if-statement.
 </p>
 
 <p>Simple example of an else-statement:</p>
@@ -2718,7 +2923,29 @@ The parameter 'store' is accepted, but does not do anything in JavaScript: there
 			, [], "cfw-red"
 			]
 | sort VALUE</code></pre>
-`, "commands/command_end.html": '<p>The end-command is used to end an if-statement.\n</p>\n\n<pre><code class="language-cfwquery">| source random records = 20\n| if (VALUE &lt; 50)\n	| set SIZE = "Small"\n| end\n| sort VALUE</code></pre>\n', "commands/command_execute.html": '<p>This command executes the given functions once per query. If you need to execute functions for every record, use the each-command.</p>\n\n<p>Following query uses the command to offset the timeframe for a second query:</p>\n<pre><code class="language-cfwquery">| globals multidisplay=2\n| source random records = 10\n| keep TIME\n;\n# offset earliest/latest by one day, alternatively you can use earliestSet() or latestSet()\n| execute timeframeoffset(0,-1, "d")\n| source random records = 10\n| keep TIME</code></pre>\n', "commands/command_filter.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=p-fDGXcPn5I">Youtube</a> </p>
+`,
+	"commands/command_end.html": `<p>The end-command is used to end an if-statement.
+</p>
+
+<pre><code class="language-cfwquery">| source random records = 20
+| if (VALUE &lt; 50)
+	| set SIZE = "Small"
+| end
+| sort VALUE</code></pre>
+`,
+	"commands/command_execute.html": `<p>This command executes the given functions once per query. If you need to execute functions for every record, use the each-command.</p>
+
+<p>Following query uses the command to offset the timeframe for a second query:</p>
+<pre><code class="language-cfwquery">| globals multidisplay=2
+| source random records = 10
+| keep TIME
+;
+# offset earliest/latest by one day, alternatively you can use earliestSet() or latestSet()
+| execute timeframeoffset(0,-1, "d")
+| source random records = 10
+| keep TIME</code></pre>
+`,
+	"commands/command_filter.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=p-fDGXcPn5I">Youtube</a> </p>
 
 <p>Filters fields based on the conditions you specify.</p>
 
@@ -2793,7 +3020,8 @@ The following filter will evaluate always to true as all conditions are true.</p
 	AND (null AND true) == false
 	AND (null OR true) == true 
 </code></pre>
-`, "commands/command_formatboxplot.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=2ronjgzje2Y">Youtube</a> </p>
+`,
+	"commands/command_formatboxplot.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=2ronjgzje2Y">Youtube</a> </p>
 
 <p>Creates a new field and formats the specified values as a boxplot.</p>
 
@@ -2904,7 +3132,32 @@ Let's also add QUEUED and REPORTED to let our boxes be real boxplots:</p>
 		, true, "green" 
 	)
 </code></pre>
-`, "commands/command_formatcss.html": '<p>Add the style to the specified fields. This command is useful if you want to format fields based on values of other fields.</p>\n\n<p>Following query will format the fields LOCATION and FIRSTNAME. The CSS will be determined using the case function, evaluating the values of other fields. </p>\n<pre><code class="language-cfwquery">| source random\n| formatcss\n	fields = [LOCATION, FIRSTNAME]\n	style = case(\n				(LIKES_TIRAMISU AND VALUE > 50 )\n					, "background-color: purple; \n					   color: yellow; \n					   padding: 5px; "\n					   \n				, (LIKES_TIRAMISU AND VALUE &lt;= 50 AND  INDEX &lt;= 20)\n					, "background-color: yellow; \n					   color: purple; \n					   padding: 5px; "\n					   \n				, true\n					, "background-color: blue; \n					   color: white; \n					   padding: 5px; \n					   font-size: xx-small;"\n			)</code></pre>\n', "commands/command_formatfield.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=hMf2U8TuqVY">Youtube</a> </p>
+`,
+	"commands/command_formatcss.html": `<p>Add the style to the specified fields. This command is useful if you want to format fields based on values of other fields.</p>
+
+<p>Following query will format the fields LOCATION and FIRSTNAME. The CSS will be determined using the case function, evaluating the values of other fields. </p>
+<pre><code class="language-cfwquery">| source random
+| formatcss
+	fields = [LOCATION, FIRSTNAME]
+	style = case(
+				(LIKES_TIRAMISU AND VALUE > 50 )
+					, "background-color: purple; 
+					   color: yellow; 
+					   padding: 5px; "
+					   
+				, (LIKES_TIRAMISU AND VALUE &lt;= 50 AND  INDEX &lt;= 20)
+					, "background-color: yellow; 
+					   color: purple; 
+					   padding: 5px; "
+					   
+				, true
+					, "background-color: blue; 
+					   color: white; 
+					   padding: 5px; 
+					   font-size: xx-small;"
+			)</code></pre>
+`,
+	"commands/command_formatfield.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=hMf2U8TuqVY">Youtube</a> </p>
 
 <p>This command lets you adjust how the values of fields are displayed. 
 There are various formatters that you can find in the section 'Available Formatters'.
@@ -3058,7 +3311,8 @@ When multiple conditions are specified, you can specify 'OR' to make the conditi
 				[prefix, "!!! "]
 			]
 	]</code></pre>
-`, "commands/command_formatlink.html": `<p>Makes the specified fields into links.</p>
+`,
+	"commands/command_formatlink.html": `<p>Makes the specified fields into links.</p>
 
 <p>Following code will rename three fields. </p>
 <pre><code class="language-cfwquery">| source random 
@@ -3071,7 +3325,75 @@ When multiple conditions are specified, you can specify 'OR' to make the conditi
 | formatfield # can be combined to a certain degree with formatfield
 	FIRSTNAME = ['css', "font-weight", "bold"]
 	LOCATION= [align, "center"]</code></pre>
-`, "commands/command_formatquery.html": '<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=iAyDBl0WaMo">Youtube</a> </p>\n\n<p>Creates a new field which contains a button that executes a query when clicked. The results will be shown in a modal panel.\nThe modal panel will have a query editor and the result below it. With this you can adjust the query as needed.\nThis is one way to get more details for your data. In case you want to display the data directly in the main result, you can use the subquery function.\n</p>\n\n\n<h3>Minimal Example</h3>\n<p>Following is a minimal example on how to create a box plot. In this case we only get a simple box and the result ends up looking like a gantt chart: </p>\n<pre><code class="language-cfwquery">| source random\n| formatquery\n	query = `| source random records=1000 | filter FIRSTNAME == \'`+FIRSTNAME+`\' `\n</code></pre>\n\n\n<h3>Advanced Example</h3>\n<p>Following is a more advanced example that customizes the fieldame, the button and the title of the modal panel: </p>\n<pre><code class="language-cfwquery">| source random\n| formatquery\n	field = "Details"\n	label = "More"\n	title = "Show all with name " + FIRSTNAME\n	query = \n`| source random records=1000\n| filter \n	FIRSTNAME == \'`+FIRSTNAME+`\'\n	LIKES_TIRAMISU == true\n| formatrecord 	\n	[(VALUE == null), "cfw-gray"] \n	[(VALUE &lt; 70), "cfw-green"] \n	[(VALUE  &lt; 90), "cfw-orange"] \n	[true, "cfw-red"] \n| display as = properties`\n| display as=table</code></pre>\n\n\n<h3>Multiple Queries</h3>\n<p>You can use multiple formatquery commands to give different options to your users. For example, \nthe following gives the possibilities to filter by name and display data as a chart:</p>\n<pre><code class="language-cfwquery">| source random\n\n| formatquery\n	field = "Filter"\n	label = "Filter"\n	title = "Show all with name " + FIRSTNAME\n	query = \n`| source random records=1000\n| filter FIRSTNAME == \'`+FIRSTNAME+`\'\n| display as = properties`\n\n| formatquery\n	field = "Chart"\n	label = "Chart"\n	title = "Statistics for "+ FIRSTNAME\n	query = \n`| source random records=100 type="stats" seriesCount = 1\n| chart \n	type = line\n	x = TIME \n	y = [MIN, AVG, P90, MAX]\n	tension = 0.4 # 0 to 1, makes lines smoother\n	height=\'50vh\'\n	pointradius=2`\n	\n| display as=table</code></pre>\n', "commands/command_formatrecord.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=xiC3hZPWnuc">Youtube</a> </p>
+`,
+	"commands/command_formatquery.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=iAyDBl0WaMo">Youtube</a> </p>
+
+<p>Creates a new field which contains a button that executes a query when clicked. The results will be shown in a modal panel.
+The modal panel will have a query editor and the result below it. With this you can adjust the query as needed.
+This is one way to get more details for your data. In case you want to display the data directly in the main result, you can use the subquery function.
+</p>
+
+
+<h3>Minimal Example</h3>
+<p>Following is a minimal example on how to create a box plot. In this case we only get a simple box and the result ends up looking like a gantt chart: </p>
+<pre><code class="language-cfwquery">| source random
+| formatquery
+	query = \`| source random records=1000 | filter FIRSTNAME == '\`+FIRSTNAME+\`' \`
+</code></pre>
+
+
+<h3>Advanced Example</h3>
+<p>Following is a more advanced example that customizes the fieldame, the button and the title of the modal panel: </p>
+<pre><code class="language-cfwquery">| source random
+| formatquery
+	field = "Details"
+	label = "More"
+	title = "Show all with name " + FIRSTNAME
+	query = 
+\`| source random records=1000
+| filter 
+	FIRSTNAME == '\`+FIRSTNAME+\`'
+	LIKES_TIRAMISU == true
+| formatrecord 	
+	[(VALUE == null), "cfw-gray"] 
+	[(VALUE &lt; 70), "cfw-green"] 
+	[(VALUE  &lt; 90), "cfw-orange"] 
+	[true, "cfw-red"] 
+| display as = properties\`
+| display as=table</code></pre>
+
+
+<h3>Multiple Queries</h3>
+<p>You can use multiple formatquery commands to give different options to your users. For example, 
+the following gives the possibilities to filter by name and display data as a chart:</p>
+<pre><code class="language-cfwquery">| source random
+
+| formatquery
+	field = "Filter"
+	label = "Filter"
+	title = "Show all with name " + FIRSTNAME
+	query = 
+\`| source random records=1000
+| filter FIRSTNAME == '\`+FIRSTNAME+\`'
+| display as = properties\`
+
+| formatquery
+	field = "Chart"
+	label = "Chart"
+	title = "Statistics for "+ FIRSTNAME
+	query = 
+\`| source random records=100 type="stats" seriesCount = 1
+| chart 
+	type = line
+	x = TIME 
+	y = [MIN, AVG, P90, MAX]
+	tension = 0.4 # 0 to 1, makes lines smoother
+	height='50vh'
+	pointradius=2\`
+	
+| display as=table</code></pre>
+`,
+	"commands/command_formatrecord.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=xiC3hZPWnuc">Youtube</a> </p>
 
 <p>Formats the record with colors based on the conditions you specify.
 The conditions are specified as arrays. The first element of the array is the condition to evaluate. 
@@ -3118,7 +3440,8 @@ If you want to specify a default case, use 'true' as the condition.
 	VALUE=postfix,"%" 
 	VALUE=css,"font-size","24px"
 | | display as=statusmap menu=false</code></pre>
-`, "commands/command_forwardfill.html": `<p>This command will do changepoint detection using a Sliding Window Change Detection Algorithm.
+`,
+	"commands/command_forwardfill.html": `<p>This command will do changepoint detection using a Sliding Window Change Detection Algorithm.
 You can group the statistics by specific fields using the by-parameter.
 Values should be sorted by time before using this command.
 The window size used for the calculations will be half the defined period.
@@ -3163,7 +3486,8 @@ Results will be booleans, which can also be displayed with the chart command.
 	y=["COUNT", "PRICE"]
 	height="300"
 	multichart=true</code></pre>
-`, "commands/command_globals.html": `<p>The globals command is used to add custom properties to all queries query. These global properties are case sensitive.</p>
+`,
+	"commands/command_globals.html": `<p>The globals command is used to add custom properties to all queries query. These global properties are case sensitive.</p>
 
 <p>The following globals will fulfill specific functions:</p>
 <ul>
@@ -3246,7 +3570,8 @@ Each row get's filled up until it's width get's about 100%. Here is an example t
 ; | meta multipercent = 20 $dataAndChart$
 ; | meta multipercent = 30 $dataAndChart$
 ; | meta multipercent = 40 $dataAndChart$</code></pre>
-`, "commands/command_hide.html": `<p>This command hides the fields from the UI but the data is still there. 
+`,
+	"commands/command_hide.html": `<p>This command hides the fields from the UI but the data is still there. 
 In most cases you want to use the remove-command for performance reasons.
 This command is useful to provide additional data that is not shown in the UI but will be in downloaded data.</p>
 
@@ -3256,7 +3581,8 @@ This command is useful to provide additional data that is not shown in the UI bu
 | hide INDEX TIME, FIRSTNAME, LASTNAME, VALUE
 | display
 	download = true </code></pre>
-`, "commands/command_if.html": `<p>The if-command is used to start and if-statement and introduce flow control into your query.
+`,
+	"commands/command_if.html": `<p>The if-command is used to start and if-statement and introduce flow control into your query.
 When using if-command, consider the following:</p>
 <ul>
 	<li><b>Ending with End:&nbsp;</b>All if-statements have to be ended with the end-command. </li>
@@ -3317,7 +3643,8 @@ When using if-command, consider the following:</p>
 			, [], ""
 			]
 | sort VALUE</code></pre>
-`, "commands/command_index.html": `<p>Used to calculate index in percent or a custom base for the values for a field.
+`,
+	"commands/command_index.html": `<p>Used to calculate index in percent or a custom base for the values for a field.
 Can group the statistics by specific fields using the by-parameter.
 </p>
 
@@ -3357,7 +3684,21 @@ Can group the statistics by specific fields using the by-parameter.
 	x=TIME
 	y=['index']
 	height="500"</code></pre>
-`, "commands/command_keep.html": '<p>Keep is used to only keep the fields you want to display in the results. \nIt is helpful to reduce execution time and resource usage. It is also used to change the order of the fields.</p>\n\n<p>Following code will create 1000 random records, and only keep the five specified fields:</p>\n\n<pre><code class="language-cfwquery">| source random\n| keep INDEX, TIME, FIRSTNAME, LASTNAME, VALUE</code></pre>\n\n\n<p>If you want to move around fields, use the move command instead:</p>\n<pre><code class="language-cfwquery">| source random \n| move before=ID LIKES_TIRAMISU</code></pre>\n', "commands/command_maparrays.html": `<p>This command allows you to map two or more arrays to an array of objects.
+`,
+	"commands/command_keep.html": `<p>Keep is used to only keep the fields you want to display in the results. 
+It is helpful to reduce execution time and resource usage. It is also used to change the order of the fields.</p>
+
+<p>Following code will create 1000 random records, and only keep the five specified fields:</p>
+
+<pre><code class="language-cfwquery">| source random
+| keep INDEX, TIME, FIRSTNAME, LASTNAME, VALUE</code></pre>
+
+
+<p>If you want to move around fields, use the move command instead:</p>
+<pre><code class="language-cfwquery">| source random 
+| move before=ID LIKES_TIRAMISU</code></pre>
+`,
+	"commands/command_maparrays.html": `<p>This command allows you to map two or more arrays to an array of objects.
 This function was created out of the need to have the possibility to convert API responses, that return 1 record with multiple arrays of column data.
 These arrays of column data can be converted into actual records using this command. 
 </p>
@@ -3391,7 +3732,8 @@ These arrays of column data can be converted into actual records using this comm
 	fields = FIRSTNAME 
 	style =  "background-color: " + randomColorGroup(FIRSTNAME)
 			+"; color: white"</code></pre>
-`, "commands/command_message.html": `<p>This command can be used to show messages to the user based on data from the </p>
+`,
+	"commands/command_message.html": `<p>This command can be used to show messages to the user based on data from the </p>
 
 <p>Following code will create 300 random records, and creates various messages based on a number value:</p>
 
@@ -3403,7 +3745,8 @@ These arrays of column data can be converted into actual records using this comm
 	[(VALUE > 96), "WARNING", "Value is: "+VALUE]
 	[(VALUE > 94), "INFO", "Value is: "+VALUE]
 	[(VALUE > 80), "SUCCESS", "Value is: "+VALUE]</code></pre>
-`, "commands/command_metadata.html": `<p>The metadata command is used to add custom properties to a query.</p>
+`,
+	"commands/command_metadata.html": `<p>The metadata command is used to add custom properties to a query.</p>
 
 <p>The following properties will also be used by the query engine itself:</p>
 <ul>
@@ -3464,7 +3807,8 @@ Each row get's filled up until it's width get's about 100%. Here is an example t
 ; | meta multipercent = 20 $dataAndChart$
 ; | meta multipercent = 30 $dataAndChart$
 ; | meta multipercent = 40 $dataAndChart$</code></pre>
-`, "commands/command_mimic.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=ypQtTs9AbK0">Youtube</a> </p>
+`,
+	"commands/command_mimic.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=ypQtTs9AbK0">Youtube</a> </p>
 
 <p>This command is used to mimic the behavior of a previous query.
 It is useful to copy a query that you want to execute with different parameters(specified with command 'metadata' or 'globals') without having to write the 
@@ -3555,7 +3899,8 @@ Additionally you can override metadata and therefore parameterize your query.
 	custom=["X","Y","Z"] # set metadata for this query
 | mimic name="test" remove=[metadata, keep]  # select query "test" and remove commands "metadata" and "keep"
 | keep CUSTOM, VALUE # define keep for this query</code></pre>
-`, "commands/command_movavg.html": `<p>Used to calculate simple moving average values for a field.
+`,
+	"commands/command_movavg.html": `<p>Used to calculate simple moving average values for a field.
 Can group the statistics by specific fields using the by-parameter.
 Values should be properly sorted before using this command.
 </p>
@@ -3580,7 +3925,8 @@ Values should be properly sorted before using this command.
 	y=[META(FIELD), 'SMA-5', 'SMA-10', 'SMA-30', 'SMA-60' ]
 	ymin=null
 	height="500"</code></pre>
-`, "commands/command_movdiff.html": `<p>Used to calculate moving difference in percent for the values for a field.
+`,
+	"commands/command_movdiff.html": `<p>Used to calculate moving difference in percent for the values for a field.
 Can group the statistics by specific fields using the by-parameter.
 This can be combined with the command movavg to smooth out the curve. The values returned by this command indicate trend direction.
 Positive values indicate rising values, negative values indicate declining values.
@@ -3603,7 +3949,28 @@ Values should be properly sorted before using this command.
 	y=['sma', 'movdiff']
 	ymin=null
 	height="500"</code></pre>
-`, "commands/command_move.html": '<p>The move command is used to move fields before or after another field, for example to order columns in a table.</p>\n\n\n<p>Following code will create random records, and moves the LIKES_TIRAMISU field before the ID field:</p>\n<pre><code class="language-cfwquery">| source random \n| move before=ID LIKES_TIRAMISU</code></pre>\n\n\n<p>Following moves two fields after the ID field:</p>\n\n<pre><code class="language-cfwquery">| source random \n| move after=ID TIME LAST_LOGIN </code></pre>\n\n\n<p>You can combine move with before and after, as well as define the fieldnames comma-separated or as an array:</p>\n\n<pre><code class="language-cfwquery">| source random \n| move before=ID INDEX, LIKES_TIRAMISU\n| move after=ID ["TIME", "LAST_LOGIN"]</code></pre>\n', "commands/command_movoutlier.html": `<p>This command will detect outliers based on a modified Z-score. For every value, the distance to the median of the surrounding values is compared
+`,
+	"commands/command_move.html": `<p>The move command is used to move fields before or after another field, for example to order columns in a table.</p>
+
+
+<p>Following code will create random records, and moves the LIKES_TIRAMISU field before the ID field:</p>
+<pre><code class="language-cfwquery">| source random 
+| move before=ID LIKES_TIRAMISU</code></pre>
+
+
+<p>Following moves two fields after the ID field:</p>
+
+<pre><code class="language-cfwquery">| source random 
+| move after=ID TIME LAST_LOGIN </code></pre>
+
+
+<p>You can combine move with before and after, as well as define the fieldnames comma-separated or as an array:</p>
+
+<pre><code class="language-cfwquery">| source random 
+| move before=ID INDEX, LIKES_TIRAMISU
+| move after=ID ["TIME", "LAST_LOGIN"]</code></pre>
+`,
+	"commands/command_movoutlier.html": `<p>This command will detect outliers based on a modified Z-score. For every value, the distance to the median of the surrounding values is compared
 with the median of all these distances. If more than half of the surrounding values are equal, the average of the distances is used instead.
 You can group the statistics by specific fields using the by-parameter.
 Results will be booleans, which can also be displayed with the chart command.
@@ -3636,7 +4003,8 @@ Results will be booleans, which can also be displayed with the chart command.
 	height="200"
 	multichart=true
 </code></pre>
-`, "commands/command_movstdev.html": `<p>Used to calculate moving standard deviation values for a field.
+`,
+	"commands/command_movstdev.html": `<p>Used to calculate moving standard deviation values for a field.
 Can group the statistics by specific fields using the by-parameter.
 Values should be properly sorted before using this command.
 </p>
@@ -3661,7 +4029,8 @@ Values should be properly sorted before using this command.
 	y=[META(FIELD), 'stdev-5', 'stdev-10', 'stdev-30', 'stdev-60' ]
 	ymin=null
 	height="500"</code></pre>
-`, "commands/command_nullto.html": `<p>The nullto command is used to replace nulls with another value. This is useful to handle situations where nulls would lead to problems.
+`,
+	"commands/command_nullto.html": `<p>The nullto command is used to replace nulls with another value. This is useful to handle situations where nulls would lead to problems.
 You can specify the new value and also the fields which you want to replace null values in.
 </p>
 
@@ -3678,7 +4047,8 @@ Following will only replace null values in the field 'UUID':</p>
 <pre><code class="language-cfwquery">| source random type=various
 | set UUID=if(random(0,100) > 50, UUID, null ) # add some null values 
 | nullto value="n/a" fields=[UUID]</code></pre>
-`, "commands/command_outlier.html": `<p>This command will detect outliers based on Inter-Quantile-Range(IQR).
+`,
+	"commands/command_outlier.html": `<p>This command will detect outliers based on Inter-Quantile-Range(IQR).
 You can group the statistics by specific fields using the by-parameter.
 Results will be booleans, which can also be displayed with the chart command.
 </p>
@@ -3707,7 +4077,8 @@ Results will be booleans, which can also be displayed with the chart command.
 	y=[COUNT, 'outlier']
 	height="300"
 	multichart=true</code></pre>
-`, "commands/command_paramdefaults.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=3lVQxsboyrM">Youtube</a> </p>
+`,
+	"commands/command_paramdefaults.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=3lVQxsboyrM">Youtube</a> </p>
 
 <p>The paramdefaults command is used to add default values for parameters. These parameter properties are case sensitive.</p>
 
@@ -3726,7 +4097,8 @@ Results will be booleans, which can also be displayed with the chart command.
 	HELLO_VALUE = param('hello') 
 	# returns null if not set, as there is no default, parameter value otherwise
 	BOOLEAN_VALUE = param('boolean') </code></pre>
-`, "commands/command_parsecsv.html": `<p>The parseCSV command helps to turning strings of comma-separated-values(CSV) into processable values.
+`,
+	"commands/command_parsecsv.html": `<p>The parseCSV command helps to turning strings of comma-separated-values(CSV) into processable values.
 This command can be very useful if you get CSV as part of a response, line in a table cell or in a JSON field.</p>
 
 
@@ -3803,7 +4175,8 @@ Here is an example that uses the skip-command to remove some lines that are in t
 | parsecsv line
 	separator="|"
 | unbox line replace=true</code></pre>
-`, "commands/command_percentiles.html": `<p>The percentiles command will sort the values by the given field and calculates the percentile value for all the records.
+`,
+	"commands/command_percentiles.html": `<p>The percentiles command will sort the values by the given field and calculates the percentile value for all the records.
 This command is useful to create percentile distribution charts.
 The percentile is the percentage of the records that have the same or a lower value. Records with equal values have the same percentile.
 </p>
@@ -3887,14 +4260,58 @@ The percentile is the percentage of the records that have the same or a lower va
 	pointradius=2
 	spangaps=true
 	height="500px"</code></pre>
-`, "commands/command_psar.html": '<p>Used to calculate Parabolic SAR (stop and reverse) values for high and low fields.\nCan group the statistics by specific fields using the by-parameter.\nValues should be properly sorted before using this command.\n</p>\n\n<p>The following psar example groups by NAME and calculates the PSAR for the fields HIGH and LOW:\n</p>\n<pre><code class="language-cfwquery">| source random \n	type = trading \n	seriesCount = 2\n| psar \n	by=[NAME]\n	high="HIGH" low="LOW" name="PSAR" acceleration=0.2 accelerationMax=0.2 precision=3\n| chart\n	by= [NAME]\n	x = TIME\n	y = [CLOSE, PSAR]\n	height = 500</code></pre>\n', "commands/command_record.html": '<p>This command creates records manually and adds them to the end of the queue. \nIt is not possible to access any values from other records. </p>\n\n<p>Following query creates 5 records with the fields Type, Name and Grade:</p>\n\n<pre><code class="language-cfwquery">| record \n	[Type		, Name		, Grade] # first record contains the fieldnames\n	["Fruit"	, "Apple"	, "A"]\n	["Fruit"	, "Pear"	, "B"]\n	["Fruit"	, "Orange"	, "C"]\n	["Dessert"	, "Amaretti", "S"]\n	["Dessert"	, "Tiramisu", "SS", "8008"] # if fieldname is missing adds a default one</code></pre>\n\n\n<p>Following query will use the detected fieldnames and adds the values in order:</p>\n<pre><code class="language-cfwquery">|source random records=5\n| record names=false # use existing fields from previous records\n	["Fruit"	, "Apple"	, "A"] # first record is a record too if names=false\n	["Fruit"	, "Pear"	, "B"]\n	["Fruit"	, "Orange"	, "C"]\n	["Dessert"	, "Amaretti", "S"]\n	["Dessert"	, "Tiramisu", "SS", "666"]</code></pre>\n', "commands/command_remove.html": `<p>This command removes the fields from the records. The removed fields will not show up in the results. 
+`,
+	"commands/command_psar.html": `<p>Used to calculate Parabolic SAR (stop and reverse) values for high and low fields.
+Can group the statistics by specific fields using the by-parameter.
+Values should be properly sorted before using this command.
+</p>
+
+<p>The following psar example groups by NAME and calculates the PSAR for the fields HIGH and LOW:
+</p>
+<pre><code class="language-cfwquery">| source random 
+	type = trading 
+	seriesCount = 2
+| psar 
+	by=[NAME]
+	high="HIGH" low="LOW" name="PSAR" acceleration=0.2 accelerationMax=0.2 precision=3
+| chart
+	by= [NAME]
+	x = TIME
+	y = [CLOSE, PSAR]
+	height = 500</code></pre>
+`,
+	"commands/command_record.html": `<p>This command creates records manually and adds them to the end of the queue. 
+It is not possible to access any values from other records. </p>
+
+<p>Following query creates 5 records with the fields Type, Name and Grade:</p>
+
+<pre><code class="language-cfwquery">| record 
+	[Type		, Name		, Grade] # first record contains the fieldnames
+	["Fruit"	, "Apple"	, "A"]
+	["Fruit"	, "Pear"	, "B"]
+	["Fruit"	, "Orange"	, "C"]
+	["Dessert"	, "Amaretti", "S"]
+	["Dessert"	, "Tiramisu", "SS", "8008"] # if fieldname is missing adds a default one</code></pre>
+
+
+<p>Following query will use the detected fieldnames and adds the values in order:</p>
+<pre><code class="language-cfwquery">|source random records=5
+| record names=false # use existing fields from previous records
+	["Fruit"	, "Apple"	, "A"] # first record is a record too if names=false
+	["Fruit"	, "Pear"	, "B"]
+	["Fruit"	, "Orange"	, "C"]
+	["Dessert"	, "Amaretti", "S"]
+	["Dessert"	, "Tiramisu", "SS", "666"]</code></pre>
+`,
+	"commands/command_remove.html": `<p>This command removes the fields from the records. The removed fields will not show up in the results. 
 It is helpful to reduce execution time and resource usage.</p>
 
 <p>Following code will create 1'234 random records, and remove the five specified fields:</p>
 
 <pre><code class="language-cfwquery">| source random records=1234
 | remove INDEX TIME, FIRSTNAME, LASTNAME, VALUE</code></pre>
-`, "commands/command_rename.html": `<p>Renames the chosen fields. This command will change the order of the fields. Renamed fields will be put at the end of the list of fields.</p>
+`,
+	"commands/command_rename.html": `<p>Renames the chosen fields. This command will change the order of the fields. Renamed fields will be put at the end of the list of fields.</p>
 
 <p>Following code will rename three fields. </p>
 <pre><code class="language-cfwquery">| source random 
@@ -3912,7 +4329,8 @@ Following will remove the field LIKES_TIRAMISU and LAST_LOGIN will be given the 
 
 <pre><code class="language-cfwquery">| source random 
 | rename LAST_LOGIN=LIKES_TIRAMISU</code></pre>
-`, "commands/command_renameUseFirst.html": `<p>Renames all fields by using the values of the first row as the new names.
+`,
+	"commands/command_renameUseFirst.html": `<p>Renames all fields by using the values of the first row as the new names.
 If new names are identical, they will have a number as a suffix.
 This command is useful if the names of the fields are part of the data.</p>
 
@@ -3923,7 +4341,8 @@ This command is useful if the names of the fields are part of the data.</p>
 	, {"A": "Hera",   "B": 33,      "C": 44}
 ]'
 | renameUseFirst </code></pre>
-`, "commands/command_resultcompare.html": `<p>This compare the records of two results with each other.
+`,
+	"commands/command_resultcompare.html": `<p>This compare the records of two results with each other.
 The comparison follows the following rules:</p>
 <ul>
 	<li><b>Both Values Null&nbsp;:</b> The compare result is 'true'.</li>
@@ -4022,7 +4441,8 @@ The comparison follows the following rules:</p>
 	strings=true
 	booleans=true
 | sort "COUNT_%" reverse=true</code></pre>
-`, "commands/command_resultconcat.html": `<p>This command is used to concatenate two or more results of multiple queries into one.</p>
+`,
+	"commands/command_resultconcat.html": `<p>This command is used to concatenate two or more results of multiple queries into one.</p>
 
 <p>Following example executes 3 queries and then concatenates the result into one:
 </p>
@@ -4062,7 +4482,50 @@ Following executes two queries, then executes a third one and appends the result
 | metadata name = "Result One and Three"
 | source random records=30
 | resultconcat "Result One"</code></pre>
-`, "commands/command_resultcopy.html": '<p>This command is used to copy the results of one or more previous queries.\nThis is useful in case the same data should be displayed in different ways.</p>\n\n<p>Following example executes one query, copies its data and shows it as panels:\n</p>\n<pre><code class="language-cfwquery">| globals multidisplay=2\n| metadata name = "Original" \n| source random records=4\n| keep FIRSTNAME, LIKES_TIRAMISU, VALUE\n| display menu=false \n;\n| metadata name = "Copy"\n| resultcopy  #copy data of all previous queries\n| display as=panels menu=false</code></pre>\n\n\n<p>Following an advanced query using a template for formatting and copying in reverse order:\n</p>\n<pre><code class="language-cfwquery">| globals multidisplay=3\n| metadata name="format" template=true # this query will not execute unless when mimicked\n| execute\n| display menu=false \n| formatrecord \n	[(VALUE >= 80), "cfw-red"]\n	[(VALUE >= 40), "cfw-yellow"] \n	[(VALUE >= 0), "cfw-green"] \n;\n| metadata name = "Original" \n| source random records=4\n| keep FIRSTNAME, LIKES_TIRAMISU, VALUE\n| display menu=false \n| mimic name="format"\n;\n| metadata name = "CopyOne"\n| resultcopy "Original" # copy the original\n| mimic name="format"\n;\n| metadata name = "Copy"\n| resultcopy "Original", "CopyOne" # copy in reverse order\n| mimic name="format"\n| display as=tiles</code></pre>\n', "commands/command_resultjoin.html": `<p>This command is used to join two results together. This works in a similar way is with SQL joins.
+`,
+	"commands/command_resultcopy.html": `<p>This command is used to copy the results of one or more previous queries.
+This is useful in case the same data should be displayed in different ways.</p>
+
+<p>Following example executes one query, copies its data and shows it as panels:
+</p>
+<pre><code class="language-cfwquery">| globals multidisplay=2
+| metadata name = "Original" 
+| source random records=4
+| keep FIRSTNAME, LIKES_TIRAMISU, VALUE
+| display menu=false 
+;
+| metadata name = "Copy"
+| resultcopy  #copy data of all previous queries
+| display as=panels menu=false</code></pre>
+
+
+<p>Following an advanced query using a template for formatting and copying in reverse order:
+</p>
+<pre><code class="language-cfwquery">| globals multidisplay=3
+| metadata name="format" template=true # this query will not execute unless when mimicked
+| execute
+| display menu=false 
+| formatrecord 
+	[(VALUE >= 80), "cfw-red"]
+	[(VALUE >= 40), "cfw-yellow"] 
+	[(VALUE >= 0), "cfw-green"] 
+;
+| metadata name = "Original" 
+| source random records=4
+| keep FIRSTNAME, LIKES_TIRAMISU, VALUE
+| display menu=false 
+| mimic name="format"
+;
+| metadata name = "CopyOne"
+| resultcopy "Original" # copy the original
+| mimic name="format"
+;
+| metadata name = "Copy"
+| resultcopy "Original", "CopyOne" # copy in reverse order
+| mimic name="format"
+| display as=tiles</code></pre>
+`,
+	"commands/command_resultjoin.html": `<p>This command is used to join two results together. This works in a similar way is with SQL joins.
 This can become very handy if you cannot use SQL joins. 
 For example, if you want to join data from different data sources.
 </p>
@@ -4121,7 +4584,8 @@ It his highly recommended to set the limit parameter on your sources when using 
 | meta title=true name="Joined Result" 
 | resultjoin
 	on=( INDEX == INDEX AND LIKES_TIRAMISU == LIKES_TIRAMISU)</code></pre>
-`, "commands/command_resultremove.html": `<p>This command is used to remove one or more results.</p>
+`,
+	"commands/command_resultremove.html": `<p>This command is used to remove one or more results.</p>
 
 <p>Following example executes 3 queries and deletes the result with the name 'config' as it is empty:
 </p>
@@ -4137,7 +4601,8 @@ It his highly recommended to set the limit parameter on your sources when using 
 | metadata name = "Concat two &amp; three" title=true
 | resultconcat "two", "three" #concatenates and removes originals
 | resultremove "config" # remove result "config" as it would be shown as an empty result</code></pre>
-`, "commands/command_rsi.html": `<p>Used to calculate Relative Strength Index(RSI) values for a field.
+`,
+	"commands/command_rsi.html": `<p>Used to calculate Relative Strength Index(RSI) values for a field.
 Can group the statistics by specific fields using the by-parameter.
 Values should be properly sorted before using this command.
 </p>
@@ -4160,7 +4625,8 @@ Values should be properly sorted before using this command.
 	y=[META(FIELD), 'rsi6', 'rsi12']
 	ymin=null
 	height="500"</code></pre>
-`, "commands/command_score.html": `<p>The score command can be used to calculate a score based on multiple weighted evaluations.
+`,
+	"commands/command_score.html": `<p>The score command can be used to calculate a score based on multiple weighted evaluations.
 The scores are specified like:
 </p>
 <pre><code class="language-cfwquery"># name: is the name of the score
@@ -4227,7 +4693,8 @@ totalScore = sumWeightedScores / sumWeights;
 	SCORE = ['align', 'right']
 	SCORE = ['postfix', ' %']
 	DETAILS = ['list', "bullets", "10px", false]</code></pre>
-`, "commands/command_set.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://youtu.be/6aqmGm178Ws">Youtube</a> </p>
+`,
+	"commands/command_set.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://youtu.be/6aqmGm178Ws">Youtube</a> </p>
 
 <p>Sets a value for a field.
 </p>
@@ -4249,7 +4716,45 @@ totalScore = sumWeightedScores / sumWeights;
 | formatfield 
 	CONCATENATE=['link', "Link", "button", "blank"]
 	ONE_THIRD_SQUARE=['decimals', 2]</code></pre>
-`, "commands/command_skip.html": '<p>This command skips a certain amount of records at the end or beginning of all records.</p>\n\n\n<p>Following query creates 10 records and skips the last:</p>\n<pre><code class="language-cfwquery">| source random records = 10\n| set INDEX = INDEX + 1\n| skip </code></pre>\n\n\n<p>Following query creates 10 records and skips the last 3:</p>\n<pre><code class="language-cfwquery">| source random records = 10\n| set INDEX = INDEX + 1\n| skip 3 </code></pre>\n\n\n<p>Following query creates 10 records and skips the first 3:</p>\n<pre><code class="language-cfwquery">| source random records = 10\n| set INDEX = INDEX + 1\n| skip 3 \n	first = true</code></pre>\n', "commands/command_sort.html": '<p>Use the sort command to sort the records by one or multiple fields.</p>\n\n<p>The following command sorts by the three fields in ascending order(reverse=false) and puts the nulls in the LASTNAME last while sorting(reversenulls=true). \nThe formatrecord command visualizes the order by adding colors based on the first character of the LASTNAME.\n</p>\n\n<pre><code class="language-cfwquery">| source random records=500\n| sort FIRSTNAME, LASTNAME, LIKES_TIRAMISU reverse=false reversenulls=true\n| formatrecord \n	[(LASTNAME ~="^[A-E]"), "cfw-green"] \n	[(LASTNAME ~="^[F-J]"), "cfw-limegreen"] \n	[(LASTNAME ~="^[K-O]"), "cfw-yellow"] \n	[(LASTNAME ~="^[P-T]"), "cfw-orange"] \n	[(LASTNAME ~="^[U-Z]"), "cfw-red"]\n	[(LASTNAME == null), "#3a0756"] </code></pre>\n', "commands/command_source.html": `<p>Source is the main command of this query language, as it is the one that will bring the data into your query.
+`,
+	"commands/command_skip.html": `<p>This command skips a certain amount of records at the end or beginning of all records.</p>
+
+
+<p>Following query creates 10 records and skips the last:</p>
+<pre><code class="language-cfwquery">| source random records = 10
+| set INDEX = INDEX + 1
+| skip </code></pre>
+
+
+<p>Following query creates 10 records and skips the last 3:</p>
+<pre><code class="language-cfwquery">| source random records = 10
+| set INDEX = INDEX + 1
+| skip 3 </code></pre>
+
+
+<p>Following query creates 10 records and skips the first 3:</p>
+<pre><code class="language-cfwquery">| source random records = 10
+| set INDEX = INDEX + 1
+| skip 3 
+	first = true</code></pre>
+`,
+	"commands/command_sort.html": `<p>Use the sort command to sort the records by one or multiple fields.</p>
+
+<p>The following command sorts by the three fields in ascending order(reverse=false) and puts the nulls in the LASTNAME last while sorting(reversenulls=true). 
+The formatrecord command visualizes the order by adding colors based on the first character of the LASTNAME.
+</p>
+
+<pre><code class="language-cfwquery">| source random records=500
+| sort FIRSTNAME, LASTNAME, LIKES_TIRAMISU reverse=false reversenulls=true
+| formatrecord 
+	[(LASTNAME ~="^[A-E]"), "cfw-green"] 
+	[(LASTNAME ~="^[F-J]"), "cfw-limegreen"] 
+	[(LASTNAME ~="^[K-O]"), "cfw-yellow"] 
+	[(LASTNAME ~="^[P-T]"), "cfw-orange"] 
+	[(LASTNAME ~="^[U-Z]"), "cfw-red"]
+	[(LASTNAME == null), "#3a0756"] </code></pre>
+`,
+	"commands/command_source.html": `<p>Source is the main command of this query language, as it is the one that will bring the data into your query.
 It lets you choose one of the registered sources and that will be used to fetch data.</p>
 
 <p>The first parameter of the source command is the source name. 
@@ -4393,7 +4898,37 @@ Following is an example on how to setup a pagination with time steps:</p>
 	
 | formatfield
 	[earliest, latest, INITIAL_LATEST] = timestamp</code></pre>
-`, "commands/command_stats.html": '<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=veW82E2phE4">Youtube</a> </p>\n\n<p>Used to create statistical values from records.\n</p>\n\n<p>The following example generates sample records and creates statistical values grouped by LASTNAME and Tiramisu preference:\n</p>\n<pre><code class="language-cfwquery">| source random records=10000\n| stats by=[LASTNAME] \n	# regular count \n	COUNT=count() \n	# count values that are not null or empty string\n	COUNT_NO_NULLS=count(LIKES_TIRAMISU) \n	#count all values, same as count()\n	COUNT_WITH_NULLS=count(LIKES_TIRAMISU, true) \n	# count nulls only\n	NUMBER_OF_NULLS=countnulls(LIKES_TIRAMISU) \n	# various statistics\n	MIN=min(VALUE) \n	AVG=avg(VALUE) \n	MAX=max(VALUE)\n	SUM=sum(VALUE)\n	MEDIAN=median(VALUE)\n	#using percentile function without defining percentile will result in median	\n	"50th"=perc(VALUE)	\n	"80th"=perc(VALUE, 80)	\n	"90th"=perc(VALUE, 90)	\n| sort LASTNAME</code></pre>\n', "commands/command_statsmatrix.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=kX9FGuc7mWY">Youtube</a> </p>
+`,
+	"commands/command_stats.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=veW82E2phE4">Youtube</a> </p>
+
+<p>Used to create statistical values from records.
+</p>
+
+<p>The following example generates sample records and creates statistical values grouped by LASTNAME and Tiramisu preference:
+</p>
+<pre><code class="language-cfwquery">| source random records=10000
+| stats by=[LASTNAME] 
+	# regular count 
+	COUNT=count() 
+	# count values that are not null or empty string
+	COUNT_NO_NULLS=count(LIKES_TIRAMISU) 
+	#count all values, same as count()
+	COUNT_WITH_NULLS=count(LIKES_TIRAMISU, true) 
+	# count nulls only
+	NUMBER_OF_NULLS=countnulls(LIKES_TIRAMISU) 
+	# various statistics
+	MIN=min(VALUE) 
+	AVG=avg(VALUE) 
+	MAX=max(VALUE)
+	SUM=sum(VALUE)
+	MEDIAN=median(VALUE)
+	#using percentile function without defining percentile will result in median	
+	"50th"=perc(VALUE)	
+	"80th"=perc(VALUE, 80)	
+	"90th"=perc(VALUE, 90)	
+| sort LASTNAME</code></pre>
+`,
+	"commands/command_statsmatrix.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=kX9FGuc7mWY">Youtube</a> </p>
 
 <p>Used to create statistical matrix using the values of one field as columns and one or more fields for grouping the rows.
 </p>
@@ -4516,7 +5051,110 @@ data.record[2]	|	LOCATION	|	Finias</pre>
 	value = first(text) # as there is anyway only one value
 | sort key
 | remove key</code></pre>
-`, "commands/command_stored.html": '<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=POIR-TlCLK0">Youtube</a> </p>\n\n<p>\n	The stored command let\'s you execute a query that you have stored and insert it at the place you specify the command.\n	This is useful to reuse frequently used blocks of commands as a template and have them in a central place for easier maintainability.\n	You can provide the parameters for the query as well.\n</p>\n\n<h3>Basic Example</h3>\n<p>Here is an example of a the stored command executing a query.\nThe easiest way to fill the query parameter is to use Ctrl + Space to get content-assist:</p>\n<pre><code class="language-cfwquery">| stored\n	query = {"id":123,"name":"My Stored Query"} </code></pre>\n\n<h3>Using Parameters</h3>\n<p>When you store your query, store it with a paramdefaults command. First, by doing so, you will \ndocument what are the actual parameters usable in that query.\nSecond, when you use Ctrl + Space for content assist, you will get the list of parameters as well.\nFor example, lets say we have the following stored query:</p>\n<pre><code class="language-cfwquery">| paramdefaults\n	records = 888 			# three times infinity\n	tiramisu = true 		/* filter by dessert */\n	name_filter = "Aurora" 	# Flashy Name\n	"multiline" = `\n		test\n		bla\n		blub\n	`  /*\n		multiline\n		comment\n		*/\n| source random records = p(records)\n| filter\n	LIKES_TIRAMISU == p(tiramisu)\n	FIRSTNAME == p(name_filter)</code></pre>\n\n<p>Now when we use the Ctrl + Space and choose the query, the default parameters are filled in as well.\nThe output will look like follows. The comments are included too, what gives you an easy way to help whoever will use the stored query.\nAny parameter is optional, if not defined, the default value is used.</p>\n<pre><code class="language-cfwquery">| stored\n	query = {"id":88,"name":"Query With Parameters"} \n	params = object(\n		  "records", 888 			# three times infinity\n		, "tiramisu", true 		/* filter by dessert */\n		, "name_filter", "Aurora" 	# Flashy Name\n		, "multiline", `\n		test\n		bla\n		blub\n	`  /*\n		multiline\n		comment\n		*/\n	)</code></pre>\n\n\n\n<h2>JavaScript: Providing the Data</h2>\n<p>A browser does not have a database with stored queries. The website has to provide it with the hook <code>storedQuery</code>.\nWithout this hook, the result contains an error message.</p>\n<pre><code class="language-javascript">CFWQuery.setHooks({\n	// returns the query, or null if it does not exist\n	  storedQuery: id =&gt; myQueries[id]\n	// optional, used by the content assist\n	, listStoredQueries: () =&gt; [ { id: 123, name: "My Stored Query" } ]\n});</code></pre>\n', "commands/command_tail.html": '<p>This command returns only the last N records.</p>\n\n<p>Following code will create 512 random records and return only the last 12 records:</p>\n\n<pre><code class="language-cfwquery">source random records=512\n| tail 12</code></pre>\n', "commands/command_top.html": '<p>This command returns only the first N records.</p>\n\n<p>Following code will create 700 random records and return only the first 42 records:</p>\n\n<pre><code class="language-cfwquery">source random records=700\n| top 42</code></pre>\n', "commands/command_topN.html": '<p>This command returns only the first N records after sorting them by the value field.\nIt also allows to aggregate the remaining records into a single "Others" record</p>\n\n<p>Following an example query that uses the command to create a doughnut chart:</p>\n\n<pre><code class="language-cfwquery">| source random type="series" records = 100 seriesCount=20\n| stats #reduce data points to timegroup\n	by=[ITEM] \n	"COUNT"	= sum("COUNT")\n| topN\n	n=5\n	value="COUNT"\n	label="ITEM"\n	others = true\n| chart \n	by = "ITEM"\n	y= "COUNT"\n	type= "doughnut"\n	height = "400px"\n	legendpos = left</code></pre>\n', "commands/command_unbox.html": `<p>Unboxing(unwrapping) is useful to make data structures more flat and make it easier to process and display it properly.
+`,
+	"commands/command_stored.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=POIR-TlCLK0">Youtube</a> </p>
+
+<p>
+	The stored command let's you execute a query that you have stored and insert it at the place you specify the command.
+	This is useful to reuse frequently used blocks of commands as a template and have them in a central place for easier maintainability.
+	You can provide the parameters for the query as well.
+</p>
+
+<h3>Basic Example</h3>
+<p>Here is an example of a the stored command executing a query.
+The easiest way to fill the query parameter is to use Ctrl + Space to get content-assist:</p>
+<pre><code class="language-cfwquery">| stored
+	query = {"id":123,"name":"My Stored Query"} </code></pre>
+
+<h3>Using Parameters</h3>
+<p>When you store your query, store it with a paramdefaults command. First, by doing so, you will 
+document what are the actual parameters usable in that query.
+Second, when you use Ctrl + Space for content assist, you will get the list of parameters as well.
+For example, lets say we have the following stored query:</p>
+<pre><code class="language-cfwquery">| paramdefaults
+	records = 888 			# three times infinity
+	tiramisu = true 		/* filter by dessert */
+	name_filter = "Aurora" 	# Flashy Name
+	"multiline" = \`
+		test
+		bla
+		blub
+	\`  /*
+		multiline
+		comment
+		*/
+| source random records = p(records)
+| filter
+	LIKES_TIRAMISU == p(tiramisu)
+	FIRSTNAME == p(name_filter)</code></pre>
+
+<p>Now when we use the Ctrl + Space and choose the query, the default parameters are filled in as well.
+The output will look like follows. The comments are included too, what gives you an easy way to help whoever will use the stored query.
+Any parameter is optional, if not defined, the default value is used.</p>
+<pre><code class="language-cfwquery">| stored
+	query = {"id":88,"name":"Query With Parameters"} 
+	params = object(
+		  "records", 888 			# three times infinity
+		, "tiramisu", true 		/* filter by dessert */
+		, "name_filter", "Aurora" 	# Flashy Name
+		, "multiline", \`
+		test
+		bla
+		blub
+	\`  /*
+		multiline
+		comment
+		*/
+	)</code></pre>
+
+
+
+<h2>JavaScript: Providing the Data</h2>
+<p>A browser does not have a database with stored queries. The website has to provide it with the hook <code>storedQuery</code>.
+Without this hook, the result contains an error message.</p>
+<pre><code class="language-javascript">CFWQuery.setHooks({
+	// returns the query, or null if it does not exist
+	  storedQuery: id =&gt; myQueries[id]
+	// optional, used by the content assist
+	, listStoredQueries: () =&gt; [ { id: 123, name: "My Stored Query" } ]
+});</code></pre>
+`,
+	"commands/command_tail.html": `<p>This command returns only the last N records.</p>
+
+<p>Following code will create 512 random records and return only the last 12 records:</p>
+
+<pre><code class="language-cfwquery">source random records=512
+| tail 12</code></pre>
+`,
+	"commands/command_top.html": `<p>This command returns only the first N records.</p>
+
+<p>Following code will create 700 random records and return only the first 42 records:</p>
+
+<pre><code class="language-cfwquery">source random records=700
+| top 42</code></pre>
+`,
+	"commands/command_topN.html": `<p>This command returns only the first N records after sorting them by the value field.
+It also allows to aggregate the remaining records into a single "Others" record</p>
+
+<p>Following an example query that uses the command to create a doughnut chart:</p>
+
+<pre><code class="language-cfwquery">| source random type="series" records = 100 seriesCount=20
+| stats #reduce data points to timegroup
+	by=[ITEM] 
+	"COUNT"	= sum("COUNT")
+| topN
+	n=5
+	value="COUNT"
+	label="ITEM"
+	others = true
+| chart 
+	by = "ITEM"
+	y= "COUNT"
+	type= "doughnut"
+	height = "400px"
+	legendpos = left</code></pre>
+`,
+	"commands/command_unbox.html": `<p>Unboxing(unwrapping) is useful to make data structures more flat and make it easier to process and display it properly.
 The unboxing command works differently depending on the value you provide to unbox:</p>
 <ul>
 	<li><b>Objects:&nbsp;</b>If the unboxed value is an object, take all it's fields and move them to the root record.</li>
@@ -4923,7 +5561,8 @@ Following code will create example values and converts them into objects using t
 	OBJECT_MESSAGE=tojson(MESSAGE)
 	OBJECT_ARRAY=tojson(ARRAY)
 | unbox OBJECT_MESSAGE, OBJECT_ARRAY</code></pre>
-`, "commands/command_undefinedto.html": `<p>The undefinedto command is used to add values which are not defined(missing field in the record). This is useful to handle situations where undefined would lead to problems, for example when using the filter command.
+`,
+	"commands/command_undefinedto.html": `<p>The undefinedto command is used to add values which are not defined(missing field in the record). This is useful to handle situations where undefined would lead to problems, for example when using the filter command.
 You can specify the new value and also the fields which you want to replace null values in.
 </p>
 
@@ -4951,7 +5590,8 @@ Following will only add 'n/a' values in the field 'VALUE_B':</p>
 	["Marketa"] 		# VALUE AND VALUE_B is undefined
 | undefto value="n/a" fields=VALUE_B # sets all undefined values to "null"
 | off filter (VALUE != null)</code></pre>
-`, "commands/command_unhide.html": `<p>This command unhides the fields that where hidden with the hide-command. 
+`,
+	"commands/command_unhide.html": `<p>This command unhides the fields that where hidden with the hide-command. 
 This could be useful to hide data that often is null, but show it in case there is an actual value.</p>
 
 <p>Following code will create 1'234 random records, and hides some fields and unhides the value column if any of the VALUE is not null:</p>
@@ -4963,7 +5603,8 @@ This could be useful to hide data that often is null, but show it in case there 
 | end
 | display
 	download = true</code></pre>
-`, "functions/function_abs.html": `<p>Use this function returns the absolute(positive) value of a number.</p>
+`,
+	"functions/function_abs.html": `<p>Use this function returns the absolute(positive) value of a number.</p>
 
 <p>Following query creates random records and uses the abs-function:</p>
 
@@ -4977,7 +5618,8 @@ This could be useful to hide data that often is null, but show it in case there 
 	RETURNS_ZERO_AGAIN=abs(null)
 	STRING_ZERO=abs('returns0')
 	BOOL_ZERO=abs(true)</code></pre>
-`, "functions/function_array.html": `<p>This function is used to create arrays of values. It supports aggregation and can be used in aggregation commands.
+`,
+	"functions/function_array.html": `<p>This function is used to create arrays of values. It supports aggregation and can be used in aggregation commands.
 When used outside of an aggregation command, this function will convert non-array values into arrays.</p>
 
 <p>Following query creates random records and uses the array-function for aggregation:</p>
@@ -5007,7 +5649,35 @@ When used outside of an aggregation command, this function will convert non-arra
 	NULLS		= array(['a', 'b', null], true) 				# returns ["a", "b", null]
 	DO_SORT 	= array(['c', 'a', 'b', null ], false) 			# returns ["a", "b", "c"]
 	DO_NOT_SORT	= array(['c', 'a', 'b', null ], false, false) 	# returns ["c", "a", "b"]</code></pre>
-`, "functions/function_arrayAdd.html": '<p>The following query creates sample records with arrays, and uses the arrayAdd to add a value to ARRAY_NUMBERS:</p>\n\n<pre><code class="language-cfwquery">| source random type = arrays\n| keep ARRAY_NUMBERS\n| set  ADDED = arrayAdd(ARRAY_NUMBERS, "Added")</code></pre>\n', "functions/function_arrayConcat.html": '<p>The following query creates sample records with arrays, and uses the arrayConcat function to concatenate arrays and other value types:</p>\n\n<pre><code class="language-cfwquery">| source random type = arrays\n| set\n	CONCAT = arrayConcat(ARRAY_NUMBERS, ["|"], ARRAY_MIXED, "|", null, 1, true, "three")</code></pre>\n', "functions/function_arrayDedup.html": '<p>This function will take an array as input and creates a new array that has no duplicate values.\nThe original array stays untouched, unmodified and blessed with infinite delight for eternity.</p>\n\n<p>The following query creates sample records and does some deduplication of arrays:</p>\n\n<pre><code class="language-cfwquery">| source empty \n| set  \n	ORIGINAL = [1,2,3,3,3]							# returns [1,2,3,3,3]\n	A = arrayDedup(ORIGINAL) 						# returns [1,2,3]\n	B = arrayDedup([1,2,"3",3, 3]) 					# returns [1, 2, "3", 3]\n	C = arrayDedup([null, "null", null, 0, null]) 	# returns [null, "null", 0]\n	D = arrayDedup([true, "true", "true", 1, true]) # returns [true, "true", 1]\n	E = arrayDedup([null, 1, true, "three"\n				  , null, 1, true, "three"]) 		# returns [null, 1, true, "three"]</code></pre>\n', "functions/function_arrayLookup.html": `<p>The objectLookup-function allows you to use an object as a list of key value pairs and lookup a value for keys.
+`,
+	"functions/function_arrayAdd.html": `<p>The following query creates sample records with arrays, and uses the arrayAdd to add a value to ARRAY_NUMBERS:</p>
+
+<pre><code class="language-cfwquery">| source random type = arrays
+| keep ARRAY_NUMBERS
+| set  ADDED = arrayAdd(ARRAY_NUMBERS, "Added")</code></pre>
+`,
+	"functions/function_arrayConcat.html": `<p>The following query creates sample records with arrays, and uses the arrayConcat function to concatenate arrays and other value types:</p>
+
+<pre><code class="language-cfwquery">| source random type = arrays
+| set
+	CONCAT = arrayConcat(ARRAY_NUMBERS, ["|"], ARRAY_MIXED, "|", null, 1, true, "three")</code></pre>
+`,
+	"functions/function_arrayDedup.html": `<p>This function will take an array as input and creates a new array that has no duplicate values.
+The original array stays untouched, unmodified and blessed with infinite delight for eternity.</p>
+
+<p>The following query creates sample records and does some deduplication of arrays:</p>
+
+<pre><code class="language-cfwquery">| source empty 
+| set  
+	ORIGINAL = [1,2,3,3,3]							# returns [1,2,3,3,3]
+	A = arrayDedup(ORIGINAL) 						# returns [1,2,3]
+	B = arrayDedup([1,2,"3",3, 3]) 					# returns [1, 2, "3", 3]
+	C = arrayDedup([null, "null", null, 0, null]) 	# returns [null, "null", 0]
+	D = arrayDedup([true, "true", "true", 1, true]) # returns [true, "true", 1]
+	E = arrayDedup([null, 1, true, "three"
+				  , null, 1, true, "three"]) 		# returns [null, 1, true, "three"]</code></pre>
+`,
+	"functions/function_arrayLookup.html": `<p>The objectLookup-function allows you to use an object as a list of key value pairs and lookup a value for keys.
 This function is case-sensitive.</p>
 
 <p>The following query creates sample records and show some uses of the objectLookup-function:</p>
@@ -5061,12 +5731,26 @@ and retrieves the values from the fields LASTNAME, LOCATION and LIKES_TIRAMISU:<
 	lastname = arrayLookup( g(myArray), "FIRSTNAME", "Venus", "LASTNAME" )
 	location = arrayLookup( g(myArray), "FIRSTNAME", "Venus", "LOCATION" )
 	tiramisu = arrayLookup( g(myArray), "FIRSTNAME", "Venus", "LIKES_TIRAMISU" )</code></pre>
-`, "functions/function_arrayReverse.html": '<p>The following query creates sample records with arrays, and uses the arrayReverse function to do a total U-turn reversal turnaround of order:</p>\n\n<pre><code class="language-cfwquery">| source random type = arrays\n| keep ARRAY_MIXED\n| set  InversionOfOneHundredEightyDegrees = arrayReverse(ARRAY_MIXED)</code></pre>\n', "functions/function_arraySplit.html": '<p>The following query creates sample records with arrays, and uses the arraySplit function to split the array into smaller chunks:</p>\n\n<pre><code class="language-cfwquery">| source random type = arrays\n| keep ARRAY_NUMBERS\n| set  SPLITTED = arraySplit(ARRAY_NUMBERS, 5)</code></pre>\n', "functions/function_arrayStringify.html": `<p>The following query creates sample records with arrays, and uses the arrayStringify function to stringify the array into a single string of values separated by a separator:</p>
+`,
+	"functions/function_arrayReverse.html": `<p>The following query creates sample records with arrays, and uses the arrayReverse function to do a total U-turn reversal turnaround of order:</p>
+
+<pre><code class="language-cfwquery">| source random type = arrays
+| keep ARRAY_MIXED
+| set  InversionOfOneHundredEightyDegrees = arrayReverse(ARRAY_MIXED)</code></pre>
+`,
+	"functions/function_arraySplit.html": `<p>The following query creates sample records with arrays, and uses the arraySplit function to split the array into smaller chunks:</p>
+
+<pre><code class="language-cfwquery">| source random type = arrays
+| keep ARRAY_NUMBERS
+| set  SPLITTED = arraySplit(ARRAY_NUMBERS, 5)</code></pre>
+`,
+	"functions/function_arrayStringify.html": `<p>The following query creates sample records with arrays, and uses the arrayStringify function to stringify the array into a single string of values separated by a separator:</p>
 
 <pre><code class="language-cfwquery">| source random type = arrays
 | keep ARRAY_MIXED
 | set  STRINGIFICATIONAMENTE = arrayStringify(ARRAY_MIXED, ";", "'")</code></pre>
-`, "functions/function_avg.html": `<p>This function is used to calculate averages. It supports aggregation and can be used in aggregation commands.</p>
+`,
+	"functions/function_avg.html": `<p>This function is used to calculate averages. It supports aggregation and can be used in aggregation commands.</p>
 
 <p>Following query uses some json example data to demonstrate the average-function:</p>
 <pre><code class="language-cfwquery">| source json data=\`
@@ -5107,7 +5791,8 @@ and retrieves the values from the fields LASTNAME, LOCATION and LIKES_TIRAMISU:<
 		  ['decimals', 3]
 		, ['align', "right"] 
 	]</code></pre>
-`, "functions/function_case.html": `<p>The case-function takes arguments alternating between conditions and values. 
+`,
+	"functions/function_case.html": `<p>The case-function takes arguments alternating between conditions and values. 
 The function returns the value right after the first condition that evaluates to true.</p>
 
 
@@ -5158,7 +5843,49 @@ The function returns the value right after the first condition that evaluates to
 					
 	VALUE_IS_CONDITION=case(true, (VALUE >= 50)) # if the value is a condition it will be evaluated and result used as the value
 </code></pre>
-`, "functions/function_ceil.html": '<p>Use this function to round a number up to the next integer.</p>\n\n<p>Following query create random records and uses the ceil-function:</p>\n\n<pre><code class="language-cfwquery">| source random records=123 type=numbers\n| keep BIG_DECIMAL\n| set\n	# round up to integer value\n	CEILED=ceil(BIG_DECIMAL) \n	# returns 0\n	NOTHING_RETURNS_ZERO=ceil() \n	RETURNS_ZERO_AGAIN=ceil(null)</code></pre>\n', "functions/function_clone.html": '<p>Returns a clone for an array or json object. Useful if you want to avoid to modify the original value.</p>\n\n<p>Following query uses the clone function and manipulates the ARRAY_NUMBERS to demonstrate the clone function:</p>\n\n<pre><code class="language-cfwquery">| source random type=arrays records=5\n| keep ARRAY_NUMBERS\n| set\n	#get first number\n	FIRST_NUMBER=ARRAY_NUMBERS[0]\n	#reference the array\n	NOT_A_CLONE=ARRAY_NUMBERS\n	#create a clone of the array\n	NUMBERS_CLONE=clone(ARRAY_NUMBERS)\n	#override element in array\n	ARRAY_NUMBERS[0]=X</code></pre>\n\n\n<p>Following query uses creates a clone of the GRAPH_DATA JSON object and manipulates the original to demonstrate the clone function:</p>\n\n<pre><code class="language-cfwquery">| source random type=various records=10\n| keep GRAPH_DATA\n| set\n	GRAPH_DATA_CLONE=clone(GRAPH_DATA)\n	GRAPH_DATA.rounded.x=round(GRAPH_DATA.x,2)\n	GRAPH_DATA.rounded.y=round(GRAPH_DATA.y,2)\n| filter \n	GRAPH_DATA.rounded.x &lt;= 5</code></pre>\n', "functions/function_coalesce.html": `<p>The coalesce-function returns the first non-null value given as it's parameters.</p>
+`,
+	"functions/function_ceil.html": `<p>Use this function to round a number up to the next integer.</p>
+
+<p>Following query create random records and uses the ceil-function:</p>
+
+<pre><code class="language-cfwquery">| source random records=123 type=numbers
+| keep BIG_DECIMAL
+| set
+	# round up to integer value
+	CEILED=ceil(BIG_DECIMAL) 
+	# returns 0
+	NOTHING_RETURNS_ZERO=ceil() 
+	RETURNS_ZERO_AGAIN=ceil(null)</code></pre>
+`,
+	"functions/function_clone.html": `<p>Returns a clone for an array or json object. Useful if you want to avoid to modify the original value.</p>
+
+<p>Following query uses the clone function and manipulates the ARRAY_NUMBERS to demonstrate the clone function:</p>
+
+<pre><code class="language-cfwquery">| source random type=arrays records=5
+| keep ARRAY_NUMBERS
+| set
+	#get first number
+	FIRST_NUMBER=ARRAY_NUMBERS[0]
+	#reference the array
+	NOT_A_CLONE=ARRAY_NUMBERS
+	#create a clone of the array
+	NUMBERS_CLONE=clone(ARRAY_NUMBERS)
+	#override element in array
+	ARRAY_NUMBERS[0]=X</code></pre>
+
+
+<p>Following query uses creates a clone of the GRAPH_DATA JSON object and manipulates the original to demonstrate the clone function:</p>
+
+<pre><code class="language-cfwquery">| source random type=various records=10
+| keep GRAPH_DATA
+| set
+	GRAPH_DATA_CLONE=clone(GRAPH_DATA)
+	GRAPH_DATA.rounded.x=round(GRAPH_DATA.x,2)
+	GRAPH_DATA.rounded.y=round(GRAPH_DATA.y,2)
+| filter 
+	GRAPH_DATA.rounded.x &lt;= 5</code></pre>
+`,
+	"functions/function_coalesce.html": `<p>The coalesce-function returns the first non-null value given as it's parameters.</p>
 
 
 <p>The following example creates sample records and show some example uses of the coalesce-function:</p>
@@ -5177,7 +5904,8 @@ The function returns the value right after the first condition that evaluates to
 	LASTNAME = if(random(0,100) > 50, LASTNAME, '')
 | set
 	LASTNAME = coalesce(nullif(LASTNAME, ''), "N/A")</code></pre>
-`, "functions/function_contains.html": `<p>This function is used to check if an value is contained in another value. 
+`,
+	"functions/function_contains.html": `<p>This function is used to check if an value is contained in another value. 
 This function ignores type safety as follows:<p>
 <ul>
 	<li>If one side is a string, compare values as strings.</li>
@@ -5359,7 +6087,8 @@ This function ignores type safety as follows:<p>
 	'C5' = contains("ll", null) # false, "ll" does not contain "null"
 	'C6' = contains(null, true) # false on any boolean
 	'C7' = contains(null, 0) # false on any number</code></pre>
-`, "functions/function_corr.html": `<p>This function is used to calculate Pearson's Correlation Coefficient for two values. 
+`,
+	"functions/function_corr.html": `<p>This function is used to calculate Pearson's Correlation Coefficient for two values. 
 It supports aggregation and can be used in aggregation commands.</p>
 
 <p>Following is an example on how to use this function in aggregation command:</p>
@@ -5397,7 +6126,8 @@ It supports aggregation and can be used in aggregation commands.</p>
 	ylabel	= "Box Size"
 	pointradius = 2
 </code></pre>
-`, "functions/function_cos.html": `<p>Use this function to get the cosine value of a radians or degrees value.</p>
+`,
+	"functions/function_cos.html": `<p>Use this function to get the cosine value of a radians or degrees value.</p>
 
 <p>Following query creates a random record and uses the cos-function:</p>
 
@@ -5428,7 +6158,50 @@ It supports aggregation and can be used in aggregation commands.</p>
 	type=bar
 	x=TIME
 	y=VALUE</code></pre>
-`, "functions/function_count.html": '<p>This function is used to count elements. It supports aggregation and can be used in aggregation commands.</p>\n\n<p>Following query creates random records and uses the count-function:</p>\n<pre><code class="language-cfwquery">| source random type=arrays\n| set \n	#return a number that increases by 1 every call\n	INDEX=count()\n	# return number of items in array\n	COUNT_NUMBERS=count(ARRAY_NUMBERS)\n	COUNT_CHARS=count(ARRAY_CHARACTERS)\n	COUNT_STRINGS=count(ARRAY_STRINGS)\n	# use count nulls to for getting number of null values in an array\n	COUNT_NULLS=countnulls(ARRAY_MIXED)</code></pre>\n\n\n<p>Some more examples for special cases the count-function:</p>\n<pre><code class="language-cfwquery">| source random type=various\n| set \n	# if value is an object returns number of fields.\n	GRAPH=count(GRAPH_DATA)\n	# returns size of array\n	COUNT=count([3,2,3,4])\n	# returns 1 as value is a single entity\n	COUNT_STRING=count("some_string")\n	COUNT_BOOL=count(true)\n	COUNT_NUMBER=count(123)\n	# returns null as null is considered countable.\n	UNCOUNTABLE_NULL=count(null)</code></pre>\n\n\n\n<p>Following is an example how to use this function in aggregation commands:</p>\n<pre><code class="language-cfwquery">| source random records=10000\n| stats by=[LIKES_TIRAMISU] \n	# count elements that are not null or empty\n	COUNT=count(LASTNAME) \n	# count all values, including null values\n	INCLUDE_NULLS=count(LASTNAME, true) \n	# use function countnulls to count nulls\n	NULLS=countnulls(LASTNAME) \n| sort COUNT reverse=true</code></pre>\n', "functions/function_countif.html": `<p>This function is used to count number of records matching specified conditions. It supports aggregation and can be used in aggregation commands.</p>
+`,
+	"functions/function_count.html": `<p>This function is used to count elements. It supports aggregation and can be used in aggregation commands.</p>
+
+<p>Following query creates random records and uses the count-function:</p>
+<pre><code class="language-cfwquery">| source random type=arrays
+| set 
+	#return a number that increases by 1 every call
+	INDEX=count()
+	# return number of items in array
+	COUNT_NUMBERS=count(ARRAY_NUMBERS)
+	COUNT_CHARS=count(ARRAY_CHARACTERS)
+	COUNT_STRINGS=count(ARRAY_STRINGS)
+	# use count nulls to for getting number of null values in an array
+	COUNT_NULLS=countnulls(ARRAY_MIXED)</code></pre>
+
+
+<p>Some more examples for special cases the count-function:</p>
+<pre><code class="language-cfwquery">| source random type=various
+| set 
+	# if value is an object returns number of fields.
+	GRAPH=count(GRAPH_DATA)
+	# returns size of array
+	COUNT=count([3,2,3,4])
+	# returns 1 as value is a single entity
+	COUNT_STRING=count("some_string")
+	COUNT_BOOL=count(true)
+	COUNT_NUMBER=count(123)
+	# returns null as null is considered countable.
+	UNCOUNTABLE_NULL=count(null)</code></pre>
+
+
+
+<p>Following is an example how to use this function in aggregation commands:</p>
+<pre><code class="language-cfwquery">| source random records=10000
+| stats by=[LIKES_TIRAMISU] 
+	# count elements that are not null or empty
+	COUNT=count(LASTNAME) 
+	# count all values, including null values
+	INCLUDE_NULLS=count(LASTNAME, true) 
+	# use function countnulls to count nulls
+	NULLS=countnulls(LASTNAME) 
+| sort COUNT reverse=true</code></pre>
+`,
+	"functions/function_countif.html": `<p>This function is used to count number of records matching specified conditions. It supports aggregation and can be used in aggregation commands.</p>
 
 <p>Following is an example how to use this function in aggregation commands:</p>
 <pre><code class="language-cfwquery">| source random records=1000
@@ -5458,7 +6231,39 @@ This can be useful for time based data to find out 'how many records up to this 
 	# return number that increase every time condition is true
 	COUNT_NUMBERS=countif(VALUE > 50)
 </code></pre>
-`, "functions/function_countnulls.html": '<p>This function is used to count null values. It supports aggregation and can be used in aggregation commands.</p>\n\n<p>Following query uses some json example data to demonstrate the countnulls-function:</p>\n<pre><code class="language-cfwquery">| source json data=`\n[\n	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }\n	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }\n	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }\n	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }\n]\n`\n| set \n	#if param is null returns count 1\n	COUNT_IS_ONE=countnulls(null)\n	# return number of items in array that are null\n	NULLS_IN_ARRAY=countnulls(array)\n	# counts the number of fields that have a null value\n	NULLS_IN_OBJECT=countnulls(object)\n	# every other value will result in count 0\n	NUMBER=countnulls(index)\n	BOOLEAN=countnulls(true)\n	STRING=countnulls("some_string")\n	# no params will result in returning null\n	UNCOUNTABLE=countnulls()</code></pre>\n\n<p>Following is an example on how to use this function in aggregation commands:</p>\n<pre><code class="language-cfwquery">| source random records=10000\n| stats by=[LASTNAME] \n	# count number of nulls in field LIKES_TIRAMISU\n	NUMBER_OF_NULLS=countnulls(LIKES_TIRAMISU)</code></pre>\n', "functions/function_credentials.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=raeSbIi18Ks">Youtube</a> </p>
+`,
+	"functions/function_countnulls.html": `<p>This function is used to count null values. It supports aggregation and can be used in aggregation commands.</p>
+
+<p>Following query uses some json example data to demonstrate the countnulls-function:</p>
+<pre><code class="language-cfwquery">| source json data=\`
+[
+	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }
+	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }
+	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }
+	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }
+]
+\`
+| set 
+	#if param is null returns count 1
+	COUNT_IS_ONE=countnulls(null)
+	# return number of items in array that are null
+	NULLS_IN_ARRAY=countnulls(array)
+	# counts the number of fields that have a null value
+	NULLS_IN_OBJECT=countnulls(object)
+	# every other value will result in count 0
+	NUMBER=countnulls(index)
+	BOOLEAN=countnulls(true)
+	STRING=countnulls("some_string")
+	# no params will result in returning null
+	UNCOUNTABLE=countnulls()</code></pre>
+
+<p>Following is an example on how to use this function in aggregation commands:</p>
+<pre><code class="language-cfwquery">| source random records=10000
+| stats by=[LASTNAME] 
+	# count number of nulls in field LIKES_TIRAMISU
+	NUMBER_OF_NULLS=countnulls(LIKES_TIRAMISU)</code></pre>
+`,
+	"functions/function_credentials.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=raeSbIi18Ks">Youtube</a> </p>
 
 <p>The credentials function is used to retrieve credentials that are provided by the website.
 </p>
@@ -5509,7 +6314,8 @@ Without this hook, the result contains an error message.</p>
 	// optional, used by the content assist
 	, listCredentials: () =&gt; [ { id: 1, name: "myCreds" } ]
 });</code></pre>
-`, "functions/function_decode.html": `<p>This function allows you to decode URL strings so they are easier to read for regular and non-regular humans.</p>
+`,
+	"functions/function_decode.html": `<p>This function allows you to decode URL strings so they are easier to read for regular and non-regular humans.</p>
 
 <p>Following code will create random series data and creates encoded and decoded values:</p>
 
@@ -5525,7 +6331,18 @@ Without this hook, the result contains an error message.</p>
 | formatfield
 	# create a button from the link
 	BUTTON=['link', "Click!"]</code></pre>
-`, "functions/function_decodeBase64.html": '<p>This function allows to decode Base64 values to plain strings.</p>\n\n<p>Following code will create random data, encodes and decodes the values for demonstration:</p>\n\n<pre><code class="language-cfwquery">| source random records=100 type=various\n| keep TIME, GRAPH_DATA\n| set \n	ENCODED=encodeBase64(GRAPH_DATA)\n	DECODED=decodeBase64(ENCODED)</code></pre>\n', "functions/function_distinct.html": `<p>This function is used to get lists of distinct values by their string representation. It supports aggregation and can be used in aggregation commands.
+`,
+	"functions/function_decodeBase64.html": `<p>This function allows to decode Base64 values to plain strings.</p>
+
+<p>Following code will create random data, encodes and decodes the values for demonstration:</p>
+
+<pre><code class="language-cfwquery">| source random records=100 type=various
+| keep TIME, GRAPH_DATA
+| set 
+	ENCODED=encodeBase64(GRAPH_DATA)
+	DECODED=decodeBase64(ENCODED)</code></pre>
+`,
+	"functions/function_distinct.html": `<p>This function is used to get lists of distinct values by their string representation. It supports aggregation and can be used in aggregation commands.
 Values types are ignored, a string &quot;42&quot; is considered the same as number 42, same with string &quot;true&quot; and boolean true.</p>
 
 <p>Following query creates random records and uses the distinct-function for aggregation:</p>
@@ -5560,7 +6377,8 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 	DO_SORT 			= distinct(['c', 'a', 'b', null ], false) 						# returns ["a", "b", "c"]
 	DO_NOT_SORT			= distinct(['c', 'a', 'b', null ], false, false) 				# returns ["c", "a", "b"]
 	TYPES				= distinct(['1', 1, '2', 2, 'true', true]) 						# returns ["1", "2", "true"]</code></pre>
-`, "functions/function_distinctStream.html": `<p>This function is used to get lists of successive distinct values by their string representation. It supports aggregation and can be used in aggregation commands.
+`,
+	"functions/function_distinctStream.html": `<p>This function is used to get lists of successive distinct values by their string representation. It supports aggregation and can be used in aggregation commands.
 Values types are ignored, a string &quot;42&quot; is considered the same as number 42, same with string &quot;true&quot; and boolean true.</p>
 
 <p>Following query creates random records and uses the distinct-function for aggregation:</p>
@@ -5595,7 +6413,8 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 	DO_SORT 			= distinctStream(['c', 'a', 'b', 'c'], false, true) 					# returns ["a", "b", "c", "c"]
 	DO_NOT_SORT			= distinctStream(['c', 'a', 'b', 'c']) 									# returns ["c", "a", "b", "c"]
 	TYPES				= distinctStream(['1', 1, '2', 2, 'true', true, 1, '1']) 				# returns ["1", "2", "true", 1]</code></pre>
-`, "functions/function_earliest.html": `<p>Following query creates example records and does various sample operations with the earliest function:</p>
+`,
+	"functions/function_earliest.html": `<p>Following query creates example records and does various sample operations with the earliest function:</p>
 
 <pre><code class="language-cfwquery">| source empty records=10
 | globals format="yyyy-MM-dd'T'HH:mm:ss" # use globals or metadata to store formats and reuse them
@@ -5620,7 +6439,8 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 	url = "https://api.example.com/measurements"
 		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss"))
 		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss"))</code></pre>
-`, "functions/function_earliestSet.html": `<p>Following query uses the function to offset the timeframe for a second query:</p>
+`,
+	"functions/function_earliestSet.html": `<p>Following query uses the function to offset the timeframe for a second query:</p>
 
 <pre><code class="language-cfwquery">| globals multidisplay=2
 | source random records = 10
@@ -5630,7 +6450,8 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 | execute earliestSet(null, -11, 'd') latestSet(null, -10, 'd')
 | source random records = 10
 | keep TIME</code></pre>
-`, "functions/function_encode.html": `<p>This function allows you to encode strings so they can be used in URLs.</p>
+`,
+	"functions/function_encode.html": `<p>This function allows you to encode strings so they can be used in URLs.</p>
 
 <p>Following code will create random series data and creates encoded links for these records:</p>
 
@@ -5645,7 +6466,8 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 | formatfield
 	# create a button from the link
 	BUTTON=['link', "Click!"]</code></pre>
-`, "functions/function_encodeBase64.html": `<p>This function allows you to encode strings to Base64.</p>
+`,
+	"functions/function_encodeBase64.html": `<p>This function allows you to encode strings to Base64.</p>
 
 <p>Following code will create random series data and creates encoded Base64 values for links:</p>
 
@@ -5660,7 +6482,36 @@ Values types are ignored, a string &quot;42&quot; is considered the same as numb
 | formatfield
 	# create a button from the link
 	BUTTON=['link', "Click!"]</code></pre>
-`, "functions/function_endsWith.html": '<p>This function checks if a string ends with a specific suffix.</p>\n\n<p>Following query creates example records and uses the endsWith function:</p>\n\n<pre><code class="language-cfwquery">| source random \n| keep VALUE, FIRSTNAME, LASTNAME\n| set\n	EVAL = endsWith(LASTNAME, "n") # matches if LASTNAME ends with "n"</code></pre>\n', "functions/function_extract.html": '<p>Extracts a value using regular expression. The return value is defined using a regex group.</p>\n<p>Good to know:</p>\n<ul>\n	<li><b>Multi Line Support:&nbsp;</b> The regular expressions can be used for strings containing multiple lines.</li>\n	<li><b>Dot Matches Newline:&nbsp;</b> The dot separator matches line break characters.</li>\n</ul>\n\n<p>Following query creates example records and extracts various values:</p>\n\n<pre><code class="language-cfwquery">| source random records=1000\n| keep ID, URL\n| set\n	# extracts the middle part from the ID\n	MIDDLE=extract(ID, ".*?-(.*?-.*?)-.*")\n	# extracts the host from the url\n	HOST=extract(URL, ".*?www.(.*?).url.*")\n	# use group index if you have more then one group in your regular expression\n	ID_FROM_URL=extract(URL, ".*?www.(.*?).url/.*?id=(.*)", 1)</code></pre>\n', "functions/function_extractAll.html": `<p>Extracts multiple values using regular expressions. The return value is defined using a regex group.
+`,
+	"functions/function_endsWith.html": `<p>This function checks if a string ends with a specific suffix.</p>
+
+<p>Following query creates example records and uses the endsWith function:</p>
+
+<pre><code class="language-cfwquery">| source random 
+| keep VALUE, FIRSTNAME, LASTNAME
+| set
+	EVAL = endsWith(LASTNAME, "n") # matches if LASTNAME ends with "n"</code></pre>
+`,
+	"functions/function_extract.html": `<p>Extracts a value using regular expression. The return value is defined using a regex group.</p>
+<p>Good to know:</p>
+<ul>
+	<li><b>Multi Line Support:&nbsp;</b> The regular expressions can be used for strings containing multiple lines.</li>
+	<li><b>Dot Matches Newline:&nbsp;</b> The dot separator matches line break characters.</li>
+</ul>
+
+<p>Following query creates example records and extracts various values:</p>
+
+<pre><code class="language-cfwquery">| source random records=1000
+| keep ID, URL
+| set
+	# extracts the middle part from the ID
+	MIDDLE=extract(ID, ".*?-(.*?-.*?)-.*")
+	# extracts the host from the url
+	HOST=extract(URL, ".*?www.(.*?).url.*")
+	# use group index if you have more then one group in your regular expression
+	ID_FROM_URL=extract(URL, ".*?www.(.*?).url/.*?id=(.*)", 1)</code></pre>
+`,
+	"functions/function_extractAll.html": `<p>Extracts multiple values using regular expressions. The return value is defined using a regex group.
 The return value of this function is always an array, and is empty if there are no matches.</p>
 <p>Good to know:</p>
 <ul>
@@ -5678,7 +6529,8 @@ The return value of this function is always an array, and is empty if there are 
 	HOST		= extractAll(URL, ".*?www.(.*?).url.*")		# extracts the host from the url
 	ID_FROM_URL	= extractAll(URL, ".*?www.(.*?).url/.*?id=(.*)", 1) 	# use group index if you have more then one group in your regular expression
 	ESCAPE		= extractAll(\`test(1); foo("true"); bar('three'); acme() \`, \`\\(["']?(.*?)["']?\\)\`, 0) # here an example that escapes '(' and ')' extract parameters from functions </code></pre>
-`, "functions/function_extractBounds.html": `<p>Extracts one or more values using a left bound and a right bound without using regular expression. The result is either null, a string or an array for multiple results.
+`,
+	"functions/function_extractBounds.html": `<p>Extracts one or more values using a left bound and a right bound without using regular expression. The result is either null, a string or an array for multiple results.
 This function is first searching the right bound, then searches backwards for the left bound.
 This makes it easier to specify the left bound as it leads to less false extractions that are far to long.</p>
 <p>Good to know:</p>
@@ -5703,7 +6555,8 @@ This makes it easier to specify the left bound as it leads to less false extract
 	NOT_FOUND 		= extractBounds('a b c', 'd', 'e') 	# returns null
 	MISSING_PARAMS 	= extractBounds(' 1 2 ' , ' ') 		# returns null
 	INPUT_NULL		= extractBounds(null , '1', '2') 	# returns null</code></pre>
-`, "functions/function_fields.html": `<p>The fields-function returns a array containing all the fieldnames available at that point of time.</p>
+`,
+	"functions/function_fields.html": `<p>The fields-function returns a array containing all the fieldnames available at that point of time.</p>
 
 <p>This command is useful in cases the fieldnames are dynamic like when using statsmatrix command:</p>
 
@@ -5737,7 +6590,8 @@ This makes it easier to specify the left bound as it leads to less false extract
 		 ['align', "center"]
 		,['css','color', "white"]
 	]</code></pre>
-`, "functions/function_fieldsMatching.html": `<p>The fields-function returns a array containing all the fieldnames that match one or more of the given regular expressions.</p>
+`,
+	"functions/function_fieldsMatching.html": `<p>The fields-function returns a array containing all the fieldnames that match one or more of the given regular expressions.</p>
 
 <p>This command can be very useful combined with commands like remove, move and fieldformat, here an example:</p>
 
@@ -5760,7 +6614,8 @@ This makes it easier to specify the left bound as it leads to less false extract
 	fieldsMatching("_%")
 | fieldformat
 	fieldsMatching("_A") = ['css', "background-color", "purple"]</code></pre>
-`, "functions/function_fileCSV.html": `<p>This function has the purpose to load a CSV file provided by the website.
+`,
+	"functions/function_fileCSV.html": `<p>This function has the purpose to load a CSV file provided by the website.
 This is especially useful for using a CSV file to lookup values. To autocomplete a file you have two possibilities:</p>
 <ul>
 	<li>Place your cursor after the opening brace "fileCSV(" and hit Ctrl+Space.</li>
@@ -5801,7 +6656,8 @@ Without this hook, the result contains an error message.</p>
 	// optional, used by the content assist
 	, listFiles: () =&gt; [ { id: 197, name: "people.csv" } ]
 });</code></pre>
-`, "functions/function_fileExcel.html": `<p>This function has the purpose to load data contained in an Excel file provided by the website.
+`,
+	"functions/function_fileExcel.html": `<p>This function has the purpose to load data contained in an Excel file provided by the website.
 This is especially useful for using an Excel file to lookup values. To autocomplete a file you have two possibilities:</p>
 <ul>
 	<li>Place your cursor after the opening brace "fileExcel(" and hit Ctrl+Space.</li>
@@ -5846,7 +6702,8 @@ Without this hook, the result contains an error message.</p>
 	// optional, used by the content assist
 	, listFiles: () =&gt; [ { id: 358, name: "data.xlsx" } ]
 });</code></pre>
-`, "functions/function_fileJson.html": `<p>This function has the purpose to load a json file provided by the website.
+`,
+	"functions/function_fileJson.html": `<p>This function has the purpose to load a json file provided by the website.
 This is especially useful for using a json file to lookup values. To autocomplete a file you have two possibilities:</p>
 <ul>
 	<li>Place your cursor after the opening brace "fileJson(" and hit Ctrl+Space.</li>
@@ -5900,7 +6757,77 @@ Without this hook, the result contains an error message.</p>
 	// optional, used by the content assist
 	, listFiles: () =&gt; [ { id: 197, name: "people.csv" } ]
 });</code></pre>
-`, "functions/function_fileString.html": '<p>This function has the purpose to load the content of a file provided by the website.\nI have no clue why you would ever use this when you also have fileCSV() and fileJson(). If you ever need it, it is ready!</p>\n\n<p>To autocomplete a file you have two possibilities:</p>\n<ul>\n	<li>Place your cursor after the opening brace "fileString(" and hit Ctrl+Space.</li>\n	<li>Place your cursor after "file:{searchTerm}", where searchTerm is a string to filter the list of files, and hit Ctrl+Space.</li>\n</ul>\n\n<p>The following query reads the content of a file:</p>\n<pre><code class="language-cfwquery">| globals\n	myFileContent = fileString({"id": 123, "name":"myFile.txt"} )\n| source empty\n| set\n	myString =  g(myFileContent)</code></pre>\n	\n\n\n\n\n\n<h2>JavaScript: Providing the Data</h2>\n<p>A browser does not have a file manager. The website has to provide it with the hook <code>file</code>.\nWithout this hook, the result contains an error message.</p>\n<pre><code class="language-javascript">CFWQuery.setHooks({\n	// returns the content of the file, or null if it does not exist\n	  file: id =&gt; myFiles[id]\n	// optional, used by the content assist\n	, listFiles: () =&gt; [ { id: 197, name: "people.csv" } ]\n});</code></pre>\n', "functions/function_first.html": '<p>This function is used to get the first value. It supports aggregation and can be used in aggregation commands.</p>\n\n<p>Following query uses some json example data to demonstrate the first-function:</p>\n<pre><code class="language-cfwquery">| source json data=`\n[\n	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }\n	,{index: 1, array: [1,null,4], object: {a: 11, b: 22, c: null} }\n	,{index: 2, array: [null,null,null], object: {x: null, y: 22, z: null} }\n	,{index: 3, array: [null,6,null], object: {AB: null, CD: null, EF: null} }\n	,{index: 3, array: [1,2,3, "null"], object: {a: 11, b: 22, c: 33, string: "ignored"} }\n]\n`\n| set \n	# return the first element in the array that is not null, or null if all entries are null\n	FIRST_ARRAY=first(array)\n	# return the first element in the array, also if it is null\n	FIRST_ARRAY_NULLS=first(array,true)\n	# returns the first members name of the object\n	FIRST_OBJECT=first(object)\n	# if input is a single value, returns that value\n	FIRST_NUMBER=first(index)\n	FIRST_BOOL=first(true)\n	FIRST_STRING=first("some_string")\n	# following will return null\n	FIRST_ZERO=first()\n	FIRST_NULL=first(null)</code></pre>\n\n<p>Following is an example on how to use this function in aggregation commands:</p>\n<pre><code class="language-cfwquery">| source random records=10000\n| set NULLS=if(random() < 20, true, null) # 80% null values\n| stats by=[LIKES_TIRAMISU] \n	"first:index"=first(INDEX) 	\n	"first:value"=first(VALUE)\n	"first:firstname"=first(FIRSTNAME)\n	"first:nulls"=first(NULLS) # will return first value which is not null\n	"first:include_nulls"=first(NULLS, true) # will return null if null is first (80% chance in this example)\n| sort "first:index" reverse=true</code></pre>\n', "functions/function_floor.html": `<p>Use this function to round a number down to the next integer.</p>
+`,
+	"functions/function_fileString.html": `<p>This function has the purpose to load the content of a file provided by the website.
+I have no clue why you would ever use this when you also have fileCSV() and fileJson(). If you ever need it, it is ready!</p>
+
+<p>To autocomplete a file you have two possibilities:</p>
+<ul>
+	<li>Place your cursor after the opening brace "fileString(" and hit Ctrl+Space.</li>
+	<li>Place your cursor after "file:{searchTerm}", where searchTerm is a string to filter the list of files, and hit Ctrl+Space.</li>
+</ul>
+
+<p>The following query reads the content of a file:</p>
+<pre><code class="language-cfwquery">| globals
+	myFileContent = fileString({"id": 123, "name":"myFile.txt"} )
+| source empty
+| set
+	myString =  g(myFileContent)</code></pre>
+	
+
+
+
+
+
+<h2>JavaScript: Providing the Data</h2>
+<p>A browser does not have a file manager. The website has to provide it with the hook <code>file</code>.
+Without this hook, the result contains an error message.</p>
+<pre><code class="language-javascript">CFWQuery.setHooks({
+	// returns the content of the file, or null if it does not exist
+	  file: id =&gt; myFiles[id]
+	// optional, used by the content assist
+	, listFiles: () =&gt; [ { id: 197, name: "people.csv" } ]
+});</code></pre>
+`,
+	"functions/function_first.html": `<p>This function is used to get the first value. It supports aggregation and can be used in aggregation commands.</p>
+
+<p>Following query uses some json example data to demonstrate the first-function:</p>
+<pre><code class="language-cfwquery">| source json data=\`
+[
+	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }
+	,{index: 1, array: [1,null,4], object: {a: 11, b: 22, c: null} }
+	,{index: 2, array: [null,null,null], object: {x: null, y: 22, z: null} }
+	,{index: 3, array: [null,6,null], object: {AB: null, CD: null, EF: null} }
+	,{index: 3, array: [1,2,3, "null"], object: {a: 11, b: 22, c: 33, string: "ignored"} }
+]
+\`
+| set 
+	# return the first element in the array that is not null, or null if all entries are null
+	FIRST_ARRAY=first(array)
+	# return the first element in the array, also if it is null
+	FIRST_ARRAY_NULLS=first(array,true)
+	# returns the first members name of the object
+	FIRST_OBJECT=first(object)
+	# if input is a single value, returns that value
+	FIRST_NUMBER=first(index)
+	FIRST_BOOL=first(true)
+	FIRST_STRING=first("some_string")
+	# following will return null
+	FIRST_ZERO=first()
+	FIRST_NULL=first(null)</code></pre>
+
+<p>Following is an example on how to use this function in aggregation commands:</p>
+<pre><code class="language-cfwquery">| source random records=10000
+| set NULLS=if(random() < 20, true, null) # 80% null values
+| stats by=[LIKES_TIRAMISU] 
+	"first:index"=first(INDEX) 	
+	"first:value"=first(VALUE)
+	"first:firstname"=first(FIRSTNAME)
+	"first:nulls"=first(NULLS) # will return first value which is not null
+	"first:include_nulls"=first(NULLS, true) # will return null if null is first (80% chance in this example)
+| sort "first:index" reverse=true</code></pre>
+`,
+	"functions/function_floor.html": `<p>Use this function to round a number down to the next integer.</p>
 
 <p>Following query create random records and uses the floor-function:</p>
 
@@ -5914,7 +6841,8 @@ Without this hook, the result contains an error message.</p>
 	RETURNS_ZERO_AGAIN=floor(null)
 	STRING_ZERO=floor('returns0')
 	BOOL_ZERO=floor(true)</code></pre>
-`, "functions/function_globals.html": `<p>Use this function to get the value of a property set with the globals command.
+`,
+	"functions/function_globals.html": `<p>Use this function to get the value of a property set with the globals command.
 Provide a second parameter to change the global property to that value.</p>
 
 
@@ -5973,7 +6901,24 @@ Provide a second parameter to change the global property to that value.</p>
 					, "Good Night!"
 				)
 	</code></pre>
-`, "functions/function_if.html": '<p>The following example creates sample records and show some example uses of the if function:</p>\n\n<pre><code class="language-cfwquery">| source random records=42\n| set \n	SERVE=if(LIKES_TIRAMISU,"Tiramisu", "Ice Cream")\n	# default for elseValue will be empty String\n	HIGH_VALUE=if((VALUE>50),"Yes")\n	LONG_NAME=if((length(FIRSTNAME)>5), true, false)\n| keep\n	  LIKES_TIRAMISU\n	, SERVE\n	, VALUE\n	, HIGH_VALUE\n	, FIRSTNAME\n	, LONG_NAME</code></pre>\n', "functions/function_indexof.html": `<p>The indexof-function can be used with any data type. The return values depend on the input type:</p>
+`,
+	"functions/function_if.html": `<p>The following example creates sample records and show some example uses of the if function:</p>
+
+<pre><code class="language-cfwquery">| source random records=42
+| set 
+	SERVE=if(LIKES_TIRAMISU,"Tiramisu", "Ice Cream")
+	# default for elseValue will be empty String
+	HIGH_VALUE=if((VALUE>50),"Yes")
+	LONG_NAME=if((length(FIRSTNAME)>5), true, false)
+| keep
+	  LIKES_TIRAMISU
+	, SERVE
+	, VALUE
+	, HIGH_VALUE
+	, FIRSTNAME
+	, LONG_NAME</code></pre>
+`,
+	"functions/function_indexof.html": `<p>The indexof-function can be used with any data type. The return values depend on the input type:</p>
 <ul>
 	<li><b>String, Number, Boolean:&nbsp;</b> Will all be handled as strings. Numbers and booleans are converted to strings. Returns the index of the searched value, -1 if not found. </li>
 	<li><b>Array:&nbsp;</b> Returns the array index of the searched value, -1 if not found.</li>
@@ -6071,7 +7016,76 @@ Provide a second parameter to change the global property to that value.</p>
 	'J3'  = indexof({'zero':'a', 'one':'b', 'two':'c', 'three':'d'}, 'x') # returns null
 	'J4'  = indexof({'zero': null, 'one':'b', 'two':'c'}, null) # returns 'zero'
 	'J5'  = indexof({'zero': null, 'one':'b', 'two':'c'}, 'null') # returns null</code></pre>
-`, "functions/function_interval.html": '<p>This function returns the amount of the auto-detected interval for the selected time range.\nThis can be useful for example when limiting the amount of data points on a chart.\nFollowing an example using the function in combination with the crates command: </p>\n\n<pre><code class="language-cfwquery">| source random records = 3000\n| execute intervalpoints(100) # set max number of datapoints\n| crates\n	name=CRATE\n	by=TIME \n	type=time \n	step=interval() \n	timeunit=intervalunit()\n| stats\n	by=[CRATE, LIKES_TIRAMISU]\n	SUM=SUM(VALUE)\n| nullto value="undecided" fields=LIKES_TIRAMISU\n| chart \n	by=[LIKES_TIRAMISU] \n	type=bar\n	x=CRATE\n	y=SUM\n	multichart=true</code></pre>\n', "functions/function_intervalpoints.html": '<p>This function sets the maximum amount of datapoints used in the calculation by the functions interval() and intervalunit().\nFollowing an example using the function in combination with the other interval commands: </p>\n\n<pre><code class="language-cfwquery">| source random records = 3000\n| execute intervalpoints(100) # set max number of datapoints\n| crates\n	name=CRATE\n	by=TIME \n	type=time \n	step=interval() \n	timeunit=intervalunit()\n| stats\n	by=[CRATE, LIKES_TIRAMISU]\n	SUM=SUM(VALUE)\n| nullto value="undecided" fields=LIKES_TIRAMISU\n| chart \n	by=[LIKES_TIRAMISU] \n	type=bar\n	x=CRATE\n	y=SUM\n	multichart=true</code></pre>\n', "functions/function_intervalunit.html": '<p>This function returns the unit of the auto-detected interval for the selected time range.\nThis can be useful for example when limiting the amount of data points on a chart.\nFollowing an example using the function in combination with the crates command: </p>\n\n<pre><code class="language-cfwquery">| source random records = 3000\n| execute intervalpoints(100) # set max number of datapoints\n| crates\n	name=CRATE\n	by=TIME \n	type=time \n	step=interval() \n	timeunit=intervalunit()\n| stats\n	by=[CRATE, LIKES_TIRAMISU]\n	SUM=SUM(VALUE)\n| nullto value="undecided" fields=LIKES_TIRAMISU\n| chart \n	by=[LIKES_TIRAMISU] \n	type=bar\n	x=CRATE\n	y=SUM\n	multichart=true</code></pre>\n', "functions/function_isArray.html": `<p>The following query creates sample records and show some uses of the isArray-function:</p>
+`,
+	"functions/function_interval.html": `<p>This function returns the amount of the auto-detected interval for the selected time range.
+This can be useful for example when limiting the amount of data points on a chart.
+Following an example using the function in combination with the crates command: </p>
+
+<pre><code class="language-cfwquery">| source random records = 3000
+| execute intervalpoints(100) # set max number of datapoints
+| crates
+	name=CRATE
+	by=TIME 
+	type=time 
+	step=interval() 
+	timeunit=intervalunit()
+| stats
+	by=[CRATE, LIKES_TIRAMISU]
+	SUM=SUM(VALUE)
+| nullto value="undecided" fields=LIKES_TIRAMISU
+| chart 
+	by=[LIKES_TIRAMISU] 
+	type=bar
+	x=CRATE
+	y=SUM
+	multichart=true</code></pre>
+`,
+	"functions/function_intervalpoints.html": `<p>This function sets the maximum amount of datapoints used in the calculation by the functions interval() and intervalunit().
+Following an example using the function in combination with the other interval commands: </p>
+
+<pre><code class="language-cfwquery">| source random records = 3000
+| execute intervalpoints(100) # set max number of datapoints
+| crates
+	name=CRATE
+	by=TIME 
+	type=time 
+	step=interval() 
+	timeunit=intervalunit()
+| stats
+	by=[CRATE, LIKES_TIRAMISU]
+	SUM=SUM(VALUE)
+| nullto value="undecided" fields=LIKES_TIRAMISU
+| chart 
+	by=[LIKES_TIRAMISU] 
+	type=bar
+	x=CRATE
+	y=SUM
+	multichart=true</code></pre>
+`,
+	"functions/function_intervalunit.html": `<p>This function returns the unit of the auto-detected interval for the selected time range.
+This can be useful for example when limiting the amount of data points on a chart.
+Following an example using the function in combination with the crates command: </p>
+
+<pre><code class="language-cfwquery">| source random records = 3000
+| execute intervalpoints(100) # set max number of datapoints
+| crates
+	name=CRATE
+	by=TIME 
+	type=time 
+	step=interval() 
+	timeunit=intervalunit()
+| stats
+	by=[CRATE, LIKES_TIRAMISU]
+	SUM=SUM(VALUE)
+| nullto value="undecided" fields=LIKES_TIRAMISU
+| chart 
+	by=[LIKES_TIRAMISU] 
+	type=bar
+	x=CRATE
+	y=SUM
+	multichart=true</code></pre>
+`,
+	"functions/function_isArray.html": `<p>The following query creates sample records and show some uses of the isArray-function:</p>
 
 <pre><code class="language-cfwquery">| source empty records=10
 | set ARRAY_FIELD = [null, 1, true, "three"]
@@ -6085,7 +7099,66 @@ Provide a second parameter to change the global property to that value.</p>
 	BOOLEAN = isArray(true) 		# returns false
 	NUMBA = isArray(42) 			# returns false
 	OBJECT = isArray( {"z": 34} ) 	# returns false</code></pre>
-`, "functions/function_isboolean.html": '<p>The following query creates sample records and show some uses of the isBoolean-function:</p>\n\n<pre><code class="language-cfwquery">| source random records=100\n| keep FIRSTNAME, LIKES_TIRAMISU\n| filter LIKES_TIRAMISU != null\n| set\n	EMPTY = isBoolean() 				# returns null\n	NULL = isBoolean(null) 				# returns false\n	FIELD = isBoolean(LIKES_TIRAMISU) 	# returns true\n	BOOL_TRUE = isBoolean(true) 		# returns true\n	BOOL_FALSE = isBoolean(false) 		# returns true\n	STRING_A = isBoolean("false") 	 	# returns true\n	STRING_B = isBoolean("true", false) # returns false\n	NUMBA = isBoolean(42) 				# returns false\n	OBJECT = isBoolean( {value: true} ) # returns false\n	ARRAY = isBoolean( [true] ) 		# returns false</code></pre>\n', "functions/function_isnull.html": '<p>The following query creates sample records and show some uses of the isNull-function:</p>\n\n<pre><code class="language-cfwquery">| source random records=100\n| set\n	EMPTY= isNull() 				 	 # returns null\n	ISNULL = isNull(null) 				 # returns true\n	ISNULL_FIELD = isNull(LIKES_TIRAMISU) # returns true or false\n	ISEMPTY_A = isNull("") 				 # returns false\n	ISEMPTY_B = isNull(trim("  	")) 	 # returns false\n	NOTEMPTY = isNull(" ") 				 # returns false\n	BOOLEAN = isNull(true) 				 # returns false\n	NUMBER= isNull(123) 				 # returns false</code></pre>\n', "functions/function_isnullorempty.html": '<p>The following query creates sample records and show some uses of the isNullOrEmpty-function:</p>\n\n<pre><code class="language-cfwquery">| source random records=100\n| set\n	EMPTY= isNullOrEmpty() 						 # returns null\n	ISNULL = isNullOrEmpty(null) 				 # returns true\n	ISNULL_FIELD = isNullOrEmpty(LIKES_TIRAMISU) # returns true or false\n	ISEMPTY_A = isNullOrEmpty("") 				 # returns true\n	ISEMPTY_B = isNullOrEmpty(trim("  	")) 	 # returns true\n	NOTEMPTY = isNullOrEmpty(" ") 				 # returns false\n	BOOLEAN = isNullOrEmpty(true) 				 # returns false\n	NUMBER= isNullOrEmpty(123) 					 # returns false</code></pre>\n', "functions/function_isnumber.html": '<p>The following query creates sample records and show some uses of the isNumber-function:</p>\n\n<pre><code class="language-cfwquery">| source random records=100\n| keep FIRSTNAME, INDEX\n| set\n	EMPTY= isNumber() 				 	# returns null\n	NULL = isNumber(null) 				# returns false\n	FIELD = isNumber(INDEX) 			# returns true\n	NUMBA = isNumber(42) 				# returns true\n	STRING_A = isNumber("88") 	 		# returns true\n	STRING_B = isNumber("88", false) 	# returns false\n	BOOLEAN = isNumber(true) 			# returns false\n	OBJECT = isNumber({value: 8008}) 	# returns false\n	ARRAY = isNumber([222]) 			# returns false</code></pre>\n', "functions/function_isobject.html": `<p>The following query creates sample records and show some uses of the isObject-function:</p>
+`,
+	"functions/function_isboolean.html": `<p>The following query creates sample records and show some uses of the isBoolean-function:</p>
+
+<pre><code class="language-cfwquery">| source random records=100
+| keep FIRSTNAME, LIKES_TIRAMISU
+| filter LIKES_TIRAMISU != null
+| set
+	EMPTY = isBoolean() 				# returns null
+	NULL = isBoolean(null) 				# returns false
+	FIELD = isBoolean(LIKES_TIRAMISU) 	# returns true
+	BOOL_TRUE = isBoolean(true) 		# returns true
+	BOOL_FALSE = isBoolean(false) 		# returns true
+	STRING_A = isBoolean("false") 	 	# returns true
+	STRING_B = isBoolean("true", false) # returns false
+	NUMBA = isBoolean(42) 				# returns false
+	OBJECT = isBoolean( {value: true} ) # returns false
+	ARRAY = isBoolean( [true] ) 		# returns false</code></pre>
+`,
+	"functions/function_isnull.html": `<p>The following query creates sample records and show some uses of the isNull-function:</p>
+
+<pre><code class="language-cfwquery">| source random records=100
+| set
+	EMPTY= isNull() 				 	 # returns null
+	ISNULL = isNull(null) 				 # returns true
+	ISNULL_FIELD = isNull(LIKES_TIRAMISU) # returns true or false
+	ISEMPTY_A = isNull("") 				 # returns false
+	ISEMPTY_B = isNull(trim("  	")) 	 # returns false
+	NOTEMPTY = isNull(" ") 				 # returns false
+	BOOLEAN = isNull(true) 				 # returns false
+	NUMBER= isNull(123) 				 # returns false</code></pre>
+`,
+	"functions/function_isnullorempty.html": `<p>The following query creates sample records and show some uses of the isNullOrEmpty-function:</p>
+
+<pre><code class="language-cfwquery">| source random records=100
+| set
+	EMPTY= isNullOrEmpty() 						 # returns null
+	ISNULL = isNullOrEmpty(null) 				 # returns true
+	ISNULL_FIELD = isNullOrEmpty(LIKES_TIRAMISU) # returns true or false
+	ISEMPTY_A = isNullOrEmpty("") 				 # returns true
+	ISEMPTY_B = isNullOrEmpty(trim("  	")) 	 # returns true
+	NOTEMPTY = isNullOrEmpty(" ") 				 # returns false
+	BOOLEAN = isNullOrEmpty(true) 				 # returns false
+	NUMBER= isNullOrEmpty(123) 					 # returns false</code></pre>
+`,
+	"functions/function_isnumber.html": `<p>The following query creates sample records and show some uses of the isNumber-function:</p>
+
+<pre><code class="language-cfwquery">| source random records=100
+| keep FIRSTNAME, INDEX
+| set
+	EMPTY= isNumber() 				 	# returns null
+	NULL = isNumber(null) 				# returns false
+	FIELD = isNumber(INDEX) 			# returns true
+	NUMBA = isNumber(42) 				# returns true
+	STRING_A = isNumber("88") 	 		# returns true
+	STRING_B = isNumber("88", false) 	# returns false
+	BOOLEAN = isNumber(true) 			# returns false
+	OBJECT = isNumber({value: 8008}) 	# returns false
+	ARRAY = isNumber([222]) 			# returns false</code></pre>
+`,
+	"functions/function_isobject.html": `<p>The following query creates sample records and show some uses of the isObject-function:</p>
 
 <pre><code class="language-cfwquery">| source empty records=10
 | set OBJECT_FIELD = {a: null, b: 1, c: true, d: "three" }
@@ -6099,7 +7172,8 @@ Provide a second parameter to change the global property to that value.</p>
 	BOOLEAN = isObject(true) 		# returns false
 	NUMBA = isObject(42) 			# returns false
 	ARRAY = isObject( [true] ) 		# returns false</code></pre>
-`, "functions/function_isstring.html": `<p>The following query creates sample records and show some uses of the isString-function:</p>
+`,
+	"functions/function_isstring.html": `<p>The following query creates sample records and show some uses of the isString-function:</p>
 
 <pre><code class="language-cfwquery">| source empty records=1
 | set STRING_FIELD = "I am a String"
@@ -6112,7 +7186,60 @@ Provide a second parameter to change the global property to that value.</p>
 	NUMBA = isString(42) 			# returns false
 	OBJECT = isString( {"z": 34} ) 	# returns false
 	ARRAY = isString([1, 2, 3]) 	# returns false</code></pre>
-`, "functions/function_isundef.html": '<p>This function will return true only if the specified fieldname is undefined for the record.\nThis is different than checking for null, as null is assigned to a fieldname.</p>\n\n<p>The following query creates sample records and show some uses of the iUndef-function:</p>\n\n<pre><code class="language-cfwquery">| record\n	[NAME, VALUE]\n	["Aurora", 42]\n	["Treya"]\n	["Marion", "Panna Cotta"]\n	["Alejandra"]\n	[null, null]\n| set eval = isUndef(VALUE) </code></pre>\n', "functions/function_last.html": '<p>This function is used to get the last value. It supports aggregation and can be used in aggregation commands.</p>\n\n<p>Following query uses some json example data to demonstrate the last-function:</p>\n<pre><code class="language-cfwquery">| source json data=`\n[\n	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }\n	,{index: 1, array: [1,null,4], object: {a: 11, b: 22, c: null} }\n	,{index: 2, array: [null,null,null], object: {x: null, y: 22, z: null} }\n	,{index: 3, array: [null,6,null], object: {AB: null, CD: null, EF: null} }\n	,{index: 3, array: [1,2,3, "null"], object: {a: 11, b: 22, c: 33, string: "ignored"} }\n]\n`\n| set \n	# return the last element in the array that is not null, or null if all entries are null\n	LAST_ARRAY=last(array)\n	# return the last element in the array, also if it is null\n	LAST_ARRAY_NULLS=last(array,true)\n	# returns the last members name of the object\n	LAST_OBJECT=last(object)\n	# if input is a single value, returns that value\n	LAST_NUMBER=last(index)\n	LAST_BOOL=last(true)\n	LAST_STRING=last("some_string")\n	# following will return null\n	LAST_ZERO=last()\n	LAST_NULL=last(null)</code></pre>\n\n<p>Following is an example on how to use this function in aggregation commands:</p>\n<pre><code class="language-cfwquery">| source random records=10000\n| set NULLS=if(random() < 20, true, null) # 80% null values\n| stats by=[LIKES_TIRAMISU] \n	"last:index"=last(INDEX) 	\n	"last:value"=last(VALUE)\n	"last:firstname"=last(FIRSTNAME)\n	"last:nulls"=last(NULLS) # will return last value which is not null\n	"last:include_nulls"=last(NULLS, true) # will return null if null is last (80% chance in this example)\n| sort "last:index" reverse=true</code></pre>\n', "functions/function_lastindexof.html": `<p>Returns the index of the last occurrence of a substring, or -1 if not found.</p>
+`,
+	"functions/function_isundef.html": `<p>This function will return true only if the specified fieldname is undefined for the record.
+This is different than checking for null, as null is assigned to a fieldname.</p>
+
+<p>The following query creates sample records and show some uses of the iUndef-function:</p>
+
+<pre><code class="language-cfwquery">| record
+	[NAME, VALUE]
+	["Aurora", 42]
+	["Treya"]
+	["Marion", "Panna Cotta"]
+	["Alejandra"]
+	[null, null]
+| set eval = isUndef(VALUE) </code></pre>
+`,
+	"functions/function_last.html": `<p>This function is used to get the last value. It supports aggregation and can be used in aggregation commands.</p>
+
+<p>Following query uses some json example data to demonstrate the last-function:</p>
+<pre><code class="language-cfwquery">| source json data=\`
+[
+	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }
+	,{index: 1, array: [1,null,4], object: {a: 11, b: 22, c: null} }
+	,{index: 2, array: [null,null,null], object: {x: null, y: 22, z: null} }
+	,{index: 3, array: [null,6,null], object: {AB: null, CD: null, EF: null} }
+	,{index: 3, array: [1,2,3, "null"], object: {a: 11, b: 22, c: 33, string: "ignored"} }
+]
+\`
+| set 
+	# return the last element in the array that is not null, or null if all entries are null
+	LAST_ARRAY=last(array)
+	# return the last element in the array, also if it is null
+	LAST_ARRAY_NULLS=last(array,true)
+	# returns the last members name of the object
+	LAST_OBJECT=last(object)
+	# if input is a single value, returns that value
+	LAST_NUMBER=last(index)
+	LAST_BOOL=last(true)
+	LAST_STRING=last("some_string")
+	# following will return null
+	LAST_ZERO=last()
+	LAST_NULL=last(null)</code></pre>
+
+<p>Following is an example on how to use this function in aggregation commands:</p>
+<pre><code class="language-cfwquery">| source random records=10000
+| set NULLS=if(random() < 20, true, null) # 80% null values
+| stats by=[LIKES_TIRAMISU] 
+	"last:index"=last(INDEX) 	
+	"last:value"=last(VALUE)
+	"last:firstname"=last(FIRSTNAME)
+	"last:nulls"=last(NULLS) # will return last value which is not null
+	"last:include_nulls"=last(NULLS, true) # will return null if null is last (80% chance in this example)
+| sort "last:index" reverse=true</code></pre>
+`,
+	"functions/function_lastindexof.html": `<p>Returns the index of the last occurrence of a substring, or -1 if not found.</p>
 
 <p>Following query creates example records and does various sample lastindexof operations:</p>
 
@@ -6135,7 +7262,8 @@ Provide a second parameter to change the global property to that value.</p>
 	  UUID  , UUID_INDEXOF_TWO
 	, COLOR , COLOR_INDEXOF_E
 	, STATUS, STATUS_SUBSTRING, STATUS_SUBSTRING_NULLS  </code></pre>
-`, "functions/function_latest.html": `<p>Following query creates example records and does various sample operations with the latest function:</p>
+`,
+	"functions/function_latest.html": `<p>Following query creates example records and does various sample operations with the latest function:</p>
 
 <pre><code class="language-cfwquery">| source empty records=10
 | globals format="yyyy-MM-dd'T'HH:mm:ss" # use globals or metadata to store formats and reuse them
@@ -6160,7 +7288,8 @@ Provide a second parameter to change the global property to that value.</p>
 	url = "https://api.example.com/measurements"
 		+ "?from=" + encode(earliest("yyyy-MM-dd HH:mm:ss"))
 		+ "&amp;to=" + encode(latest("yyyy-MM-dd HH:mm:ss"))</code></pre>
-`, "functions/function_latestSet.html": `<p>Following query uses the function to offset the timeframe for a second query:</p>
+`,
+	"functions/function_latestSet.html": `<p>Following query uses the function to offset the timeframe for a second query:</p>
 
 <pre><code class="language-cfwquery">| globals multidisplay=2
 | source random records = 10
@@ -6170,7 +7299,67 @@ Provide a second parameter to change the global property to that value.</p>
 | execute earliestSet(null, -11, 'd') latestSet(null, -10, 'd')
 | source random records = 10
 | keep TIME</code></pre>
-`, "functions/function_length.html": '<p>Returns the length of an array, object or string representation of other values.</p>\n\n<p>Following query create an empty record and gets the length of various values:</p>\n\n<pre><code class="language-cfwquery">| source empty records=1\n| set \n	LENGTH_NOPARAM=length() # returns 0\n	LENGTH_NULL=length(null) # returns null\n	LENGTH_ARRAY=length([1, true, "three"]) # returns array size = 3\n	LENGTH_OBJECT=length({one: 1, two: true, three: "three", four: 4}) # returns object member count = 4\n	# all following return length of the string representation of the value\n	LENGTH_STRING=length("string") # returns 6\n	LENGTH_BOOL=length(false) # returns 5\n	LENGTH_INT=length(1234) # returns 4\n	LENGTH_NEGATIVE=length(-1234) # returns 5\n	LENGTH_FLOAT=length(1234.56) # returns 7(BigDecimal), might be unpredicable if number type is float or double</code></pre>\n', "functions/function_literal.html": '<p>The literal function is used to make sure you receive the string and not the value of a field with that fieldname.\nThe opposite of this function is the value()-function.</p>\n\n<pre><code class="language-cfwquery">| source random records=123 \n| keep FIRSTNAME\n| set\n	FIELDVALUE = "FIRSTNAME" # returns the value of the field "FIELDNAME"\n	LITERAL = literal("FIRSTNAME") #returns the string "FIRSTNAME" </code></pre>\n', "functions/function_lowercase.html": '<p>This function allows you to turn a string into a lower case string.</p>\n\n<p>Following code will create random data and uses the lowercase function:</p>\n\n<pre><code class="language-cfwquery">| source random records=100 \n| set \n	LOCATION = lowercase(LOCATION)</code></pre>\n', "functions/function_maparrays.html": '<p>This command will take two or more array fields of a record and merge their values into a new array of objects.\nThis command was introduced to be able to map arrays returned from web APIs. This allows to unbox the arrays while not causing an explosion in the record count.</p>\n\n\n<p>Following query uses the maparrays function to map 4 different arrays into an array of objects:</p>\n<pre><code class="language-cfwquery">| source random type = arrays\n| maparrays \n	ARRAY_NUMBERS, ARRAY_CHARACTERS, ARRAY_STRINGS, ARRAY_MIXED\n	name="merged"\n| formatfield\n	merged = list</code></pre>\n\n\n\n<p>Following example uses the map arrays command to unbox arrays that have been index-mapped-merged or whatever you wanna call it:</p>\n<pre><code class="language-cfwquery">| source random type = arrays\n| maparrays \n	ARRAY_NUMBERS, ARRAY_CHARACTERS, ARRAY_STRINGS, ARRAY_MIXED\n	name="merged"\n	replace=true\n| unbox merged \n| unbox merged replace=true\n| formatfield\n	merged = list</code></pre>\n', "functions/function_matches.html": `<p>This function checks if a string matches a given regular expression.
+`,
+	"functions/function_length.html": `<p>Returns the length of an array, object or string representation of other values.</p>
+
+<p>Following query create an empty record and gets the length of various values:</p>
+
+<pre><code class="language-cfwquery">| source empty records=1
+| set 
+	LENGTH_NOPARAM=length() # returns 0
+	LENGTH_NULL=length(null) # returns null
+	LENGTH_ARRAY=length([1, true, "three"]) # returns array size = 3
+	LENGTH_OBJECT=length({one: 1, two: true, three: "three", four: 4}) # returns object member count = 4
+	# all following return length of the string representation of the value
+	LENGTH_STRING=length("string") # returns 6
+	LENGTH_BOOL=length(false) # returns 5
+	LENGTH_INT=length(1234) # returns 4
+	LENGTH_NEGATIVE=length(-1234) # returns 5
+	LENGTH_FLOAT=length(1234.56) # returns 7(BigDecimal), might be unpredicable if number type is float or double</code></pre>
+`,
+	"functions/function_literal.html": `<p>The literal function is used to make sure you receive the string and not the value of a field with that fieldname.
+The opposite of this function is the value()-function.</p>
+
+<pre><code class="language-cfwquery">| source random records=123 
+| keep FIRSTNAME
+| set
+	FIELDVALUE = "FIRSTNAME" # returns the value of the field "FIELDNAME"
+	LITERAL = literal("FIRSTNAME") #returns the string "FIRSTNAME" </code></pre>
+`,
+	"functions/function_lowercase.html": `<p>This function allows you to turn a string into a lower case string.</p>
+
+<p>Following code will create random data and uses the lowercase function:</p>
+
+<pre><code class="language-cfwquery">| source random records=100 
+| set 
+	LOCATION = lowercase(LOCATION)</code></pre>
+`,
+	"functions/function_maparrays.html": `<p>This command will take two or more array fields of a record and merge their values into a new array of objects.
+This command was introduced to be able to map arrays returned from web APIs. This allows to unbox the arrays while not causing an explosion in the record count.</p>
+
+
+<p>Following query uses the maparrays function to map 4 different arrays into an array of objects:</p>
+<pre><code class="language-cfwquery">| source random type = arrays
+| maparrays 
+	ARRAY_NUMBERS, ARRAY_CHARACTERS, ARRAY_STRINGS, ARRAY_MIXED
+	name="merged"
+| formatfield
+	merged = list</code></pre>
+
+
+
+<p>Following example uses the map arrays command to unbox arrays that have been index-mapped-merged or whatever you wanna call it:</p>
+<pre><code class="language-cfwquery">| source random type = arrays
+| maparrays 
+	ARRAY_NUMBERS, ARRAY_CHARACTERS, ARRAY_STRINGS, ARRAY_MIXED
+	name="merged"
+	replace=true
+| unbox merged 
+| unbox merged replace=true
+| formatfield
+	merged = list</code></pre>
+`,
+	"functions/function_matches.html": `<p>This function checks if a string matches a given regular expression.
 The regex will have to match the full string, therefore you would in many cases need to include ".*" at the beginning and end of the regex.</p>
 
 <p>Following query creates example records and uses the matches function:</p>
@@ -6180,7 +7369,40 @@ The regex will have to match the full string, therefore you would in many cases 
 | set
 	ALWAYS_FALSE = matches(LASTNAME, "[s]") # doesn't work as regex must match full string
 	MATCH = matches(LASTNAME, ".*[s].*") # matches if LASTNAME contains s</code></pre>
-`, "functions/function_max.html": '<p>This function is used to find maximum values. It supports aggregation and can be used in aggregation commands.</p>\n\n<p>Following query uses some json example data to demonstrate the max-function:</p>\n<pre><code class="language-cfwquery">| source json data=`\n[\n	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }\n	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }\n	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }\n	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }\n	,{index: 3, array: [1,2,3, "StringsAndBooleans_ignored"], object: {a: 11, b: 22, c: 33, string: "ignored"} }\n]\n`\n| set \n	# return the highest number in an array\n	MAX_ARRAY=max(array)\n	# returns the highest of all numbers of all fields\n	MAX_OBJECT=max(object)\n	# if input is a single number, returns the same number\n	MAX_NUMBER=max(index)\n	# following will return null\n	MAX_ZERO=max()\n	MAX_NULL=max(null)\n	UNSUPPORTED_A=max(true)\n	UNSUPPORTED_B=max("some_string")</code></pre>\n\n<p>Following is an example on how to use this function in aggregation commands:</p>\n<pre><code class="language-cfwquery">| source random records=10000\n| stats by=[LIKES_TIRAMISU] \n	"max:index"=max(INDEX) 	\n	"max:value"=max(VALUE)\n| sort "max:index" reverse=true</code></pre>\n', "functions/function_median.html": `<p>This function is used to calculate median values. It supports aggregation and can be used in aggregation commands.</p>
+`,
+	"functions/function_max.html": `<p>This function is used to find maximum values. It supports aggregation and can be used in aggregation commands.</p>
+
+<p>Following query uses some json example data to demonstrate the max-function:</p>
+<pre><code class="language-cfwquery">| source json data=\`
+[
+	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }
+	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }
+	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }
+	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }
+	,{index: 3, array: [1,2,3, "StringsAndBooleans_ignored"], object: {a: 11, b: 22, c: 33, string: "ignored"} }
+]
+\`
+| set 
+	# return the highest number in an array
+	MAX_ARRAY=max(array)
+	# returns the highest of all numbers of all fields
+	MAX_OBJECT=max(object)
+	# if input is a single number, returns the same number
+	MAX_NUMBER=max(index)
+	# following will return null
+	MAX_ZERO=max()
+	MAX_NULL=max(null)
+	UNSUPPORTED_A=max(true)
+	UNSUPPORTED_B=max("some_string")</code></pre>
+
+<p>Following is an example on how to use this function in aggregation commands:</p>
+<pre><code class="language-cfwquery">| source random records=10000
+| stats by=[LIKES_TIRAMISU] 
+	"max:index"=max(INDEX) 	
+	"max:value"=max(VALUE)
+| sort "max:index" reverse=true</code></pre>
+`,
+	"functions/function_median.html": `<p>This function is used to calculate median values. It supports aggregation and can be used in aggregation commands.</p>
 
 <p>Following query uses some json example data to demonstrate the median-function:</p>
 <pre><code class="language-cfwquery">| source json data=\`
@@ -6218,7 +7440,32 @@ The regex will have to match the full string, therefore you would in many cases 
 | stats by=[LIKES_TIRAMISU] 
 	median(INDEX)
 	median(VALUE)</code></pre>
-`, "functions/function_message.html": '<p>The message()-function lets you add messages to the response which are part of the result and are displayed above it.\nThe initial purpose for this function was for debugging values. The return value if this function is the message itself.\nThis allows you to wrap any value in your query and get it displayed on the screen for debugging.</p>\n\n\n\n<p>Here a simple example where the message()-function is used to display the each-value:</p>\n<pre><code class="language-cfwquery">| source random\n	each = [1, 2, 3]\n	records = message(sourceEach())</code></pre>\n\n\n\n<p>With the second parameter you can specify the message type, \nwhat is useful to make distinctions if you have multiple instances of message().\nThe same message will only be printed once, so if you have two SUCCESS-messages saying "true" it will only be printed once. </p>\n<pre><code class="language-cfwquery">| paramdefaults OBJECT = {a: true}\n| source random records = 2\n| set\n	A = message( "" + VALUE / 2.5, "INFO")\n	B = message( round(sin(VALUE), 3) , "SUCCESS")\n	C = message( [1,2,3], "WARNING")\n	D = message( param(OBJECT).a , "ERROR")</code></pre>\n', "functions/function_meta.html": `<p>Use this function to get the value of a property set with the metadata command.
+`,
+	"functions/function_message.html": `<p>The message()-function lets you add messages to the response which are part of the result and are displayed above it.
+The initial purpose for this function was for debugging values. The return value if this function is the message itself.
+This allows you to wrap any value in your query and get it displayed on the screen for debugging.</p>
+
+
+
+<p>Here a simple example where the message()-function is used to display the each-value:</p>
+<pre><code class="language-cfwquery">| source random
+	each = [1, 2, 3]
+	records = message(sourceEach())</code></pre>
+
+
+
+<p>With the second parameter you can specify the message type, 
+what is useful to make distinctions if you have multiple instances of message().
+The same message will only be printed once, so if you have two SUCCESS-messages saying "true" it will only be printed once. </p>
+<pre><code class="language-cfwquery">| paramdefaults OBJECT = {a: true}
+| source random records = 2
+| set
+	A = message( "" + VALUE / 2.5, "INFO")
+	B = message( round(sin(VALUE), 3) , "SUCCESS")
+	C = message( [1,2,3], "WARNING")
+	D = message( param(OBJECT).a , "ERROR")</code></pre>
+`,
+	"functions/function_meta.html": `<p>Use this function to get the value of a property set with the metadata command.
 Provide a second parameter to change the metadata property to that value.</p>
 
 
@@ -6260,7 +7507,40 @@ Provide a second parameter to change the metadata property to that value.</p>
 	SUM=meta(yourNumber) + meta(hisNumber, meta(hisNumber)+10)
 	HIS_NUMBER=meta(hisNumber)
 	</code></pre>
-`, "functions/function_min.html": '<p>This function is used to find maximum values. It supports aggregation and can be used in aggregation commands.</p>\n\n<p>Following query uses some json example data to demonstrate the min-function:</p>\n<pre><code class="language-cfwquery">| source json data=`\n[\n	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }\n	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }\n	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }\n	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }\n	,{index: 3, array: [1,2,3, "StringsAndBooleans_ignored"], object: {a: 11, b: 22, c: 33, string: "ignored"} }\n]\n`\n| set \n	# return the smallest number in an array\n	MIN_ARRAY=min(array)\n	# returns the smallest of all numbers of all fields\n	MIN_OBJECT=min(object)\n	# if input is a single number, returns the same number\n	MIN_NUMBER=min(index)\n	# following will return null\n	MIN_ZERO=min()\n	MIN_NULL=min(null)\n	UNSUPPORTED_A=min(true)\n	UNSUPPORTED_B=min("some_string")</code></pre>\n\n<p>Following is an example on how to use this function in aggregation commands:</p>\n<pre><code class="language-cfwquery">| source random records=10000\n| stats by=[LIKES_TIRAMISU] \n	"min:index"=min(INDEX) 	\n	"min:value"=min(VALUE)\n| sort "min:index" reverse=true</code></pre>\n', "functions/function_now.html": `<p>Following query creates example records and does various sample operations with the now function:</p>
+`,
+	"functions/function_min.html": `<p>This function is used to find maximum values. It supports aggregation and can be used in aggregation commands.</p>
+
+<p>Following query uses some json example data to demonstrate the min-function:</p>
+<pre><code class="language-cfwquery">| source json data=\`
+[
+	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }
+	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }
+	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }
+	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }
+	,{index: 3, array: [1,2,3, "StringsAndBooleans_ignored"], object: {a: 11, b: 22, c: 33, string: "ignored"} }
+]
+\`
+| set 
+	# return the smallest number in an array
+	MIN_ARRAY=min(array)
+	# returns the smallest of all numbers of all fields
+	MIN_OBJECT=min(object)
+	# if input is a single number, returns the same number
+	MIN_NUMBER=min(index)
+	# following will return null
+	MIN_ZERO=min()
+	MIN_NULL=min(null)
+	UNSUPPORTED_A=min(true)
+	UNSUPPORTED_B=min("some_string")</code></pre>
+
+<p>Following is an example on how to use this function in aggregation commands:</p>
+<pre><code class="language-cfwquery">| source random records=10000
+| stats by=[LIKES_TIRAMISU] 
+	"min:index"=min(INDEX) 	
+	"min:value"=min(VALUE)
+| sort "min:index" reverse=true</code></pre>
+`,
+	"functions/function_now.html": `<p>Following query creates example records and does various sample operations with the now function:</p>
 
 <pre><code class="language-cfwquery">| source random records=10
 | globals format="yyyy-MM-dd'T'HH:mm:ss" # use globals or metadata to store formats and reuse them
@@ -6280,7 +7560,8 @@ Provide a second parameter to change the metadata property to that value.</p>
 	Timezones=now("z / Z / ZZZZ")   # placeholders for time zones >> "GMT+1 / +0100 / GMT+01:00"
 | formatfield 
 	LastYearEpoch=['date', "yyyy-MM-DDTHH:mm:ss"] # formatted on client-side by javascript</code></pre>
-`, "functions/function_nullif.html": `<p>The coalesce-function returns the first non-null value given as it's parameters.</p>
+`,
+	"functions/function_nullif.html": `<p>The coalesce-function returns the first non-null value given as it's parameters.</p>
 
 
 <p>The following example creates sample records and uses the nullif-function to turn empty strings into null values:</p>
@@ -6290,7 +7571,38 @@ Provide a second parameter to change the metadata property to that value.</p>
 	LASTNAME = if(random(0,100) > 50, LASTNAME, '')
 | set
 	LASTNAME = nullif(LASTNAME, '')</code></pre>
-`, "functions/function_nullto.html": '<p>Changes null values to another value.</p>\n\n<p>The following example creates 500 records and replaces null values:</p>\n\n<pre><code class="language-cfwquery">| source random records=999\n| set \n	SAMPLE=null\n	TO_ZERO  = nullto(SAMPLE, 0)\n	TO_EMPTY = nullto(SAMPLE, "")\n	LASTNAME = nullto(LASTNAME, "N/A")\n	LOCATION = nullto(LOCATION, "unknown")</code></pre>\n', "functions/function_object.html": '<p>The object-function is used to create an object and takes arguments alternating between fieldnames and values. \nThe function returns the value right after the first condition that evaluates to true.</p>\n\n\n<p>The following example creates a single empty record and show some example uses of the object-function:</p>\n<pre><code class="language-cfwquery">| source empty\n| set\n	test = object(\n			  "hello", "world"\n			, "boolean", true\n			, "number", 42\n			, "null", null\n			, "array", [null, 1, true, "three"]\n			, "object", {a: 1, b: 2}\n			, "object2", object("sub", "object")\n		)\n| unbox test</code></pre>\n', "functions/function_objectLookup.html": `<p>The objectLookup-function allows you to use an object as a list of key value pairs and lookup a value for keys.
+`,
+	"functions/function_nullto.html": `<p>Changes null values to another value.</p>
+
+<p>The following example creates 500 records and replaces null values:</p>
+
+<pre><code class="language-cfwquery">| source random records=999
+| set 
+	SAMPLE=null
+	TO_ZERO  = nullto(SAMPLE, 0)
+	TO_EMPTY = nullto(SAMPLE, "")
+	LASTNAME = nullto(LASTNAME, "N/A")
+	LOCATION = nullto(LOCATION, "unknown")</code></pre>
+`,
+	"functions/function_object.html": `<p>The object-function is used to create an object and takes arguments alternating between fieldnames and values. 
+The function returns the value right after the first condition that evaluates to true.</p>
+
+
+<p>The following example creates a single empty record and show some example uses of the object-function:</p>
+<pre><code class="language-cfwquery">| source empty
+| set
+	test = object(
+			  "hello", "world"
+			, "boolean", true
+			, "number", 42
+			, "null", null
+			, "array", [null, 1, true, "three"]
+			, "object", {a: 1, b: 2}
+			, "object2", object("sub", "object")
+		)
+| unbox test</code></pre>
+`,
+	"functions/function_objectLookup.html": `<p>The objectLookup-function allows you to use an object as a list of key value pairs and lookup a value for keys.
 This function is case-sensitive.</p>
 
 <p>The following query creates sample records and show some uses of the objectLookup-function:</p>
@@ -6353,7 +7665,8 @@ Let's say the file "myList.json" contains the following data:</p>
 	input = g(countries)
 	name = objectLookup( g(countries), country).name
 	capital = objectLookup( g(countries), country).capital</code></pre>
-`, "functions/function_param.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=3lVQxsboyrM">Youtube</a> </p>
+`,
+	"functions/function_param.html": `<p><b>Video Tutorial:&nbsp;</b> <a href="https://www.youtube.com/watch?v=3lVQxsboyrM">Youtube</a> </p>
 
 <p>The param()-function is used to retrieve values for parameters.</p>
 
@@ -6383,7 +7696,8 @@ Let's say the file "myList.json" contains the following data:</p>
 	TEST_B = param("testB", "use this because empty string")
 	TEST_C = param("testC", "use this because param undefined")
 	TEST_D_NULL = param("testC")</code></pre>
-`, "functions/function_perc.html": `<p>This function is used to calculate percentile values. It supports aggregation and can be used in aggregation commands.</p>
+`,
+	"functions/function_perc.html": `<p>This function is used to calculate percentile values. It supports aggregation and can be used in aggregation commands.</p>
 
 <p>Following query uses some json example data to demonstrate the perc-function:</p>
 <pre><code class="language-cfwquery">| source json data=\`
@@ -6422,7 +7736,8 @@ Let's say the file "myList.json" contains the following data:</p>
 | stats by=[LIKES_TIRAMISU] 
 	perc(INDEX,90) 	
 	perc(VALUE,70)</code></pre>
-`, "functions/function_prev.html": `<p>This function returns a previous value that was passed to the function. 
+`,
+	"functions/function_prev.html": `<p>This function returns a previous value that was passed to the function. 
 This is useful for comparing current record data to previous record data.
 The offset can be defined with the second parameter, so you can as well get values further back.
 By default, the function returns null if there are not yet enough values. This default value can be set with the third parameter. </p>
@@ -6458,7 +7773,80 @@ By default, the function returns null if there are not yet enough values. This d
 	PREV_TIME = timestamp
 	TREND = ['align', "right"]
 	TREND = ['threshold', 1, 0.5, 0, -0.5, -1, "bg"]</code></pre>
-`, "functions/function_random.html": '<p>Following query uses the function to create random integers:</p>\n\n<pre><code class="language-cfwquery">| source empty records= 100\n| set\n  index = count()\n  percent = random()\n  fiftyToHundred = random(50)\n  zeroToMillion = random(0, 1000000)\n  ThirtyPercentNull = random(0, 100, 30)\n  A_or_B = if(random() &lt;= 50, "A", "B")\n  X_Y_Z = if(random() &lt;= 10\n  				, "X"\n  				, if(random() &lt;= 30\n  					, "Y"\n  					, "Z")\n  			)\n</code></pre>\n', "functions/function_randomColorGroup.html": '<p>Creates a random HSL CSS color string for a Group. \nThe default parameters are set to values to be able to maintain readability when using the color as a background with white text.</p>\n\n<p>Simple example that colors firstnames: </p>\n<pre><code class="language-cfwquery">| source random\n| sort FIRSTNAME\n| formatcss\n	fields = [LOCATION, FIRSTNAME]\n	style = "background-color: "+randomColorGroup(FIRSTNAME)\n			+"; color: white"</code></pre>\n\n<p>Here is a more complex example to color boxplots by a group: </p>\n<pre><code class="language-cfwquery">| globals\n	BY = ["NAME"]\n| source random type=trading seriesCount = 3 records = 10\n| formatboxplot\n	by = g(BY)\n	relative = true\n	min = "LOW"\n	low = "OPEN"\n	high = "CLOSE"\n	max = "HIGH"\n	color = randomColorGroup("NAME",50, 100, 40, 80)\n| off formatfield\n	Boxes = none\n| sort g(BY)</code></pre>\n', "functions/function_randomColorHSL.html": '<p>Creates a random HSL CSS color string. The default parameters are set to values to be able to maintain readability when using the color as a background with white text.</p>\n\n<pre><code class="language-cfwquery">| source random\n| formatcss\n	fields = [LOCATION, FIRSTNAME]\n	style = "background-color: "+randomColorHSL(50, 70, 20, 50)\n			+"; color: white"\n</code></pre>\n', "functions/function_randomfloat.html": '<p>Following query uses the function to create random float numbers:</p>\n\n<pre><code class="language-cfwquery">| source empty records= 100\n| set\n  index = count()\n  zeroToOne= randomFloat()\n  specialRange= randomFloat(0.55, 0.75)\n  zeroToThousand = randomFloat(0, 1000)\n  ThirtyPercentNull = randomFloat(50, 100, 30)\n  A_or_B = if(randomFloat() &lt;= 0.5, "A", "B")\n  X_Y_Z = if(randomFloat() &lt;= 0.1\n  				, "X"\n  				, if(randomFloat() &lt;= 0.3\n  					, "Y"\n  					, "Z")\n  			)\n</code></pre>\n', "functions/function_randomfrom.html": `<p>Following query uses the function to pick random values from an array:</p>
+`,
+	"functions/function_random.html": `<p>Following query uses the function to create random integers:</p>
+
+<pre><code class="language-cfwquery">| source empty records= 100
+| set
+  index = count()
+  percent = random()
+  fiftyToHundred = random(50)
+  zeroToMillion = random(0, 1000000)
+  ThirtyPercentNull = random(0, 100, 30)
+  A_or_B = if(random() &lt;= 50, "A", "B")
+  X_Y_Z = if(random() &lt;= 10
+  				, "X"
+  				, if(random() &lt;= 30
+  					, "Y"
+  					, "Z")
+  			)
+</code></pre>
+`,
+	"functions/function_randomColorGroup.html": `<p>Creates a random HSL CSS color string for a Group. 
+The default parameters are set to values to be able to maintain readability when using the color as a background with white text.</p>
+
+<p>Simple example that colors firstnames: </p>
+<pre><code class="language-cfwquery">| source random
+| sort FIRSTNAME
+| formatcss
+	fields = [LOCATION, FIRSTNAME]
+	style = "background-color: "+randomColorGroup(FIRSTNAME)
+			+"; color: white"</code></pre>
+
+<p>Here is a more complex example to color boxplots by a group: </p>
+<pre><code class="language-cfwquery">| globals
+	BY = ["NAME"]
+| source random type=trading seriesCount = 3 records = 10
+| formatboxplot
+	by = g(BY)
+	relative = true
+	min = "LOW"
+	low = "OPEN"
+	high = "CLOSE"
+	max = "HIGH"
+	color = randomColorGroup("NAME",50, 100, 40, 80)
+| off formatfield
+	Boxes = none
+| sort g(BY)</code></pre>
+`,
+	"functions/function_randomColorHSL.html": `<p>Creates a random HSL CSS color string. The default parameters are set to values to be able to maintain readability when using the color as a background with white text.</p>
+
+<pre><code class="language-cfwquery">| source random
+| formatcss
+	fields = [LOCATION, FIRSTNAME]
+	style = "background-color: "+randomColorHSL(50, 70, 20, 50)
+			+"; color: white"
+</code></pre>
+`,
+	"functions/function_randomfloat.html": `<p>Following query uses the function to create random float numbers:</p>
+
+<pre><code class="language-cfwquery">| source empty records= 100
+| set
+  index = count()
+  zeroToOne= randomFloat()
+  specialRange= randomFloat(0.55, 0.75)
+  zeroToThousand = randomFloat(0, 1000)
+  ThirtyPercentNull = randomFloat(50, 100, 30)
+  A_or_B = if(randomFloat() &lt;= 0.5, "A", "B")
+  X_Y_Z = if(randomFloat() &lt;= 0.1
+  				, "X"
+  				, if(randomFloat() &lt;= 0.3
+  					, "Y"
+  					, "Z")
+  			)
+</code></pre>
+`,
+	"functions/function_randomfrom.html": `<p>Following query uses the function to pick random values from an array:</p>
 
 <pre><code class="language-cfwquery">| source empty records= 100
 | set
@@ -6502,7 +7890,142 @@ By default, the function returns null if there are not yet enough values. This d
   randomMember = randomFrom(object) # get a random member name from the object
   memberValue = object.[randomMember] # get the value of the random member
   memberSubValue = object.[randomMember].value # access a value of a sub object</code></pre>
-`, "functions/function_record.html": '<p>Returns a copy of the current record as an object. \nThis could potentially be useful to compare to an original state before any data manipulations take place.</p>\n\n\n<p>Example usage:</p>\n<pre><code class="language-cfwquery">| source random \n| set original = record()</code></pre>\n', "functions/function_records.html": '<p>This function is used to create an array of records in aggregation function. \nThis is useful in case you want to group records and format them in a table cell.\nIn many cases this function is combined with the displayfields and chartfields command.</p>\n\n	\n<p>Following is an example on how to use this function in aggregation commands:</p>\n<pre><code class="language-cfwquery">| source random records=20 \n| keep FIRSTNAME, LASTNAME, LIKES_TIRAMISU\n# Aggregate the records into multiple arrays\n| stats\n	by = meta(BY)\n	"All" = records( ) # makes an array of all the records\n	"Lovers" = records( (LIKES_TIRAMISU == true) ) # tiramisu lovers only \n	"Haters" = records( (LIKES_TIRAMISU == false) ) # tiramisu haters only)</code></pre>\n	\n	\n<p>Here an example how to combine it with the displayfields and chartfields command:</p>\n<pre><code class="language-cfwquery"># set metadata\n| meta \n	BY = [WAREHOUSE, ITEM]\n	HEIGHT = "50px"\n	WIDTH = "25vw"\n\n# create sample records\n| source random records=100 type=series\n\n# Add formats before aggregating\n| formatrecord\n	[(COUNT == null), "cfw-gray"] \n	[(COUNT &lt; 20), "cfw-red"] \n	[(COUNT &lt; 40), "cfw-orange"]  \n	[(COUNT &lt; 60), "cfw-yellow"] \n	[(COUNT &lt; 80), "cfw-limegreen"] \n	[true, "cfw-green"] \n# Aggregate the records into multiple array\n| stats\n	by = meta(BY)\n	"Status Bar" = records() # makes an array of the records\n	"Count Chart" = records()\n	"Price Chart" = records() \n	\n| displayfields # format one records-array as status bar\n	fields = "Status Bar" \n	as = statusbar\n	height = meta(HEIGHT)\n	width = meta(WIDTH)\n	\n| chartfields # format another records-array as a count chart\n	fields = "Count Chart" \n	by = meta(BY)\n	type = sparkarea\n	x = TIME\n	y = COUNT\n	height = meta(HEIGHT)\n	width = meta(WIDTH)\n	\n| chartfields  # format the last records-array as a price chart\n	fields = "Price Chart" \n	by = meta(BY)\n	type = sparkarea\n	x = TIME\n	y = PRICE\n	height = meta(HEIGHT)\n	width = meta(WIDTH)</code></pre>\n\n	\n<p>Following uses the records function outside of an aggregation context. This will just return a copy of the current record:</p>\n<pre><code class="language-cfwquery">| source json data=`\n[\n	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }\n	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }\n	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }\n	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }\n	,{index: 3, array: [1,2,3, "StringsAndBooleans_ignored"], object: {a: 11, b: 22, c: 33, string: "ignored"} }\n]\n`\n| set \n	# return a copy of the current record\n	record=records()</code></pre>\n', "functions/function_replace.html": '<p>Use this function whenever you need to replace something in a string.</p>\n\n<p>Following query creates example records and does various sample replace operations:</p>\n\n<pre><code class="language-cfwquery">| source random \n| keep VALUE, FIRSTNAME, LASTNAME, LOCATION, URL, LIKES_TIRAMISU\n| set\n	# no parameters will result in null\n	DEFAULT = replace()\n	# only one parameter will return the same value\n	FIRSTNAME_A = replace(FIRSTNAME)\n	# if no replacement is provided the occurences will be removed from the string\n	LASTNAME_A = replace(LASTNAME, "son")\n	# replacement will replace all the occurences of the searched string\n	URL = replace(URL, "example", "yayalot")\n	# if more than one thing has to be replaced just use the function again\n	URL = replace(URL, "mightyperson", "royalbeing")\n	# booleans and number inputs will be treated as string\n	BOOL = replace(LIKES_TIRAMISU, "true", "maybe")\n	NUMBER = replace(VALUE, "8", "-eight-")</code></pre>\n', "functions/function_replaceFirst.html": '<p>Use this function whenever you need to replace the first occurrence of a regular expression in a string.</p>\n\n<p>Following query creates example records and uses the replaceFirst function to replace a regex in the values of LASTNAME:</p>\n\n<pre><code class="language-cfwquery">| source random \n| keep VALUE, FIRSTNAME, LASTNAME\n| set\n	REPLACE = replaceFirst(LASTNAME, "[s]", "z") # replaces first "s" with "z"	</code></pre>\n', "functions/function_replaceRegex.html": '<p>Use this function whenever you need to replace a regular expression in a string.</p>\n\n<p>Following query creates example records and does various sample replacements with regex:</p>\n\n<pre><code class="language-cfwquery">| source random \n| keep VALUE, FIRSTNAME, LASTNAME, LOCATION, URL, LIKES_TIRAMISU\n| set\n	DEFAULT = replaceRegex()					# no parameters will result in null \n	NO_REPLACE = replaceRegex(LASTNAME) 		# only one parameter will return the same value\n	REMOVE = replaceRegex(LASTNAME, "[s]*on") 	# if no replacement is provided the occurences will be removed from the string\n	REPLACE = replaceRegex(LASTNAME, "[s]*on", "ddaughter") 		# replace with ddaughter\n	URL = replaceRegex(URL, "....example.*?\\/", "test.acme.com/")	# replacement will replace all the occurences of the searched string\n	URL = replaceRegex(URL, "mightyperson", "/godlikeMortal") 		# if more than one thing has to be replaced just use the function again\n	BOOL = replaceRegex(LIKES_TIRAMISU, "true", "maybe") 			# booleans inputs will be treated as string\n	NUMBER = replaceRegex(VALUE, "8", "-eight-") 					# number inputs will be treated as string</code></pre>\n', "functions/function_round.html": `<p>Use this function to round the .</p>
+`,
+	"functions/function_record.html": `<p>Returns a copy of the current record as an object. 
+This could potentially be useful to compare to an original state before any data manipulations take place.</p>
+
+
+<p>Example usage:</p>
+<pre><code class="language-cfwquery">| source random 
+| set original = record()</code></pre>
+`,
+	"functions/function_records.html": `<p>This function is used to create an array of records in aggregation function. 
+This is useful in case you want to group records and format them in a table cell.
+In many cases this function is combined with the displayfields and chartfields command.</p>
+
+	
+<p>Following is an example on how to use this function in aggregation commands:</p>
+<pre><code class="language-cfwquery">| source random records=20 
+| keep FIRSTNAME, LASTNAME, LIKES_TIRAMISU
+# Aggregate the records into multiple arrays
+| stats
+	by = meta(BY)
+	"All" = records( ) # makes an array of all the records
+	"Lovers" = records( (LIKES_TIRAMISU == true) ) # tiramisu lovers only 
+	"Haters" = records( (LIKES_TIRAMISU == false) ) # tiramisu haters only)</code></pre>
+	
+	
+<p>Here an example how to combine it with the displayfields and chartfields command:</p>
+<pre><code class="language-cfwquery"># set metadata
+| meta 
+	BY = [WAREHOUSE, ITEM]
+	HEIGHT = "50px"
+	WIDTH = "25vw"
+
+# create sample records
+| source random records=100 type=series
+
+# Add formats before aggregating
+| formatrecord
+	[(COUNT == null), "cfw-gray"] 
+	[(COUNT &lt; 20), "cfw-red"] 
+	[(COUNT &lt; 40), "cfw-orange"]  
+	[(COUNT &lt; 60), "cfw-yellow"] 
+	[(COUNT &lt; 80), "cfw-limegreen"] 
+	[true, "cfw-green"] 
+# Aggregate the records into multiple array
+| stats
+	by = meta(BY)
+	"Status Bar" = records() # makes an array of the records
+	"Count Chart" = records()
+	"Price Chart" = records() 
+	
+| displayfields # format one records-array as status bar
+	fields = "Status Bar" 
+	as = statusbar
+	height = meta(HEIGHT)
+	width = meta(WIDTH)
+	
+| chartfields # format another records-array as a count chart
+	fields = "Count Chart" 
+	by = meta(BY)
+	type = sparkarea
+	x = TIME
+	y = COUNT
+	height = meta(HEIGHT)
+	width = meta(WIDTH)
+	
+| chartfields  # format the last records-array as a price chart
+	fields = "Price Chart" 
+	by = meta(BY)
+	type = sparkarea
+	x = TIME
+	y = PRICE
+	height = meta(HEIGHT)
+	width = meta(WIDTH)</code></pre>
+
+	
+<p>Following uses the records function outside of an aggregation context. This will just return a copy of the current record:</p>
+<pre><code class="language-cfwquery">| source json data=\`
+[
+	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }
+	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }
+	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }
+	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }
+	,{index: 3, array: [1,2,3, "StringsAndBooleans_ignored"], object: {a: 11, b: 22, c: 33, string: "ignored"} }
+]
+\`
+| set 
+	# return a copy of the current record
+	record=records()</code></pre>
+`,
+	"functions/function_replace.html": `<p>Use this function whenever you need to replace something in a string.</p>
+
+<p>Following query creates example records and does various sample replace operations:</p>
+
+<pre><code class="language-cfwquery">| source random 
+| keep VALUE, FIRSTNAME, LASTNAME, LOCATION, URL, LIKES_TIRAMISU
+| set
+	# no parameters will result in null
+	DEFAULT = replace()
+	# only one parameter will return the same value
+	FIRSTNAME_A = replace(FIRSTNAME)
+	# if no replacement is provided the occurences will be removed from the string
+	LASTNAME_A = replace(LASTNAME, "son")
+	# replacement will replace all the occurences of the searched string
+	URL = replace(URL, "example", "yayalot")
+	# if more than one thing has to be replaced just use the function again
+	URL = replace(URL, "mightyperson", "royalbeing")
+	# booleans and number inputs will be treated as string
+	BOOL = replace(LIKES_TIRAMISU, "true", "maybe")
+	NUMBER = replace(VALUE, "8", "-eight-")</code></pre>
+`,
+	"functions/function_replaceFirst.html": `<p>Use this function whenever you need to replace the first occurrence of a regular expression in a string.</p>
+
+<p>Following query creates example records and uses the replaceFirst function to replace a regex in the values of LASTNAME:</p>
+
+<pre><code class="language-cfwquery">| source random 
+| keep VALUE, FIRSTNAME, LASTNAME
+| set
+	REPLACE = replaceFirst(LASTNAME, "[s]", "z") # replaces first "s" with "z"	</code></pre>
+`,
+	"functions/function_replaceRegex.html": `<p>Use this function whenever you need to replace a regular expression in a string.</p>
+
+<p>Following query creates example records and does various sample replacements with regex:</p>
+
+<pre><code class="language-cfwquery">| source random 
+| keep VALUE, FIRSTNAME, LASTNAME, LOCATION, URL, LIKES_TIRAMISU
+| set
+	DEFAULT = replaceRegex()					# no parameters will result in null 
+	NO_REPLACE = replaceRegex(LASTNAME) 		# only one parameter will return the same value
+	REMOVE = replaceRegex(LASTNAME, "[s]*on") 	# if no replacement is provided the occurences will be removed from the string
+	REPLACE = replaceRegex(LASTNAME, "[s]*on", "ddaughter") 		# replace with ddaughter
+	URL = replaceRegex(URL, "....example.*?\\/", "test.acme.com/")	# replacement will replace all the occurences of the searched string
+	URL = replaceRegex(URL, "mightyperson", "/godlikeMortal") 		# if more than one thing has to be replaced just use the function again
+	BOOL = replaceRegex(LIKES_TIRAMISU, "true", "maybe") 			# booleans inputs will be treated as string
+	NUMBER = replaceRegex(VALUE, "8", "-eight-") 					# number inputs will be treated as string</code></pre>
+`,
+	"functions/function_round.html": `<p>Use this function to round the .</p>
 
 <p>Following query create random records and gets the length of certain values:</p>
 
@@ -6520,7 +8043,17 @@ By default, the function returns null if there are not yet enough values. This d
 	# will concat rounded value, results in something like: "lot of decimals: nice and clean: 44987.2" 
 	CONCAT_ROUNDED="nice and clean: "+round(BIG_DECIMAL, 1)
 	</code></pre>
-`, "functions/function_separators.html": '<p>This function adds separators to numbers and converts them into a formatted string representation of that number.</p>\n\n<p>Following query creates example records and uses the separators-function:</p>\n\n<pre><code class="language-cfwquery">| source random type = numbers\n| set\n	SEP = separators(THOUSANDS * random(-999, 999))\n	SEP_B = separators(FLOAT * randomFloat(-999.1, 999.1) )</code></pre>\n', "functions/function_sin.html": `<p>Use this function to get the sine value of a radians or degree value.</p>
+`,
+	"functions/function_separators.html": `<p>This function adds separators to numbers and converts them into a formatted string representation of that number.</p>
+
+<p>Following query creates example records and uses the separators-function:</p>
+
+<pre><code class="language-cfwquery">| source random type = numbers
+| set
+	SEP = separators(THOUSANDS * random(-999, 999))
+	SEP_B = separators(FLOAT * randomFloat(-999.1, 999.1) )</code></pre>
+`,
+	"functions/function_sin.html": `<p>Use this function to get the sine value of a radians or degree value.</p>
 
 <p>Following query creates random records and uses the sin-function:</p>
 
@@ -6551,7 +8084,18 @@ By default, the function returns null if there are not yet enough values. This d
 	type=bar
 	x=TIME
 	y=VALUE</code></pre>
-`, "functions/function_sourceEach.html": '<p>This function can be used in the source-command to retrieve the current each value.</p>\n\n<p>The following example executes the source "text" and creates a hello message to greet the beautiful ladies:</p>\n<pre><code class="language-cfwquery">| source text \n	each = ["Freya"\n		,"Hera"\n		,"Eclypsia"\n	]\n	text="Hello " + sourceEach()</code></pre>\n', "functions/function_sourceWebResponse.html": `<p>The function sourceWebResponse() can be used inside of the source 'web' command to get the last http response.
+`,
+	"functions/function_sourceEach.html": `<p>This function can be used in the source-command to retrieve the current each value.</p>
+
+<p>The following example executes the source "text" and creates a hello message to greet the beautiful ladies:</p>
+<pre><code class="language-cfwquery">| source text 
+	each = ["Freya"
+		,"Hera"
+		,"Eclypsia"
+	]
+	text="Hello " + sourceEach()</code></pre>
+`,
+	"functions/function_sourceWebResponse.html": `<p>The function sourceWebResponse() can be used inside of the source 'web' command to get the last http response.
 It was introduced to give a possibility to check for the end of pages when using pagination.
 It will return an object containing the same data you would get if you would set the parameter 'as=http'. As of the time when this documentation was written, the following fields where available:</p>
 <ul>
@@ -6575,7 +8119,48 @@ It will return an object containing the same data you would get if you would set
 | unbox results replace=true # one record for every episode
 | unbox results replace=true # one column for every value
 | keep id, episode, name, air_date</code></pre>
-`, "functions/function_sourcepage.html": '<p>This function can be used in the source-command to retrieve the current page value for pagination.</p>\n\n<p>The following example sets the various pagination parameters and uses the page-value acquired with the sourcepage()-function to execute the random source several times:</p>\n<pre><code class="language-cfwquery">| source random \n	records = sourcepage() # for demonstration, take page value as number of records\n	pagination = true # enable pagination\n	pageinitial = 1 # initial page value \n	page = sourcepage() + 1 # adjust the initial value every time\n	pageend = ( sourcepage() >= 5 ) # return true when end condition has been reached\n	pagemax = 20 # the max number of pages to fetch, prevents endless loops</code></pre>\n', "functions/function_split.html": '<p>This function splits values as a string with a regex delimiter. If there is nothing between two delimiters, an empty string will be added to the resulting array.</p>\n\n<p>Following query creates example records and does various sample split-operations:</p>\n\n<pre><code class="language-cfwquery">| source random \n| keep VALUE, LOCATION, URL, LIKES_TIRAMISU\n| set VALUE = round( VALUE * randomFloat(), 3)\n| set \n	# no parameters will result in null\n	DEFAULT = split()\n	# will return the value wrapped in an array\n	SPLIT_NONE = split(LOCATION)\n	# Split by blanks\n	SPLIT_LOC = split(LOCATION, " ")\n	# Splits by regular expression, in this case by dots "." and slashes "/"\n	SPLIT_URL = split(URL, "[./]")\n	# booleans and number inputs will be treated as string\n	BOOL = split(LIKES_TIRAMISU, "u")\n	NUMBER = split(VALUE, "[.]")</code></pre>\n', "functions/function_startsWith.html": '<p>This function checks if a string starts with a specific prefix.</p>\n\n<p>Following query creates example records and uses the startsWith function:</p>\n\n<pre><code class="language-cfwquery">| source random \n| keep VALUE, FIRSTNAME, LASTNAME\n| set\n	EVAL = startsWith(LASTNAME, "B") # matches if LASTNAME starts with "B"</code></pre>\n', "functions/function_stdev.html": `<p>This function is used to calculate standar deviations. It supports aggregation and can be used in aggregation commands.</p>
+`,
+	"functions/function_sourcepage.html": `<p>This function can be used in the source-command to retrieve the current page value for pagination.</p>
+
+<p>The following example sets the various pagination parameters and uses the page-value acquired with the sourcepage()-function to execute the random source several times:</p>
+<pre><code class="language-cfwquery">| source random 
+	records = sourcepage() # for demonstration, take page value as number of records
+	pagination = true # enable pagination
+	pageinitial = 1 # initial page value 
+	page = sourcepage() + 1 # adjust the initial value every time
+	pageend = ( sourcepage() >= 5 ) # return true when end condition has been reached
+	pagemax = 20 # the max number of pages to fetch, prevents endless loops</code></pre>
+`,
+	"functions/function_split.html": `<p>This function splits values as a string with a regex delimiter. If there is nothing between two delimiters, an empty string will be added to the resulting array.</p>
+
+<p>Following query creates example records and does various sample split-operations:</p>
+
+<pre><code class="language-cfwquery">| source random 
+| keep VALUE, LOCATION, URL, LIKES_TIRAMISU
+| set VALUE = round( VALUE * randomFloat(), 3)
+| set 
+	# no parameters will result in null
+	DEFAULT = split()
+	# will return the value wrapped in an array
+	SPLIT_NONE = split(LOCATION)
+	# Split by blanks
+	SPLIT_LOC = split(LOCATION, " ")
+	# Splits by regular expression, in this case by dots "." and slashes "/"
+	SPLIT_URL = split(URL, "[./]")
+	# booleans and number inputs will be treated as string
+	BOOL = split(LIKES_TIRAMISU, "u")
+	NUMBER = split(VALUE, "[.]")</code></pre>
+`,
+	"functions/function_startsWith.html": `<p>This function checks if a string starts with a specific prefix.</p>
+
+<p>Following query creates example records and uses the startsWith function:</p>
+
+<pre><code class="language-cfwquery">| source random 
+| keep VALUE, FIRSTNAME, LASTNAME
+| set
+	EVAL = startsWith(LASTNAME, "B") # matches if LASTNAME starts with "B"</code></pre>
+`,
+	"functions/function_stdev.html": `<p>This function is used to calculate standar deviations. It supports aggregation and can be used in aggregation commands.</p>
 
 <p>Following query uses some json example data to demonstrate the stdev-function:</p>
 <pre><code class="language-cfwquery">| source json data=\`
@@ -6619,7 +8204,8 @@ It will return an object containing the same data you would get if you would set
 		  ['decimals', 3]
 		, ['align', "right"] 
 	] </code></pre>
-`, "functions/function_subquery.html": `<p class="bg-danger" >WARNING: Subqueries can have a heavy performance impact on the application, use with caution.</p>
+`,
+	"functions/function_subquery.html": `<p class="bg-danger" >WARNING: Subqueries can have a heavy performance impact on the application, use with caution.</p>
 
 <p>Executes a query and returns the results as an array.
 This function is useful to fetch additional data from another source for each record.</p>
@@ -6661,7 +8247,8 @@ This might lead to issues when you need a consistent data format. Therefore two 
 | unbox DETAILS # unbox array, create additional records for every entry
 | unbox DETAILS # unbox object create additional records for every object member
 | remove DETAILS # remove the details field</code></pre>
-`, "functions/function_substring.html": `<p>Returns a string which is a substring of the input string.</p>
+`,
+	"functions/function_substring.html": `<p>Returns a string which is a substring of the input string.</p>
 
 <p>Following query creates example records and does various sample substring operations:</p>
 
@@ -6680,7 +8267,68 @@ This might lead to issues when you need a consistent data format. Therefore two 
 	START_BIGGER_END=substring(LASTNAME, 10, 1)
 	'ID_1stPart'=substring(ID,0,8)
 	'ID_2ndPart'=substring(ID,9,13)</code></pre>
-`, "functions/function_sum.html": '<p>This function is used to calculate the sum of values. It supports aggregation and can be used in aggregation commands.</p>\n\n<p>Following query uses some json example data to demonstrate the sum-function:</p>\n<pre><code class="language-cfwquery">| source json data=`\n[\n	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }\n	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }\n	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }\n	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }\n	,{index: 3, array: [1,2,3, "StringsAndBooleans_ignored"], object: {a: 11, b: 22, c: 33, string: "ignored"} }\n]\n`\n| set \n	# return the sum of all numbers in an array\n	SUM_ARRAY=sum(array)\n	# returns the sum of all numbers of all fields\n	SUM_OBJECT=sum(object)\n	# if input is a single number, returns the same number\n	SUM_NUMBER=sum(index)\n	# following will return null\n	SUM_ZERO=sum()\n	SUM_NULL=sum(null)\n	UNSUPPORTED_A=sum(true)\n	UNSUPPORTED_B=sum("some_string")</code></pre>\n\n<p>Following is an example on how to use this function in aggregation commands:</p>\n<pre><code class="language-cfwquery">| source random records=100\n| stats by=[LIKES_TIRAMISU] \n	sum(INDEX) 	\n	sum(VALUE) 	\n| sort "sum(INDEX)"</code></pre>\n', "functions/function_sumif.html": '<p>This function is used to calculate the sum of values based on conditions. It is only supported for aggregation commands.</p>\n\n<p>Following query uses some json example data to demonstrate the sumif-function:</p>\n<pre><code class="language-cfwquery">| source random records=1000\n| stats by=[LIKES_TIRAMISU] \n	SUM_SMALL = sumif(VALUE, (VALUE &lt; 50) ) # add to sum if VALUE &lt; 50\n	SUM_BIG = sumif(VALUE, (VALUE >= 50) )  # add to sum if VALUE >= 50	\n	SUM_GIRL_WITH_GOOD_TASTE = 				# add to sum based on multiple conditions\n		sumif(VALUE, \n			(\n				FIRSTNAME == "Aurora" \n				AND LIKES_TIRAMISU \n			) \n		) 	\n	TOTAL = sumif(VALUE) # sums all values\n	TOTAL_AGAIN = sumif(VALUE, true) # sums all values\n	ZERO = sumif() # results in 0 as nothing is specified\n	ZERO_AGAIN = sumif(VALUE, false)  # results in 0 as condition always false\n| sort LIKES_TIRAMISU reverse=true</code></pre>\n\n<p>When this function is used outside of an aggregation command, it always returns null:</p>\n<pre><code class="language-cfwquery">| source random records=10\n| set\n	# all return null as not supported\n	NULL_A = sumif(VALUE, (VALUE > 50) ) \n	NULL_B = sumif(VALUE) \n	NULL_C = sumif()</code></pre>\n', "functions/function_tan.html": `<p>Use this function to get the tangent value of a radians or degree value.</p>
+`,
+	"functions/function_sum.html": `<p>This function is used to calculate the sum of values. It supports aggregation and can be used in aggregation commands.</p>
+
+<p>Following query uses some json example data to demonstrate the sum-function:</p>
+<pre><code class="language-cfwquery">| source json data=\`
+[
+	 {index: 0, array: [1,2,3], object: {a: 0, b: 1, c: 3 } }
+	,{index: 1, array: [1,null,3], object: {a: 11, b: 22, c: null} }
+	,{index: 2, array: [null,null,3], object: {a: null, b: 22, c: null} }
+	,{index: 3, array: [null,null,null], object: {a: null, b: null, c: null} }
+	,{index: 3, array: [1,2,3, "StringsAndBooleans_ignored"], object: {a: 11, b: 22, c: 33, string: "ignored"} }
+]
+\`
+| set 
+	# return the sum of all numbers in an array
+	SUM_ARRAY=sum(array)
+	# returns the sum of all numbers of all fields
+	SUM_OBJECT=sum(object)
+	# if input is a single number, returns the same number
+	SUM_NUMBER=sum(index)
+	# following will return null
+	SUM_ZERO=sum()
+	SUM_NULL=sum(null)
+	UNSUPPORTED_A=sum(true)
+	UNSUPPORTED_B=sum("some_string")</code></pre>
+
+<p>Following is an example on how to use this function in aggregation commands:</p>
+<pre><code class="language-cfwquery">| source random records=100
+| stats by=[LIKES_TIRAMISU] 
+	sum(INDEX) 	
+	sum(VALUE) 	
+| sort "sum(INDEX)"</code></pre>
+`,
+	"functions/function_sumif.html": `<p>This function is used to calculate the sum of values based on conditions. It is only supported for aggregation commands.</p>
+
+<p>Following query uses some json example data to demonstrate the sumif-function:</p>
+<pre><code class="language-cfwquery">| source random records=1000
+| stats by=[LIKES_TIRAMISU] 
+	SUM_SMALL = sumif(VALUE, (VALUE &lt; 50) ) # add to sum if VALUE &lt; 50
+	SUM_BIG = sumif(VALUE, (VALUE >= 50) )  # add to sum if VALUE >= 50	
+	SUM_GIRL_WITH_GOOD_TASTE = 				# add to sum based on multiple conditions
+		sumif(VALUE, 
+			(
+				FIRSTNAME == "Aurora" 
+				AND LIKES_TIRAMISU 
+			) 
+		) 	
+	TOTAL = sumif(VALUE) # sums all values
+	TOTAL_AGAIN = sumif(VALUE, true) # sums all values
+	ZERO = sumif() # results in 0 as nothing is specified
+	ZERO_AGAIN = sumif(VALUE, false)  # results in 0 as condition always false
+| sort LIKES_TIRAMISU reverse=true</code></pre>
+
+<p>When this function is used outside of an aggregation command, it always returns null:</p>
+<pre><code class="language-cfwquery">| source random records=10
+| set
+	# all return null as not supported
+	NULL_A = sumif(VALUE, (VALUE > 50) ) 
+	NULL_B = sumif(VALUE) 
+	NULL_C = sumif()</code></pre>
+`,
+	"functions/function_tan.html": `<p>Use this function to get the tangent value of a radians or degree value.</p>
 
 <p>Following query creates random records and uses the tan-function:</p>
 
@@ -6711,7 +8359,8 @@ This might lead to issues when you need a consistent data format. Therefore two 
 	type=bar
 	x=TIME
 	y=VALUE</code></pre>
-`, "functions/function_timeOffset.html": `<p>Following query uses the function to do various offsets of time:</p>
+`,
+	"functions/function_timeOffset.html": `<p>Following query uses the function to do various offsets of time:</p>
 
 <pre><code class="language-cfwquery">| source empty
 | set
@@ -6728,7 +8377,8 @@ This might lead to issues when you need a consistent data format. Therefore two 
 	[now] = ['timestamp', "yyyy-MM-DD HH:mm:ss"]
 	[oneYear, oneMonth, oneDay] = ['date']
 	[oneHour, oneMinute, oneSecond, fiftyMillis] = ['timestamp', "HH:mm:ss.SSS"]</code></pre>
-`, "functions/function_timeformat.html": `<p>Following query creates example records and does various sample operations with the earliest function:</p>
+`,
+	"functions/function_timeformat.html": `<p>Following query creates example records and does various sample operations with the earliest function:</p>
 
 <pre><code class="language-cfwquery">| source empty records=10
 | globals 
@@ -6749,7 +8399,8 @@ This might lead to issues when you need a consistent data format. Therefore two 
 	epochFormatOnly=timeformat("yyyy-MM-dd")
 	epochFormatNull=timeformat(null, globals(epochMillis)) 
 	epochTimeNull=timeformat("yyyy-MM-dd", null) </code></pre>
-`, "functions/function_timeframeDuration.html": `<p>This function returns the duration of the selected timeframe. T
+`,
+	"functions/function_timeframeDuration.html": `<p>This function returns the duration of the selected timeframe. T
 This function was introduced as some API calls are easier created by providing an offset in the size of the duration, 
 instead of making an offset of the whole timeframe used by the query and making a second call.
 </p>
@@ -6771,7 +8422,8 @@ For example, if you select a timeframe with a duration of 1 hour, and you reques
 | set
 	# will result in "1y"
 	years= timeframeDuration('y') + "y"</code></pre>
-`, "functions/function_timeframeMax.html": `<p>This function is used to limit the maximum allowed timeframe the query can run with.
+`,
+	"functions/function_timeframeMax.html": `<p>This function is used to limit the maximum allowed timeframe the query can run with.
 This function used to limit the impact of expensive queries.
 </p>
 
@@ -6779,7 +8431,8 @@ This function used to limit the impact of expensive queries.
 
 <pre><code class="language-cfwquery">| execute timeframeMax(1, 'h')
 | source random records = 10</code></pre>
-`, "functions/function_timeframeOffset.html": `<p>This function manipulates the selected earliest and later time. 
+`,
+	"functions/function_timeframeOffset.html": `<p>This function manipulates the selected earliest and later time. 
 It's main use is to select a second timeframe based on the current timeframe to get data for comparison purposes:</p>
 
 <p>Following query uses the function to offset the timeframe for a second query:</p>
@@ -6820,7 +8473,8 @@ Following will offset the timeframe by one day:</p>
 ; 
 | metadata shiftBy=-1
 | mimic	</code></pre>
-`, "functions/function_timeparse.html": `<p>Following query uses the function to execute various parsing actions:</p>
+`,
+	"functions/function_timeparse.html": `<p>Following query uses the function to execute various parsing actions:</p>
 
 <pre><code class="language-cfwquery">source empty records=100
 | metadata name="Test"
@@ -6840,7 +8494,8 @@ Following will offset the timeframe by one day:</p>
 	[B, EE] = ['date', "YYYY-MM-DD"]
 	C = ['timestamp', "HH:mm:ss"] 
 	CDuration = ['duration', "ms"]</code></pre>
-`, "functions/function_timeround.html": `<p>Following query uses the function to round the time in various ways:</p>
+`,
+	"functions/function_timeround.html": `<p>Following query uses the function to round the time in various ways:</p>
 
 <pre><code class="language-cfwquery">| execute earliestSet(now, -1, 'y')
 | source random records=42
@@ -6854,7 +8509,29 @@ Following will offset the timeframe by one day:</p>
 | formatfield
 	[ONE_MIN, FIVE_MIN, TWO_HOURS, SEVEN_DAYS, ZE_MONTH ] = 
 			['timestamp', "yyyy-MM-DD HH:mm:ss"]</code></pre>
-`, "functions/function_timetruncate.html": '<p>Following query uses the function to demonstrate the time truncation:</p>\n\n<pre><code class="language-cfwquery">| source empty records=10\n| metadata name="Test"\n| set\n	TIME = 1682016652888  # millis for 2023-04-20 18:50:52.888 UTC\n	SEC = timetruncate(TIME, "s") # millis for 2023-04-20 18:50:52.000 UTC\n	MIN = timetruncate(TIME, "m") # millis for 2023-04-20 18:50:00.000 UTC\n	HOUR= timetruncate(TIME, "h") # millis for 2023-04-20 18:00:00.000 UTC\n	DAY = timetruncate(TIME, "d") # millis for 2023-04-20 00:00:00.000 UTC\n	MONTH = timetruncate(TIME, "M") # millis for 2023-03-31 00:00:00 UTC\n	YEAR = timetruncate(TIME, "y") # millis for 2022-12-31 00:00:00 UTC\n| set # using timeformat with useUTC = true to show UTC\n	TIME = timeformat("yyyy-MM-dd HH:mm:ss.SSS", TIME, true)\n	SEC = timeformat("yyyy-MM-dd HH:mm:ss.SSS", SEC, true)\n	MIN = timeformat("yyyy-MM-dd HH:mm:ss", MIN, true)\n	HOUR= timeformat("yyyy-MM-dd HH:mm", HOUR, true)\n	DAY = timeformat("yyyy-MM-dd HH:mm", DAY, true)\n	MONTH = timeformat("yyyy-MM-dd HH:mm", MONTH, true)\n	YEAR = timeformat("yyyy-MM-dd HH:mm", YEAR, true)</code></pre>\n', "functions/function_tojson.html": `<p>Converts a string value, which is a json object or array, into an object. This is needed if the value should be unboxed.</p>
+`,
+	"functions/function_timetruncate.html": `<p>Following query uses the function to demonstrate the time truncation:</p>
+
+<pre><code class="language-cfwquery">| source empty records=10
+| metadata name="Test"
+| set
+	TIME = 1682016652888  # millis for 2023-04-20 18:50:52.888 UTC
+	SEC = timetruncate(TIME, "s") # millis for 2023-04-20 18:50:52.000 UTC
+	MIN = timetruncate(TIME, "m") # millis for 2023-04-20 18:50:00.000 UTC
+	HOUR= timetruncate(TIME, "h") # millis for 2023-04-20 18:00:00.000 UTC
+	DAY = timetruncate(TIME, "d") # millis for 2023-04-20 00:00:00.000 UTC
+	MONTH = timetruncate(TIME, "M") # millis for 2023-03-31 00:00:00 UTC
+	YEAR = timetruncate(TIME, "y") # millis for 2022-12-31 00:00:00 UTC
+| set # using timeformat with useUTC = true to show UTC
+	TIME = timeformat("yyyy-MM-dd HH:mm:ss.SSS", TIME, true)
+	SEC = timeformat("yyyy-MM-dd HH:mm:ss.SSS", SEC, true)
+	MIN = timeformat("yyyy-MM-dd HH:mm:ss", MIN, true)
+	HOUR= timeformat("yyyy-MM-dd HH:mm", HOUR, true)
+	DAY = timeformat("yyyy-MM-dd HH:mm", DAY, true)
+	MONTH = timeformat("yyyy-MM-dd HH:mm", MONTH, true)
+	YEAR = timeformat("yyyy-MM-dd HH:mm", YEAR, true)</code></pre>
+`,
+	"functions/function_tojson.html": `<p>Converts a string value, which is a json object or array, into an object. This is needed if the value should be unboxed.</p>
 
 <p>Following code will create example values and converts them into objects, then unboxes them:</p>
 
@@ -6866,7 +8543,44 @@ Following will offset the timeframe by one day:</p>
 	OBJECT_MESSAGE=tojson(MESSAGE)
 	OBJECT_ARRAY=tojson(ARRAY)
 | unbox OBJECT_MESSAGE, OBJECT_ARRAY</code></pre>
-`, "functions/function_trim.html": '<p>This function allows you to trim away those whitespaces from the start and end of a string.</p>\n\n<p>Following code will create random series data and trims white spaces that were added for no reason but having something to demonstrate:</p>\n\n<pre><code class="language-cfwquery">| source random records=100 type=series\n| set \n	# create string with leading and trailing white spaces\n	WHITESPACES="   "+WAREHOUSE+" "+ITEM+"   "\n	# make spaces visible with encode\n	ENCODED=encode(WHITESPACES)\n	# use trim to remove them\n	TRIMMED=encode( trim(WHITESPACES) )</code></pre>\n', "functions/function_type.html": '<p>Returns the type of a value. This is especially useful to validate if a value is an actual object or an object array. \nJSON strings can be converted into objects and arrays using the tojson()-function.</p>\n\n<p>Following code will return the types for the given values:</p>\n\n<pre><code class="language-cfwquery">| source empty records=44\n| set \n	NULLS_A=type()\n	NULLS_B=type(null)\n	BOOLEAN=type(true)\n	NUMBER=type(222)\n	STRING=type("string")\n	ARRAY=type([1,3,"bla", false])\n	OBJECT=type({number: 1, text: "bla", bool: true })</code></pre>\n', "functions/function_uppercase.html": '<p>This function allows you to turn a string into an upper case string.</p>\n\n<p>Following code will create random data and uses the uppercase function:</p>\n\n<pre><code class="language-cfwquery">| source random records=100 \n| set \n	LASTNAME = uppercase(LASTNAME)</code></pre>\n', "functions/function_userdata.html": `<p>Following query uses the function to demonstrate it's usage:</p>
+`,
+	"functions/function_trim.html": `<p>This function allows you to trim away those whitespaces from the start and end of a string.</p>
+
+<p>Following code will create random series data and trims white spaces that were added for no reason but having something to demonstrate:</p>
+
+<pre><code class="language-cfwquery">| source random records=100 type=series
+| set 
+	# create string with leading and trailing white spaces
+	WHITESPACES="   "+WAREHOUSE+" "+ITEM+"   "
+	# make spaces visible with encode
+	ENCODED=encode(WHITESPACES)
+	# use trim to remove them
+	TRIMMED=encode( trim(WHITESPACES) )</code></pre>
+`,
+	"functions/function_type.html": `<p>Returns the type of a value. This is especially useful to validate if a value is an actual object or an object array. 
+JSON strings can be converted into objects and arrays using the tojson()-function.</p>
+
+<p>Following code will return the types for the given values:</p>
+
+<pre><code class="language-cfwquery">| source empty records=44
+| set 
+	NULLS_A=type()
+	NULLS_B=type(null)
+	BOOLEAN=type(true)
+	NUMBER=type(222)
+	STRING=type("string")
+	ARRAY=type([1,3,"bla", false])
+	OBJECT=type({number: 1, text: "bla", bool: true })</code></pre>
+`,
+	"functions/function_uppercase.html": `<p>This function allows you to turn a string into an upper case string.</p>
+
+<p>Following code will create random data and uses the uppercase function:</p>
+
+<pre><code class="language-cfwquery">| source random records=100 
+| set 
+	LASTNAME = uppercase(LASTNAME)</code></pre>
+`,
+	"functions/function_userdata.html": `<p>Following query uses the function to demonstrate it's usage:</p>
 
 <pre><code class="language-cfwquery">| source empty
 | set
@@ -6889,218 +8603,227 @@ Without this hook, the result contains an error message.</p>
 	// usernameOrMail is null for the current user. Return null if the user does not exist
 	user: usernameOrMail =&gt; ({ id: 42, username: "aurora", firstname: "Aurora", lastname: "Testonia", email: "aurora@example.com", status: "Active" })
 });</code></pre>
-`, "functions/function_value.html": '<p>The value function is used in the rare cases where you are unable to retrieve a value for a fieldname.\nThe opposite of this function is the literal()-function.</p>\n\n<pre><code class="language-cfwquery">| source random\n| set # one of the rare known cases where you cannot use a fieldname is in array expressions\n	array = []\n	array[value(INDEX)] = FIRSTNAME </code></pre>\n' };
+`,
+	"functions/function_value.html": `<p>The value function is used in the rare cases where you are unable to retrieve a value for a fieldname.
+The opposite of this function is the literal()-function.</p>
+
+<pre><code class="language-cfwquery">| source random
+| set # one of the rare known cases where you cannot use a fieldname is in array expressions
+	array = []
+	array[value(INDEX)] = FIRSTNAME </code></pre>
+`
+};
 
 var CFWQueryManual = class _CFWQueryManual {
-  static {
-    __name(this, "CFWQueryManual");
-  }
-  static getPages() {
-    const result = [];
-    for (const [path, html] of Object.entries(virtual_manual_pages_default)) {
-      if (!path.startsWith("general/")) {
-        continue;
-      }
-      const title = html.match(/<h1[^>]*>([^<]*)<\/h1>/)?.[1] ?? path;
-      result.push({ type: "GENERAL", name: path.substring("general/".length), title });
-    }
-    for (const name of CFWQueryRegistry.getSourceList().keySet()) {
-      result.push({ type: "SOURCE", name, title: name });
-    }
-    for (const name of CFWQueryRegistry.getCommandList().keySet()) {
-      result.push({ type: "COMMAND", name, title: name });
-    }
-    for (const name of CFWQueryRegistry.getFunctionList().keySet()) {
-      result.push({ type: "FUNCTION", name, title: name + "()" });
-    }
-    return result;
-  }
-  static resolveAlias(type, name) {
-    name = String(name).trim().toLowerCase();
-    if (type !== "COMMAND" || !CFWQueryRegistry.commandExists(name)) {
-      return name;
-    }
-    return CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name).getUniqueName().toLowerCase();
-  }
-  static getPageHTML(type, name) {
-    const escape = CFWSecurity.escapeHTMLEntities;
-    name = String(name).trim().toLowerCase();
-    switch (String(type).toUpperCase()) {
-      case "GENERAL":
-        return virtual_manual_pages_default["general/" + name] ?? null;
-      case "SOURCE": {
-        if (!CFWQueryRegistry.sourceExists(name)) {
-          return null;
-        }
-        const source = CFWQueryRegistry.createSourceInstance(new CFWInternalQuery(), name);
-        return "<h1>Source: " + escape(source.uniqueName()) + "</h1><p>" + source.descriptionShort() + "</p><h2>Parameters</h2>" + source.getParameterListHTML() + "<h2>Time Handling</h2><p>" + source.descriptionTime() + "</p><h2>Usage</h2>" + source.descriptionHTML();
-      }
-      case "COMMAND": {
-        if (!CFWQueryRegistry.commandExists(name)) {
-          return null;
-        }
-        const command = CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name);
-        const mainName = command.getUniqueName().toLowerCase();
-        if (name !== mainName) {
-          return "<h1>Command: " + escape(name) + '</h1><p>This is an alias for the command <a href="#" data-manual-type="COMMAND" data-manual-name="' + escape(mainName) + '">' + escape(command.getUniqueName()) + "</a>.</p>";
-        }
-        const names = [...command.uniqueNameAndAliases()];
-        return "<h1>Command: " + escape(command.getUniqueName()) + "</h1><p>" + command.descriptionShort() + "</p>" + (names.length > 1 ? "<p><b>Aliases:&nbsp;</b>" + names.slice(1).map(escape).join(", ") + "</p>" : "") + '<h2>Syntax</h2><pre><code class="language-cfwquery syntax">' + escape(command.descriptionSyntax()) + "</code></pre>" + (command.descriptionSyntaxDetailsHTML() ?? "") + "<h2>Usage</h2>" + command.descriptionHTML();
-      }
-      case "FUNCTION": {
-        if (!CFWQueryRegistry.functionExists(name)) {
-          return null;
-        }
-        const func = CFWQueryRegistry.createFunctionInstance(new CFWQueryContext(), name);
-        return "<h1>Function: " + escape(func.uniqueName()) + "()</h1><p>" + func.descriptionShort() + '</p><h2>Syntax</h2><pre><code class="language-cfwquery syntax">' + escape(func.descriptionSyntax()) + "</code></pre>" + (func.descriptionSyntaxDetailsHTML() ?? "") + "<h2>Usage</h2>" + func.descriptionHTML();
-      }
-      default:
-        return null;
-    }
-  }
-  static createPage(type, name, onTry = null, onOpen = (otherType, otherName) => _CFWQueryManual.openPage(otherType, otherName, onTry)) {
-    const html = _CFWQueryManual.getPageHTML(type, name);
-    const page = $("<div>").addClass("cfwq-manual-page");
-    if (html === null) {
-      return page.append(RenderUtils.createMessage("WARNING", "There is no manual page for '" + name + "'."));
-    }
-    page.append(HTMLSanitizer.toFragment(html));
-    page.on("click", "a[data-manual-type]", (event) => {
-      event.preventDefault();
-      onOpen(event.currentTarget.dataset.manualType, event.currentTarget.dataset.manualName);
-    });
-    page.find("code.language-cfwquery").each((index, code) => {
-      const query = code.textContent.trim();
-      CFWQueryMode.highlight(code, query, Libraries.get("CodeMirror"));
-      $(code).closest("pre").addClass("cm-s-" + CFWQueryMode.THEME);
-      if (onTry !== null && !code.classList.contains("syntax") && _CFWQueryManual.isQuery(query)) {
-        $(code).parent().after(RenderUtils.createButton("Try it", () => onTry(query)).addClass("cfwq-try"));
-      }
-    });
-    return page;
-  }
-  static isQuery(text) {
-    const query = text.replace(/^(?:\s|#[^\n]*|\/\*[\s\S]*?\*\/)+/, "");
-    return query.startsWith("|") || CFWQueryRegistry.commandExists(/^\w*/.exec(query)[0].toLowerCase());
-  }
-  static openPage(type = null, name = null, onTry = null) {
-    const container = $("<div>").addClass("cfwq-manual-window");
-    const close = Overlays.showModal("Manual", container);
-    _CFWQueryManual.render(container[0], onTry === null ? null : (query) => {
-      close();
-      onTry(query);
-    }, type, name);
-    return close;
-  }
-  static createSearchResults(results, getPath, onOpen) {
-    const element = $("<div>").addClass("cfwq-manual-page").append($("<h1>").text("Search: " + results.length + (results.length === 1 ? " Result" : " Results")));
-    for (const { page, snippet } of results) {
-      const link = $("<a>").attr("href", "#").text(page.title).on("click", (event) => {
-        event.preventDefault();
-        onOpen(page);
-      });
-      element.append($("<div>").addClass("cfwq-manual-result").append(
-        $("<h3>").append(link),
-        $("<div>").addClass("cfwq-muted").append($("<b>").text("Path: "), document.createTextNode(getPath(page))),
-        $("<p>").append(snippet.map(({ text, isHit }) => isHit ? $("<mark>").text(text) : document.createTextNode(text)))
-      ));
-    }
-    return element;
-  }
-  static render(element, onTry = null, startType = null, startName = null) {
-    RenderUtils.clear($(element));
-    const list = $("<nav>").attr("aria-label", "Pages of the manual");
-    const content = $("<div>").addClass("cfwq-manual-content");
-    const search = $("<input>").attr({ type: "search", placeholder: "Search Manual...", "aria-label": "Search Manual", title: "Searches in the content of all pages, press Enter to start" });
-    const filter = $("<input>").attr({ type: "search", placeholder: "Filter Menu...", "aria-label": "Filter Menu", title: "Filters the titles in the list" });
-    const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, filter, list), content);
-    const link = new ManualLink(manual[0]);
-    const labels = { GENERAL: "General", SOURCE: "Sources", COMMAND: "Commands", FUNCTION: "Functions" };
-    const allPages = _CFWQueryManual.getPages();
-    const groups = [];
-    const findPage =  __name((type, name) => {
-      const mainType = String(type).toUpperCase();
-      const mainName = _CFWQueryManual.resolveAlias(mainType, name);
-      return allPages.find((other) => other.type === mainType && [mainName, mainName + ".html"].includes(other.name.toLowerCase()));
-    }, "findPage");
-    const showByName =  __name((type, name) => {
-      const page = findPage(type, name);
-      if (page !== void 0) {
-        show(page);
-      }
-    }, "showByName");
-    const show =  __name((page) => {
-      content.empty().append(_CFWQueryManual.createPage(page.type, page.name, onTry, showByName)).scrollTop(0);
-      for (const other of allPages) {
-        other.button.attr("aria-current", other === page ? "page" : null);
-      }
-      link.setPage(page);
-      const box = list[0].getBoundingClientRect();
-      const { top, bottom } = page.button[0].getBoundingClientRect();
-      if (top < box.top || bottom > box.bottom) {
-        list.scrollTop(list.scrollTop() + top - box.top - box.height / 2);
-      }
-    }, "show");
-    for (const [type, label] of Object.entries(labels)) {
-      const pagesOfType = allPages.filter((page) => page.type === type);
-      const group = $("<div>").append($("<h4>").text(label));
-      for (const page of pagesOfType) {
-        page.button = $("<button>").attr("type", "button").text(page.title).on("click", () => show(page));
-        group.append(page.button);
-      }
-      groups.push({ group, pagesOfType });
-      list.append(group);
-    }
-    const manualSearch = new ManualSearch(allPages, (page) => _CFWQueryManual.getPageHTML(page.type, page.name));
-    search.on("keydown", (event) => {
-      if (event.key !== "Enter") {
-        return;
-      }
-      event.preventDefault();
-      const query = String(search.val()).trim();
-      if (query === "") {
-        return;
-      }
-      const results = manualSearch.search(query);
-      content.empty().append(_CFWQueryManual.createSearchResults(results, (page) => labels[page.type] + " >> " + page.title, show)).scrollTop(0);
-      for (const page of allPages) {
-        page.button.attr("aria-current", null);
-      }
-      link.setPage(null);
-    });
-    filter.on("input", () => {
-      const parts = String(filter.val()).trim().split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
-      const regex = new RegExp(parts.join(".*"), "i");
-      for (const { group, pagesOfType } of groups) {
-        let count = 0;
-        for (const page of pagesOfType) {
-          const isVisible = regex.test(page.title);
-          page.button.toggle(isVisible);
-          if (isVisible) {
-            count++;
-          }
-        }
-        group.toggle(count > 0);
-      }
-    });
-    $(element).append(manual);
-    const startPage = startName === null ? allPages[0] : findPage(startType, startName);
-    if (startPage !== void 0) {
-      show(startPage);
-    } else {
-      content.append(_CFWQueryManual.createPage(startType, startName));
-    }
-  }
+	static {
+		__name(this, "CFWQueryManual");
+	}
+	static getPages() {
+		const result = [];
+		for (const [path, html] of Object.entries(virtual_manual_pages_default)) {
+			if (!path.startsWith("general/")) {
+				continue;
+			}
+			const title = html.match(/<h1[^>]*>([^<]*)<\/h1>/)?.[1] ?? path;
+			result.push({ type: "GENERAL", name: path.substring("general/".length), title });
+		}
+		for (const name of CFWQueryRegistry.getSourceList().keySet()) {
+			result.push({ type: "SOURCE", name, title: name });
+		}
+		for (const name of CFWQueryRegistry.getCommandList().keySet()) {
+			result.push({ type: "COMMAND", name, title: name });
+		}
+		for (const name of CFWQueryRegistry.getFunctionList().keySet()) {
+			result.push({ type: "FUNCTION", name, title: name + "()" });
+		}
+		return result;
+	}
+	static resolveAlias(type, name) {
+		name = String(name).trim().toLowerCase();
+		if (type !== "COMMAND" || !CFWQueryRegistry.commandExists(name)) {
+			return name;
+		}
+		return CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name).getUniqueName().toLowerCase();
+	}
+	static getPageHTML(type, name) {
+		const escape = CFWSecurity.escapeHTMLEntities;
+		name = String(name).trim().toLowerCase();
+		switch (String(type).toUpperCase()) {
+			case "GENERAL":
+				return virtual_manual_pages_default["general/" + name] ?? null;
+			case "SOURCE": {
+				if (!CFWQueryRegistry.sourceExists(name)) {
+					return null;
+				}
+				const source = CFWQueryRegistry.createSourceInstance(new CFWInternalQuery(), name);
+				return "<h1>Source: " + escape(source.uniqueName()) + "</h1><p>" + source.summary() + "</p><h2>Parameters</h2>" + source.getParameterListHTML() + "<h2>Time Handling</h2><p>" + source.descriptionTime() + "</p><h2>Usage</h2>" + source.descriptionHTML();
+			}
+			case "COMMAND": {
+				if (!CFWQueryRegistry.commandExists(name)) {
+					return null;
+				}
+				const command = CFWQueryRegistry.createCommandInstance(new CFWInternalQuery(), name);
+				const mainName = command.getUniqueName().toLowerCase();
+				if (name !== mainName) {
+					return "<h1>Command: " + escape(name) + '</h1><p>This is an alias for the command <a href="#" data-manual-type="COMMAND" data-manual-name="' + escape(mainName) + '">' + escape(command.getUniqueName()) + "</a>.</p>";
+				}
+				const names = [...command.uniqueNameAndAliases()];
+				return "<h1>Command: " + escape(command.getUniqueName()) + "</h1><p>" + command.summary() + "</p>" + (names.length > 1 ? "<p><b>Aliases:&nbsp;</b>" + names.slice(1).map(escape).join(", ") + "</p>" : "") + '<h2>Syntax</h2><pre><code class="language-cfwquery syntax">' + escape(command.syntax()) + "</code></pre>" + (command.syntaxDetails() ?? "") + "<h2>Usage</h2>" + command.descriptionHTML();
+			}
+			case "FUNCTION": {
+				if (!CFWQueryRegistry.functionExists(name)) {
+					return null;
+				}
+				const func = CFWQueryRegistry.createFunctionInstance(new CFWQueryContext(), name);
+				return "<h1>Function: " + escape(func.uniqueName()) + "()</h1><p>" + func.summary() + '</p><h2>Syntax</h2><pre><code class="language-cfwquery syntax">' + escape(func.syntax()) + "</code></pre>" + (func.syntaxDetails() ?? "") + "<h2>Usage</h2>" + func.descriptionHTML();
+			}
+			default:
+				return null;
+		}
+	}
+	static createPage(type, name, onTry = null, onOpen = (otherType, otherName) => _CFWQueryManual.openPage(otherType, otherName, onTry)) {
+		const html = _CFWQueryManual.getPageHTML(type, name);
+		const page = $("<div>").addClass("cfwq-manual-page");
+		if (html === null) {
+			return page.append(RenderUtils.createMessage("WARNING", "There is no manual page for '" + name + "'."));
+		}
+		page.append(HTMLSanitizer.toFragment(html));
+		page.on("click", "a[data-manual-type]", (event) => {
+			event.preventDefault();
+			onOpen(event.currentTarget.dataset.manualType, event.currentTarget.dataset.manualName);
+		});
+		page.find("code.language-cfwquery").each((index, code) => {
+			const query = code.textContent.trim();
+			CFWQueryMode.highlight(code, query, Libraries.get("CodeMirror"));
+			$(code).closest("pre").addClass("cm-s-" + CFWQueryMode.THEME);
+			if (onTry !== null && !code.classList.contains("syntax") && _CFWQueryManual.isQuery(query)) {
+				$(code).parent().after(RenderUtils.createButton("Try it", () => onTry(query)).addClass("cfwq-try"));
+			}
+		});
+		return page;
+	}
+	static isQuery(text) {
+		const query = text.replace(/^(?:\s|#[^\n]*|\/\*[\s\S]*?\*\/)+/, "");
+		return query.startsWith("|") || CFWQueryRegistry.commandExists(/^\w*/.exec(query)[0].toLowerCase());
+	}
+	static openPage(type = null, name = null, onTry = null) {
+		const container = $("<div>").addClass("cfwq-manual-window");
+		const close = Overlays.showModal("Manual", container);
+		_CFWQueryManual.render(container[0], onTry === null ? null : (query) => {
+			close();
+			onTry(query);
+		}, type, name);
+		return close;
+	}
+	static createSearchResults(results, getPath, onOpen) {
+		const element = $("<div>").addClass("cfwq-manual-page").append($("<h1>").text("Search: " + results.length + (results.length === 1 ? " Result" : " Results")));
+		for (const { page, snippet } of results) {
+			const link = $("<a>").attr("href", "#").text(page.title).on("click", (event) => {
+				event.preventDefault();
+				onOpen(page);
+			});
+			element.append($("<div>").addClass("cfwq-manual-result").append(
+				$("<h3>").append(link),
+				$("<div>").addClass("cfwq-muted").append($("<b>").text("Path: "), document.createTextNode(getPath(page))),
+				$("<p>").append(snippet.map(({ text, isHit }) => isHit ? $("<mark>").text(text) : document.createTextNode(text)))
+			));
+		}
+		return element;
+	}
+	static render(element, onTry = null, startType = null, startName = null) {
+		RenderUtils.clear($(element));
+		const list = $("<nav>").attr("aria-label", "Pages of the manual");
+		const content = $("<div>").addClass("cfwq-manual-content");
+		const search = $("<input>").attr({ type: "search", placeholder: "Search Manual...", "aria-label": "Search Manual", title: "Searches in the content of all pages, press Enter to start" });
+		const filter = $("<input>").attr({ type: "search", placeholder: "Filter Menu...", "aria-label": "Filter Menu", title: "Filters the titles in the list" });
+		const manual = RenderUtils.createRoot().addClass("cfwq-manual").append($("<div>").addClass("cfwq-manual-list").append(search, filter, list), content);
+		const link = new ManualLink(manual[0]);
+		const labels = { GENERAL: "General", SOURCE: "Sources", COMMAND: "Commands", FUNCTION: "Functions" };
+		const allPages = _CFWQueryManual.getPages();
+		const groups = [];
+		const findPage =  __name((type, name) => {
+			const mainType = String(type).toUpperCase();
+			const mainName = _CFWQueryManual.resolveAlias(mainType, name);
+			return allPages.find((other) => other.type === mainType && [mainName, mainName + ".html"].includes(other.name.toLowerCase()));
+		}, "findPage");
+		const showByName =  __name((type, name) => {
+			const page = findPage(type, name);
+			if (page !== void 0) {
+				show(page);
+			}
+		}, "showByName");
+		const show =  __name((page) => {
+			content.empty().append(_CFWQueryManual.createPage(page.type, page.name, onTry, showByName)).scrollTop(0);
+			for (const other of allPages) {
+				other.button.attr("aria-current", other === page ? "page" : null);
+			}
+			link.setPage(page);
+			const box = list[0].getBoundingClientRect();
+			const { top, bottom } = page.button[0].getBoundingClientRect();
+			if (top < box.top || bottom > box.bottom) {
+				list.scrollTop(list.scrollTop() + top - box.top - box.height / 2);
+			}
+		}, "show");
+		for (const [type, label] of Object.entries(labels)) {
+			const pagesOfType = allPages.filter((page) => page.type === type);
+			const group = $("<div>").append($("<h4>").text(label));
+			for (const page of pagesOfType) {
+				page.button = $("<button>").attr("type", "button").text(page.title).on("click", () => show(page));
+				group.append(page.button);
+			}
+			groups.push({ group, pagesOfType });
+			list.append(group);
+		}
+		const manualSearch = new ManualSearch(allPages, (page) => _CFWQueryManual.getPageHTML(page.type, page.name));
+		search.on("keydown", (event) => {
+			if (event.key !== "Enter") {
+				return;
+			}
+			event.preventDefault();
+			const query = String(search.val()).trim();
+			if (query === "") {
+				return;
+			}
+			const results = manualSearch.search(query);
+			content.empty().append(_CFWQueryManual.createSearchResults(results, (page) => labels[page.type] + " >> " + page.title, show)).scrollTop(0);
+			for (const page of allPages) {
+				page.button.attr("aria-current", null);
+			}
+			link.setPage(null);
+		});
+		filter.on("input", () => {
+			const parts = String(filter.val()).trim().split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
+			const regex = new RegExp(parts.join(".*"), "i");
+			for (const { group, pagesOfType } of groups) {
+				let count = 0;
+				for (const page of pagesOfType) {
+					const isVisible = regex.test(page.title);
+					page.button.toggle(isVisible);
+					if (isVisible) {
+						count++;
+					}
+				}
+				group.toggle(count > 0);
+			}
+		});
+		$(element).append(manual);
+		const startPage = startName === null ? allPages[0] : findPage(startType, startName);
+		if (startPage !== void 0) {
+			show(startPage);
+		} else {
+			content.append(_CFWQueryManual.createPage(startType, startName));
+		}
+	}
 };
 
 function registerManualPages() {
-  for (const [path, content] of Object.entries(virtual_manual_pages_default)) {
-    const [folder, filename] = path.includes("/") ? path.split("/") : ["", path];
-    CFWFiles.addPackageResource(FeatureQuery.PACKAGE_MANUAL + (folder === "" ? "" : "." + folder), filename, content);
-    if (/^(source_web|function_sourceWebResponse)\.html$/.test(filename)) {
-      CFWFiles.addPackageResource(FeatureWebExtensions.PACKAGE_RESOURCES, filename, content);
-    }
-  }
+	for (const [path, content] of Object.entries(virtual_manual_pages_default)) {
+		const [folder, filename] = path.includes("/") ? path.split("/") : ["", path];
+		CFWFiles.addPackageResource(FeatureQuery.PACKAGE_MANUAL + (folder === "" ? "" : "." + folder), filename, content);
+		if (/^(source_web|function_sourceWebResponse)\.html$/.test(filename)) {
+			CFWFiles.addPackageResource(FeatureWebExtensions.PACKAGE_RESOURCES, filename, content);
+		}
+	}
 }
 __name(registerManualPages, "registerManualPages");
 

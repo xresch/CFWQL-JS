@@ -13,33 +13,15 @@ import { JavaUtils } from "../runtime/java/JavaUtils.js";
 
 export class CFWQueryFunctionSin extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "sin";
+	static NAME = "sin";
 	static TAGS = ["math"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionSin.FUNCTION_NAME+"(number, useDegrees)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the sine value of a radians or degree value..";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-		 	"<ul>"
-			+"<li><b>number:&nbsp;</b>The value you want the sine value for.</li>"
-			+"<li><b>useDegrees:&nbsp;</b>(Optional)Set to true to use degrees instead of radians for first parameter.</li>"
-			+"</ul>"
-		);
-	}
+	static SUMMARY = "Returns the sine value of a radians or degree value..";
+	static SYNTAX = this.NAME+"(number, useDegrees)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>number:&nbsp;</b>The value you want the sine value for.</li>"
+		+"<li><b>useDegrees:&nbsp;</b>(Optional)Set to true to use degrees instead of radians for first parameter.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -60,15 +42,15 @@ export class CFWQueryFunctionSin extends CFWQueryFunction {
 
 			//-----------------------------
 			// Calculate
-			if(initialValue.isNumberOrNumberString()) {
+			if(initialValue.isNumeric()) {
 
 				//-----------------------------
 				// Get useDegrees
 				let useDegrees = false;
 				if(paramCount >= 2) {
 					const booleanValue = parameters.get(1);
-					if(booleanValue.isBoolOrBoolString()) {
-						useDegrees = booleanValue.getAsBoolean();
+					if(booleanValue.isBoolLike()) {
+						useDegrees = booleanValue.asBoolean();
 					}
 				}
 

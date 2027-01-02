@@ -110,7 +110,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		for(let i = 0; i < 3; i++) {
 			const record = queryResults.getRecordAsObject(i);
 
-			Assertions.assertEquals("Aurora", record.get("FIRSTNAME").getAsString());
+			Assertions.assertEquals("Aurora", record.get("FIRSTNAME").asString());
 			Assertions.assertEquals(3, record.get("count()").getAsInt());
 			Assertions.assertEquals(66, record.get("SUM").getAsInt());
 			Assertions.assertEquals(11, record.get("MIN").getAsInt());
@@ -124,7 +124,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		for(let i = 3; i < 7; i++) {
 			const record = queryResults.getRecordAsObject(i);
 
-			Assertions.assertEquals("Hera", record.get("FIRSTNAME").getAsString());
+			Assertions.assertEquals("Hera", record.get("FIRSTNAME").asString());
 			Assertions.assertEquals(4, record.get("count()").getAsInt());
 			Assertions.assertEquals(242, record.get("SUM").getAsInt());
 			Assertions.assertEquals(44, record.get("MIN").getAsInt());
@@ -207,16 +207,16 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		const displaySettings = queryResults.getDisplaySettings();
 
 		Assertions.assertTrue(displaySettings.has("as"));
-		Assertions.assertEquals("chart", displaySettings.get("as").getAsString());
+		Assertions.assertEquals("chart", displaySettings.get("as").asString());
 
 		Assertions.assertTrue(displaySettings.has("by"));
 		Assertions.assertEquals("[\"WAREHOUSE\",\"ITEM\"]", displaySettings.get("by").toString());
 
 		Assertions.assertTrue(displaySettings.has("x"));
-		Assertions.assertEquals("TIME", displaySettings.get("x").getAsString());
+		Assertions.assertEquals("TIME", displaySettings.get("x").asString());
 
 		Assertions.assertTrue(displaySettings.has("y"));
-		Assertions.assertEquals("COUNT", displaySettings.get("y").getAsString());
+		Assertions.assertEquals("COUNT", displaySettings.get("y").asString());
 
 	}
 
@@ -264,7 +264,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 
 		let queryResults = resultArray.get(0);
 		Assertions.assertEquals(1000, queryResults.getRecordCount());
-		Assertions.assertEquals("0 - 10", queryResults.getRecordAsObject(0).get("NUM").getAsString());
+		Assertions.assertEquals("0 - 10", queryResults.getRecordAsObject(0).get("NUM").asString());
 
 		//--------------------------------
 		// Test type=alpha
@@ -277,7 +277,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 
 		queryResults = resultArray.get(0);
 		Assertions.assertEquals(1000, queryResults.getRecordCount());
-		Assertions.assertEquals("A - C", queryResults.getRecordAsObject(0).get("ALPHA").getAsString());
+		Assertions.assertEquals("A - C", queryResults.getRecordAsObject(0).get("ALPHA").asString());
 
 		//--------------------------------
 		// Test type=time
@@ -321,11 +321,11 @@ export class TestCFWQueryCommands extends DBTestMaster {
 
 		queryResults = resultArray.get(0);
 		Assertions.assertEquals(5, queryResults.getRecordCount());
-		Assertions.assertEquals("0 - 10", queryResults.getRecordAsObject(0).get("CRATE").getAsString());
-		Assertions.assertEquals("11 - 20", queryResults.getRecordAsObject(1).get("CRATE").getAsString());
-		Assertions.assertEquals("21 - 40", queryResults.getRecordAsObject(2).get("CRATE").getAsString());
-		Assertions.assertEquals("41 - 80", queryResults.getRecordAsObject(3).get("CRATE").getAsString());
-		Assertions.assertEquals("81 - 160", queryResults.getRecordAsObject(4).get("CRATE").getAsString());
+		Assertions.assertEquals("0 - 10", queryResults.getRecordAsObject(0).get("CRATE").asString());
+		Assertions.assertEquals("11 - 20", queryResults.getRecordAsObject(1).get("CRATE").asString());
+		Assertions.assertEquals("21 - 40", queryResults.getRecordAsObject(2).get("CRATE").asString());
+		Assertions.assertEquals("41 - 80", queryResults.getRecordAsObject(3).get("CRATE").asString());
+		Assertions.assertEquals("81 - 160", queryResults.getRecordAsObject(4).get("CRATE").asString());
 
 	}
 
@@ -371,20 +371,20 @@ export class TestCFWQueryCommands extends DBTestMaster {
 
 		const displaySettings = resultArray.get(0).getDisplaySettings();
 
-		Assertions.assertEquals("panels", displaySettings.get("as").getAsString());
-		Assertions.assertEquals("{0}: {2} {1} (Location: {3})", displaySettings.get("titleformat").getAsString());
+		Assertions.assertEquals("panels", displaySettings.get("as").asString());
+		Assertions.assertEquals("{0}: {2} {1} (Location: {3})", displaySettings.get("titleformat").asString());
 
-		Assertions.assertEquals(4, displaySettings.get("visiblefields").getAsJsonArray().size());
-		Assertions.assertEquals("FIRSTNAME", displaySettings.get("visiblefields").getAsJsonArray().get(0).getAsString());
-		Assertions.assertEquals("LASTNAME", displaySettings.get("visiblefields").getAsJsonArray().get(1).getAsString());
-		Assertions.assertEquals("Last Login", displaySettings.get("visiblefields").getAsJsonArray().get(2).getAsString());
-		Assertions.assertEquals("url", displaySettings.get("visiblefields").getAsJsonArray().get(3).getAsString());
+		Assertions.assertEquals(4, displaySettings.get("visiblefields").asArray().size());
+		Assertions.assertEquals("FIRSTNAME", displaySettings.get("visiblefields").asArray().get(0).asString());
+		Assertions.assertEquals("LASTNAME", displaySettings.get("visiblefields").asArray().get(1).asString());
+		Assertions.assertEquals("Last Login", displaySettings.get("visiblefields").asArray().get(2).asString());
+		Assertions.assertEquals("url", displaySettings.get("visiblefields").asArray().get(3).asString());
 
-		Assertions.assertEquals(4, displaySettings.get("titlefields").getAsJsonArray().size());
-		Assertions.assertEquals("INDEX", displaySettings.get("titlefields").getAsJsonArray().get(0).getAsString());
-		Assertions.assertEquals("FIRSTNAME", displaySettings.get("titlefields").getAsJsonArray().get(1).getAsString());
-		Assertions.assertEquals("LASTNAME", displaySettings.get("titlefields").getAsJsonArray().get(2).getAsString());
-		Assertions.assertEquals("LOCATION", displaySettings.get("titlefields").getAsJsonArray().get(3).getAsString());
+		Assertions.assertEquals(4, displaySettings.get("titlefields").asArray().size());
+		Assertions.assertEquals("INDEX", displaySettings.get("titlefields").asArray().get(0).asString());
+		Assertions.assertEquals("FIRSTNAME", displaySettings.get("titlefields").asArray().get(1).asString());
+		Assertions.assertEquals("LASTNAME", displaySettings.get("titlefields").asArray().get(2).asString());
+		Assertions.assertEquals("LOCATION", displaySettings.get("titlefields").asArray().get(3).asString());
 	}
 
 
@@ -496,17 +496,17 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		Assertions.assertEquals(2, queryResults.getRecordCount());
 
 		let record = queryResults.getRecordAsObject(0);
-		Assertions.assertEquals("Luna", record.get("FIRSTNAME").getAsString());
-		Assertions.assertEquals("Larsson", record.get("LASTNAME").getAsString());
-		Assertions.assertEquals(true, record.get("LIKES_TIRAMISU").getAsBoolean());
+		Assertions.assertEquals("Luna", record.get("FIRSTNAME").asString());
+		Assertions.assertEquals("Larsson", record.get("LASTNAME").asString());
+		Assertions.assertEquals(true, record.get("LIKES_TIRAMISU").asBoolean());
 		Assertions.assertEquals(0, record.get("VALUE").getAsInt());
 
 		//------------------------------
 		// Check Second Query Result
 		record = queryResults.getRecordAsObject(1);
-		Assertions.assertEquals("Hera", record.get("FIRSTNAME").getAsString());
-		Assertions.assertEquals("Varia", record.get("LASTNAME").getAsString());
-		Assertions.assertEquals(true, record.get("LIKES_TIRAMISU").getAsBoolean());
+		Assertions.assertEquals("Hera", record.get("FIRSTNAME").asString());
+		Assertions.assertEquals("Varia", record.get("LASTNAME").asString());
+		Assertions.assertEquals(true, record.get("LIKES_TIRAMISU").asBoolean());
 		Assertions.assertEquals(42, record.get("VALUE").getAsInt());
 
 	}
@@ -590,10 +590,10 @@ export class TestCFWQueryCommands extends DBTestMaster {
 
 		//
 		const displaySettings = resultArray.get(0).getDisplaySettings();
-		const fieldFormats = displaySettings.get("fieldFormats").getAsJsonObject();
+		const fieldFormats = displaySettings.get("fieldFormats").asObject();
 
-		Assertions.assertEquals(1, fieldFormats.get("VALUE").getAsJsonArray().size());
-		Assertions.assertEquals(2, fieldFormats.get("VALUE").getAsJsonArray().get(0).getAsJsonArray().size());
+		Assertions.assertEquals(1, fieldFormats.get("VALUE").asArray().size());
+		Assertions.assertEquals(2, fieldFormats.get("VALUE").asArray().get(0).asArray().size());
 
 	}
 
@@ -631,16 +631,16 @@ export class TestCFWQueryCommands extends DBTestMaster {
 
 		//
 		const displaySettings = resultArray.get(0).getDisplaySettings();
-		const fieldFormats = displaySettings.get("fieldFormats").getAsJsonObject();
+		const fieldFormats = displaySettings.get("fieldFormats").asObject();
 
-		Assertions.assertEquals(1, fieldFormats.get("INDEX").getAsJsonArray().size());
-		Assertions.assertEquals(2, fieldFormats.get("INDEX").getAsJsonArray().get(0).getAsJsonArray().size());
+		Assertions.assertEquals(1, fieldFormats.get("INDEX").asArray().size());
+		Assertions.assertEquals(2, fieldFormats.get("INDEX").asArray().get(0).asArray().size());
 
-		Assertions.assertEquals(4, fieldFormats.get("VALUE").getAsJsonArray().size());
-		Assertions.assertEquals(2, fieldFormats.get("VALUE").getAsJsonArray().get(0).getAsJsonArray().size());
-		Assertions.assertEquals(2, fieldFormats.get("VALUE").getAsJsonArray().get(1).getAsJsonArray().size());
-		Assertions.assertEquals(7, fieldFormats.get("VALUE").getAsJsonArray().get(2).getAsJsonArray().size());
-		Assertions.assertEquals(1, fieldFormats.get("VALUE").getAsJsonArray().get(3).getAsJsonArray().size());
+		Assertions.assertEquals(4, fieldFormats.get("VALUE").asArray().size());
+		Assertions.assertEquals(2, fieldFormats.get("VALUE").asArray().get(0).asArray().size());
+		Assertions.assertEquals(2, fieldFormats.get("VALUE").asArray().get(1).asArray().size());
+		Assertions.assertEquals(7, fieldFormats.get("VALUE").asArray().get(2).asArray().size());
+		Assertions.assertEquals(1, fieldFormats.get("VALUE").asArray().get(3).asArray().size());
 	}
 
 
@@ -680,34 +680,34 @@ export class TestCFWQueryCommands extends DBTestMaster {
 //		}
 
 		const displaySettings = resultArray.get(0).getDisplaySettings();
-		const fieldFormats = displaySettings.get("fieldFormats").getAsJsonObject();
+		const fieldFormats = displaySettings.get("fieldFormats").asObject();
 
-		Assertions.assertEquals(2, fieldFormats.get("THOUSANDS").getAsJsonArray().size());
-		Assertions.assertEquals(3, fieldFormats.get("THOUSANDS").getAsJsonArray().get(0).getAsJsonArray().size());
-		Assertions.assertEquals(7, fieldFormats.get("THOUSANDS").getAsJsonArray().get(1).getAsJsonArray().size());
+		Assertions.assertEquals(2, fieldFormats.get("THOUSANDS").asArray().size());
+		Assertions.assertEquals(3, fieldFormats.get("THOUSANDS").asArray().get(0).asArray().size());
+		Assertions.assertEquals(7, fieldFormats.get("THOUSANDS").asArray().get(1).asArray().size());
 		//arithmetics are evaluated
 		Assertions.assertEquals(1000000,
-				fieldFormats.get("THOUSANDS").getAsJsonArray().get(1)
-											.getAsJsonArray().get(3).getAsInt()
+				fieldFormats.get("THOUSANDS").asArray().get(1)
+											.asArray().get(3).getAsInt()
 			);
 
 
-		Assertions.assertEquals(2, fieldFormats.get("FLOAT").getAsJsonArray().size());
-		Assertions.assertEquals(3, fieldFormats.get("FLOAT").getAsJsonArray().get(0).getAsJsonArray().size());
-		Assertions.assertEquals(7, fieldFormats.get("FLOAT").getAsJsonArray().get(1).getAsJsonArray().size());
+		Assertions.assertEquals(2, fieldFormats.get("FLOAT").asArray().size());
+		Assertions.assertEquals(3, fieldFormats.get("FLOAT").asArray().get(0).asArray().size());
+		Assertions.assertEquals(7, fieldFormats.get("FLOAT").asArray().get(1).asArray().size());
 		//arithmetics are evaluated
 		Assertions.assertEquals(1000000000,
-				fieldFormats.get("FLOAT").getAsJsonArray().get(1)
-											.getAsJsonArray().get(4).getAsInt()
+				fieldFormats.get("FLOAT").asArray().get(1)
+											.asArray().get(4).getAsInt()
 			);
 
-		Assertions.assertEquals(2, fieldFormats.get("BIG_DECIMAL").getAsJsonArray().size());
-		Assertions.assertEquals(3, fieldFormats.get("BIG_DECIMAL").getAsJsonArray().get(0).getAsJsonArray().size());
-		Assertions.assertEquals(7, fieldFormats.get("BIG_DECIMAL").getAsJsonArray().get(1).getAsJsonArray().size());
+		Assertions.assertEquals(2, fieldFormats.get("BIG_DECIMAL").asArray().size());
+		Assertions.assertEquals(3, fieldFormats.get("BIG_DECIMAL").asArray().get(0).asArray().size());
+		Assertions.assertEquals(7, fieldFormats.get("BIG_DECIMAL").asArray().get(1).asArray().size());
 		//arithmetics are evaluated
 		Assertions.assertEquals(1000000000000,
-				fieldFormats.get("BIG_DECIMAL").getAsJsonArray().get(1)
-											.getAsJsonArray().get(5).getAsLong()
+				fieldFormats.get("BIG_DECIMAL").asArray().get(1)
+											.asArray().get(5).getAsLong()
 			);
 	}
 
@@ -741,10 +741,10 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		//-----------------------------------
 		// Assert fieldformats
 		const displaySettings = result.getDisplaySettings();
-		const fieldFormats = displaySettings.get("fieldFormats").getAsJsonObject();
+		const fieldFormats = displaySettings.get("fieldFormats").asObject();
 
-		Assertions.assertEquals(1, fieldFormats.get("NAME").getAsJsonArray().size());
-		Assertions.assertEquals(1, fieldFormats.get("ID").getAsJsonArray().size());
+		Assertions.assertEquals(1, fieldFormats.get("NAME").asArray().size());
+		Assertions.assertEquals(1, fieldFormats.get("ID").asArray().size());
 
 		//-----------------------------------
 		// Assert record
@@ -790,16 +790,16 @@ export class TestCFWQueryCommands extends DBTestMaster {
 			const current = queryResults.getRecordAsObject(i);
 
 			if(!current.get("FIRSTNAME").isJsonNull()
-			&& current.get("FIRSTNAME").getAsString().startsWith("He")) {
-				Assertions.assertEquals("#332288", current.get("_bgcolor").getAsString(), "Record has field _bgcolor=#332288");
+			&& current.get("FIRSTNAME").asString().startsWith("He")) {
+				Assertions.assertEquals("#332288", current.get("_bgcolor").asString(), "Record has field _bgcolor=#332288");
 			}else if(current.get("VALUE").getAsInt() >= 60) {
-				Assertions.assertEquals("red", current.get("_bgcolor").getAsString(), "Record has field _bgcolor=#332288");
-				Assertions.assertEquals("yellow", current.get("_textcolor").getAsString(), "Record has field _bgcolor=red and _textcolor=yellow");
+				Assertions.assertEquals("red", current.get("_bgcolor").asString(), "Record has field _bgcolor=#332288");
+				Assertions.assertEquals("yellow", current.get("_textcolor").asString(), "Record has field _bgcolor=red and _textcolor=yellow");
 			}else if(!current.get("LIKES_TIRAMISU").isJsonNull()
-					&& current.get("LIKES_TIRAMISU").getAsBoolean()) {
-				Assertions.assertEquals("green", current.get("_bgcolor").getAsString(), "Record has field _bgcolor=green");
+					&& current.get("LIKES_TIRAMISU").asBoolean()) {
+				Assertions.assertEquals("green", current.get("_bgcolor").asString(), "Record has field _bgcolor=green");
 			}else {
-				Assertions.assertEquals("cfw-gray", current.get("_bgcolor").getAsString(), "Record has field _bgcolor=cfw-gray");
+				Assertions.assertEquals("cfw-gray", current.get("_bgcolor").asString(), "Record has field _bgcolor=cfw-gray");
 			}
 
 		}
@@ -840,7 +840,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 
 		//Assertions.assertTrue(globals.get("earliest").isJsonPrimitive());
 		//Assertions.assertTrue(globals.get("latest").isJsonPrimitive());
-		Assertions.assertEquals("MyCustomValue", globals.get("myCustomProperty").getAsString());
+		Assertions.assertEquals("MyCustomValue", globals.get("myCustomProperty").asString());
 
 		//------------------------------
 		// Check Second Query Result
@@ -848,7 +848,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 
 		//Assertions.assertTrue(globals.get("earliest").isJsonPrimitive());
 		//Assertions.assertTrue(globals.get("latest").isJsonPrimitive());
-		Assertions.assertEquals("MyCustomValue", globals.get("myCustomProperty").getAsString());
+		Assertions.assertEquals("MyCustomValue", globals.get("myCustomProperty").asString());
 
 	}
 
@@ -914,15 +914,15 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		// Check First Query Result
 		let metadata = resultArray.get(0).getMetadata();
 
-		Assertions.assertEquals("Default Table", metadata.get("name").getAsString());
-		Assertions.assertEquals("hello", metadata.get("firstQueryProp").getAsString());
+		Assertions.assertEquals("Default Table", metadata.get("name").asString());
+		Assertions.assertEquals("hello", metadata.get("firstQueryProp").asString());
 
 		//------------------------------
 		// Check Second Query Result
 		metadata = resultArray.get(1).getMetadata();
 
-		Assertions.assertEquals("Bigger Number Table", metadata.get("name").getAsString());
-		Assertions.assertEquals("world", metadata.get("secondQueryProp").getAsString());
+		Assertions.assertEquals("Bigger Number Table", metadata.get("name").asString());
+		Assertions.assertEquals("world", metadata.get("secondQueryProp").asString());
 
 	}
 
@@ -994,7 +994,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 			// Second Record
 			const record = queryResults.getRecordAsObject(0);
 
-			Assertions.assertEquals("Rakesh", record.get("NAME").getAsString());
+			Assertions.assertEquals("Rakesh", record.get("NAME").asString());
 			Assertions.assertEquals(99, record.get("VALUE").getAsInt());
 
 	}
@@ -1041,14 +1041,14 @@ export class TestCFWQueryCommands extends DBTestMaster {
 			// First Record
 			let record = queryResults.getRecordAsObject(0);
 
-			Assertions.assertEquals("Rakesh", record.get("NAME").getAsString());
+			Assertions.assertEquals("Rakesh", record.get("NAME").asString());
 			Assertions.assertEquals(77, record.get("VALUE").getAsInt());
 
 			//------------------------------
 			// Second Record
 			record = queryResults.getRecordAsObject(1);
 
-			Assertions.assertEquals("Raurova", record.get("NAME").getAsString());
+			Assertions.assertEquals("Raurova", record.get("NAME").asString());
 			Assertions.assertEquals(44, record.get("VALUE").getAsInt());
 
 	}
@@ -1091,14 +1091,14 @@ export class TestCFWQueryCommands extends DBTestMaster {
 			// First Record
 			let record = queryResults.getRecordAsObject(0);
 
-			Assertions.assertEquals("Rakesh", record.get("NAME").getAsString());
+			Assertions.assertEquals("Rakesh", record.get("NAME").asString());
 			Assertions.assertEquals(8008, record.get("VALUE").getAsInt());
 
 			//------------------------------
 			// Second Record
 			record = queryResults.getRecordAsObject(1);
 
-			Assertions.assertEquals("Raurova", record.get("NAME").getAsString());
+			Assertions.assertEquals("Raurova", record.get("NAME").asString());
 			Assertions.assertEquals(44, record.get("VALUE").getAsInt());
 
 	}
@@ -1148,14 +1148,14 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		// First Record
 		let record = queryResults.getRecordAsObject(0);
 
-		Assertions.assertEquals("Hana", record.get("NAME").getAsString());
+		Assertions.assertEquals("Hana", record.get("NAME").asString());
 		Assertions.assertEquals(42, record.get("VALUE").getAsInt());
 
 		//------------------------------
 		// Second Record
 		record = queryResults.getRecordAsObject(1);
 
-		Assertions.assertEquals("Rakesh", record.get("NAME").getAsString());
+		Assertions.assertEquals("Rakesh", record.get("NAME").asString());
 		Assertions.assertEquals(88, record.get("VALUE").getAsInt());
 
 	}
@@ -1200,7 +1200,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 			// First Record
 			const record = queryResults.getRecordAsObject(0);
 
-			Assertions.assertEquals("Hana", record.get("NAME").getAsString());
+			Assertions.assertEquals("Hana", record.get("NAME").asString());
 			Assertions.assertEquals(42, record.get("VALUE").getAsInt());
 
 
@@ -1250,14 +1250,14 @@ export class TestCFWQueryCommands extends DBTestMaster {
 			// First Record
 			let record = queryResults.getRecordAsObject(0);
 
-			Assertions.assertEquals("Hana", record.get("NAME").getAsString());
+			Assertions.assertEquals("Hana", record.get("NAME").asString());
 			Assertions.assertEquals(42, record.get("VALUE").getAsInt());
 
 			//------------------------------
 			// Second Record
 			record = queryResults.getRecordAsObject(1);
 
-			Assertions.assertEquals("Rakesh", record.get("NAME").getAsString());
+			Assertions.assertEquals("Rakesh", record.get("NAME").asString());
 			Assertions.assertEquals(88, record.get("VALUE").getAsInt());
 
 	}
@@ -1287,7 +1287,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		const firstRecord = queryResults.getRecordAsObject(0);
 
 		Assertions.assertTrue(firstRecord.get("UUID").isJsonNull(), "Field UUID is null");
-		Assertions.assertEquals("n/a", firstRecord.get("ALWAYS_NULL").getAsString(), "Field ALWAYS_NULL is n/a");
+		Assertions.assertEquals("n/a", firstRecord.get("ALWAYS_NULL").asString(), "Field ALWAYS_NULL is n/a");
 
 	}
 
@@ -1325,14 +1325,14 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		Assertions.assertEquals(1, queryResults.getRecordCount());
 
 		const record = queryResults.getRecordAsObject(0);
-		Assertions.assertEquals("default", record.get("TEXT_VALUE").getAsString());
-		Assertions.assertEquals("hello world", record.get("HELLO_VALUE").getAsString());
+		Assertions.assertEquals("default", record.get("TEXT_VALUE").asString());
+		Assertions.assertEquals("hello world", record.get("HELLO_VALUE").asString());
 		Assertions.assertTrue(record.get("UNDEF").isJsonNull());
-		Assertions.assertEquals("takeThis", record.get("TAKE_THIS").getAsString());
+		Assertions.assertEquals("takeThis", record.get("TAKE_THIS").asString());
 		Assertions.assertTrue(record.get("NULL").isJsonNull());
-		Assertions.assertEquals("insteadOfNull", record.get("NULL_SUBSTITUTED").getAsString());
-		Assertions.assertEquals(" ", record.get("EMPTY").getAsString());
-		Assertions.assertEquals("insteadOfEmpty", record.get("EMPTY_SUBSTITUTED").getAsString());
+		Assertions.assertEquals("insteadOfNull", record.get("NULL_SUBSTITUTED").asString());
+		Assertions.assertEquals(" ", record.get("EMPTY").asString());
+		Assertions.assertEquals("insteadOfEmpty", record.get("EMPTY_SUBSTITUTED").asString());
 
 	}
 
@@ -1366,7 +1366,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		// Check 1st  Record
 		let record = queryResults.getRecordAsObject(0);
 
-		Assertions.assertEquals("Aurora", record.get("FIRSTNAME").getAsString());
+		Assertions.assertEquals("Aurora", record.get("FIRSTNAME").asString());
 		Assertions.assertEquals(11, record.get("VALUE").getAsInt());
 		Assertions.assertEquals(null, record.get("AddedField-2"));
 		Assertions.assertEquals(null, record.get("AddedField-3"));
@@ -1375,7 +1375,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		// Check 2nd  Record
 		record = queryResults.getRecordAsObject(1);
 
-		Assertions.assertEquals("Alejandra", record.get("FIRSTNAME").getAsString());
+		Assertions.assertEquals("Alejandra", record.get("FIRSTNAME").asString());
 		Assertions.assertEquals(true, record.get("VALUE").isJsonArray());
 		Assertions.assertEquals(null, record.get("AddedField-2"));
 		Assertions.assertEquals(null, record.get("AddedField-3"));
@@ -1384,7 +1384,7 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		// Check 3rd  Record
 		record = queryResults.getRecordAsObject(2);
 
-		Assertions.assertEquals("Roberto", record.get("FIRSTNAME").getAsString());
+		Assertions.assertEquals("Roberto", record.get("FIRSTNAME").asString());
 		Assertions.assertEquals(true, record.get("VALUE").isJsonObject());
 		Assertions.assertEquals(null, record.get("AddedField-2"));
 		Assertions.assertEquals(null, record.get("AddedField-3"));
@@ -1393,10 +1393,10 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		// Check 4th  Record
 		record = queryResults.getRecordAsObject(3);
 
-		Assertions.assertEquals("Hera", record.get("FIRSTNAME").getAsString());
+		Assertions.assertEquals("Hera", record.get("FIRSTNAME").asString());
 		Assertions.assertEquals(8008, record.get("VALUE").getAsInt());
 		Assertions.assertEquals(true, record.get("AddedField-2").isJsonNull());
-		Assertions.assertEquals(true, record.get("AddedField-3").getAsBoolean());
+		Assertions.assertEquals(true, record.get("AddedField-3").asBoolean());
 
 	}
 	/****************************************************************
@@ -1430,21 +1430,21 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		// Check 1st  Record
 		let record = queryResults.getRecordAsObject(0);
 
-		Assertions.assertEquals("Hejdi", record.get("FIRSTNAME").getAsString());
-		Assertions.assertEquals("8.8008", record.get("VALUE").getAsString());
+		Assertions.assertEquals("Hejdi", record.get("FIRSTNAME").asString());
+		Assertions.assertEquals("8.8008", record.get("VALUE").asString());
 
 		//------------------------------------
 		// Check 2nd  Record
 		record = queryResults.getRecordAsObject(1);
 
-		Assertions.assertEquals("Laura", record.get("FIRSTNAME").getAsString());
+		Assertions.assertEquals("Laura", record.get("FIRSTNAME").asString());
 		Assertions.assertEquals(42, record.get("VALUE").getAsInt());
 
 		//------------------------------------
 		// Check 3rd  Record
 		record = queryResults.getRecordAsObject(2);
 
-		Assertions.assertEquals("Victora", record.get("FIRSTNAME").getAsString());
+		Assertions.assertEquals("Victora", record.get("FIRSTNAME").asString());
 		Assertions.assertEquals(99, record.get("VALUE").getAsInt());
 
 	}
@@ -1577,13 +1577,13 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		//------------------------------
 		// Check First Query Result
 		const firstQueryResults = resultArray.get(0);
-		Assertions.assertEquals("Result Two", firstQueryResults.getMetadata("name").getAsString(), "Name of first result is 'Result Two', as 'Result One' was merged with 'Result Three'.");
+		Assertions.assertEquals("Result Two", firstQueryResults.getMetadata("name").asString(), "Name of first result is 'Result Two', as 'Result One' was merged with 'Result Three'.");
 		Assertions.assertEquals(20, firstQueryResults.getRecordCount());
 
 		//------------------------------
 		// Check Second Query Result
 		const secondQueryResults = resultArray.get(1);
-		Assertions.assertEquals("Concatenated 1&3", secondQueryResults.getMetadata("name").getAsString(), "Name of second result is 'Concatenated 1&3'.");
+		Assertions.assertEquals("Concatenated 1&3", secondQueryResults.getMetadata("name").asString(), "Name of second result is 'Concatenated 1&3'.");
 		Assertions.assertEquals(50, secondQueryResults.getRecordCount());
 
 	}
@@ -1614,13 +1614,13 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		//------------------------------
 		// Check First Query Result
 		const firstQueryResults = resultArray.get(0);
-		Assertions.assertEquals("Original", firstQueryResults.getMetadata("name").getAsString(), "Name of first result is 'Result Two', as 'Result One' was merged with 'Result Three'.");
+		Assertions.assertEquals("Original", firstQueryResults.getMetadata("name").asString(), "Name of first result is 'Result Two', as 'Result One' was merged with 'Result Three'.");
 		Assertions.assertEquals(4, firstQueryResults.getRecordCount());
 
 		//------------------------------
 		// Check Second Query Result
 		const secondQueryResults = resultArray.get(1);
-		Assertions.assertEquals("Copy", secondQueryResults.getMetadata("name").getAsString(), "Name of second result is 'Concatenated 1&3'.");
+		Assertions.assertEquals("Copy", secondQueryResults.getMetadata("name").asString(), "Name of second result is 'Concatenated 1&3'.");
 		Assertions.assertEquals(4, secondQueryResults.getRecordCount());
 
 		//------------------------------
@@ -1628,13 +1628,13 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		const firstObject = firstQueryResults.getRecordAsObject(0);
 		const secondObject = secondQueryResults.getRecordAsObject(0);
 		Assertions.assertEquals(
-				firstObject.get("FIRSTNAME").getAsString(),
-				secondObject.get("FIRSTNAME").getAsString(),
+				firstObject.get("FIRSTNAME").asString(),
+				secondObject.get("FIRSTNAME").asString(),
 				"FIRSTNAME is equal"
 			);
 		Assertions.assertEquals(
-				firstObject.get("VALUE").getAsBoolean(),
-				secondObject.get("VALUE").getAsBoolean(),
+				firstObject.get("VALUE").asBoolean(),
+				secondObject.get("VALUE").asBoolean(),
 				"VALUE is equal"
 			);
 
@@ -1676,14 +1676,14 @@ export class TestCFWQueryCommands extends DBTestMaster {
 		Assertions.assertEquals(2, queryResult.getRecordCount());
 
 		let record = queryResult.getRecord(0);
-		Assertions.assertEquals("2", record.get("ID").getAsString());
-		Assertions.assertEquals("Aurora", record.get("NAME").getAsString());
-		Assertions.assertEquals("A", record.get("CATEGORY").getAsString());
+		Assertions.assertEquals("2", record.get("ID").asString());
+		Assertions.assertEquals("Aurora", record.get("NAME").asString());
+		Assertions.assertEquals("A", record.get("CATEGORY").asString());
 
 		record = queryResult.getRecord(1);
-		Assertions.assertEquals("3", record.get("ID").getAsString());
-		Assertions.assertEquals("Hera", record.get("NAME").getAsString());
-		Assertions.assertEquals("H", record.get("CATEGORY").getAsString());
+		Assertions.assertEquals("3", record.get("ID").asString());
+		Assertions.assertEquals("Hera", record.get("NAME").asString());
+		Assertions.assertEquals("H", record.get("CATEGORY").asString());
 
 	}
 
@@ -1723,18 +1723,18 @@ join="left"
 		Assertions.assertEquals(3, queryResult.getRecordCount());
 
 		let record = queryResult.getRecord(0);
-		Assertions.assertEquals("2", record.get("ID").getAsString());
-		Assertions.assertEquals("Aurora", record.get("NAME").getAsString());
-		Assertions.assertEquals("A", record.get("CATEGORY").getAsString());
+		Assertions.assertEquals("2", record.get("ID").asString());
+		Assertions.assertEquals("Aurora", record.get("NAME").asString());
+		Assertions.assertEquals("A", record.get("CATEGORY").asString());
 
 		record = queryResult.getRecord(1);
-		Assertions.assertEquals("3", record.get("ID").getAsString());
-		Assertions.assertEquals("Hera", record.get("NAME").getAsString());
-		Assertions.assertEquals("H", record.get("CATEGORY").getAsString());
+		Assertions.assertEquals("3", record.get("ID").asString());
+		Assertions.assertEquals("Hera", record.get("NAME").asString());
+		Assertions.assertEquals("H", record.get("CATEGORY").asString());
 
 		record = queryResult.getRecord(2);
-		Assertions.assertEquals("1", record.get("ID").getAsString());
-		Assertions.assertEquals("Zeus", record.get("NAME").getAsString());
+		Assertions.assertEquals("1", record.get("ID").asString());
+		Assertions.assertEquals("Zeus", record.get("NAME").asString());
 		Assertions.assertEquals(null, record.get("CATEGORY"));
 
 	}
@@ -1775,19 +1775,19 @@ join="left"
 		Assertions.assertEquals(3, queryResult.getRecordCount());
 
 		let record = queryResult.getRecord(0);
-		Assertions.assertEquals("2", record.get("ID").getAsString());
-		Assertions.assertEquals("Aurora", record.get("NAME").getAsString());
-		Assertions.assertEquals("A", record.get("CATEGORY").getAsString());
+		Assertions.assertEquals("2", record.get("ID").asString());
+		Assertions.assertEquals("Aurora", record.get("NAME").asString());
+		Assertions.assertEquals("A", record.get("CATEGORY").asString());
 
 		record = queryResult.getRecord(1);
-		Assertions.assertEquals("3", record.get("ID").getAsString());
-		Assertions.assertEquals("Hera", record.get("NAME").getAsString());
-		Assertions.assertEquals("H", record.get("CATEGORY").getAsString());
+		Assertions.assertEquals("3", record.get("ID").asString());
+		Assertions.assertEquals("Hera", record.get("NAME").asString());
+		Assertions.assertEquals("H", record.get("CATEGORY").asString());
 
 		record = queryResult.getRecord(2);
-		Assertions.assertEquals("4", record.get("ID").getAsString());
+		Assertions.assertEquals("4", record.get("ID").asString());
 		Assertions.assertEquals(null, record.get("NAME"));
-		Assertions.assertEquals("X", record.get("CATEGORY").getAsString());
+		Assertions.assertEquals("X", record.get("CATEGORY").asString());
 
 	}
 
@@ -1834,18 +1834,18 @@ join="left"
 		Assertions.assertEquals(3, queryResult.getRecordCount());
 
 		let record = queryResult.getRecord(0);
-		Assertions.assertEquals("2", record.get("ID").getAsString());
-		Assertions.assertEquals("Aurora", record.get("NAME").getAsString());
-		Assertions.assertEquals("A", record.get("CATEGORY").getAsString());
+		Assertions.assertEquals("2", record.get("ID").asString());
+		Assertions.assertEquals("Aurora", record.get("NAME").asString());
+		Assertions.assertEquals("A", record.get("CATEGORY").asString());
 
 		record = queryResult.getRecord(1);
-		Assertions.assertEquals("3", record.get("ID").getAsString());
-		Assertions.assertEquals("Hera", record.get("NAME").getAsString());
-		Assertions.assertEquals("H", record.get("CATEGORY").getAsString());
+		Assertions.assertEquals("3", record.get("ID").asString());
+		Assertions.assertEquals("Hera", record.get("NAME").asString());
+		Assertions.assertEquals("H", record.get("CATEGORY").asString());
 
 		record = queryResult.getRecord(2);
-		Assertions.assertEquals("1", record.get("ID").getAsString());
-		Assertions.assertEquals("Zeus", record.get("NAME").getAsString());
+		Assertions.assertEquals("1", record.get("ID").asString());
+		Assertions.assertEquals("Zeus", record.get("NAME").asString());
 		Assertions.assertEquals(null, record.get("CATEGORY"));
 
 	}
@@ -1923,9 +1923,9 @@ join="left"
 		//------------------------------
 		// Check fields are set
 		const FIELDVAL = firstRecord.get("FIELDVAL").getAsInt();
-		Assertions.assertEquals(true, firstRecord.get("BOOL").getAsBoolean(), "BOOL is present");
+		Assertions.assertEquals(true, firstRecord.get("BOOL").asBoolean(), "BOOL is present");
 		Assertions.assertEquals(123, firstRecord.get("NUMBER").getAsInt(), "NUMBER is present");
-		Assertions.assertEquals("AAAHHH!!!", firstRecord.get("STRING").getAsString(), "STRING is present");
+		Assertions.assertEquals("AAAHHH!!!", firstRecord.get("STRING").asString(), "STRING is present");
 		Assertions.assertEquals("{\"a\":\"1\",\"b\":\"2\"}", CFW.JSON.toJSON(firstRecord.get("OBJECT")) , "OBJECT is present");
 		Assertions.assertEquals("[1,true,\"three\"]", CFW.JSON.toJSON(firstRecord.get("ARRAY")) , "ARRAY is present");
 		Assertions.assertEquals(true, firstRecord.get("NULL").isJsonNull() , "NULL is present");
@@ -2017,13 +2017,13 @@ join="left"
 		Assertions.assertEquals(3, queryResults.getRecordCount());
 
 		let record = queryResults.getRecordAsObject(0);
-		Assertions.assertEquals("Hello Freya", record.get("part").getAsString());
+		Assertions.assertEquals("Hello Freya", record.get("part").asString());
 
 		record = queryResults.getRecordAsObject(1);
-		Assertions.assertEquals("Hello Hera", record.get("part").getAsString());
+		Assertions.assertEquals("Hello Hera", record.get("part").asString());
 
 		record = queryResults.getRecordAsObject(2);
-		Assertions.assertEquals("Hello Eclypsia", record.get("part").getAsString());
+		Assertions.assertEquals("Hello Eclypsia", record.get("part").asString());
 	}
 
 
@@ -2153,11 +2153,11 @@ join="left"
 		Assertions.assertTrue(record.has("feeUSD"), "Record has field");
 		Assertions.assertTrue(record.has("totalCostUSD"), "Record has field");
 
-		Assertions.assertEquals("Table", record.get("product").getAsString());
+		Assertions.assertEquals("Table", record.get("product").asString());
 		Assertions.assertEquals(4, record.get("count").getAsInt());
 		Assertions.assertEquals(80, record.get("length").getAsInt());
 		Assertions.assertEquals("0.2", record.get("dollaresPerCM").toString());
-		Assertions.assertEquals("Super Market", record.get("seller").getAsString());
+		Assertions.assertEquals("Super Market", record.get("seller").asString());
 		Assertions.assertEquals(30, record.get("feeUSD").getAsInt());
 		Assertions.assertEquals(94, record.get("totalCostUSD").getAsInt());
 
@@ -2185,15 +2185,15 @@ join="left"
 		let queryResults = resultArray.get(0);
 		let queryResultsArray = queryResults.getRecordsAsJsonArray();
 		Assertions.assertEquals(123, queryResultsArray.size());
-		Assertions.assertEquals(999-122, queryResultsArray.get(0).getAsJsonObject().get("INDEX").getAsInt());
-		Assertions.assertEquals(999, queryResultsArray.get(queryResultsArray.size()-1).getAsJsonObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(999-122, queryResultsArray.get(0).asObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(999, queryResultsArray.get(queryResultsArray.size()-1).asObject().get("INDEX").getAsInt());
 
 		// tail returns 321 results
 		queryResults = resultArray.get(1);
 		queryResultsArray = queryResults.getRecordsAsJsonArray();
 		Assertions.assertEquals(321, queryResultsArray.size());
-		Assertions.assertEquals(999-320, queryResultsArray.get(0).getAsJsonObject().get("INDEX").getAsInt());
-		Assertions.assertEquals(999, queryResultsArray.get(queryResultsArray.size()-1).getAsJsonObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(999-320, queryResultsArray.get(0).asObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(999, queryResultsArray.get(queryResultsArray.size()-1).asObject().get("INDEX").getAsInt());
 	}
 
 	/****************************************************************
@@ -2218,15 +2218,15 @@ join="left"
 		let queryResults = resultArray.get(0);
 		let queryResultsArray = queryResults.getRecordsAsJsonArray();
 		Assertions.assertEquals(123, queryResultsArray.size());
-		Assertions.assertEquals(0, queryResultsArray.get(0).getAsJsonObject().get("INDEX").getAsInt());
-		Assertions.assertEquals(122, queryResultsArray.get(queryResultsArray.size()-1).getAsJsonObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(0, queryResultsArray.get(0).asObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(122, queryResultsArray.get(queryResultsArray.size()-1).asObject().get("INDEX").getAsInt());
 
 		// top returns 321 results
 		queryResults = resultArray.get(1);
 		queryResultsArray = queryResults.getRecordsAsJsonArray();
 		Assertions.assertEquals(321, queryResultsArray.size());
-		Assertions.assertEquals(0, queryResultsArray.get(0).getAsJsonObject().get("INDEX").getAsInt());
-		Assertions.assertEquals(320, queryResultsArray.get(queryResultsArray.size()-1).getAsJsonObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(0, queryResultsArray.get(0).asObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(320, queryResultsArray.get(queryResultsArray.size()-1).asObject().get("INDEX").getAsInt());
 	}
 
 	/****************************************************************
@@ -2256,8 +2256,8 @@ join="left"
 		let queryResultsArray = queryResults.getRecordsAsJsonArray();
 
 		Assertions.assertEquals(9, queryResultsArray.size());
-		Assertions.assertEquals(1, queryResultsArray.get(0).getAsJsonObject().get("INDEX").getAsInt());
-		Assertions.assertEquals(9, queryResultsArray.get(queryResultsArray.size()-1).getAsJsonObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(1, queryResultsArray.get(0).asObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(9, queryResultsArray.get(queryResultsArray.size()-1).asObject().get("INDEX").getAsInt());
 
 		//---------------------------
 		// Second Result
@@ -2265,8 +2265,8 @@ join="left"
 		queryResultsArray = queryResults.getRecordsAsJsonArray();
 
 		Assertions.assertEquals(7, queryResultsArray.size());
-		Assertions.assertEquals(4, queryResultsArray.get(0).getAsJsonObject().get("INDEX").getAsInt());
-		Assertions.assertEquals(10, queryResultsArray.get(queryResultsArray.size()-1).getAsJsonObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(4, queryResultsArray.get(0).asObject().get("INDEX").getAsInt());
+		Assertions.assertEquals(10, queryResultsArray.get(queryResultsArray.size()-1).asObject().get("INDEX").getAsInt());
 
 	}
 
@@ -2299,16 +2299,16 @@ join="left"
 		// First Record
 		let record = queryResults.getRecordAsObject(0);
 
-		Assertions.assertEquals("Marketa", record.get("NAME").getAsString());
-		Assertions.assertEquals("n/a", record.get("VALUE").getAsString());
-		Assertions.assertEquals("n/a", record.get("VALUE_B").getAsString());
+		Assertions.assertEquals("Marketa", record.get("NAME").asString());
+		Assertions.assertEquals("n/a", record.get("VALUE").asString());
+		Assertions.assertEquals("n/a", record.get("VALUE_B").asString());
 
 		//------------------------------
 		// Second Record
 		record = queryResults.getRecordAsObject(1);
-		Assertions.assertEquals("Hera", record.get("NAME").getAsString());
-		Assertions.assertEquals("2", record.get("VALUE").getAsString());
-		Assertions.assertEquals("a", record.get("VALUE_B").getAsString());
+		Assertions.assertEquals("Hera", record.get("NAME").asString());
+		Assertions.assertEquals("2", record.get("VALUE").asString());
+		Assertions.assertEquals("a", record.get("VALUE_B").asString());
 
 	}
 
@@ -2340,16 +2340,16 @@ join="left"
 		// First Record
 		let record = queryResults.getRecordAsObject(0);
 
-		Assertions.assertEquals("Marketa", record.get("NAME").getAsString());
+		Assertions.assertEquals("Marketa", record.get("NAME").asString());
 		Assertions.assertEquals(false, record.has("VALUE"));
-		Assertions.assertEquals("n/a", record.get("VALUE_B").getAsString());
+		Assertions.assertEquals("n/a", record.get("VALUE_B").asString());
 
 		//------------------------------
 		// Second Record
 		record = queryResults.getRecordAsObject(1);
-		Assertions.assertEquals("Hera", record.get("NAME").getAsString());
+		Assertions.assertEquals("Hera", record.get("NAME").asString());
 		Assertions.assertEquals(true, record.get("VALUE").isJsonNull());
-		Assertions.assertEquals("a", record.get("VALUE_B").getAsString());
+		Assertions.assertEquals("a", record.get("VALUE_B").asString());
 
 	}
 

@@ -26,24 +26,6 @@ export class CFWAutocompleteHandler {
 	 *******************************************************************************/
 	getAutocompleteData(request, searchValue, cursorPosition) { throw new Error("CFWAutocompleteHandler.getAutocompleteData() has to be implemented."); }
 
-	getMaxResults() {
-		return this.maxResults;
-	}
-
-	setMaxResults(maxResults) {
-		this.maxResults = maxResults;
-		return this;
-	}
-
-	getMinChars() {
-		return this.minChars;
-	}
-
-	setMinChars(minChars) {
-		this.minChars = minChars;
-		return this;
-	}
-
 	getParent() {
 		return this.parent;
 	}
@@ -51,6 +33,4 @@ export class CFWAutocompleteHandler {
 	setParent(parent) {
 		this.parent = parent;
 	}
-
-
 }

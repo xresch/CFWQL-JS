@@ -14,31 +14,14 @@ import { Strings } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionReplace extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "replace";
+	static NAME = "replace";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionReplace.FUNCTION_NAME+"(stringOrFieldname, searchString, replacement)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a string with every occurence of the search string replaced with the replacement.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>stringOrFieldname:&nbsp;</b>The input value for the replacement.</p>"
-			  +"<p><b>searchString:&nbsp;</b>The string to search for.</p>"
-			  +"<p><b>replacement:&nbsp;</b>(Optional)The replacement for the findings.</p>"
-			;
-	}
+	static SUMMARY = "Returns a string with every occurence of the search string replaced with the replacement.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, searchString, replacement)";
+	static SYNTAX_DETAILS =
+		 "<p><b>stringOrFieldname:&nbsp;</b>The input value for the replacement.</p>"
+		+"<p><b>searchString:&nbsp;</b>The string to search for.</p>"
+		+"<p><b>replacement:&nbsp;</b>(Optional)The replacement for the findings.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -66,7 +49,7 @@ export class CFWQueryFunctionReplace extends CFWQueryFunction {
 			//----------------------------------
 			// Get String
 			const initialValue = parameters.get(0);
-			const initialString = initialValue.getAsString();
+			const initialString = initialValue.asString();
 
 			if(Strings.isNullOrEmpty(initialString)) { return initialValue; }
 
@@ -78,13 +61,13 @@ export class CFWQueryFunctionReplace extends CFWQueryFunction {
 				 return initialValue;
 			}
 
-			searchString = parameters.get(1).getAsString();
+			searchString = parameters.get(1).asString();
 
 			//----------------------------------
 			// Get Replacement
 			let replacement = "";
 			if(paramCount > 2 && !parameters.get(2).isNullOrEmptyString()) {
-				replacement = parameters.get(2).getAsString();
+				replacement = parameters.get(2).asString();
 			}
 
 			//----------------------------------

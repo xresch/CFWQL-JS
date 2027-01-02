@@ -16,33 +16,16 @@ import { MessageType } from "../runtime/cfw/CFWMessages.js";
 export class CFWQueryFunctionExtract extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "extract";
+	static NAME = "extract";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionExtract.FUNCTION_NAME+"(stringOrFieldname, regex, groupIndex)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Extract a single value with regular expressions.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-					+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</li>"
-					+"<li><b>regex:&nbsp;</b>The regex string to use.</li>"
-					+"<li><b>groupIndex:&nbsp;</b> (Optional) The index of the group to extract the value from (Default: 0).</li>"
-				+"</ul>"
-			;
-	}
+	static SUMMARY = "Extract a single value with regular expressions.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, regex, groupIndex)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</li>"
+			+"<li><b>regex:&nbsp;</b>The regex string to use.</li>"
+			+"<li><b>groupIndex:&nbsp;</b> (Optional) The index of the group to extract the value from (Default: 0).</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -76,16 +59,16 @@ export class CFWQueryFunctionExtract extends CFWQueryFunction {
 		if(paramCount > 2) {
 			const indexValue = parameters.get(2);
 			if(indexValue.isInteger()) {
-				groupIndex = indexValue.getAsInteger();
+				groupIndex = indexValue.asInteger();
 			}
 		}
 
 		//-------------------------
 		// Extract
-		const extracted = CFW.Text.extractRegexFirst(regex.getAsString(), groupIndex, valueToSearch.getAsString());
+		const extracted = CFW.Text.extractRegexFirst(regex.asString(), groupIndex, valueToSearch.asString());
 
 		if(extracted == null) {
-			this.getContext().addMessage(MessageType.WARNING, CFWQueryFunctionExtract.FUNCTION_NAME+": could not match group with index: "+groupIndex);
+			this.getContext().addMessage(MessageType.WARNING, CFWQueryFunctionExtract.NAME+": could not match group with index: "+groupIndex);
 		}
 
 		return QueryPartValue.newString(extracted);

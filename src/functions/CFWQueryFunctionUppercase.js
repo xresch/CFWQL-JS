@@ -13,29 +13,11 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionUppercase extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "uppercase";
+	static NAME = "uppercase";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionUppercase.FUNCTION_NAME+"(string)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Turns a string into uppercase.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>string:&nbsp;</b>The string that should be uppercased.</p>"
-			;
-	}
+	static SUMMARY = "Turns a string into uppercase.";
+	static SYNTAX = this.NAME+"(string)";
+	static SYNTAX_DETAILS = "<p><b>string:&nbsp;</b>The string that should be uppercased.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -48,7 +30,7 @@ export class CFWQueryFunctionUppercase extends CFWQueryFunction {
 
 		//----------------------------------
 		// Get String
-		const string = parameters.get(0).getAsString();
+		const string = parameters.get(0).asString();
 
 		if(string != null) {
 			return QueryPartValue.newString(string.toUpperCase());

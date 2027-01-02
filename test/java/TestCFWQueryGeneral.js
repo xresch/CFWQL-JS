@@ -83,8 +83,8 @@ $number$
 		for(let i = 0; i < queryResults.getRecordCount(); i++) {
 			const record = queryResults.getRecordAsObject(i);
 
-			Assertions.assertEquals("Hera", record.get("FIRSTNAME").getAsString());
-			Assertions.assertEquals(true, record.get("LIKES_TIRAMISU").getAsBoolean());
+			Assertions.assertEquals("Hera", record.get("FIRSTNAME").asString());
+			Assertions.assertEquals(true, record.get("LIKES_TIRAMISU").asBoolean());
 			Assertions.assertEquals(true, 20 <= record.get("VALUE").getAsInt());
 
 		}

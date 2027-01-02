@@ -17,6 +17,8 @@ import { Strings } from "../runtime/java/JavaUtils.js";
 
 export class CFWQuerySourceText extends CFWQuerySource {
 
+	static SUMMARY = "Takes a plain txt input and splits it up in records.";
+
 	static FIELDNAME_TEXT = "text";
 	static FIELDNAME_SEPARATOR = "separator";
 	static FIELDNAME_COUNT = "count";
@@ -38,13 +40,6 @@ export class CFWQuerySourceText extends CFWQuerySource {
 	 ******************************************************************/
 	uniqueName() {
 		return "text";
-	}
-
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	descriptionShort() {
-		return "Takes a plain txt input and splits it up in records.";
 	}
 
 	/******************************************************************
@@ -146,7 +141,7 @@ export class CFWQuerySourceText extends CFWQuerySource {
 		// Handle Separator Empty
 		if(Strings.isNullOrEmpty(separator)) {
 			const object = new EnhancedJsonObject();
-			object.addProperty("text", text);
+			object.addProp("text", text);
 			outQueue.add(object);
 			return;
 		}
@@ -162,16 +157,15 @@ export class CFWQuerySourceText extends CFWQuerySource {
 				continue;
 			}
 			const object = new EnhancedJsonObject();
-			object.addProperty("part", part);
+			object.addProp("part", part);
 			if(hasCount) {
 				const matcher = regex.matcher(part);
 				let count = 0;
 				while(matcher.find()) { count++; }
-				object.addProperty("count", count);
+				object.addProp("count", count);
 			}
 			outQueue.add(object);
 		}
 
 	}
-
 }

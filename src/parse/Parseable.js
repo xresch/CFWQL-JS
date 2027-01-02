@@ -10,5 +10,4 @@
 export class Parseable {
 
 	parse(context) { throw new Error("Parseable.parse() has to be implemented."); }
-
 }

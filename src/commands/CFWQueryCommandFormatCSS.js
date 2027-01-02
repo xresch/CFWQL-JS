@@ -10,47 +10,26 @@
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandFormatCSS extends CFWQueryCommand {
 
-	static COMMAND_NAME = "formatcss";
+	static NAME = "formatcss";
 	static TAGS = ["format"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandFormatCSS.name);
+	static SUMMARY = "Formats the specified fields with the defined css style.";
+	static SYNTAX = this.NAME+" fields=<fields> style=<style>";
+	static SYNTAX_DETAILS =
+		`<ul>
+	<li><b>fields:&nbsp;</b>Array of the fieldnames these display settings should be applied too.</li>
+	<li><b>style:&nbsp;</b>The CSS style that should be applied to the field.</li>
+</ul>
+`;
 
 	displaySettingsParts = new ArrayList();
 	fieldsPart = null;
 	stylePart = null;
 	widthPart = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Formats the specified fields with the defined css style.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandFormatCSS.COMMAND_NAME+" fields=<fields> style=<style>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return `<ul>
-	<li><b>fields:&nbsp;</b>Array of the fieldnames these display settings should be applied too.</li>
-	<li><b>style:&nbsp;</b>The CSS style that should be applied to the field.</li>
-</ul>
-`
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -78,7 +57,7 @@ export class CFWQueryCommandFormatCSS extends CFWQueryCommand {
 				}
 
 			}else {
-				parser.throwParseException(CFWQueryCommandFormatCSS.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
+				parser.failAt(CFWQueryCommandFormatCSS.NAME+": Only parameters(key=value) are allowed.", currentPart);
 			}
 		}
 
@@ -107,7 +86,7 @@ export class CFWQueryCommandFormatCSS extends CFWQueryCommand {
 
 				let style = "";
 				if(this.stylePart != null) {
-					style = this.stylePart.determineValue(record).getAsString();
+					style = this.stylePart.determineValue(record).asString();
 				}
 
 
@@ -126,8 +105,8 @@ export class CFWQueryCommandFormatCSS extends CFWQueryCommand {
 					// Create object for Special Formatter
 					const specialObject = new JsonObject();
 
-					specialObject.addProperty("format", "css");
-					specialObject.addProperty("style", style);
+					specialObject.addProp("format", "css");
+					specialObject.addProp("style", style);
 					specialObject.add("value", record.get(fieldname));
 
 					//-------------------------------------

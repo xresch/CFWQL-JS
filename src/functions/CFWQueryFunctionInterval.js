@@ -17,31 +17,13 @@ import { JavaRegex } from "../runtime/java/JavaRegex.js";
 export class CFWQueryFunctionInterval extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "interval";
+	static NAME = "interval";
 	static TAGS = ["time"];
+	static SUMMARY = "Returns the amount of the auto detected interval, which is based on the selected time range. ";
+	static SYNTAX = this.NAME+"()";
+	static SYNTAX_DETAILS = "&nbsp;";
 
 	cachedAmount = -1;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionInterval.FUNCTION_NAME+"()";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the amount of the auto detected interval, which is based on the selected time range. ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "&nbsp;";
-	}
 
 	/***********************************************************************************************
 	 *

@@ -398,5 +398,4 @@ export class XRCSV {
 		scanner.close();
 		return result;
 	}
-
 }

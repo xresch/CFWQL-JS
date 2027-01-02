@@ -68,7 +68,7 @@ class JsonWriter {
 		const write = element => {
 			if(element == null || element.isJsonNull()) { parts.push("null"); return; }
 			if(element.isJsonPrimitive()) {
-				parts.push( element.isString() ? this.string(element.getAsString()) : element.getAsString() );
+				parts.push( element.isString() ? this.string(element.asString()) : element.asString() );
 				return;
 			}
 			const isArray = element.isJsonArray();
@@ -128,25 +128,23 @@ export class JsonElement {
 	isJsonPrimitive() { return this instanceof JsonPrimitive; }
 	isJsonNull() { return this instanceof JsonNull; }
 
-	getAsJsonObject() { return this.castOrThrow(this.isJsonObject(), "Object"); }
-	getAsJsonArray() { return this.castOrThrow(this.isJsonArray(), "Array"); }
+	asObject() { return this.castOrThrow(this.isJsonObject(), "Object"); }
+	asArray() { return this.castOrThrow(this.isJsonArray(), "Array"); }
 	getAsJsonPrimitive() { return this.castOrThrow(this.isJsonPrimitive(), "Primitive"); }
-	getAsJsonNull() { return this.castOrThrow(this.isJsonNull(), "Null"); }
-
 	castOrThrow(isCorrect, type) {
 		if(isCorrect) { return this; }
 		throw new IllegalStateException("Not a JSON "+type+": "+this);
 	}
 
 	unsupported() { return new UnsupportedOperationException(this.constructor.name); }
-	getAsBoolean() { throw this.unsupported(); }
+	asBoolean() { throw this.unsupported(); }
 	getAsNumber() { throw this.unsupported(); }
-	getAsString() { throw this.unsupported(); }
+	asString() { throw this.unsupported(); }
 	getAsDouble() { throw this.unsupported(); }
 	getAsFloat() { throw this.unsupported(); }
 	getAsLong() { throw this.unsupported(); }
 	getAsInt() { throw this.unsupported(); }
-	getAsBigDecimal() { throw this.unsupported(); }
+	asDecimal() { throw this.unsupported(); }
 
 	toString() { return writeJson(this); }
 
@@ -181,21 +179,21 @@ export class JsonPrimitive extends JsonElement {
 
 	deepCopy() { return this; }
 
-	getAsBoolean() { return this.isBoolean() ? this.value : JavaBoolean.parseBoolean(this.getAsString()); }
+	asBoolean() { return this.isBoolean() ? this.value : JavaBoolean.parseBoolean(this.asString()); }
 	getAsNumber() { return this.isNumber() ? this.value : (this.isString() ? new LazilyParsedNumber(this.value) : this.notANumber()); }
 	notANumber() { throw new UnsupportedOperationException("Primitive is neither a number nor a string"); }
 
-	getAsString() {
+	asString() {
 		if(typeof this.value === "string") { return this.value; }
 		if(typeof this.value === "number") { return numberToString(this.value); }
 		return this.value.toString();
 	}
 
-	getAsDouble() { return this.isNumber() ? JavaUtils.doubleValue(this.value) : new LazilyParsedNumber(this.getAsString()).doubleValue(); }
+	getAsDouble() { return this.isNumber() ? JavaUtils.doubleValue(this.value) : new LazilyParsedNumber(this.asString()).doubleValue(); }
 	getAsFloat() { return Math.fround(this.getAsDouble()); }
-	getAsLong() { return this.isNumber() ? JavaUtils.longValue(this.value) : Long.parseLong(this.getAsString()); }
-	getAsInt() { return this.isNumber() ? JavaUtils.intValue(this.value) : Integer.parseInt(this.getAsString()); }
-	getAsBigDecimal() { return (this.value instanceof BigDecimal) ? this.value : new BigDecimal(this.getAsString()); }
+	getAsLong() { return this.isNumber() ? JavaUtils.longValue(this.value) : Long.parseLong(this.asString()); }
+	getAsInt() { return this.isNumber() ? JavaUtils.intValue(this.value) : Integer.parseInt(this.asString()); }
+	asDecimal() { return (this.value instanceof BigDecimal) ? this.value : new BigDecimal(this.asString()); }
 
 	equals(other) {
 		if(this === other) { return true; }
@@ -285,14 +283,14 @@ export class JsonArray extends JsonElement {
 		if(this.elements.length === 1) { return this.elements[0]; }
 		throw new IllegalStateException("Array must have size 1, but has size "+this.elements.length);
 	}
-	getAsBoolean() { return this.single().getAsBoolean(); }
+	asBoolean() { return this.single().asBoolean(); }
 	getAsNumber() { return this.single().getAsNumber(); }
-	getAsString() { return this.single().getAsString(); }
+	asString() { return this.single().asString(); }
 	getAsDouble() { return this.single().getAsDouble(); }
 	getAsFloat() { return this.single().getAsFloat(); }
 	getAsLong() { return this.single().getAsLong(); }
 	getAsInt() { return this.single().getAsInt(); }
-	getAsBigDecimal() { return this.single().getAsBigDecimal(); }
+	asDecimal() { return this.single().asDecimal(); }
 
 	equals(other) {
 		return this === other
@@ -322,14 +320,14 @@ export class JsonObject extends JsonElement {
 	/** Returns null if the field does not exist. */
 	get(name) { return this.members.get(name); }
 	getAsJsonPrimitive(name) { return (name === undefined) ? super.getAsJsonPrimitive() : this.members.get(name); }
-	getAsJsonArray(name) { return (name === undefined) ? super.getAsJsonArray() : this.members.get(name); }
-	getAsJsonObject(name) { return (name === undefined) ? this : this.members.get(name); }
+	asArray(name) { return (name === undefined) ? super.asArray() : this.members.get(name); }
+	asObject(name) { return (name === undefined) ? this : this.members.get(name); }
 
 	add(name, value) {
 		if(name == null) { throw new NullPointerException("key == null"); }
 		this.members.put(name, toElement(value));
 	}
-	addProperty(name, value) { this.add(name, value); }
+	addProp(name, value) { this.add(name, value); }
 	remove(name) { return this.members.remove(name); }
 
 	keySet() { return this.members.keySet(); }

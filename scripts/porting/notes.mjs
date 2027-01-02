@@ -41,6 +41,28 @@ export const ADAPTED = {
 	, CFWQueryFunctionUserdata: "Hook `user`"
 };
 
+/** Methods and constants with a shorter name, so that the file loads faster: name in Java >> name in JavaScript */
+export const RENAMED = {
+	  addProperty: "addProp"
+	, COMMAND_NAME: "NAME"
+	, descriptionShort: "summary"
+	, descriptionSyntax: "syntax"
+	, descriptionSyntaxDetailsHTML: "syntaxDetails"
+	, formatterDefinitionArray: "formatterList"
+	, FUNCTION_NAME: "NAME"
+	, getAsBigDecimal: "asDecimal"
+	, getAsBoolean: "asBoolean"
+	, getAsInteger: "asInteger"
+	, getAsJsonArray: "asArray"
+	, getAsJsonObject: "asObject"
+	, getAsString: "asString"
+	, isBoolOrBoolString: "isBoolLike"
+	, isNumberOrNumberString: "isNumeric"
+	, newFromJsonElement: "ofJson"
+	, supportsAggregation: "canAggregate"
+	, throwParseException: "failAt"
+};
+
 /** Methods that do not exist in JavaScript: class name >> { method: reason } */
 export const REMOVED_METHODS = {
 	CFWQueryCommandSource: {

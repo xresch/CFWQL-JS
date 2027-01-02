@@ -14,33 +14,14 @@ import { JsonArray } from "../runtime/gson/Gson.js";
 export class CFWQueryFunctionFields extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "fields";
+	static NAME = "fields";
 	static TAGS = ["general"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionFields.FUNCTION_NAME+"(excludeFieldsArray)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the current list of detected fields.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			"<ul>"
-				+"<li><b>excludeFieldsArray:&nbsp;</b>(Optional) Array of fieldnames to exclude.</li>"
-			+"</ul>"
-		);
-	}
+	static SUMMARY = "Returns the current list of detected fields.";
+	static SYNTAX = this.NAME+"(excludeFieldsArray)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>excludeFieldsArray:&nbsp;</b>(Optional) Array of fieldnames to exclude.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *

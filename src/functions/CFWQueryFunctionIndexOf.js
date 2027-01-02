@@ -14,31 +14,14 @@ import { Strings } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "indexof";
+	static NAME = "indexof";
 	static TAGS = ["strings", "arrays", "objects"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionIndexOf.FUNCTION_NAME+"(stringOrFieldname, searchString[, beginIndex])";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the index of the first occurence for for the searched string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a value should be searched.</p>"
-			  +"<p><b>searchString:&nbsp;</b>The string to search for.</p>"
-			  +"<p><b>beginIndex:&nbsp;</b>(Optional)The index to start the search from. This parameter is ignored if the first parameter value is an array or object.</p>"
-			;
-	}
+	static SUMMARY = "Returns the index of the first occurence for for the searched string.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, searchString[, beginIndex])";
+	static SYNTAX_DETAILS =
+		 "<p><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a value should be searched.</p>"
+		+"<p><b>searchString:&nbsp;</b>The string to search for.</p>"
+		+"<p><b>beginIndex:&nbsp;</b>(Optional)The index to start the search from. This parameter is ignored if the first parameter value is an array or object.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -59,7 +42,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 			// Handle Array
 			//===========================================
 			if(valuetoSearchIn.isJsonArray()) {
-				const arraytoSearchIn = valuetoSearchIn.getAsJsonArray();
+				const arraytoSearchIn = valuetoSearchIn.asArray();
 				return this.findIndexOfArrayItem(searchThisValue, arraytoSearchIn);
 			}
 
@@ -67,7 +50,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 			// Handle Object
 			//===========================================
 			if(valuetoSearchIn.isJsonObject()) {
-				const objectToSearchIn = valuetoSearchIn.getAsJsonObject();
+				const objectToSearchIn = valuetoSearchIn.asObject();
 				return this.findMembernameOfObjectValue(searchThisValue, objectToSearchIn);
 			}
 
@@ -76,14 +59,14 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 			//===========================================
 			//----------------------------------
 			// Get String
-			const initialString = valuetoSearchIn.getAsString();
+			const initialString = valuetoSearchIn.asString();
 			if(Strings.isNullOrEmpty(initialString)) { return QueryPartValue.newNumber(-1); }
 
 			//----------------------------------
 			// Get Begin Index
 			let beginIndex = null;
-			if(paramCount > 2 && parameters.get(2).isNumberOrNumberString()) {
-				beginIndex = parameters.get(2).getAsInteger();
+			if(paramCount > 2 && parameters.get(2).isNumeric()) {
+				beginIndex = parameters.get(2).asInteger();
 
 				if(beginIndex >= initialString.length) {
 					beginIndex = initialString.length;
@@ -92,7 +75,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 
 			//----------------------------------
 			// Get IndexOf
-			let searchString = searchThisValue.getAsString();
+			let searchString = searchThisValue.asString();
 			if (searchString == null) { searchString = "null"; };
 
 			if(beginIndex == null) {
@@ -118,7 +101,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 		//--------------------------
 		// Search Strings
 		if(searchValue.isString()) {
-			const searchString = searchValue.getAsString();
+			const searchString = searchValue.asString();
 			let i = 0;
 			for( ; i < array.size(); i++  ) {
 				const e = array.get(i);
@@ -126,7 +109,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 					const primitive = e.getAsJsonPrimitive();
 
 					if(primitive.isString()
-					&& (searchString === primitive.getAsString())) {
+					&& (searchString === primitive.asString())) {
 						return QueryPartValue.newNumber(i);
 					}
 				}else if( e.isJsonObject() || e.isJsonArray() ) {
@@ -143,7 +126,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 		//--------------------------
 		// Search number
 		if(searchValue.isNumber()) {
-			const searchNumber = searchValue.getAsBigDecimal();
+			const searchNumber = searchValue.asDecimal();
 			let i = 0;
 			for( ; i < array.size(); i++  ) {
 				const e = array.get(i);
@@ -151,7 +134,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 					const primitive = e.getAsJsonPrimitive();
 
 					if(primitive.isNumber()
-					&& searchNumber.compareTo(primitive.getAsBigDecimal()) === 0) {
+					&& searchNumber.compareTo(primitive.asDecimal()) === 0) {
 						return QueryPartValue.newNumber(i);
 					}
 				}
@@ -162,7 +145,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 		//--------------------------
 		// Search Boolean
 		if(searchValue.isBoolean()) {
-			const searchBoolean = searchValue.getAsBoolean();
+			const searchBoolean = searchValue.asBoolean();
 			let i = 0;
 			for( ; i < array.size(); i++  ) {
 				const e = array.get(i);
@@ -170,7 +153,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 					const primitive = e.getAsJsonPrimitive();
 
 					if(primitive.isBoolean()
-					&& searchBoolean === primitive.getAsBoolean()) {
+					&& searchBoolean === primitive.asBoolean()) {
 						return QueryPartValue.newNumber(i);
 					}
 				}
@@ -198,7 +181,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 			//--------------------------
 			// Search Object
 			if(searchValue.isJsonObject()) {
-				const object = searchValue.getAsJsonObject();
+				const object = searchValue.asObject();
 				const searchString = object.toString();
 				let i = 0;
 				for( ; i < array.size(); i++  ) {
@@ -211,7 +194,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 						}
 					}else if(e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) {
 						// value in array might be a string representation of an object
-						if( (searchString === e.getAsString()) ) {
+						if( (searchString === e.asString()) ) {
 							return QueryPartValue.newNumber(i);
 						}
 					}
@@ -223,7 +206,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 			//--------------------------
 			// Search Array
 			if(searchValue.isJsonArray()) {
-				const arrayToSearch = searchValue.getAsJsonArray();
+				const arrayToSearch = searchValue.asArray();
 				const searchString = arrayToSearch.toString();
 				let i = 0;
 				for( ; i < array.size(); i++  ) {
@@ -236,7 +219,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 						}
 					}else if(e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) {
 						// value in array might be a string representation of an array
-						if( (searchString === e.getAsString()) ) {
+						if( (searchString === e.asString()) ) {
 							return QueryPartValue.newNumber(i);
 						}
 					}
@@ -263,7 +246,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 		//--------------------------
 		// Search Strings
 		if(searchValue.isString()) {
-			const searchString = searchValue.getAsString();
+			const searchString = searchValue.asString();
 
 			for(const entry of entrySet) {
 				const e = entry.getValue();
@@ -271,7 +254,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 					const primitive = e.getAsJsonPrimitive();
 
 					if(primitive.isString()
-					&& (searchString === primitive.getAsString())) {
+					&& (searchString === primitive.asString())) {
 						return QueryPartValue.newString(entry.getKey());
 					}
 				}else if( e.isJsonObject() || e.isJsonArray() ) {
@@ -288,7 +271,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 		//--------------------------
 		// Search Number
 		if(searchValue.isNumber()) {
-			const searchNumber = searchValue.getAsBigDecimal();
+			const searchNumber = searchValue.asDecimal();
 
 			for(const entry of entrySet) {
 				const e = entry.getValue();
@@ -296,7 +279,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 					const primitive = e.getAsJsonPrimitive();
 
 					if(primitive.isNumber()
-					&& searchNumber.compareTo(primitive.getAsBigDecimal()) === 0) {
+					&& searchNumber.compareTo(primitive.asDecimal()) === 0) {
 						return QueryPartValue.newString(entry.getKey());
 					}
 				}
@@ -308,7 +291,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 		//--------------------------
 		// Search Boolean
 		if(searchValue.isBoolean()) {
-			const searchBoolean = searchValue.getAsBoolean();
+			const searchBoolean = searchValue.asBoolean();
 
 			for(const entry of entrySet) {
 				const e = entry.getValue();
@@ -316,7 +299,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 					const primitive = e.getAsJsonPrimitive();
 
 					if(primitive.isBoolean()
-					&& searchBoolean === primitive.getAsBoolean()) {
+					&& searchBoolean === primitive.asBoolean()) {
 						return QueryPartValue.newString(entry.getKey());
 					}
 				}
@@ -345,7 +328,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 			//--------------------------
 			// Search Object
 			if(searchValue.isJsonObject()) {
-				const searchObject = searchValue.getAsJsonObject();
+				const searchObject = searchValue.asObject();
 				const searchString = searchObject.toString();
 
 				for(const entry of entrySet) {
@@ -358,7 +341,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 						}
 					}else if(e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) {
 						// value in array might be a string representation of an object
-						if( (searchString === e.getAsString()) ) {
+						if( (searchString === e.asString()) ) {
 							return QueryPartValue.newString(entry.getKey());
 						}
 					}
@@ -370,7 +353,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 			//--------------------------
 			// Search Array
 			if(searchValue.isJsonArray()) {
-				const arrayToSearch = searchValue.getAsJsonArray();
+				const arrayToSearch = searchValue.asArray();
 				const searchString = arrayToSearch.toString();
 
 				for(const entry of entrySet) {
@@ -383,7 +366,7 @@ export class CFWQueryFunctionIndexOf extends CFWQueryFunction {
 						}
 					}else if(e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) {
 						// value in array might be a string representation of an array
-						if( (searchString === e.getAsString()) ) {
+						if( (searchString === e.asString()) ) {
 							return QueryPartValue.newString(entry.getKey());
 						}
 					}

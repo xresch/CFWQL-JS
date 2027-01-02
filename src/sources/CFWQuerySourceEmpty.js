@@ -15,6 +15,8 @@ import { CFWField, CFWObject, FormFieldType } from "../runtime/cfw/CFWObject.js"
 
 export class CFWQuerySourceEmpty extends CFWQuerySource {
 
+	static SUMMARY = "Creates empty records.";
+
 	/******************************************************************
 	 *
 	 ******************************************************************/
@@ -27,13 +29,6 @@ export class CFWQuerySourceEmpty extends CFWQuerySource {
 	 ******************************************************************/
 	uniqueName() {
 		return "empty";
-	}
-
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	descriptionShort() {
-		return "Creates empty records.";
 	}
 
 	/******************************************************************
@@ -109,5 +104,4 @@ export class CFWQuerySourceEmpty extends CFWQuerySource {
 
 
 	}
-
 }

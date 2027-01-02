@@ -16,6 +16,8 @@ import { Strings } from "../runtime/java/JavaUtils.js";
 
 export class CFWQuerySourceCSV extends CFWQuerySource {
 
+	static SUMMARY = "Takes a csv input and reads it as a table.";
+
 	static SOURCE_NAME = "csv";
 
 	static FIELDNAME_DATA = "data";
@@ -36,13 +38,6 @@ export class CFWQuerySourceCSV extends CFWQuerySource {
 	 ******************************************************************/
 	uniqueName() {
 		return "csv";
-	}
-
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	descriptionShort() {
-		return "Takes a csv input and reads it as a table.";
 	}
 
 	/******************************************************************
@@ -133,10 +128,9 @@ export class CFWQuerySourceCSV extends CFWQuerySource {
 		const csvArray = CFW.CSV.toJsonArray(data, separator, false, false);
 
 		for(const element of csvArray) {
-			const object = new EnhancedJsonObject(element.getAsJsonObject());
+			const object = new EnhancedJsonObject(element.asObject());
 			outQueue.add(object);
 		}
 
 	}
-
 }

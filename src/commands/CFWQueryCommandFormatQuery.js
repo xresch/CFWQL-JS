@@ -10,17 +10,24 @@
 import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList, HashSet } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 
-	static COMMAND_NAME = "formatquery";
+	static NAME = "formatquery";
 	static TAGS = ["format"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandFormatQuery.name);
+	static SUMMARY = "Formats the specified fields as links.";
+	static SYNTAX = this.NAME+" <param>=<value> <param>=<value> ...";
+	static SYNTAX_DETAILS =
+		`<ul>
+	<li><b>query:&nbsp;</b>The query that should be executed on button click.</li>
+	<li><b>field:&nbsp;</b>(Optional) The name of the new field that will contain the button to execute the query.(Default: 'More')</li>
+	<li><b>label:&nbsp;</b>(Optional) The label for the button. (Default: '+')</li>
+	<li><b>title:&nbsp;</b>(Optional) The title of the modal panel.(Default: 'Details')</li>
+</ul>
+`;
 
 	assignmentParts = new ArrayList();
 	field = null;
@@ -30,35 +37,6 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 	//private QueryPart latest = null;
 	title = null;
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Formats the specified fields as links.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandFormatQuery.COMMAND_NAME+" <param>=<value> <param>=<value> ...";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return `<ul>
-	<li><b>query:&nbsp;</b>The query that should be executed on button click.</li>
-	<li><b>field:&nbsp;</b>(Optional) The name of the new field that will contain the button to execute the query.(Default: 'More')</li>
-	<li><b>label:&nbsp;</b>(Optional) The label for the button. (Default: '+')</li>
-	<li><b>title:&nbsp;</b>(Optional) The title of the modal panel.(Default: 'Details')</li>
-</ul>
-`
-			;
-
-	}
 
 	/***********************************************************************************************
 	 *
@@ -89,7 +67,7 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 				case "title":		this.title = rightSide; 		break;
 
 				default:
-					throw new IllegalArgumentException(CFWQueryCommandFormatQuery.COMMAND_NAME+": unknown parameter '"+partName+"'.");
+					throw new IllegalArgumentException(CFWQueryCommandFormatQuery.NAME+": unknown parameter '"+partName+"'.");
 
 			}
 
@@ -123,7 +101,7 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 
 			let fieldname = null;
 			if(this.field != null) {
-				fieldname = this.field.determineValue(record).getAsString();
+				fieldname = this.field.determineValue(record).asString();
 			}else {
 				fieldname = "Details";
 			}
@@ -138,12 +116,12 @@ export class CFWQueryCommandFormatQuery extends CFWQueryCommand {
 			// Create object for Special Formatter
 			const specialObject = new JsonObject();
 
-			specialObject.addProperty("format", "subquery");
-			specialObject.addProperty("label", this.label.determineValue(record).getAsString());
-			specialObject.addProperty("query", this.query.determineValue(record).getAsString().trim());
-			//specialObject.addProperty("earliest", earliest.determineValue(record).getAsNumber());
-			//specialObject.addProperty("latest", latest.determineValue(record).getAsNumber());
-			specialObject.addProperty("title", this.title.determineValue(record).getAsString());
+			specialObject.addProp("format", "subquery");
+			specialObject.addProp("label", this.label.determineValue(record).asString());
+			specialObject.addProp("query", this.query.determineValue(record).asString().trim());
+			//specialObject.addProp("earliest", earliest.determineValue(record).getAsNumber());
+			//specialObject.addProp("latest", latest.determineValue(record).getAsNumber());
+			specialObject.addProp("title", this.title.determineValue(record).asString());
 
 			//-------------------------------------
 			// Replace Value

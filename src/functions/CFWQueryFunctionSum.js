@@ -13,8 +13,11 @@ import { BigDecimal } from "../runtime/java/BigDecimal.js";
 
 export class CFWQueryFunctionSum extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "sum";
+	static NAME = "sum";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to create sums.";
+	static SYNTAX = this.NAME+"(valueOrFieldname)";
+	static SYNTAX_DETAILS = "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the sum.</p>";
 
 	sum = new BigDecimal(0);
 
@@ -24,28 +27,7 @@ export class CFWQueryFunctionSum extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionSum.FUNCTION_NAME+"(valueOrFieldname)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to create sums.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the sum.</p>"
-			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -55,8 +37,8 @@ export class CFWQueryFunctionSum extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	addValueToAggregation(value) {
 
-		if(value.isNumberOrNumberString()) {
-			this.sum = this.sum.add(value.getAsBigDecimal());
+		if(value.isNumeric()) {
+			this.sum = this.sum.add(value.asDecimal());
 		}
 	}
 
@@ -107,24 +89,24 @@ export class CFWQueryFunctionSum extends CFWQueryFunction {
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 
 					//Be lazy, use QueryPart for conversion
-					const value = QueryPartValue.newFromJsonElement(array.get(i));
+					const value = QueryPartValue.ofJson(array.get(i));
 					this.addValueToAggregation(value);
 				}
 				return this.getSum();
 
 			}else if(param.isJsonObject()) {
 
-				for(const entry of param.getAsJsonObject().entrySet()){
-					const value = QueryPartValue.newFromJsonElement(entry.getValue());
+				for(const entry of param.asObject().entrySet()){
+					const value = QueryPartValue.ofJson(entry.getValue());
 					this.addValueToAggregation(value);
 				}
 				return this.getSum();
-			}else if(param.isNumberOrNumberString()) {
+			}else if(param.isNumeric()) {
 
 				this.addValueToAggregation(param);
 				return this.getSum();

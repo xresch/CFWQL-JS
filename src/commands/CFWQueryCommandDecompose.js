@@ -17,8 +17,22 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandDecompose extends CFWQueryCommand {
 
-	static COMMAND_NAME = "decompose";
+	static NAME = "decompose";
 	static TAGS = ["analytics"];
+	static SUMMARY = "Decomposes time series into trend, seasonality and residual components.";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
+		+"<li><b>field:&nbsp;</b>Name of the field which contains the value changepoints should be detected in.</li>"
+		+"<li><b>name:&nbsp;</b>Prefix for the result fieldnames.</li>"
+		+"<li><b>period:&nbsp;</b>The number of datapoints used for the trend as a moving average. (Default: 10)</li>"
+		+"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6).</li>"
+		+"<li><b>minlag:&nbsp;</b>The minimum lag used for extracting the seasonality. (Default: period).</li>"
+		+"<li><b>maxlag:&nbsp;</b>The maximum lag used for extracting the seasonality. (Default: 10 * minlag).</li>"
+		+"<li><b>multiplicative:&nbsp;</b>Set to false to use additive model (Default: true).</li>"
+		+"</ul>";
+
 	static MINUS_ONE = new BigDecimal(-1);
 
 	assignmentParts = new ArrayList();
@@ -38,37 +52,6 @@ export class CFWQueryCommandDecompose extends CFWQueryCommand {
 	minLag = null;
 	maxLag = null;
 	multiplicative = true;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Decomposes time series into trend, seasonality and residual components.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandDecompose.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value changepoints should be detected in.</li>"
-			  +"<li><b>name:&nbsp;</b>Prefix for the result fieldnames.</li>"
-			  +"<li><b>period:&nbsp;</b>The number of datapoints used for the trend as a moving average. (Default: 10)</li>"
-			  +"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6).</li>"
-			  +"<li><b>minlag:&nbsp;</b>The minimum lag used for extracting the seasonality. (Default: period).</li>"
-			  +"<li><b>maxlag:&nbsp;</b>The maximum lag used for extracting the seasonality. (Default: 10 * minlag).</li>"
-			  +"<li><b>multiplicative:&nbsp;</b>Set to false to use additive model (Default: true).</li>"
-			  +"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -103,16 +86,16 @@ export class CFWQueryCommandDecompose extends CFWQueryCommand {
 					const fieldnames = assignmentValue.getAsStringArray();
 					this.groupByFieldnames.addAll(fieldnames);
 				}
-				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "name")) {			namePrefix = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "period")) {		this.period = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "minlag")) {		this.minLag = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "maxlag")) {		this.maxLag = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "multiplicative")) {	this.multiplicative = assignmentValue.getAsBoolean(); }
+				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "name")) {			namePrefix = assignmentValue.asString(); }
+				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "period")) {		this.period = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "minlag")) {		this.minLag = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "maxlag")) {		this.maxLag = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "multiplicative")) {	this.multiplicative = assignmentValue.asBoolean(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandDecompose.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+					throw new ParseException(CFWQueryCommandDecompose.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 				}
 
 			}
@@ -169,9 +152,9 @@ export class CFWQueryCommandDecompose extends CFWQueryCommand {
 			recordGroup.add(record);
 
 			const valueGroup = this.valueGroupsMap.get(groupID);
-			const valuePart = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
+			const valuePart = QueryPartValue.ofJson(record.get(this.fieldname));
 
-			valueGroup.add(valuePart.getAsBigDecimal());
+			valueGroup.add(valuePart.asDecimal());
 
 		}
 
@@ -226,9 +209,9 @@ export class CFWQueryCommandDecompose extends CFWQueryCommand {
 
 					const record = currentRecords.get(r);
 					// the first records have no trend, because the average needs more values
-					record.addProperty(this.nameTrend, trend.get(r) ?? BigDecimal.ZERO);
-					record.addProperty(this.nameSeason, seasonality.get(r));
-					record.addProperty(this.nameResidual, residual.get(r));
+					record.addProp(this.nameTrend, trend.get(r) ?? BigDecimal.ZERO);
+					record.addProp(this.nameSeason, seasonality.get(r));
+					record.addProp(this.nameResidual, residual.get(r));
 
 					this.outQueue.add(record);
 				}

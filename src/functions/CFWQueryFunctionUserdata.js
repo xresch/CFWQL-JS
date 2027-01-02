@@ -16,29 +16,11 @@ import { User } from "../runtime/cfw/CFWServerData.js";
 export class CFWQueryFunctionUserdata extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "userdata";
+	static NAME = "userdata";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionUserdata.FUNCTION_NAME+"(usernameOrEmail)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns an object containing data of a user.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>usernameOrEmail:&nbsp;</b>(Optional) The username or email to return data for, if not specified return data for the current user.</p>"
-			;
-	}
+	static SUMMARY = "Returns an object containing data of a user.";
+	static SYNTAX = this.NAME+"(usernameOrEmail)";
+	static SYNTAX_DETAILS = "<p><b>usernameOrEmail:&nbsp;</b>(Optional) The username or email to return data for, if not specified return data for the current user.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -64,12 +46,12 @@ export class CFWQueryFunctionUserdata extends CFWQueryFunction {
 
 		//----------------------------------
 		// Create User Object
-		userdata.addProperty("id", user.id());
-		userdata.addProperty("username", user.username());
-		userdata.addProperty("firstname", user.firstname());
-		userdata.addProperty("lastname", user.lastname());
-		userdata.addProperty("email", user.email());
-		userdata.addProperty("status", user.status());
+		userdata.addProp("id", user.id());
+		userdata.addProp("username", user.username());
+		userdata.addProp("firstname", user.firstname());
+		userdata.addProp("lastname", user.lastname());
+		userdata.addProp("email", user.email());
+		userdata.addProp("status", user.status());
 
 		//----------------------------------
 		// parameters.size() == 1

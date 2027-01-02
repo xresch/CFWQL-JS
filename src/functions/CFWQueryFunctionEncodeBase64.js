@@ -14,29 +14,11 @@ import { Base64 } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionEncodeBase64 extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "encodeBase64";
+	static NAME = "encodeBase64";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionEncodeBase64.FUNCTION_NAME+"(stringToEncode)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Encodes a string to Base64.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>stringToEncode:&nbsp;</b>The string that should be encoded.</p>"
-			;
-	}
+	static SUMMARY = "Encodes a string to Base64.";
+	static SYNTAX = this.NAME+"(stringToEncode)";
+	static SYNTAX_DETAILS = "<p><b>stringToEncode:&nbsp;</b>The string that should be encoded.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -49,7 +31,7 @@ export class CFWQueryFunctionEncodeBase64 extends CFWQueryFunction {
 
 		//----------------------------------
 		// Get String
-		const stringToEncode = parameters.get(0).getAsString();
+		const stringToEncode = parameters.get(0).asString();
 
 		if(stringToEncode == null) {
 			return QueryPartValue.newString("");

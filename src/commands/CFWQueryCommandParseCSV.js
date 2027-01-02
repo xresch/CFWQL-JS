@@ -14,16 +14,21 @@ import { QueryPartFunction } from "../parse/QueryPartFunction.js";
 import { QueryPartJsonMemberAccess } from "../parse/QueryPartJsonMemberAccess.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { HashMap } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 
-	static COMMAND_NAME = "parsecsv";
+	static NAME = "parsecsv";
 	static TAGS = ["arrays", "objects"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandParseCSV.name);
+	static SUMMARY = "Replaces records by unboxing one or more of their fields. Uses the value of the fields as new records.";
+	static SYNTAX = this.NAME+" <fieldnameOrPath> [separator=<separator>] [header=<header>] ";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>fieldnameOrPath:&nbsp;</b> Fieldnames or JSON paths that should be used as replacement.</li>"
+			+"<li><b>separator:&nbsp;</b>(Optional) The separator used in the CSV data.(Default: ',')</li>"
+			+"<li><b>header:&nbsp;</b> (Optional) A custom header line for the data (Default: null)</li>"
+		+"</ul>";
 
 	fieldsToParse = null;
 
@@ -41,32 +46,6 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Replaces records by unboxing one or more of their fields. Uses the value of the fields as new records.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandParseCSV.COMMAND_NAME+" <fieldnameOrPath> [separator=<separator>] [header=<header>] ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-				  +"<li><b>fieldnameOrPath:&nbsp;</b> Fieldnames or JSON paths that should be used as replacement.</li>"
-			 	  +"<li><b>separator:&nbsp;</b>(Optional) The separator used in the CSV data.(Default: ',')</li>"
-			 	  +"<li><b>header:&nbsp;</b> (Optional) A custom header line for the data (Default: null)</li>"
-		 	  +"</ul>"
-		 	  ;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	initializeAction() {
 
 		const queryContext = this.parent.getContext();
@@ -79,11 +58,11 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 			if(part instanceof QueryPartAssignment) {
 
 				const parameter = part;
-				const paramName = parameter.getLeftSide().determineValue(null).getAsString();
+				const paramName = parameter.getLeftSide().determineValue(null).asString();
 				if(paramName != null && (paramName === "separator")) {
 					const paramValue = parameter.getRightSide().determineValue(null);
 					if(paramValue.isString()) {
-						this.separator = paramValue.getAsString();
+						this.separator = paramValue.asString();
 					}
 				}
 
@@ -92,10 +71,10 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 				//QueryPartValue rightSideValue = rightSide.determineValue(null);
 
 				switch(partName) {
-					case "separator":	this.separator = rightSide.determineValue(null).getAsString(); 	break;
-					case "header":		this.header = rightSide.determineValue(null).getAsString();  	break;
+					case "separator":	this.separator = rightSide.determineValue(null).asString(); 	break;
+					case "header":		this.header = rightSide.determineValue(null).asString();  	break;
 					default:
-						throw new IllegalArgumentException(CFWQueryCommandParseCSV.COMMAND_NAME+": unknown parameter '"+partName+"'.");
+						throw new IllegalArgumentException(CFWQueryCommandParseCSV.NAME+": unknown parameter '"+partName+"'.");
 
 				}
 
@@ -148,7 +127,7 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 					const record = this.inQueue.peek(); // do not remove
 					for(const part of this.fieldsToParse.getAsParts()) {
 
-						const fieldname = part.determineValue(record).getAsString();
+						const fieldname = part.determineValue(record).asString();
 
 						this.fieldHeadersMap.put(fieldname, this.customHeadersArray);
 					}
@@ -159,12 +138,12 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 					const record = this.inQueue.peek(); // do not remove, yet
 					let isHeader = false;
 					for(const part of this.fieldsToParse.getAsParts()) {
-						const fieldname = part.determineValue(record).getAsString();
+						const fieldname = part.determineValue(record).asString();
 
 						if(record.has(fieldname)) {
 
-							const value = QueryPartValue.newFromJsonElement( record.get(fieldname) );
-							const headersString = value.getAsString();
+							const value = QueryPartValue.ofJson( record.get(fieldname) );
+							const headersString = value.asString();
 							if(headersString != null
 							&& ! headersString.includes("\n")) { //ignore multiline
 								isHeader = true;
@@ -196,14 +175,14 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 			//------------------------------------
 			// Parse for everyValue
 			for(const part of this.fieldsToParse.getAsParts()) {
-				const fieldname = part.determineValue(record).getAsString();
+				const fieldname = part.determineValue(record).asString();
 
 				if(record.has(fieldname)) {
 
-					const value = QueryPartValue.newFromJsonElement( record.get(fieldname) );
+					const value = QueryPartValue.ofJson( record.get(fieldname) );
 					const fieldHeaders = this.fieldHeadersMap.get(fieldname);
 					if(value.isString()) {
-						const csvString = value.getAsString();
+						const csvString = value.asString();
 
 						let parsedValue = null;
 						const headers = fieldHeaders ?? this.customHeadersArray; // might be null when multiline
@@ -213,7 +192,7 @@ export class CFWQueryCommandParseCSV extends CFWQueryCommand {
 							// use headers from multiline CSV
 							parsedValue = CFW.CSV.toJsonElement(csvString, this.separator, false, true);
 						}else {
-							throw new IllegalArgumentException(CFWQueryCommandParseCSV.COMMAND_NAME+": there is no header for the field '"+fieldname+"'."
+							throw new IllegalArgumentException(CFWQueryCommandParseCSV.NAME+": there is no header for the field '"+fieldname+"'."
 									+" Define it with the parameter 'header', or as the value of the first record.");
 						}
 

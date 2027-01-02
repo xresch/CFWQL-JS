@@ -49,17 +49,6 @@ export class EnhancedJsonObject {
 	/*************************************************************************************************
 	 *
 	 *************************************************************************************************/
-	removeMultiple(...fieldnames) {
-		const object = this.getWrappedObject();
-
-		for(const fieldname of fieldnames) {
-			object.remove(fieldname);
-		}
-	}
-
-	/*************************************************************************************************
-	 *
-	 *************************************************************************************************/
 	createGroupIDString(groupByFieldnames) {
 		let groupID = "";
 
@@ -102,9 +91,9 @@ export class EnhancedJsonObject {
 		if(member.isJsonPrimitive()) {
 			const primitive = member.getAsJsonPrimitive();
 
-			if(primitive.isString()) 	return primitive.getAsString();
-			if(primitive.isBoolean()) 	return ""+primitive.getAsBoolean();
-			if(primitive.isNumber()) 	return ""+primitive.getAsBigDecimal();
+			if(primitive.isString()) 	return primitive.asString();
+			if(primitive.isBoolean()) 	return ""+primitive.asBoolean();
+			if(primitive.isNumber()) 	return ""+primitive.asDecimal();
 
 		}
 
@@ -170,11 +159,11 @@ export class EnhancedJsonObject {
 	 * @param property name of the member.
 	 * @param value the QueryPart, string, number or boolean associated with the member.
 	 *************************************************************************************************/
-	addProperty(property, value) {
+	addProp(property, value) {
 		if(value instanceof QueryPart) {
 			value.determineValue(null).addToJsonObject(property, this.getWrappedObject());
 		}else {
-			this.getWrappedObject().addProperty(property, value);
+			this.getWrappedObject().addProp(property, value);
 		}
 	}
 
@@ -270,8 +259,8 @@ export class EnhancedJsonObject {
 	 * @param memberName name of the member being requested.
 	 * @return the JsonArray corresponding to the specified member.
 	 *************************************************************************************************/
-	getAsJsonArray(memberName) {
-	  return this.getWrappedObject().getAsJsonArray(memberName);
+	asArray(memberName) {
+	  return this.getWrappedObject().asArray(memberName);
 	}
 
 	/*************************************************************************************************
@@ -280,8 +269,8 @@ export class EnhancedJsonObject {
 	 * @param memberName name of the member being requested.
 	 * @return the JsonObject corresponding to the specified member.
 	 *************************************************************************************************/
-	getAsJsonObject(memberName) {
-		return this.getWrappedObject().getAsJsonObject(memberName);
+	asObject(memberName) {
+		return this.getWrappedObject().asObject(memberName);
 	}
 
 

@@ -13,33 +13,14 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionLiteral extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "literal";
+	static NAME = "literal";
 	static TAGS = ["general"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionLiteral.FUNCTION_NAME+"(fieldname)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the given fieldname as a literal string and prevents conversion into the value of the field.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			"<ul>"
-				+"<li><b>fieldname:&nbsp;</b>The name of the field that should be returned as a literal.</li>"
-			+"</ul>"
-		);
-	}
+	static SUMMARY = "Returns the given fieldname as a literal string and prevents conversion into the value of the field.";
+	static SYNTAX = this.NAME+"(fieldname)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>fieldname:&nbsp;</b>The name of the field that should be returned as a literal.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *

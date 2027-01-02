@@ -15,30 +15,13 @@ import { RoundingMode } from "../runtime/java/BigDecimal.js";
 export class CFWQueryFunctionRound extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "round";
+	static NAME = "round";
 	static TAGS = ["math"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionRound.FUNCTION_NAME+"(number, precision)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the rounded representation for a number.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>number:&nbsp;</b>The value that should be rounded.</p>"
-			 + "<p><b>precision:&nbsp;</b>Number of decimal places.</p>"
-			;
-	}
+	static SUMMARY = "Returns the rounded representation for a number.";
+	static SYNTAX = this.NAME+"(number, precision)";
+	static SYNTAX_DETAILS =
+		 "<p><b>number:&nbsp;</b>The value that should be rounded.</p>"
+		+ "<p><b>precision:&nbsp;</b>Number of decimal places.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -53,14 +36,14 @@ export class CFWQueryFunctionRound extends CFWQueryFunction {
 		const initialValue = parameters.get(0);
 
 
-		if(initialValue.isNumberOrNumberString()) {
+		if(initialValue.isNumeric()) {
 			let precision = 0;
-			if(paramCount > 1 && parameters.get(0).isNumberOrNumberString()) {
-				precision = JavaUtils.unbox(parameters.get(1).getAsInteger());
+			if(paramCount > 1 && parameters.get(0).isNumeric()) {
+				precision = JavaUtils.unbox(parameters.get(1).asInteger());
 			}
 
 			return QueryPartValue.newNumber(
-					initialValue.getAsBigDecimal().setScale(precision, RoundingMode.HALF_UP)
+					initialValue.asDecimal().setScale(precision, RoundingMode.HALF_UP)
 				);
 		}
 

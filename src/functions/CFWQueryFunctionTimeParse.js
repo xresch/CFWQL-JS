@@ -15,6 +15,13 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 export class CFWQueryFunctionTimeParse extends CFWQueryFunction {
 
 	static TAGS = ["time"];
+	static SUMMARY = "Parses time from a string representation and returns it as epoch milliseconds.";
+	static SYNTAX = "timeparse(format, timeString)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>format:&nbsp;</b>(Optional)The The format of the input string. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</li>"
+			+"<li><b>timeString:&nbsp;</b>(Optional). A string containing a time in the defined format.</li>"
+		+ "</ul>";
 
 
 	/***********************************************************************************************
@@ -24,31 +31,6 @@ export class CFWQueryFunctionTimeParse extends CFWQueryFunction {
 		return "timeparse";
 	}
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "timeparse(format, timeString)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Parses time from a string representation and returns it as epoch milliseconds.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<ul>"
-				+"<li><b>format:&nbsp;</b>(Optional)The The format of the input string. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</li>"
-				+"<li><b>timeString:&nbsp;</b>(Optional). A string containing a time in the defined format.</li>"
-			+ "</ul>"
-		);
-	}
 
 	/***********************************************************************************************
 	 *
@@ -72,7 +54,7 @@ export class CFWQueryFunctionTimeParse extends CFWQueryFunction {
 
 		const formatValue = parameters.get(0);
 		if(formatValue.isString()) {
-			dateformat = formatValue.getAsString();
+			dateformat = formatValue.asString();
 		};
 
 
@@ -82,7 +64,7 @@ export class CFWQueryFunctionTimeParse extends CFWQueryFunction {
 
 		const timeStringValue = parameters.get(1);
 		if(!timeStringValue.isNullOrEmptyString() && timeStringValue.isString()) {
-			timeString = timeStringValue.getAsString();
+			timeString = timeStringValue.asString();
 		}else {
 			return QueryPartValue.newNull();
 		}

@@ -16,6 +16,8 @@ import { RandomDataType } from "../runtime/ported/XRRandom.js";
 
 export class CFWQuerySourceRandom extends CFWQuerySource {
 
+	static SUMMARY = "Creates random person data useful for training, demostration and testing.";
+
 	/******************************************************************
 	 *
 	 ******************************************************************/
@@ -28,13 +30,6 @@ export class CFWQuerySourceRandom extends CFWQuerySource {
 	 ******************************************************************/
 	uniqueName() {
 		return "random";
-	}
-
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	descriptionShort() {
-		return "Creates random person data useful for training, demostration and testing.";
 	}
 
 	/******************************************************************
@@ -142,9 +137,7 @@ export class CFWQuerySourceRandom extends CFWQuerySource {
 		const array = CFW.Random.records(records, dataType, seriesCount, earliest, latest);
 
 		for(const element of array) {
-			outQueue.add(new EnhancedJsonObject(element.getAsJsonObject()));
+			outQueue.add(new EnhancedJsonObject(element.asObject()));
 		}
 	}
-
-
 }

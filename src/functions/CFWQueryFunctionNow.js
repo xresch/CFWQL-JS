@@ -16,27 +16,15 @@ import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 export class CFWQueryFunctionNow extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "now";
+	static NAME = "now";
 	static TAGS = ["time"];
+	static SUMMARY = "Returns the current time with an optional offset. ";
+	static SYNTAX = this.NAME+"(format, offsetAmount, offsetUnit, useUTC)";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionNow.FUNCTION_NAME+"(format, offsetAmount, offsetUnit, useUTC)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the current time with an optional offset. ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return "<ul>"
 				  +"<li><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</li>"
 				  +"<li><b>offsetAmount:&nbsp;</b>(Optional)The amount to offset from present time.(Default: 0)</li>"
@@ -66,25 +54,25 @@ export class CFWQueryFunctionNow extends CFWQueryFunction {
 		let index = 0;
 		if(size >index) {
 			const formatValue = parameters.get(index);
-			if(formatValue.isString()) { dateformat = formatValue.getAsString(); };
+			if(formatValue.isString()) { dateformat = formatValue.asString(); };
 			index++;
 			//----------------------------------
 			// Offset Amount
 			if(size > index) {
 				const offsetAmmountValue = parameters.get(index);
-				if(offsetAmmountValue.isNumberOrNumberString()) { offsetAmount = offsetAmmountValue.getAsInteger(); };
+				if(offsetAmmountValue.isNumeric()) { offsetAmount = offsetAmmountValue.asInteger(); };
 				index++;
 				//----------------------------------
 				// offset Unit
 				if(size > index) {
 					const offsetUnitValue = parameters.get(index);
-					if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.getAsString(); };
+					if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.asString(); };
 					index++;
 					//----------------------------------
 					// Get useUTC
 					if(size > index) {
 						const useUTCValue = parameters.get(index);
-						if(useUTCValue.isBoolOrBoolString()) { useUTC = useUTCValue.getAsBoolean(); };
+						if(useUTCValue.isBoolLike()) { useUTC = useUTCValue.asBoolean(); };
 					}
 				}
 			}

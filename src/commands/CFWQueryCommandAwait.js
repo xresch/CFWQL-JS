@@ -13,31 +13,13 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 export class CFWQueryCommandAwait extends CFWQueryCommand {
 
 
-	static COMMAND_NAME = "await";
+	static NAME = "await";
 	static TAGS = ["coding"];
+	static SUMMARY = "Awaits the glorious state of having all the records processed up to this command before giving them to the next command. ";
+	static SYNTAX = this.NAME;
+	static SYNTAX_DETAILS = "<p>This command doesn't have any parameters.</p>";
+
 	functions = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Awaits the glorious state of having all the records processed up to this command before giving them to the next command. ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandAwait.COMMAND_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p>This command doesn't have any parameters.</p>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *

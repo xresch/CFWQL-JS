@@ -13,29 +13,11 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionTrim extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "trim";
+	static NAME = "trim";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionTrim.FUNCTION_NAME+"(stringToTrim)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Removes white spaces from the start and end of a string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>stringToTrim:&nbsp;</b>The string that should be trimmed.</p>"
-			;
-	}
+	static SUMMARY = "Removes white spaces from the start and end of a string.";
+	static SYNTAX = this.NAME+"(stringToTrim)";
+	static SYNTAX_DETAILS = "<p><b>stringToTrim:&nbsp;</b>The string that should be trimmed.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -48,7 +30,7 @@ export class CFWQueryFunctionTrim extends CFWQueryFunction {
 
 		//----------------------------------
 		// Get String
-		const stringToTrim = parameters.get(0).getAsString();
+		const stringToTrim = parameters.get(0).asString();
 
 		if(stringToTrim != null) {
 			return QueryPartValue.newString(stringToTrim.trim());

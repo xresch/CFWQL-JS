@@ -160,7 +160,7 @@ export class FormatterDefinition {
 			fieldFormats.add(fieldname, formatterElement);
 		}
 
-		const arrayOfFormatterDefinitions = formatterElement.getAsJsonArray();
+		const arrayOfFormatterDefinitions = formatterElement.asArray();
 
 		//-----------------------------------------
 		// Prepare Array
@@ -172,9 +172,9 @@ export class FormatterDefinition {
 
 		if(!firstElement.isJsonPrimitive()
 		|| !firstElement.getAsJsonPrimitive().isString()
-		|| !(firstElement.getAsString().toLowerCase() === this.formatName)
+		|| !(firstElement.asString().toLowerCase() === this.formatName)
 		) {
-			throw new ParseException("Unknown value for formatter: "+firstElement.getAsString(), -1);
+			throw new ParseException("Unknown value for formatter: "+firstElement.asString(), -1);
 		}
 		//-----------------------------------------
 		//Add default values for missing parameters
@@ -202,8 +202,13 @@ export class FormatterDefinition {
 
 export class CFWQueryCommandFormatField extends CFWQueryCommand {
 
-	static COMMAND_NAME = "formatfield";
+	static NAME = "formatfield";
 	static TAGS = ["format"];
+	static SUMMARY = "Used to set the format of a field.";
+	static SYNTAX = this.NAME+" <fieldname>=<stringOrArray> [<fieldname>=<stringOrArray> ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>fieldname:&nbsp;</b>Name of the field to apply the format.</p>"
+		+"<p><b>stringOrArray:&nbsp;</b>Either a name of a format or an array with the name and parameters.</p>";
 
 	static FORMATTER_NAME_EA_STERE_GGS = "EA"+"STERE"+"GGS";
 
@@ -211,7 +216,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 
 
 	// Key: FormatterName Value: FormatterDefinition
-	static formatterDefinitionArray = new TreeMap();
+	static formatterList = new TreeMap();
 
 	/***********************************************************************************************
 	 * Static initialize of Formatters
@@ -222,7 +227,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Ea-ster E-ggs
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS,
+		CFWQueryCommandFormatField.formatterList.put(CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS,
 			new FormatterDefinition(
 				CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS,
 				"Adds ea-ster e-ggs to the values.",
@@ -236,7 +241,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Align
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.ALIGN.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.ALIGN.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.ALIGN.toString(),
 				"Choose how the text is aligned in table cells.",
@@ -252,7 +257,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Boolean
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.BOOLEAN.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.BOOLEAN.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.BOOLEAN.toString(),
 				"Formats the value as a badge and adds two different colors for true/false.",
@@ -275,7 +280,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// css
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.CSS.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.CSS.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.CSS.toString(),
 				"Adds a custom CSS property to the formatting of the value. Adds font-weight bold by default.",
@@ -296,7 +301,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		// Case
 		//------------------------------------------------
 
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.CASE.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.CASE.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.CASE.toString(),
 				"Formats based on one or multiple cases. See manual of formatfield command for detailed instructions.",
@@ -313,7 +318,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Date
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.DATE.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.DATE.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.DATE.toString(),
 				"Formats epoch milliseconds as date.",
@@ -329,7 +334,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Decimals
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.DECIMALS.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.DECIMALS.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.DECIMALS.toString(),
 				"Sets the decimal precision to a fixed number",
@@ -345,7 +350,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Duration
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.DURATION.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.DURATION.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.DURATION.toString(),
 				"Formats a duration as seconds, minutes, hours and days.",
@@ -361,7 +366,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Indicator
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.INDICATOR.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.INDICATOR.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.INDICATOR.toString(),
 				"Adds an indicator to the value based on a threshold.",
@@ -391,7 +396,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Link
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.LINK.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.LINK.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.LINK.toString(),
 				"Used to format URLs as links, either as text or as button.",
@@ -409,7 +414,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// List
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.LIST.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.LIST.toString(),
 				new FormatterDefinition(
 						FieldFormatterName.LIST.toString(),
 						"Used to format an object as a list.",
@@ -427,7 +432,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Lowercase
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.LOWERCASE.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.LOWERCASE.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.LOWERCASE.toString(),
 				"Displays the value as lowercase.",
@@ -441,7 +446,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// None
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.NONE.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.NONE.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.NONE.toString(),
 				"Disables any formatting and displays the plain value.",
@@ -455,7 +460,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Percent
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.NUMBER.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.NUMBER.toString(),
 				new FormatterDefinition(
 						FieldFormatterName.NUMBER.toString(),
 						"Formats values as a number, aligned right with separators and optional coloring.",
@@ -471,7 +476,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Percent
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.PERCENT.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.PERCENT.toString(),
 				new FormatterDefinition(
 						FieldFormatterName.PERCENT.toString(),
 						"Formats values as percent and formats it green/blue/red depending on thresholds.",
@@ -490,7 +495,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Postfix
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.POSTFIX.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.POSTFIX.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.POSTFIX.toString(),
 				"Appends a postfix to the value.",
@@ -506,7 +511,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Prefix
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.PREFIX.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.PREFIX.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.PREFIX.toString(),
 				"Prepends a prefix to the value.",
@@ -522,7 +527,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Separators
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.SEPARATORS.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.SEPARATORS.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.SEPARATORS.toString(),
 				"Adds thousand separators to numbers.",
@@ -541,7 +546,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Shownulls
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.SHOWNULLS.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.SHOWNULLS.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.SHOWNULLS.toString(),
 				"Show or hide null values.",
@@ -559,7 +564,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Special
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.SPECIAL.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.SPECIAL.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.SPECIAL.toString(),
 				"Used for special formats based on objects.",
@@ -573,7 +578,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Thousands
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.THOUSANDS.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.THOUSANDS.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.THOUSANDS.toString(),
 				"Displays numbers in kilos, megas, gigas and terras.",
@@ -593,7 +598,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Threshold
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.THRESHOLD.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.THRESHOLD.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.THRESHOLD.toString(),
 				"Colors the value based on a threshold.",
@@ -620,7 +625,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Timestamp
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.TIMESTAMP.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.TIMESTAMP.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.TIMESTAMP.toString(),
 				"Formats epoch milliseconds as a timestamp.",
@@ -636,7 +641,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Uppercase
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.UPPERCASE.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.UPPERCASE.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.UPPERCASE.toString(),
 				"Displays the value as uppercase.",
@@ -650,7 +655,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		//------------------------------------------------
 		// Whitespace
 		//------------------------------------------------
-		CFWQueryCommandFormatField.formatterDefinitionArray.put(FieldFormatterName.WHITESPACE.toString(),
+		CFWQueryCommandFormatField.formatterList.put(FieldFormatterName.WHITESPACE.toString(),
 			new FormatterDefinition(
 				FieldFormatterName.WHITESPACE.toString(),
 				"Displays newlines and tabs of values if they contain any.",
@@ -676,30 +681,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandFormatField.COMMAND_NAME, "fieldformat"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Used to set the format of a field.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandFormatField.COMMAND_NAME+" <fieldname>=<stringOrArray> [<fieldname>=<stringOrArray> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return 	"<p><b>fieldname:&nbsp;</b>Name of the field to apply the format.</p>"
-				+"<p><b>stringOrArray:&nbsp;</b>Either a name of a format or an array with the name and parameters.</p>"
-				;
+		return [CFWQueryCommandFormatField.NAME, "fieldformat"];
 	}
 
 	/***********************************************************************************************
@@ -708,10 +690,10 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 	descriptionHTML() {
 
 		const builder = new StringBuilder();
-		builder.append(CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandFormatField.COMMAND_NAME+".html"));
+		builder.append(CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandFormatField.NAME+".html"));
 		builder.append("<h2 class=\"toc-hidden\">Available Formatters</h3>");
 
-		for(const definition of CFWQueryCommandFormatField.formatterDefinitionArray.values()) {
+		for(const definition of CFWQueryCommandFormatField.formatterList.values()) {
 
 			if(!(definition.formatName === CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS)) {
 				builder.append(definition.getHTMLDocumentation());
@@ -738,13 +720,13 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		}
 
 		if(valuePart.isString()) {
-			CFWQueryCommandFormatField.addFormatterByName(context, fieldnames, valuePart.getAsString().toUpperCase());
+			CFWQueryCommandFormatField.addFormatterByName(context, fieldnames, valuePart.asString().toUpperCase());
 		}else if(valuePart.isJsonArray()) {
 			//--------------------------------------
 			// Add Formatter By Array
-			const formatterArray = valuePart.getAsJsonArray();
+			const formatterArray = valuePart.asArray();
 			if(formatterArray.isEmpty()) {
-				throw new ParseException(CFWQueryCommandFormatField.COMMAND_NAME+": The array was empty, please provide at least a name for the formatter.", -1);
+				throw new ParseException(CFWQueryCommandFormatField.NAME+": The array was empty, please provide at least a name for the formatter.", -1);
 			}
 
 			//--------------------------------------
@@ -763,20 +745,20 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 
 				// Add by Name if not JsonArray
 				if(!currentElement.isJsonArray()) {
-					CFWQueryCommandFormatField.addFormatterByName(context, fieldnames, currentElement.getAsString());
+					CFWQueryCommandFormatField.addFormatterByName(context, fieldnames, currentElement.asString());
 					continue;
 				}
 
 				// Add As JsonArray
-				const currentFormatterArray = currentElement.getAsJsonArray();
-				const formatterName = currentFormatterArray.get(0).getAsString().toUpperCase();
-				const definition = CFWQueryCommandFormatField.formatterDefinitionArray.get(formatterName);
+				const currentFormatterArray = currentElement.asArray();
+				const formatterName = currentFormatterArray.get(0).asString().toUpperCase();
+				const definition = CFWQueryCommandFormatField.formatterList.get(formatterName);
 				if(definition != null) {
 					for(const fieldname of fieldnames) {
 						definition.manifestTheMightyFormatterArray(context.getFieldFormats(), fieldname, currentFormatterArray);
 					}
 				}else {
-					throw new ParseException(CFWQueryCommandFormatField.COMMAND_NAME+": Unknown formatter '"+currentFormatterArray.get(0).getAsString()+"'.", -1);
+					throw new ParseException(CFWQueryCommandFormatField.NAME+": Unknown formatter '"+currentFormatterArray.get(0).asString()+"'.", -1);
 				}
 			}
 		}
@@ -797,13 +779,13 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		// Add Formatter By Name
 		formatterName = formatterName.trim();
 
-		const definition = CFWQueryCommandFormatField.formatterDefinitionArray.get(formatterName.toUpperCase());
+		const definition = CFWQueryCommandFormatField.formatterList.get(formatterName.toUpperCase());
 		if(definition != null) {
 			for(const fieldname of fieldnames) {
 				definition.manifestTheMightyFormatterArray(context.getFieldFormats(), fieldname);
 			}
 		}else {
-			throw new ParseException(CFWQueryCommandFormatField.COMMAND_NAME+": Unknown formatter '"+formatterName+"'.", -1);
+			throw new ParseException(CFWQueryCommandFormatField.NAME+": Unknown formatter '"+formatterName+"'.", -1);
 		}
 	}
 
@@ -817,7 +799,7 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		const fieldFormats = context.getFieldFormats();
 		const others = new JsonArray();
 		for(const formatter of fieldFormats.get(fieldname) ?? []) {
-			if(formatter.get(0).getAsString() !== "special") { others.add(formatter); }
+			if(formatter.get(0).asString() !== "special") { others.add(formatter); }
 		}
 		fieldFormats.add(fieldname, others);
 
@@ -832,11 +814,11 @@ export class CFWQueryCommandFormatField extends CFWQueryCommand {
 		let list = new AutocompleteList();
 		result.addList(list);
 		let i = 0;
-		for(const currentName of CFWQueryCommandFormatField.formatterDefinitionArray.keySet()) {
+		for(const currentName of CFWQueryCommandFormatField.formatterList.keySet()) {
 
 			if((currentName === CFWQueryCommandFormatField.FORMATTER_NAME_EA_STERE_GGS)) { continue; };
 
-			const formatter = CFWQueryCommandFormatField.formatterDefinitionArray.get(currentName);
+			const formatter = CFWQueryCommandFormatField.formatterList.get(currentName);
 
 			list.addItem(
 				helper.createAutocompleteItem(

@@ -187,51 +187,6 @@ export class XRText {
     }
 
 	/*******************************************************************
-	 * Removes the character from the start and end of the string.
-	 *
-	 * @param text the text to be trimmed
-	 * @param quoteChar the character to remove
-	 * @param mustBeBoth true if it has to be at both start&end to be replaced
-	 *
-	 *******************************************************************/
-	static trimCharFromText(text, quoteChar, mustBeBoth) {
-		// Remove quotes at start/end
-		if(mustBeBoth) {
-			if(text.startsWith(""+quoteChar)
-			&& text.endsWith(""+quoteChar)) {
-				text = text.substring(1);
-				text = text.substring(0, text.length -1);
-			}
-		}else {
-			if(text.startsWith(""+quoteChar)) { text = text.substring(1); }
-			if(text.endsWith(""+quoteChar)) { text = text.substring(0, text.length -1); }
-		}
-
-		return text;
-	}
-
-	/*******************************************************************
-	 * Checks if the current character at the cursor is escaped with \.
-	 * This method also checks for escaped backslashes.
-	 *
-	 * @param text the text to check
-	 * @param cursor the position of the character
-	 *
-	 *******************************************************************/
-	static isCharacterEscaped(text, cursor) {
-
-		let count = 0;
-		while(cursor >= 0 ) {
-		  cursor--;
-		  if(text.charAt(cursor) === '\\' ) { count++; }
-		  else{ break; }
-		}
-
-		return   (count % 2) !== 0 ;
-
-	}
-
-	/*******************************************************************
 	 * This Method sorts with the following in mind:
 	 *   - Numbers in strings are in order
 	 *   - Lower and uppercase letters of same char are next to each other
@@ -333,6 +288,4 @@ export class XRText {
 
 		return buffer.toString();
 	}
-
-
 }

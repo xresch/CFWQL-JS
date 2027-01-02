@@ -44,13 +44,13 @@ export class _CFWQueryCommon {
 		const nullsSmaller = (reverseNulls) ? 1 : -1;
 		const nullsBigger = (reverseNulls) ? -1 : 1;
 
-		const value1 = QueryPartValue.newFromJsonElement(o1.get(fieldname));
-		const value2 = QueryPartValue.newFromJsonElement(o2.get(fieldname));
+		const value1 = QueryPartValue.ofJson(o1.get(fieldname));
+		const value2 = QueryPartValue.ofJson(o2.get(fieldname));
 
-		if(value1.isNumberOrNumberString() && value2.isNumberOrNumberString()) {
-			compareResult = value1.getAsBigDecimal().compareTo(value2.getAsBigDecimal());
-		}else if(value1.isBoolOrBoolString() && value2.isBoolOrBoolString()) {
-			compareResult = JavaBoolean.compare(value1.getAsBoolean(), value2.getAsBoolean());
+		if(value1.isNumeric() && value2.isNumeric()) {
+			compareResult = value1.asDecimal().compareTo(value2.asDecimal());
+		}else if(value1.isBoolLike() && value2.isBoolLike()) {
+			compareResult = JavaBoolean.compare(value1.asBoolean(), value2.asBoolean());
 		}else{
 			if(value1.isNull()) {
 				if(value2.isNull()) { compareResult = 0; }
@@ -58,7 +58,7 @@ export class _CFWQueryCommon {
 			}else if(value2.isNull()) {
 				 compareResult = nullsBigger;
 			}else {
-				compareResult = CFW.Text.compareStringsAlphanum(value1.getAsString(), value2.getAsString());
+				compareResult = CFW.Text.compareStringsAlphanum(value1.asString(), value2.asString());
 			}
 		}
 		return compareResult;
@@ -114,9 +114,9 @@ export class _CFWQueryCommon {
 					);
 
 			}else if(currentPart instanceof QueryPartAssignment) {
-				parser.throwParseException(CommandName+": Single equal '=' is not supported. Please use '==' instead.", currentPart);
+				parser.failAt(CommandName+": Single equal '=' is not supported. Please use '==' instead.", currentPart);
 			}else {
-				parser.throwParseException(CommandName+": Only binary expressions allowed.", currentPart);
+				parser.failAt(CommandName+": Only binary expressions allowed.", currentPart);
 			}
 		}
 
@@ -141,15 +141,15 @@ export class _CFWQueryCommon {
 
 		//-----------------------------
 		// As Number
-		if(fileValue.isNumberOrNumberString()) 	{
-			id = fileValue.getAsInteger();
+		if(fileValue.isNumeric()) 	{
+			id = fileValue.asInteger();
 		}
 
 		//-----------------------------
 		// As Object
 		else if(fileValue.isJsonObject()) {
 
-			const settingsObject = fileValue.getAsJsonObject();
+			const settingsObject = fileValue.asObject();
 
 			if(settingsObject.get("id") != null) {
 				id = settingsObject.get("id").getAsInt();
@@ -159,10 +159,10 @@ export class _CFWQueryCommon {
 		//-----------------------------
 		// As Json Object String
 		else if(fileValue.isString()) {
-			const fileString = fileValue.getAsString();
+			const fileString = fileValue.asString();
 
 			if(fileString.startsWith("{")) {
-				const settingsObject = CFW.JSON.fromJson(fileString).getAsJsonObject();
+				const settingsObject = CFW.JSON.fromJson(fileString).asObject();
 
 				if(settingsObject.get("id") != null) {
 					id = settingsObject.get("id").getAsInt();
@@ -181,22 +181,22 @@ export class _CFWQueryCommon {
 	static createHTTPResponseExceptionResult(context, outQueue, response, e) {
 
 		let exceptionObject = new EnhancedJsonObject();
-		exceptionObject.addProperty("Key", "Exception" );
-		exceptionObject.addProperty("Value", CFW.Text.stacktraceToString(e) );
+		exceptionObject.addProp("Key", "Exception" );
+		exceptionObject.addProp("Value", CFW.Text.stacktraceToString(e) );
 		outQueue.add( exceptionObject );
 
 		exceptionObject = new EnhancedJsonObject();
-		exceptionObject.addProperty("Key", "Status" );
-		exceptionObject.addProperty("Value", response.getStatus() );
+		exceptionObject.addProp("Key", "Status" );
+		exceptionObject.addProp("Value", response.getStatus() );
 		outQueue.add( exceptionObject );
 		exceptionObject = new EnhancedJsonObject();
-		exceptionObject.addProperty("Key", "HTTPHeaders" );
+		exceptionObject.addProp("Key", "HTTPHeaders" );
 		exceptionObject.add("Value", CFW.JSON.objectToJsonElement(response.getHeaders()) );
 		outQueue.add( exceptionObject );
 
 		exceptionObject = new EnhancedJsonObject();
-		exceptionObject.addProperty("Key", "ResponseBody" );
-		exceptionObject.addProperty("Value", response.getResponseBody() );
+		exceptionObject.addProp("Key", "ResponseBody" );
+		exceptionObject.addProp("Value", response.getResponseBody() );
 		outQueue.add( exceptionObject );
 
 		//-------------------------
@@ -209,5 +209,4 @@ export class _CFWQueryCommon {
 		const listFormatter = QueryPartValue.newJson(listFormatterParams);
 		CFWQueryCommandFormatField.addFormatter(context, "Value", listFormatter);
 	}
-
 }

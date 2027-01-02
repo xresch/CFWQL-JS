@@ -338,13 +338,7 @@ export class TimeUnit {
 	constructor(nanos) { this.nanos = nanos; }
 
 	convertTo(amount, unit) { return Math.trunc(amount * this.nanos / unit.nanos); }
-	toNanos(amount) { return this.convertTo(amount, TimeUnit.NANOSECONDS); }
-	toMicros(amount) { return this.convertTo(amount, TimeUnit.MICROSECONDS); }
 	toMillis(amount) { return this.convertTo(amount, TimeUnit.MILLISECONDS); }
-	toSeconds(amount) { return this.convertTo(amount, TimeUnit.SECONDS); }
-	toMinutes(amount) { return this.convertTo(amount, TimeUnit.MINUTES); }
-	toHours(amount) { return this.convertTo(amount, TimeUnit.HOURS); }
-	toDays(amount) { return this.convertTo(amount, TimeUnit.DAYS); }
 }
 
 /**************************************************************************************************************
@@ -364,11 +358,6 @@ export class Random {
 	nextLong(from, to) { return this.nextInt(from, to); }
 	nextFloat() { return Math.fround(Math.floor(Math.random() * 16777216) / 16777216); }
 
-	nextDouble(from = 0, to = 1) {
-		if(!(from < to)) { throw new IllegalArgumentException("bound must be greater than origin"); }
-		const result = from + Math.random() * (to - from);
-		return (result < to) ? result : from;
-	}
 }
 
 export class ThreadLocalRandom extends Random {
@@ -397,10 +386,6 @@ export class Base64 {
 	/** Encoder which uses "-" and "_" instead of "+" and "/". */
 	static getUrlEncoder() {
 		return { encodeToString: text => Base64.encode(text).replaceAll("+", "-").replaceAll("/", "_") };
-	}
-
-	static getEncoder() {
-		return { encodeToString: text => Base64.encode(text) };
 	}
 
 	static getDecoder() {

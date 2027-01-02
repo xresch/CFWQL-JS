@@ -12,18 +12,7 @@ import { CFWQueryFunctionGlobals } from "./CFWQueryFunctionGlobals.js";
 export class CFWQueryFunctionG extends CFWQueryFunctionGlobals {
 
 
-	static FUNCTION_NAME = "g";
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionG.FUNCTION_NAME+"(propertyName [, propertyValue])";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Shorthand for the globals()-function. Sets or gets the value for the global property set with the command globals.";
-	}
+	static NAME = "g";
+	static SUMMARY = "Shorthand for the globals()-function. Sets or gets the value for the global property set with the command globals.";
+	static SYNTAX = this.NAME+"(propertyName [, propertyValue])";
 }

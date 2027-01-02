@@ -54,8 +54,6 @@ export class MathContext {
 		this.roundingMode = roundingMode;
 	}
 
-	getPrecision() { return this.precision; }
-	getRoundingMode() { return this.roundingMode; }
 }
 
 /**************************************************************************************************************
@@ -198,7 +196,6 @@ export class BigDecimal {
 	//#####################################################################################################
 	scale() { return this._scale; }
 	precision() { return countDigits(this._unscaled); }
-	unscaledValue() { return this._unscaled; }
 	signum() { return (this._unscaled === 0n) ? 0 : ((this._unscaled < 0n) ? -1 : 1); }
 
 	//#####################################################################################################

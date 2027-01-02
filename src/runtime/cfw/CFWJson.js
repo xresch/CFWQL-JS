@@ -40,14 +40,8 @@ export class CFWJson {
 	/** Returns strings, numbers and booleans as plain text, everything else as JSON. */
 	static toString(element) {
 		if(element == null || element.isJsonNull()) { return "null"; }
-		if(element.isJsonPrimitive()) { return element.getAsString(); }
+		if(element.isJsonPrimitive()) { return element.asString(); }
 		return CFWJson.toJSON(element);
-	}
-
-	/** Returns the text for every type, null stays null. */
-	static elementValueAsString(element) {
-		if(element.isJsonNull()) { return null; }
-		return element.isJsonPrimitive() ? element.getAsString() : element.toString();
 	}
 
 	static escapeString(string) {
@@ -137,7 +131,7 @@ export class CFWJson {
 	/** Strings, numbers and booleans as text, null stays null. */
 	static jsonToStringArrayList(jsonArray) {
 		const list = new ArrayList();
-		for(const element of jsonArray) { list.add( element.isJsonNull() ? null : element.getAsString() ); }
+		for(const element of jsonArray) { list.add( element.isJsonNull() ? null : element.asString() ); }
 		return list;
 	}
 

@@ -143,6 +143,4 @@ export class CFWInternalQuery extends Pipeline {
 		copy.addAll(this.commandList);
 		return copy;
 	}
-
-
 }

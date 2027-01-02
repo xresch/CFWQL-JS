@@ -13,33 +13,15 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionIsArray extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "isArray";
+	static NAME = "isArray";
 	static TAGS = ["coding", "arrays"];
+	static SUMMARY = "Returns true if the value is an object, false otherwise.";
+	static SYNTAX = this.NAME+"(valueOrFieldname)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li>"
+		+"</ul>";
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionIsArray.FUNCTION_NAME+"(valueOrFieldname)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns true if the value is an object, false otherwise.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li>"
-			  +"</ul>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *

@@ -15,31 +15,14 @@ import { Strings } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionReplaceFirst extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "replaceFirst";
+	static NAME = "replaceFirst";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionReplaceFirst.FUNCTION_NAME+"(stringOrFieldname, searchRegex, replacement)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a string with the first occurence of the search string(regex) replaced with the replacement.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>stringOrFieldname:&nbsp;</b>The input value for the replacement.</p>"
-			  +"<p><b>searchRegex:&nbsp;</b>the regular expression to which this string is to be matched.</p>"
-			  +"<p><b>replacement:&nbsp;</b>(Optional)The replacement for the first match.</p>"
-			;
-	}
+	static SUMMARY = "Returns a string with the first occurence of the search string(regex) replaced with the replacement.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, searchRegex, replacement)";
+	static SYNTAX_DETAILS =
+		 "<p><b>stringOrFieldname:&nbsp;</b>The input value for the replacement.</p>"
+		+"<p><b>searchRegex:&nbsp;</b>the regular expression to which this string is to be matched.</p>"
+		+"<p><b>replacement:&nbsp;</b>(Optional)The replacement for the first match.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -67,7 +50,7 @@ export class CFWQueryFunctionReplaceFirst extends CFWQueryFunction {
 			//----------------------------------
 			// Get String
 			const initialValue = parameters.get(0);
-			const initialString = initialValue.getAsString();
+			const initialString = initialValue.asString();
 
 			if(Strings.isNullOrEmpty(initialString)) { return initialValue; }
 
@@ -79,13 +62,13 @@ export class CFWQueryFunctionReplaceFirst extends CFWQueryFunction {
 				 return initialValue;
 			}
 
-			searchString = parameters.get(1).getAsString();
+			searchString = parameters.get(1).asString();
 
 			//----------------------------------
 			// Get Replacement
 			let replacement = "";
 			if(paramCount > 2 && !parameters.get(2).isNullOrEmptyString()) {
-				replacement = parameters.get(2).getAsString();
+				replacement = parameters.get(2).asString();
 			}
 
 			//----------------------------------

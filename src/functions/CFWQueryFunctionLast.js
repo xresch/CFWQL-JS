@@ -12,40 +12,23 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 
 export class CFWQueryFunctionLast extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "last";
+	static NAME = "last";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to get the last value.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, includeNulls)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
+		+"<li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li>"
+		+"</ul>";
+
 	lastValue = QueryPartValue.newNull();
 	isAggregated = false;
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionLast.FUNCTION_NAME+"(valueOrFieldname, includeNulls)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to get the last value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</li>"
-			+"<li><b>includeNulls:&nbsp;</b>(Optional) Specify if null values should be included.(Default: false)</li>"
-			+"</ul>"
-		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -75,7 +58,7 @@ export class CFWQueryFunctionLast extends CFWQueryFunction {
 		const value = parameters.get(0);
 		let includeNulls = false;
 		if(parameters.size() > 1) {
-			includeNulls = parameters.get(1).getAsBoolean();
+			includeNulls = parameters.get(1).asBoolean();
 		}
 
 
@@ -98,17 +81,17 @@ export class CFWQueryFunctionLast extends CFWQueryFunction {
 			const param = parameters.get(0);
 			let includeNulls = false;
 			if(parameters.size() > 1) {
-				includeNulls = parameters.get(1).getAsBoolean();
+				includeNulls = parameters.get(1).asBoolean();
 			}
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = array.size()-1; i >= 0; i--) {
 
 					if(!array.get(i).isJsonNull() || includeNulls) {
-						return QueryPartValue.newFromJsonElement(array.get(i));
+						return QueryPartValue.ofJson(array.get(i));
 					}
 
 				}
@@ -116,7 +99,7 @@ export class CFWQueryFunctionLast extends CFWQueryFunction {
 
 			}else if(param.isJsonObject()) {
 				let lastMemberName = "";
-				for(const entry of param.getAsJsonObject().entrySet()){
+				for(const entry of param.asObject().entrySet()){
 					lastMemberName = entry.getKey();
 				}
 				return QueryPartValue.newString(lastMemberName);

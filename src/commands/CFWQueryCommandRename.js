@@ -10,16 +10,18 @@
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandRename extends CFWQueryCommand {
 
-	static COMMAND_NAME = "rename";
+	static NAME = "rename";
 	static TAGS = ["format"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandRename.name);
+	static SUMMARY = "Renames the specified fields.";
+	static SYNTAX = this.NAME+" <fieldname>=<newname> [, <fieldname>=<newname> ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>fieldname:&nbsp;</b>The current name of the field.</p>"
+		+"<p><b>newname:&nbsp;</b>The new name of the field.</p>";
 
 	parts = null;
 
@@ -27,29 +29,6 @@ export class CFWQueryCommandRename extends CFWQueryCommand {
 
 	// key:oldname / value: newname
 	fieldnameMap = new JsonObject();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Renames the specified fields.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandRename.COMMAND_NAME+" <fieldname>=<newname> [, <fieldname>=<newname> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldname:&nbsp;</b>The current name of the field.</p>"
-			  +"<p><b>newname:&nbsp;</b>The new name of the field.</p>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -64,19 +43,19 @@ export class CFWQueryCommandRename extends CFWQueryCommand {
 				const oldName = assignment.getLeftSideAsString(null);
 				const newNamePart = assignment.getRightSide().determineValue(null);
 				if(newNamePart.isString()) {
-					const newName = newNamePart.getAsString();
+					const newName = newNamePart.asString();
 
 					if(newName == null) {
-						throw new ParseException(CFWQueryCommandRename.COMMAND_NAME+": New name cannot be null.", assignment.position());
+						throw new ParseException(CFWQueryCommandRename.NAME+": New name cannot be null.", assignment.position());
 					}
 					if(CFW.Security.containsSequence(newName, "<", ">", "\"", "&")) {
-						throw new ParseException(CFWQueryCommandRename.COMMAND_NAME+": New name cannot contain the following characters: < > \" &", assignment.position());
+						throw new ParseException(CFWQueryCommandRename.NAME+": New name cannot contain the following characters: < > \" &", assignment.position());
 					}
-					this.fieldnameMap.addProperty(oldName, newName);
+					this.fieldnameMap.addProp(oldName, newName);
 				}
 
 			}else {
-				throw new ParseException(CFWQueryCommandRename.COMMAND_NAME+": Only key value pairs are allowed.", -1);
+				throw new ParseException(CFWQueryCommandRename.NAME+": Only key value pairs are allowed.", -1);
 			}
 		}
 
@@ -92,7 +71,7 @@ export class CFWQueryCommandRename extends CFWQueryCommand {
 		if(!this.inQueue.isEmpty()) {
 			if(!this.isRenamed) {
 				for(const entry of this.fieldnameMap.entrySet()) {
-					this.fieldnameRename(entry.getKey(), entry.getValue().getAsString());
+					this.fieldnameRename(entry.getKey(), entry.getValue().asString());
 				}
 				this.isRenamed = true;
 			}
@@ -106,7 +85,7 @@ export class CFWQueryCommandRename extends CFWQueryCommand {
 
 			for(const oldName of this.fieldnameMap.keySet()) {
 				if( record.has(oldName) ) {
-					record.add( this.fieldnameMap.get(oldName).getAsString(), record.remove(oldName) );
+					record.add( this.fieldnameMap.get(oldName).asString(), record.remove(oldName) );
 				}
 			}
 

@@ -14,26 +14,15 @@ import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 export class CFWQueryFunctionTimeframeOffset extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "timeframeOffset";
+	static NAME = "timeframeOffset";
 	static TAGS = ["time"];
+	static SUMMARY = "Offsets the earliest and latest time by the specified amount.";
+	static SYNTAX = this.NAME+"(shiftMultiplier, offsetAmount, offsetUnit)";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionTimeframeOffset.FUNCTION_NAME+"(shiftMultiplier, offsetAmount, offsetUnit)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Offsets the earliest and latest time by the specified amount.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return "<ul>"
 				  +"<li><b>shiftMultiplier:&nbsp;</b>(Optional)Shifts the timeframe N-times by this multiplier(Positive Values: into future, Negative Values: into past).</li>"
 				  +"<li><b>offsetAmount:&nbsp;</b>(Optional) The amount to offset from present time.(Default: 0)</li>"
@@ -62,8 +51,8 @@ export class CFWQueryFunctionTimeframeOffset extends CFWQueryFunction {
 		if(size >index) {
 
 			const shiftMultiplierValue = parameters.get(index);
-			if(shiftMultiplierValue.isNumberOrNumberString()) {
-				shiftMultiplier = shiftMultiplierValue.getAsInteger();
+			if(shiftMultiplierValue.isNumeric()) {
+				shiftMultiplier = shiftMultiplierValue.asInteger();
 			};
 			index++;
 
@@ -71,13 +60,13 @@ export class CFWQueryFunctionTimeframeOffset extends CFWQueryFunction {
 			// Offset Amount
 			if(size > index) {
 				const offsetAmmountValue = parameters.get(index);
-				if(offsetAmmountValue.isNumberOrNumberString()) { offsetAmount = offsetAmmountValue.getAsInteger(); };
+				if(offsetAmmountValue.isNumeric()) { offsetAmount = offsetAmmountValue.asInteger(); };
 				index++;
 				//----------------------------------
 				// offset Unit
 				if(size > index) {
 					const offsetUnitValue = parameters.get(index);
-					if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.getAsString(); };
+					if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.asString(); };
 					index++;
 				}
 			}

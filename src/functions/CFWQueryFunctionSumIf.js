@@ -13,8 +13,15 @@ import { BigDecimal } from "../runtime/java/BigDecimal.js";
 
 export class CFWQueryFunctionSumIf extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "sumif";
+	static NAME = "sumif";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to create sum based on conditions.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, condition)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname used to add to the sum.</li>"
+		+"<li><b>condition:&nbsp;</b>(Optional)An expression, if evaluates to true, add the value to the sum. (default: true)</li>"
+		+"</ul>";
 
 	sum = new BigDecimal(0);
 
@@ -24,31 +31,7 @@ export class CFWQueryFunctionSumIf extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionSumIf.FUNCTION_NAME+"(valueOrFieldname, condition)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to create sum based on conditions.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-				+"<li><b>valueOrFieldname:&nbsp;</b>The value or fieldname used to add to the sum.</li>"
-				+"<li><b>condition:&nbsp;</b>(Optional)An expression, if evaluates to true, add the value to the sum. (default: true)</li>"
-				+"</ul>"
-			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -58,8 +41,8 @@ export class CFWQueryFunctionSumIf extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	addValueToAggregation(value) {
 
-		if(value.isNumberOrNumberString()) {
-			this.sum = this.sum.add(value.getAsBigDecimal());
+		if(value.isNumeric()) {
+			this.sum = this.sum.add(value.asDecimal());
 		}
 	}
 
@@ -95,7 +78,7 @@ export class CFWQueryFunctionSumIf extends CFWQueryFunction {
 			return;
 		}
 
-		const doAddToSum = parameters.get(1).getAsBoolean();
+		const doAddToSum = parameters.get(1).asBoolean();
 		if(doAddToSum) {
 			this.addValueToAggregation(value);
 		}

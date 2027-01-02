@@ -39,7 +39,6 @@ export class CFWLog {
 	}
 
 	info(message) { this.toConsole("info", message); }
-	debug(message) { this.toConsole("debug", message); }
 	finer(message) { this.toConsole("debug", message); }
 
 	toConsole(level, message, throwable = null) {

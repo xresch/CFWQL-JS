@@ -15,26 +15,15 @@ import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 export class CFWQueryFunctionTimeframeDuration extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "timeframeDuration";
+	static NAME = "timeframeDuration";
 	static TAGS = ["time"];
+	static SUMMARY = "Returns the duration of the selected timeframe with the specified time unit.";
+	static SYNTAX = this.NAME+"(timeUnit)";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionTimeframeDuration.FUNCTION_NAME+"(timeUnit)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the duration of the selected timeframe with the specified time unit.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return "<ul>"
 				  +"<li><b>unit:&nbsp;</b>(Optional) The unit used to represent the duration. One of the following(Default: 'm'):"
 				  + XRTimeUnit.getOptionsHTMLList()
@@ -59,7 +48,7 @@ export class CFWQueryFunctionTimeframeDuration extends CFWQueryFunction {
 
 		if(size > 0) {
 			const offsetUnitValue = parameters.get(0);
-			if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.getAsString(); };
+			if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.asString(); };
 		}
 
 		//----------------------------------
@@ -73,7 +62,7 @@ export class CFWQueryFunctionTimeframeDuration extends CFWQueryFunction {
 			const unit =XRTimeUnit.valueOf(offsetUnit);
 			duration = unit.convert(duration);
 		}else {
-			CFW.Messages.addWarningMessage(CFWQueryFunctionTimeframeDuration.FUNCTION_NAME+": Unsupported time unit: "+offsetUnit);
+			CFW.Messages.addWarningMessage(CFWQueryFunctionTimeframeDuration.NAME+": Unsupported time unit: "+offsetUnit);
 		}
 
 		if(duration === 0) {

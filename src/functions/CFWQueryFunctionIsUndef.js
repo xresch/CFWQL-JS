@@ -13,32 +13,14 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionIsUndef extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "isundef";
+	static NAME = "isundef";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionIsUndef.FUNCTION_NAME+"(fieldname)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Checks if the field with the given name is undefined for the record.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>fieldname:&nbsp;</b>The value or field that should be checked.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Checks if the field with the given name is undefined for the record.";
+	static SYNTAX = this.NAME+"(fieldname)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>fieldname:&nbsp;</b>The value or field that should be checked.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *

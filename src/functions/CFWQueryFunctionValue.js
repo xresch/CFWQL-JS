@@ -13,33 +13,14 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionValue extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "value";
+	static NAME = "value";
 	static TAGS = ["general"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionValue.FUNCTION_NAME+"(fieldname)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the value for the specified fieldname. Useful in the rare cases where you cannot use fieldnames.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			"<ul>"
-				+"<li><b>fieldname:&nbsp;</b>The name of the field the value should be returned for.</li>"
-			+"</ul>"
-		);
-	}
+	static SUMMARY = "Returns the value for the specified fieldname. Useful in the rare cases where you cannot use fieldnames.";
+	static SYNTAX = this.NAME+"(fieldname)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>fieldname:&nbsp;</b>The name of the field the value should be returned for.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *

@@ -20,8 +20,16 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 
-	static COMMAND_NAME = "statsmatrix";
+	static NAME = "statsmatrix";
 	static TAGS = ["statistics"];
+	static SUMMARY = "Creates statistics based on two fields used for columns, rows and an aggregation of values.";
+	static SYNTAX = this.NAME+" column=<columnFieldname> row=<rowFieldnames> <targetFieldname>=<function(params)> [<targetFieldname>=<function(params)> ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>columnFieldname:&nbsp;</b>The name of the field used as the identifier for the columns.</p>"
+		+"<p><b>rowFieldname:&nbsp;</b>The name of the field(s) used as the identifier for the rows as a string or array of strings.</p>"
+		+"<p><b>targetFieldname:&nbsp;</b>Name of the field to assign the resulting aggregation value.</p>"
+		+"<p><b>function(params):&nbsp;</b>Call of an aggregation function.</p>"
+		+"</p>";
 
 	parts = null;
 
@@ -54,33 +62,6 @@ export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates statistics based on two fields used for columns, rows and an aggregation of values.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandStatsMatrix.COMMAND_NAME+" column=<columnFieldname> row=<rowFieldnames> <targetFieldname>=<function(params)> [<targetFieldname>=<function(params)> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			   "<p><b>columnFieldname:&nbsp;</b>The name of the field used as the identifier for the columns.</p>"
-			  +"<p><b>rowFieldname:&nbsp;</b>The name of the field(s) used as the identifier for the rows as a string or array of strings.</p>"
-			  +"<p><b>targetFieldname:&nbsp;</b>Name of the field to assign the resulting aggregation value.</p>"
-			  +"<p><b>function(params):&nbsp;</b>Call of an aggregation function.</p>"
-			  +"</p>"
-		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	initializeAction() {
 
 		for(let i = 0; i < this.parts.size(); i++) {
@@ -100,7 +81,7 @@ export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 					// By Parameter
 					if((assignmentName.toLowerCase() === "column")) {
 						const assignmentValue = currentPart.determineValue(null);
-						this.columnFieldname = assignmentValue.getAsString();
+						this.columnFieldname = assignmentValue.asString();
 					} else if((assignmentName.toLowerCase() === "row")) {
 						const assignmentValue = currentPart.determineValue(null);
 						this.rowFieldnames = assignmentValue.getAsStringArray();
@@ -113,23 +94,23 @@ export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 						if(assignmentValuePart instanceof QueryPartFunction) {
 							const func = (assignmentValuePart);
 							const functionInstance = func.getFunctionInstance();
-							if(functionInstance.supportsAggregation()) {
+							if(functionInstance.canAggregate()) {
 								this.functionMap.put(assignmentName, func);
 							}else {
-								throw new ParseException(CFWQueryCommandStatsMatrix.COMMAND_NAME+": Function '"+functionInstance.uniqueName()+"' does not support aggregations.", -1);
+								throw new ParseException(CFWQueryCommandStatsMatrix.NAME+": Function '"+functionInstance.uniqueName()+"' does not support aggregations.", -1);
 							}
 						}else {
-							throw new ParseException(CFWQueryCommandStatsMatrix.COMMAND_NAME+": Value must be an aggregation function.", -1);
+							throw new ParseException(CFWQueryCommandStatsMatrix.NAME+": Value must be an aggregation function.", -1);
 						}
 					}
 
 				}else {
-					throw new ParseException(CFWQueryCommandStatsMatrix.COMMAND_NAME+": left side of an assignment cannot be null.", -1);
+					throw new ParseException(CFWQueryCommandStatsMatrix.NAME+": left side of an assignment cannot be null.", -1);
 				}
 
 				this.assignments.add(currentPart);
 			}else {
-				throw new ParseException(CFWQueryCommandStatsMatrix.COMMAND_NAME+": Only assignment expressions(key=value) allowed.", -1);
+				throw new ParseException(CFWQueryCommandStatsMatrix.NAME+": Only assignment expressions(key=value) allowed.", -1);
 			}
 		}
 
@@ -147,9 +128,9 @@ export class CFWQueryCommandStatsMatrix extends CFWQueryCommand {
 			//----------------------------
 			// Create Group String
 			let columnValue =
-					QueryPartValue.newFromJsonElement(
+					QueryPartValue.ofJson(
 							record.get(this.columnFieldname)
-						).getAsString();
+						).asString();
 			columnValue = (columnValue == null) ? "null" : columnValue;
 			this.detectedFieldnames.add(columnValue);
 

@@ -23,6 +23,4 @@ export class CFWTokenText extends CFWToken {
 		this._wasQuoted = wasQuoted;
 		return this;
 	}
-
-
 }

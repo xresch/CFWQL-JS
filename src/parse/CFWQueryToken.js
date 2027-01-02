@@ -213,26 +213,11 @@ export class CFWQueryToken {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	isKeyword() {
-		return this._type === CFWQueryTokenType.KEYWORD;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	isOperator() {
-		return this._type.toString().startsWith("OPERATOR_");
-	}
-
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	toJson() {
 		const object = new JsonObject();
-		object.addProperty("type", this._type.name());
-		object.addProperty("value", this._value);
-		object.addProperty("position", this._position);
+		object.addProp("type", this._type.name());
+		object.addProp("value", this._value);
+		object.addProp("position", this._position);
 
 		return object;
 	}
@@ -243,5 +228,4 @@ export class CFWQueryToken {
 	toString() {
 		return this._value;
 	}
-
 }

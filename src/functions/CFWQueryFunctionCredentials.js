@@ -16,33 +16,14 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 export class CFWQueryFunctionCredentials extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "credentials";
+	static NAME = "credentials";
 	static TAGS = ["general"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionCredentials.FUNCTION_NAME+"(credentialsID)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns an object containing the values of the selected credentials.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			"<ul>"
-				+"<li><b>credentialsID:&nbsp;</b>The id, name or object {&quot;id&quot;: 123, ...} to select the credentials.</li>"
-			+"</ul>"
-		);
-	}
+	static SUMMARY = "Returns an object containing the values of the selected credentials.";
+	static SYNTAX = this.NAME+"(credentialsID)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>credentialsID:&nbsp;</b>The id, name or object {&quot;id&quot;: 123, ...} to select the credentials.</li>"
+		+"</ul>";
 
 	/*************************************************************************
 	 * Override this method to validate if only QueryParts of a certain type
@@ -73,7 +54,7 @@ export class CFWQueryFunctionCredentials extends CFWQueryFunction {
 			if(partsArray.size() > 0){
 				const first = partsArray.get(0);
 				const credsValue = first.determineValue(null);
-				const name = credsValue.getAsString();
+				const name = credsValue.asString();
 
 				//----------------------------------
 				// Check Exists
@@ -81,7 +62,7 @@ export class CFWQueryFunctionCredentials extends CFWQueryFunction {
 
 				if(credentials == null) {
 					 credentials = new CFWCredentials();
-					 this.getContext().addMessageWarning("Credentials '" + credsValue.getAsString() + "' could not be found.");
+					 this.getContext().addMessageWarning("Credentials '" + credsValue.asString() + "' could not be found.");
 					 return true;
 				}
 
@@ -136,10 +117,10 @@ export class CFWQueryFunctionCredentials extends CFWQueryFunction {
 
 		if(credentials == null) {
 			 credentials = new CFWCredentials();
-			 this.getContext().addMessageWarning("Credentials '" + credsValue.getAsString() + "' could not be found.");
+			 this.getContext().addMessageWarning("Credentials '" + credsValue.asString() + "' could not be found.");
 		}
 
-		return QueryPartValue.newFromJsonElement(
+		return QueryPartValue.ofJson(
 					credentials.createJsonObject()
 				);
 
@@ -153,13 +134,13 @@ export class CFWQueryFunctionCredentials extends CFWQueryFunction {
 		let credentials = null;
 
 		if(credsValue.isString()) {
-			const credsName = credsValue.getAsString();
+			const credsName = credsValue.asString();
 			credentials = CFW.DB.Credentials.selectFirstByName(credsName);
 		}else if(credsValue.isInteger()) {
-			const credsID = credsValue.getAsInteger();
+			const credsID = credsValue.asInteger();
 			credentials = CFW.DB.Credentials.selectByID(credsID);
 		}else if(credsValue.isJsonObject()) {
-			const credsObject = credsValue.getAsJsonObject();
+			const credsObject = credsValue.asObject();
 			if(credsObject.has("id")) {
 				const credsID = credsObject.get("id").getAsInt();
 				credentials = CFW.DB.Credentials.selectByID(credsID);

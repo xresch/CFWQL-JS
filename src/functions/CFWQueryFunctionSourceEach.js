@@ -13,29 +13,11 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 
 export class CFWQueryFunctionSourceEach extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "sourceEach";
+	static NAME = "sourceEach";
 	static TAGS = ["coding", "general"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionSourceEach.FUNCTION_NAME+"()";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the current each value of the source.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p>This function doesn't take any parameters.</p>"
-			;
-	}
+	static SUMMARY = "Returns the current each value of the source.";
+	static SYNTAX = this.NAME+"()";
+	static SYNTAX_DETAILS = "<p>This function doesn't take any parameters.</p>";
 
 	/***********************************************************************************************
 	 *

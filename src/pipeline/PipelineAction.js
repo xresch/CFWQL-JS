@@ -10,7 +10,7 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
-import { ArrayList, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
+import { LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { InterruptedException } from "../runtime/java/JavaExceptions.js";
 import { Steps } from "./Steps.js";
 
@@ -32,7 +32,6 @@ export class PipelineAction {
 
 	context = null;
 
-	listenerArray = new ArrayList();
 
 	done = false;
 
@@ -226,13 +225,6 @@ export class PipelineAction {
 	}
 
 	/****************************************************************************
-	 *
-	 ****************************************************************************/
-	isInitialized() {
-		return this._isInitialized;
-	}
-
-	/****************************************************************************
 	 * Check if the current action should still read from the inQueue or if
 	 * the action was interrupted.
 	 ****************************************************************************/
@@ -280,11 +272,6 @@ export class PipelineAction {
 	 * Set this action to done
 	 ****************************************************************************/
 	setDone() {
-
-		for(const listener of this.listenerArray) {
-			listener.onDone();
-		}
-
 		this.done = true;
 
 		return this;
@@ -320,20 +307,6 @@ export class PipelineAction {
 	/****************************************************************************
 	 *
 	 ****************************************************************************/
-	addListener(listener) {
-		this.listenerArray.add(listener);
-	}
-
-	/****************************************************************************
-	 *
-	 ****************************************************************************/
-	removeListener(listener) {
-		this.listenerArray.remove(listener);
-	}
-
-	/****************************************************************************
-	 *
-	 ****************************************************************************/
 	getParent() {
 		return this.parent;
 	}
@@ -360,6 +333,4 @@ export class PipelineAction {
 		this.context = context;
 		return this;
 	}
-
-
 }

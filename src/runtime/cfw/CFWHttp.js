@@ -49,7 +49,7 @@ export class CFWHttpResponse {
 
 	getHeadersAsJson() {
 		const object = new JsonObject();
-		for(const [name, value] of this.headers) { object.addProperty(name, value); }
+		for(const [name, value] of this.headers) { object.addProp(name, value); }
 		return object;
 	}
 }

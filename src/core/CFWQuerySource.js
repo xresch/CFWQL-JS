@@ -28,8 +28,11 @@ export class CFWQuerySource {
 	/***********************************************************************************************
 	 * Return a short description that can be shown in content assist and will be used as intro text
 	 * in the manual. Do not use newlines in this description.
+	 * By default, this is the constant SUMMARY of the class.
 	 ***********************************************************************************************/
-	descriptionShort() { throw new Error("CFWQuerySource.descriptionShort() has to be implemented."); }
+	summary() {
+		return this.constructor.SUMMARY;
+	}
 
 	/***********************************************************************************************
 	 * Return a short description How time is applied for this source. This will be shown in content
@@ -140,5 +143,4 @@ export class CFWQuerySource {
 
 		return false;
 	}
-
 }

@@ -14,32 +14,14 @@ import { RoundingMode } from "../runtime/java/BigDecimal.js";
 export class CFWQueryFunctionCeil extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "ceil";
+	static NAME = "ceil";
 	static TAGS = ["math"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionCeil.FUNCTION_NAME+"(number)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the number rounded up to the next integer.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>number:&nbsp;</b>The value that should be rounded.</li>"
-			+"</ul>"
-		);
-	}
+	static SUMMARY = "Returns the number rounded up to the next integer.";
+	static SYNTAX = this.NAME+"(number)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>number:&nbsp;</b>The value that should be rounded.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -53,10 +35,10 @@ export class CFWQueryFunctionCeil extends CFWQueryFunction {
 
 		const initialValue = parameters.get(0);
 
-		if(initialValue.isNumberOrNumberString()) {
+		if(initialValue.isNumeric()) {
 
 			return QueryPartValue.newNumber(
-					initialValue.getAsBigDecimal().setScale(0, RoundingMode.CEILING)
+					initialValue.asDecimal().setScale(0, RoundingMode.CEILING)
 				);
 		}
 

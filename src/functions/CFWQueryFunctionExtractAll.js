@@ -17,33 +17,16 @@ import { Pattern } from "../runtime/java/JavaRegex.js";
 export class CFWQueryFunctionExtractAll extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "extractAll";
+	static NAME = "extractAll";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionExtractAll.FUNCTION_NAME+"(stringOrFieldname, regex, groupIndex)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Extract all matching values with regular expressions.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-					+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</li>"
-					+"<li><b>regex:&nbsp;</b>The regex string to use.</li>"
-					+"<li><b>groupIndex:&nbsp;</b> (Optional) The index of the group to extract the value from (Default: 0).</li>"
-				+"</ul>"
-			;
-	}
+	static SUMMARY = "Extract all matching values with regular expressions.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, regex, groupIndex)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</li>"
+			+"<li><b>regex:&nbsp;</b>The regex string to use.</li>"
+			+"<li><b>groupIndex:&nbsp;</b> (Optional) The index of the group to extract the value from (Default: 0).</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -77,19 +60,19 @@ export class CFWQueryFunctionExtractAll extends CFWQueryFunction {
 		if(paramCount > 2) {
 			const indexValue = parameters.get(2);
 			if(indexValue.isInteger()) {
-				groupIndex = indexValue.getAsInteger();
+				groupIndex = indexValue.asInteger();
 			}
 		}
 
 		//-------------------------
 		// Extract
-		const p = Pattern.compile(regex.getAsString(), Pattern.MULTILINE | Pattern.DOTALL);
-		const m = p.matcher(valueToSearch.getAsString());
+		const p = Pattern.compile(regex.asString(), Pattern.MULTILINE | Pattern.DOTALL);
+		const m = p.matcher(valueToSearch.asString());
 
-		const array = CFW.Text.extractRegexAllAsJson(regex.getAsString(), groupIndex, valueToSearch.getAsString());
+		const array = CFW.Text.extractRegexAllAsJson(regex.asString(), groupIndex, valueToSearch.asString());
 
 		if(array.isEmpty()) {
-			this.getContext().addMessage(MessageType.WARNING, CFWQueryFunctionExtractAll.FUNCTION_NAME+": could not match group with index: "+groupIndex);
+			this.getContext().addMessage(MessageType.WARNING, CFWQueryFunctionExtractAll.NAME+": could not match group with index: "+groupIndex);
 			return QueryPartValue.newNull();
 		}
 

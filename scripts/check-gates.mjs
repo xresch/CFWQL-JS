@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { BUILD_FILES, hashBuild, hashTests } from "./hash.mjs";
 import { createInventory, describeTests, hash, hasJavaProject, REQUESTED_SOURCES } from "./porting/inventory.mjs";
-import { CHANGED_QUERIES, CHANGED_VALUES, REMOVED_METHODS } from "./porting/notes.mjs";
+import { CHANGED_QUERIES, CHANGED_VALUES, REMOVED_METHODS, RENAMED } from "./porting/notes.mjs";
 import { readJava, readJavaScript, readMethods } from "./porting/tokens.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -211,8 +211,7 @@ function checkRegistry({ title, components, registry, base }) {
 function readInheritedMethods(file) {
 	const baseClass = file.startsWith("src/commands/") ? "src/core/CFWQueryCommand.js"
 					: file.startsWith("src/functions/") ? "src/core/CFWQueryFunction.js"
-					: null;
-	if(baseClass === null) { return new Map(); }
+					: "src/core/CFWQuerySource.js";
 
 	return new Map(readMethods(readJavaScript(read(baseClass)))
 			.filter(({ tokens }) => tokens[0]?.value !== "throw") // has to be implemented by the component
@@ -221,12 +220,12 @@ function readInheritedMethods(file) {
 
 /*****************************************************************************************************
  * Every method of a Java component exists in JavaScript with the same name, except for the ones that
- * are documented as removed. Methods that are the same for most components are in the base class.
+ * are documented as removed or renamed. Methods that are the same for most components are in the base class.
  * A method that has only been created, but not ported, is a problem.
  *****************************************************************************************************/
 function checkMethods() {
 	// use the constants of the component, the results are compared with Java by other checks
-	const USES_CONSTANTS = ["uniqueName", "uniqueNameAndAliases", "getTags", "descriptionHTML"];
+	const USES_CONSTANTS = ["uniqueName", "uniqueNameAndAliases", "getTags", "summary", "syntax", "syntaxDetails", "descriptionHTML"];
 	const getCode = ({ tokens }) => tokens.map(({ value }) => value).join(" ");
 
 	const problems = [];
@@ -241,13 +240,14 @@ function checkMethods() {
 		const inherited = readInheritedMethods(file);
 		const original = hasJavaFile(component) ? readMethods(readJava(readJavaFile(java))) : [];
 
-		for(const method of methods) {
+		for(const javaName of methods) {
 			count++;
+			const method = RENAMED[javaName] ?? javaName;
 			const title = className+"."+method+"()";
 
 			//-------------------------------------------
 			// Check if it exists
-			const isRemoved = REMOVED_METHODS[className]?.[method] !== undefined;
+			const isRemoved = REMOVED_METHODS[className]?.[javaName] !== undefined;
 			const isInherited = !isRemoved && !ported.has(method) && inherited.has(method);
 			if(isRemoved && ported.has(method)) { problems.push(title+" exists, but is documented as removed"); }
 			if(!isRemoved && !isInherited && !ported.has(method)) { problems.push(title+" does not exist"); }
@@ -256,13 +256,13 @@ function checkMethods() {
 			// Check if Java does the same as the base class
 			if(isInherited) {
 				countInherited++;
-				const isSame = original.every(other => other.name !== method || getCode(other) === getCode(inherited.get(method)));
+				const isSame = original.every(other => other.name !== javaName || getCode(other) === getCode(inherited.get(method)));
 				if(!USES_CONSTANTS.includes(method) && !isSame) { problems.push(title+" only exists in the base class, but is different in Java"); }
 			}
 
 			//-------------------------------------------
 			// Check if it is empty
-			const hasCode = original.some(({ name, tokens }) => name === method && tokens.length > 0);
+			const hasCode = original.some(({ name, tokens }) => name === javaName && tokens.length > 0);
 			const isEmpty = (ported.get(method)?.tokens.length === 0);
 			if(hasCode && isEmpty) { problems.push(title+" is empty"); }
 		}
@@ -274,6 +274,23 @@ function checkMethods() {
 			.reduce((total, methods) => total + Object.keys(methods).length, 0);
 	check((count - countRemoved)+" of "+count+" methods of the Java components exist, "
 			+countInherited+" of them in the base class. "+countRemoved+" are documented as not needed. None is empty that is not empty in Java", problems);
+}
+
+/*****************************************************************************************************
+ * The descriptions are constants like SUMMARY. A missing one would be shown as "undefined".
+ *****************************************************************************************************/
+function checkDescriptions() {
+	const problems = [];
+	for(const { title, registry } of KINDS) {
+		const methods = (title === "source") ? ["summary"] : ["summary", "syntax", "syntaxDetails"];
+		for(const [name, componentClass] of Object.entries(registry)) {
+			const component = new componentClass(null);
+			for(const method of methods) {
+				if(typeof component[method]() !== "string") { problems.push(title+" "+name+" has no "+method); }
+			}
+		}
+	}
+	check("All components have a summary, all commands and functions have a description of their syntax", problems);
 }
 
 /*****************************************************************************************************
@@ -433,11 +450,11 @@ function checkLibraries() {
 
 	//-------------------------------------------
 	// Imports in the source code
-	// src/bundle.js is the entry of dist/cfwquery-bundle.js, the only file that imports libraries
+	// only src/libraries.js imports libraries, for dist/cfwquery-bundle.js
 	const IMPORTS = /^(?:import\b[^;"']*|export\s*(?:\{[^}]*\}|\*)\s*from\s*)["']([^"']+)["'];/gm;
-	for(const file of listFiles("src", ".js").filter(name => name !== "src/bundle.js")) {
+	for(const file of listFiles("src", ".js").filter(name => name !== "src/libraries.js")) {
 		for(const [, target] of read(file).matchAll(IMPORTS)) {
-			const isOwnFile = target.startsWith(".") || target === "virtual:manual-pages";
+			const isOwnFile = target.startsWith(".") || target.startsWith("virtual:"); // created by build.mjs
 			if(!isOwnFile) { problems.push(file+" imports the library "+target); }
 		}
 	}
@@ -683,6 +700,7 @@ const GATES = {
 		checkSources();
 		KINDS.forEach(checkRegistry);
 		checkMethods();
+		checkDescriptions();
 		checkManual();
 	}
 	, "Gate B - Structure": () => {

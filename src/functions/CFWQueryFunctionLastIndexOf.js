@@ -14,6 +14,12 @@ import { Strings } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionLastIndexOf extends CFWQueryFunction {
 
 	static TAGS = ["strings"];
+	static SUMMARY = "Returns the index of the last occurence for the searched string.";
+	static SYNTAX = "lastindexof(stringOrFieldname, searchString[, beginIndex])";
+	static SYNTAX_DETAILS =
+		 "<p><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</p>"
+		+"<p><b>searchString:&nbsp;</b>The string to search for.</p>"
+		+"<p><b>fromIndex:&nbsp;</b>(Optional)The index to start the search from. Search will be executed backwards starting from this index.</p>";
 
 
 	/***********************************************************************************************
@@ -21,29 +27,6 @@ export class CFWQueryFunctionLastIndexOf extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	uniqueName() {
 		return "lastindexof";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "lastindexof(stringOrFieldname, searchString[, beginIndex])";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the index of the last occurence for the searched string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname, the value in which a string should be searched.</p>"
-			  +"<p><b>searchString:&nbsp;</b>The string to search for.</p>"
-			  +"<p><b>fromIndex:&nbsp;</b>(Optional)The index to start the search from. Search will be executed backwards starting from this index.</p>"
-			;
 	}
 
 	/***********************************************************************************************
@@ -60,18 +43,18 @@ export class CFWQueryFunctionLastIndexOf extends CFWQueryFunction {
 
 			//----------------------------------
 			// Get String
-			const initialString = initialValue.getAsString();
+			const initialString = initialValue.asString();
 			if(Strings.isNullOrEmpty(initialString)) { return QueryPartValue.newNumber(-1); }
 
 			//----------------------------------
 			// Get string to search
-			const searchThis = parameters.get(1).getAsString();
+			const searchThis = parameters.get(1).asString();
 
 			//----------------------------------
 			// Get Begin Index
 			let fromIndex = null;
-			if(paramCount > 2 && parameters.get(2).isNumberOrNumberString()) {
-				fromIndex = parameters.get(2).getAsInteger();
+			if(paramCount > 2 && parameters.get(2).isNumeric()) {
+				fromIndex = parameters.get(2).asInteger();
 
 				if(fromIndex >= initialString.length) {
 					fromIndex = initialString.length;

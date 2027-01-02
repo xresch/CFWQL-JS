@@ -12,8 +12,14 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 
 export class CFWQueryFunctionCountIf extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "countif";
+	static NAME = "countif";
 	static TAGS = ["math", "aggregation"];
+	static SUMMARY = "Aggregation function to create counts based on conditions.";
+	static SYNTAX = this.NAME+"(condition)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>condition:&nbsp;</b>(Optional)An expression, if evaluates to true, increase count by one.</li>"
+		+"</ul>";
 
 	count = 0;
 	isAggregated = false;
@@ -21,30 +27,7 @@ export class CFWQueryFunctionCountIf extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionCountIf.FUNCTION_NAME+"(condition)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to create counts based on conditions.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>condition:&nbsp;</b>(Optional)An expression, if evaluates to true, increase count by one.</li>"
-			  +"</ul>"
-			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -64,7 +47,7 @@ export class CFWQueryFunctionCountIf extends CFWQueryFunction {
 
 		let doCount = true;
 		if(paramCount >= 1) {
-			doCount = parameters.get(0).getAsBoolean();
+			doCount = parameters.get(0).asBoolean();
 		}
 
 		if(doCount) {
@@ -83,7 +66,7 @@ export class CFWQueryFunctionCountIf extends CFWQueryFunction {
 			result = QueryPartValue.newNumber(this.count);
 		}else {
 			if(parameters.size() > 0) {
-				const doCount = parameters.get(0).getAsBoolean();
+				const doCount = parameters.get(0).asBoolean();
 				if(doCount) {
 					this.count++;
 				}

@@ -13,6 +13,9 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionMin extends CFWQueryFunction {
 
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to find the minimum value.";
+	static SYNTAX = "min(valueOrFieldname)";
+	static SYNTAX_DETAILS = "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</p>";
 
 	min = null;
 	isAggregated = false;
@@ -27,28 +30,7 @@ export class CFWQueryFunctionMin extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "min(valueOrFieldname)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to find the minimum value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</p>"
-			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -57,9 +39,9 @@ export class CFWQueryFunctionMin extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	addValueToAggregation(value) {
 
-		if(value.isNumberOrNumberString()) {
+		if(value.isNumeric()) {
 
-			const decimal = value.getAsBigDecimal();
+			const decimal = value.asDecimal();
 
 			if(this.min == null ) {
 				this.min = decimal;
@@ -116,24 +98,24 @@ export class CFWQueryFunctionMin extends CFWQueryFunction {
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 
 					//Be lazy, use QueryPart for conversion
-					const value = QueryPartValue.newFromJsonElement(array.get(i));
+					const value = QueryPartValue.ofJson(array.get(i));
 					this.addValueToAggregation(value);
 				}
 				return this.getMinimum();
 
 			}else if(param.isJsonObject()) {
 
-				for(const entry of param.getAsJsonObject().entrySet()){
-					const value = QueryPartValue.newFromJsonElement(entry.getValue());
+				for(const entry of param.asObject().entrySet()){
+					const value = QueryPartValue.ofJson(entry.getValue());
 					this.addValueToAggregation(value);
 				}
 				return this.getMinimum();
-			}else if(param.isNumberOrNumberString()) {
+			}else if(param.isNumeric()) {
 
 				this.addValueToAggregation(param);
 				return this.getMinimum();

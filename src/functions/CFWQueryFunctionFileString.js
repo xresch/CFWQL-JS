@@ -15,32 +15,14 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionFileString extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "fileString";
+	static NAME = "fileString";
 	static TAGS = ["coding", "file"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionFileString.FUNCTION_NAME+"(fileID)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the contents of a file stored in the file manager as a string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Returns the contents of a file stored in the file manager as a string.";
+	static SYNTAX = this.NAME+"(fileID)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -66,7 +48,7 @@ export class CFWQueryFunctionFileString extends CFWQueryFunction {
 		const fileID = _CFWQueryCommon.getIDFromValue(parameters.get(0));
 
 		if(fileID == null) {
-			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileString.FUNCTION_NAME+": The ID "+fileID+" could not be resolved to an integer.");
+			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileString.NAME+": The ID "+fileID+" could not be resolved to an integer.");
 			return QueryPartValue.newNull();
 		}
 
@@ -75,7 +57,7 @@ export class CFWQueryFunctionFileString extends CFWQueryFunction {
 		const file = CFW.DB.StoredFile.selectByID(fileID);
 
 		if(file == null) {
-			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileString.FUNCTION_NAME+": The file with ID "+fileID+" could not be found.");
+			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileString.NAME+": The file with ID "+fileID+" could not be found.");
 			return QueryPartValue.newNull();
 		}
 

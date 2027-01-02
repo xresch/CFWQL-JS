@@ -13,29 +13,11 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionLowercase extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "lowercase";
+	static NAME = "lowercase";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionLowercase.FUNCTION_NAME+"(string)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Turns a string into lowercase.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>string:&nbsp;</b>The string that should be lowercased.</p>"
-			;
-	}
+	static SUMMARY = "Turns a string into lowercase.";
+	static SYNTAX = this.NAME+"(string)";
+	static SYNTAX_DETAILS = "<p><b>string:&nbsp;</b>The string that should be lowercased.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -48,7 +30,7 @@ export class CFWQueryFunctionLowercase extends CFWQueryFunction {
 
 		//----------------------------------
 		// Get String
-		const string = parameters.get(0).getAsString();
+		const string = parameters.get(0).asString();
 
 		if(string != null) {
 			return QueryPartValue.newString(string.toLowerCase());

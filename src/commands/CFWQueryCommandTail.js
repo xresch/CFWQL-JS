@@ -9,16 +9,16 @@
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { EvictingQueue } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandTail extends CFWQueryCommand {
 
-	static COMMAND_NAME = "tail";
+	static NAME = "tail";
 	static TAGS = ["filter"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandTail.name);
+	static SUMMARY = "Takes the last N records and ignores the rest.";
+	static SYNTAX = this.NAME+" [<number>]";
+	static SYNTAX_DETAILS = "<p><b>number:&nbsp;</b>The number of records to pass to the next command.(Optional, default is 100) </p>";
 
 	numberOfRecords = 100;
 
@@ -26,27 +26,6 @@ export class CFWQueryCommandTail extends CFWQueryCommand {
 
 	recordCounter = 0;
 	parts = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Takes the last N records and ignores the rest.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandTail.COMMAND_NAME+" [<number>]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>number:&nbsp;</b>The number of records to pass to the next command.(Optional, default is 100) </p>";
-	}
 
 	/***********************************************************************************************
 	 *
@@ -61,7 +40,7 @@ export class CFWQueryCommandTail extends CFWQueryCommand {
 				const parameter = part;
 
 				if(parameter.isInteger()) {
-					this.numberOfRecords = parameter.getAsInteger();
+					this.numberOfRecords = parameter.asInteger();
 
 					// ignore the rest
 					break;
@@ -69,10 +48,10 @@ export class CFWQueryCommandTail extends CFWQueryCommand {
 
 			}else {
 				const value = part.determineValue(null);
-				if(value.isNumberOrNumberString()) {
-					this.numberOfRecords = value.getAsInteger();
+				if(value.isNumeric()) {
+					this.numberOfRecords = value.asInteger();
 				}else if(!value.isNull()) {
-					throw new ParseException(CFWQueryCommandTail.COMMAND_NAME+": parameter must be an integer value.", part.position());
+					throw new ParseException(CFWQueryCommandTail.NAME+": parameter must be an integer value.", part.position());
 				}
 			}
 		}

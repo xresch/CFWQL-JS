@@ -15,33 +15,15 @@ import { HashSet } from "../runtime/java/JavaCollections.js";
 export class CFWQueryFunctionArrayDedup extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "arrayDedup";
+	static NAME = "arrayDedup";
 	static TAGS = ["arrays"];
+	static SUMMARY = "Creates and returns a new array with the values being deduplicated.";
+	static SYNTAX = this.NAME+"(arrayOrFieldname)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The array that should be deduplicated.</li>"
+		+"</ul>";
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionArrayDedup.FUNCTION_NAME+"(arrayOrFieldname)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates and returns a new array with the values being deduplicated.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>valueOrFieldname:&nbsp;</b>The array that should be deduplicated.</li>"
-			  +"</ul>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -66,7 +48,7 @@ export class CFWQueryFunctionArrayDedup extends CFWQueryFunction {
 
 				//----------------------------
 				// Reverse Array
-				const original = firstParam.getAsJsonArray();
+				const original = firstParam.asArray();
 
 				const encounters = new HashSet();
 				for(let i = 0; i < original.size(); i++ ) {
@@ -86,7 +68,7 @@ export class CFWQueryFunctionArrayDedup extends CFWQueryFunction {
 
 		//----------------------------------
 		// Return result
-		return QueryPartValue.newFromJsonElement(result);
+		return QueryPartValue.ofJson(result);
 
 	}
 }

@@ -11,32 +11,13 @@ import { _CFWQueryCommandFlowControl } from "./_CFWQueryCommandFlowControl.js";
 
 export class CFWQueryCommandEnd extends _CFWQueryCommandFlowControl {
 
-	static COMMAND_NAME = "end";
+	static NAME = "end";
 	static TAGS = ["coding"];
+	static SUMMARY = "Ends a flow control section, e.g. for if-statements.";
+	static SYNTAX = this.NAME;
+	static SYNTAX_DETAILS = "";
 
 	lastRecordReceived = false;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Ends a flow control section, e.g. for if-statements.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandEnd.COMMAND_NAME;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "";
-
-	}
 
 	/***********************************************************************************************
 	 *

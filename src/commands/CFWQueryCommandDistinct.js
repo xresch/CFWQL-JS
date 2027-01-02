@@ -10,15 +10,17 @@
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandDistinct extends CFWQueryCommand {
 
-	static COMMAND_NAME = "distinct";
+	static NAME = "distinct";
 	static TAGS = ["filter"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandDistinct.name);
+	static SUMMARY = "Deduplicates the results by the specified fields.";
+	static SYNTAX = this.NAME+" <fieldname> [, <fieldname> ...] [trim=<boolean>]";
+	static SYNTAX_DETAILS =
+		 "<p><b>fieldname:&nbsp;</b> Names of the fields that should be used for deduplication.</p>"
+		+"<p><b>trim:&nbsp;</b> Toogle if the values should be trimmed.(Default: true)</p>";
 
 	fieldnames = new ArrayList();
 	dotrimValues = true;
@@ -30,29 +32,7 @@ export class CFWQueryCommandDistinct extends CFWQueryCommand {
 	 * be found in the manual. All other will be used as aliases.
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandDistinct.COMMAND_NAME, "uniq", "dedup"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Deduplicates the results by the specified fields.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandDistinct.COMMAND_NAME+" <fieldname> [, <fieldname> ...] [trim=<boolean>]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be used for deduplication.</p>"
-		 	  +"<p><b>trim:&nbsp;</b> Toogle if the values should be trimmed.(Default: true)</p>";
+		return [CFWQueryCommandDistinct.NAME, "uniq", "dedup"];
 	}
 
 	/***********************************************************************************************
@@ -67,27 +47,27 @@ export class CFWQueryCommandDistinct extends CFWQueryCommand {
 			if(part instanceof QueryPartAssignment) {
 
 				const parameter = part;
-				const paramName = parameter.getLeftSide().determineValue(null).getAsString();
+				const paramName = parameter.getLeftSide().determineValue(null).asString();
 				if(paramName != null && (paramName === "trim")) {
 					const paramValue = parameter.getRightSide().determineValue(null);
-					if(paramValue.isBoolOrBoolString()) {
-						this.dotrimValues = paramValue.getAsBoolean();
+					if(paramValue.isBoolLike()) {
+						this.dotrimValues = paramValue.asBoolean();
 					}
 				}
 
 			}else if(part instanceof QueryPartArray) {
 				const array = part;
 
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.fieldnames.add(element.getAsString());
+						this.fieldnames.add(element.asString());
 					}
 				}
 			}else {
 				const value = part.determineValue(null);
 				if(!value.isNull()) {
-					this.fieldnames.add(value.getAsString());
+					this.fieldnames.add(value.asString());
 				}
 			}
 		}

@@ -14,33 +14,15 @@ import { JsonArray } from "../runtime/gson/Gson.js";
 export class CFWQueryFunctionArrayReverse extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "arrayReverse";
+	static NAME = "arrayReverse";
 	static TAGS = ["arrays"];
+	static SUMMARY = "Creates and returns a new array with the order of the elements reversed.";
+	static SYNTAX = this.NAME+"(arrayOrFieldname)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The array that should be reversed.</li>"
+		+"</ul>";
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionArrayReverse.FUNCTION_NAME+"(arrayOrFieldname)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates and returns a new array with the order of the elements reversed.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>valueOrFieldname:&nbsp;</b>The array that should be reversed.</li>"
-			  +"</ul>"
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -65,7 +47,7 @@ export class CFWQueryFunctionArrayReverse extends CFWQueryFunction {
 
 				//----------------------------
 				// Reverse Array
-				const original = firstParam.getAsJsonArray();
+				const original = firstParam.asArray();
 
 				for(let i = original.size()-1; i >= 0; i-- ) {
 					result.add(original.get(i));
@@ -77,7 +59,7 @@ export class CFWQueryFunctionArrayReverse extends CFWQueryFunction {
 
 		//----------------------------------
 		// Return result
-		return QueryPartValue.newFromJsonElement(result);
+		return QueryPartValue.ofJson(result);
 
 	}
 }

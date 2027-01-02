@@ -12,16 +12,15 @@ import { CFWQueryCommandResultCompareMethods } from "./CFWQueryCommandResultComp
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResult } from "../core/CFWQueryResult.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { IllegalArgumentException, ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 
-	static COMMAND_NAME = "resultcompare";
+	static NAME = "resultcompare";
 	static TAGS = ["analytics"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandResultCompare.name);
+	static SUMMARY = "Compares completed results of previous queries.";
+	static SYNTAX = this.NAME+" by=<identifierFields> results=<resultnamesArray> [otherParam=<value> ...]";
 
 	assignmentParts = new ArrayList();
 
@@ -43,21 +42,7 @@ export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Compares completed results of previous queries.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandResultCompare.COMMAND_NAME+" by=<identifierFields> results=<resultnamesArray> [otherParam=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return (
 			  "<ul>"
 			+ "<li><b>byFieldnames:&nbsp;</b>(Optional) Names of the fields which are used to identify a record. Records with same identifier will be compared with each other. (Default: First fieldname of first record)</li>"
@@ -101,19 +86,19 @@ export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 				assignmentName = assignmentName.trim().toLowerCase();
 				if		 ((assignmentName === "results")) {			this.resultNames.addAll( assignmentValue.getAsStringArray() ); }
 				else if	 ((assignmentName === "by")) {				this.groupByFieldnames.addAll( assignmentValue.getAsStringArray() ); }
-				else if	 ((assignmentName === "labelold")) {			this.labelOld =  assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "labelyoung")) {		this.labelYoung =  assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "labeldiff")) {			this.labelDiff =  assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "labeldiffpercent")) {	this.labelDiffPercent =  assignmentValue.getAsString(); }
+				else if	 ((assignmentName === "labelold")) {			this.labelOld =  assignmentValue.asString(); }
+				else if	 ((assignmentName === "labelyoung")) {		this.labelYoung =  assignmentValue.asString(); }
+				else if	 ((assignmentName === "labeldiff")) {			this.labelDiff =  assignmentValue.asString(); }
+				else if	 ((assignmentName === "labeldiffpercent")) {	this.labelDiffPercent =  assignmentValue.asString(); }
 				else if	 (assignmentName.startsWith("percentformat")) { this.percentColumnsFormatter =  assignmentValue; }
-				else if	 (assignmentName.startsWith("absolute")) { 		this.compareAbsolutes =  assignmentValue.getAsBoolean(); }
-				else if	 (assignmentName.startsWith("percent")) { 		this.comparePercent =  assignmentValue.getAsBoolean(); }
-				else if	 (assignmentName.startsWith("strings")) { 		this.compareStrings =  assignmentValue.getAsBoolean(); }
-				else if	 (assignmentName.startsWith("booleans")) { 		this.compareBooleans =  assignmentValue.getAsBoolean(); }
-				else if	 (assignmentName.startsWith("arrays")) { 		this.compareArrays =  assignmentValue.getAsBoolean(); }
-				else if	 (assignmentName.startsWith("objects")) { 		this.compareObjects =  assignmentValue.getAsBoolean(); }
+				else if	 (assignmentName.startsWith("absolute")) { 		this.compareAbsolutes =  assignmentValue.asBoolean(); }
+				else if	 (assignmentName.startsWith("percent")) { 		this.comparePercent =  assignmentValue.asBoolean(); }
+				else if	 (assignmentName.startsWith("strings")) { 		this.compareStrings =  assignmentValue.asBoolean(); }
+				else if	 (assignmentName.startsWith("booleans")) { 		this.compareBooleans =  assignmentValue.asBoolean(); }
+				else if	 (assignmentName.startsWith("arrays")) { 		this.compareArrays =  assignmentValue.asBoolean(); }
+				else if	 (assignmentName.startsWith("objects")) { 		this.compareObjects =  assignmentValue.asBoolean(); }
 				else {
-					throw new ParseException(CFWQueryCommandResultCompare.COMMAND_NAME+": Unsupported parameter: "+assignmentName, -1);
+					throw new ParseException(CFWQueryCommandResultCompare.NAME+": Unsupported parameter: "+assignmentName, -1);
 				}
 			}
 		}
@@ -170,7 +155,7 @@ export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 			//------------------------------
 			// Check if any is null
 			if(youngerResult == null || olderResult == null) {
-				throw new IllegalArgumentException(CFWQueryCommandResultCompare.COMMAND_NAME+": Please provide at least 2 results to compare.");
+				throw new IllegalArgumentException(CFWQueryCommandResultCompare.NAME+": Please provide at least 2 results to compare.");
 			}
 
 			//------------------------------
@@ -204,7 +189,7 @@ export class CFWQueryCommandResultCompare extends CFWQueryCommand {
 			//----------------------------
 			// Set Field Formats
 			for(const element of compared.getDetectedFields()) {
-				const fieldname = element.getAsString();
+				const fieldname = element.asString();
 				if(fieldname.endsWith(this.labelDiffPercent)) {
 					CFWQueryCommandFormatField.addFormatter(this.parent.getContext(), fieldname, this.percentColumnsFormatter);
 				}

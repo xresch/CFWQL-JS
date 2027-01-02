@@ -79,7 +79,7 @@ export class JsonTimerangeChecker {
 		if((this.timeformat === "epoch")) {
 			time = element.getAsLong();
 		}else {
-			const timeString = element.getAsString();
+			const timeString = element.asString();
 			time = this.simpleDateFormat.parse(timeString).getTime();
 
 			if(this.zone != null) {
@@ -87,12 +87,10 @@ export class JsonTimerangeChecker {
 				time = time - this.zone.getOffset(time);
 			}
 			if(this.epochFieldName != null) {
-				object.addProperty(this.epochFieldName, time);
+				object.addProp(this.epochFieldName, time);
 			}
 		}
 
 		return (time >= this.earliestMillis && time <= this.latestMillis ) ? true : false;
 	}
-
-
 }

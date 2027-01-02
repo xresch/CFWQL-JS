@@ -14,34 +14,16 @@ import { JsonArray } from "../runtime/gson/Gson.js";
 
 export class CFWQueryFunctionSubquery extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "subquery";
+	static NAME = "subquery";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionSubquery.FUNCTION_NAME+"(queryString, doUnpack, doSimplify)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Executes a query and returns it's result.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<ul>"
-					+"<li><b>queryString:&nbsp;</b>The query to execute.</li>"
-					+"<li><b>doUnpack:&nbsp;</b>(Optional)If true and only one result is returned, unpack the result out of the array.(Default:true)</li>"
-					+"<li><b>doSimplify:&nbsp;</b>(Optional)If true and only one result is returned, and the result only contains a single value, return only the value.(Default:true)</li>"
-				+ "</ul>"
-		);
-	}
+	static SUMMARY = "Executes a query and returns it's result.";
+	static SYNTAX = this.NAME+"(queryString, doUnpack, doSimplify)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>queryString:&nbsp;</b>The query to execute.</li>"
+			+"<li><b>doUnpack:&nbsp;</b>(Optional)If true and only one result is returned, unpack the result out of the array.(Default:true)</li>"
+			+"<li><b>doSimplify:&nbsp;</b>(Optional)If true and only one result is returned, and the result only contains a single value, return only the value.(Default:true)</li>"
+		+ "</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -66,8 +48,8 @@ export class CFWQueryFunctionSubquery extends CFWQueryFunction {
 		let doUnpack = true;
 		if(parameters.size() >= 2) {
 			const simplifyValue = parameters.get(1);
-			if(simplifyValue.isBoolOrBoolString()) {
-				doUnpack = simplifyValue.getAsBoolean();
+			if(simplifyValue.isBoolLike()) {
+				doUnpack = simplifyValue.asBoolean();
 			}
 		}
 
@@ -76,14 +58,14 @@ export class CFWQueryFunctionSubquery extends CFWQueryFunction {
 		let doSimplify = true;
 		if(parameters.size() >= 3) {
 			const simplifyValue = parameters.get(2);
-			if(simplifyValue.isBoolOrBoolString()) {
-				doSimplify = simplifyValue.getAsBoolean();
+			if(simplifyValue.isBoolLike()) {
+				doSimplify = simplifyValue.asBoolean();
 			}
 		}
 
 		//----------------------------------
 		// Execute Subquery
-		const queryString = queryStringValue.getAsString();
+		const queryString = queryStringValue.asString();
 		const executor = new CFWQueryExecutor();
 
 		const subqueryContext = this.getContext().createClone(false);
@@ -104,19 +86,19 @@ export class CFWQueryFunctionSubquery extends CFWQueryFunction {
 		if(allResults.size() === 1 && (doUnpack | doSimplify) ) {
 			const element = allResults.get(0);
 			if(element.isJsonObject()) {
-				const singleObject = element.getAsJsonObject();
+				const singleObject = element.asObject();
 				if(doSimplify && singleObject.size() === 1) {
 					const value = singleObject.entrySet().iterator().next().getValue();
-					return QueryPartValue.newFromJsonElement(value);
+					return QueryPartValue.ofJson(value);
 				}else if (doUnpack) {
-					return QueryPartValue.newFromJsonElement(singleObject);
+					return QueryPartValue.ofJson(singleObject);
 				}
 			}
 
 		}
 
 
-		return QueryPartValue.newFromJsonElement(allResults);
+		return QueryPartValue.ofJson(allResults);
 
 	}
 }

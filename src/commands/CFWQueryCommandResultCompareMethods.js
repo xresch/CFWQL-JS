@@ -10,7 +10,6 @@
 import { CFWQueryResult } from "../core/CFWQueryResult.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonArray, JsonNull, JsonObject } from "../runtime/gson/Gson.js";
 import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
 import { ArrayList, HashSet, LinkedHashSet, TreeMap } from "../runtime/java/JavaCollections.js";
@@ -113,9 +112,9 @@ export class ComparableData {
 					if(i === 0) {
 						resultObject.add(fieldname, finalValue);
 					}else {
-						let indexed = (!finalValue.isJsonNull()) ? finalValue.getAsString() : "null";
+						let indexed = (!finalValue.isJsonNull()) ? finalValue.asString() : "null";
 						indexed += "["+(i+1)+"]";
-						resultObject.addProperty(fieldname, indexed);
+						resultObject.addProp(fieldname, indexed);
 					}
 
 					continue;
@@ -137,7 +136,7 @@ export class ComparableData {
 				if( (youngValue == null || youngValue.isJsonNull())
 				&&  (oldValue == null || oldValue.isJsonNull())
 				) {
-					resultObject.addProperty(fieldname+nullLabel, true);
+					resultObject.addProp(fieldname+nullLabel, true);
 					continue;
 				}
 
@@ -146,23 +145,23 @@ export class ComparableData {
 				|| oldValue == null
 				|| oldValue.isJsonNull()
 				) {
-					resultObject.addProperty(fieldname+nullLabel, false);
+					resultObject.addProp(fieldname+nullLabel, false);
 					continue;
 				}
 
 				//---------------------------------
 				// Check Primitives
 				if(youngValue.isJsonPrimitive() && oldValue.isJsonPrimitive()) {
-					const oldPart = QueryPartValue.newFromJsonElement(oldValue);
-					const youngPart = QueryPartValue.newFromJsonElement(youngValue);
+					const oldPart = QueryPartValue.ofJson(oldValue);
+					const youngPart = QueryPartValue.ofJson(youngValue);
 
 					//--------------------
 					// Numbers
-					if(oldPart.isNumberOrNumberString()
-					&& youngPart.isNumberOrNumberString()) {
+					if(oldPart.isNumeric()
+					&& youngPart.isNumeric()) {
 						if(this.settings.compareNumbersAbsolute) {
-							const diff = youngPart.getAsBigDecimal().subtract(oldPart.getAsBigDecimal());
-							resultObject.addProperty(fieldname+this.settings._labelDiff, diff);
+							const diff = youngPart.asDecimal().subtract(oldPart.asDecimal());
+							resultObject.addProp(fieldname+this.settings._labelDiff, diff);
 						}
 						if(this.settings.compareNumbersDiffPercent) {
 							this.settings.fieldHasPercentage.add(fieldname);
@@ -170,17 +169,17 @@ export class ComparableData {
 							if(oldPart.getAsFloat() === 0) {
 								const yFloat = youngPart.getAsFloat();
 								if(yFloat === 0) {
-									resultObject.addProperty(fieldname+this.settings._labelDiffPercent, 0);
+									resultObject.addProp(fieldname+this.settings._labelDiffPercent, 0);
 								}else if(yFloat > 0) {
-									resultObject.addProperty(fieldname+this.settings._labelDiffPercent, 9999999);
+									resultObject.addProp(fieldname+this.settings._labelDiffPercent, 9999999);
 								}else {
-									resultObject.addProperty(fieldname+this.settings._labelDiffPercent, -9999999);
+									resultObject.addProp(fieldname+this.settings._labelDiffPercent, -9999999);
 								}
 							}else {
-								const diff = youngPart.getAsBigDecimal().subtract(oldPart.getAsBigDecimal());
+								const diff = youngPart.asDecimal().subtract(oldPart.asDecimal());
 								// positive if the value is rising, also for negative numbers
-								const diffPerc = diff.divide(oldPart.getAsBigDecimal().abs(), 6, RoundingMode.HALF_UP);
-								resultObject.addProperty(fieldname+this.settings._labelDiffPercent, diffPerc.multiply(BigDecimal.valueOf(100)));
+								const diffPerc = diff.divide(oldPart.asDecimal().abs(), 6, RoundingMode.HALF_UP);
+								resultObject.addProp(fieldname+this.settings._labelDiffPercent, diffPerc.multiply(BigDecimal.valueOf(100)));
 							}
 						}
 
@@ -192,12 +191,12 @@ export class ComparableData {
 
 					//--------------------
 					// Booleans
-					if(oldPart.isBoolOrBoolString()
-					&& youngPart.isBoolOrBoolString()) {
+					if(oldPart.isBoolLike()
+					&& youngPart.isBoolLike()) {
 						if(this.settings.compareBooleans) {
-							const oldBool = oldPart.getAsBoolean();
-							const youngBool = youngPart.getAsBoolean();
-							resultObject.addProperty(fieldname+this.settings._labelDiff, oldBool === youngBool);
+							const oldBool = oldPart.asBoolean();
+							const youngBool = youngPart.asBoolean();
+							resultObject.addProp(fieldname+this.settings._labelDiff, oldBool === youngBool);
 						}else {
 							resultObject.add(fieldname+this.settings._labelDiff, JsonNull.INSTANCE);
 						}
@@ -210,9 +209,9 @@ export class ComparableData {
 					if(oldPart.isString()
 					&& youngPart.isString()) {
 						if(this.settings.compareStrings) {
-							const old = oldPart.getAsString();
-							const young = youngPart.getAsString();
-							resultObject.addProperty(fieldname+this.settings._labelDiff, (old === young));
+							const old = oldPart.asString();
+							const young = youngPart.asString();
+							resultObject.addProp(fieldname+this.settings._labelDiff, (old === young));
 						}else {
 							resultObject.add(fieldname+this.settings._labelDiff, JsonNull.INSTANCE);
 						}
@@ -233,7 +232,7 @@ export class ComparableData {
 				) {
 					if(this.settings.compareObjects) {
 						const equals = (youngValue.toString() === oldValue.toString());
-						resultObject.addProperty(fieldname+this.settings._labelDiff, equals);
+						resultObject.addProp(fieldname+this.settings._labelDiff, equals);
 					}else {
 						resultObject.add(fieldname+this.settings._labelDiff, JsonNull.INSTANCE);
 					}
@@ -247,7 +246,7 @@ export class ComparableData {
 				) {
 					if(this.settings.compareArrays) {
 						const equals = (youngValue.toString() === oldValue.toString());
-						resultObject.addProperty(fieldname+this.settings._labelDiff, equals);
+						resultObject.addProp(fieldname+this.settings._labelDiff, equals);
 					}else {
 						resultObject.add(fieldname+this.settings._labelDiff, JsonNull.INSTANCE);
 					}
@@ -269,8 +268,6 @@ export class ComparableData {
 }
 
 export class CFWQueryCommandResultCompareMethods {
-
-	static logger = CFWLog.getLogger(CFWQueryCommandResultCompareMethods.name);
 
 	_identifierFields = null;
 	toplevelField = null;
@@ -403,15 +400,6 @@ export class CFWQueryCommandResultCompareMethods {
 	}
 
 	/***********************************************************************************************
-	 * Set the fields used for identifying a record.
-	 *
-	 ***********************************************************************************************/
-	toplevelFieldField(toplevelField) {
-		this.toplevelField = toplevelField;
-		return this;
-	}
-
-	/***********************************************************************************************
 	 * This method will initialize the columns which are used as identifiers in the comparison.
 	 * Then it will decide based on the given command line arguments how the files will be compared.
 	 *
@@ -460,7 +448,7 @@ export class CFWQueryCommandResultCompareMethods {
 		//compare only if the identifier Column could be found in both files
 		if(this._identifierFields.isEmpty() ) {
 			const errorMessage = new JsonObject();
-			errorMessage.addProperty("message", "Could not compare as no field identifier could be found in one dataset.");
+			errorMessage.addProp("message", "Could not compare as no field identifier could be found in one dataset.");
 		}
 
 		//---------------------------------------------------
@@ -506,7 +494,7 @@ export class CFWQueryCommandResultCompareMethods {
 
 			// get first Fieldname
 			if(firstElement != null) {
-				for(const entry of firstElement.getAsJsonObject().entrySet()) {
+				for(const entry of firstElement.asObject().entrySet()) {
 					fieldnameArray.add(entry.getKey());
 					break;
 				}
@@ -737,7 +725,7 @@ export class CFWQueryCommandResultCompareMethods {
 		for(const element of olderArray){
 
 			if(element != null && element.isJsonObject()) {
-				const olderObject = element.getAsJsonObject();
+				const olderObject = element.asObject();
 				const recordID = this.getRecordID(this._identifierFields, olderObject);
 
 				if(!comparableDataMap.containsKey(recordID)){
@@ -754,7 +742,7 @@ export class CFWQueryCommandResultCompareMethods {
 		for(const element of youngerArray){
 
 			if(element != null && element.isJsonObject()) {
-				const youngerObject = element.getAsJsonObject();
+				const youngerObject = element.asObject();
 				const recordID = this.getRecordID(this._identifierFields, youngerObject);
 
 				if(!comparableDataMap.containsKey(recordID)){
@@ -1226,5 +1214,4 @@ export class CFWQueryCommandResultCompareMethods {
 //
 //		return result;
 //	}
-
 }

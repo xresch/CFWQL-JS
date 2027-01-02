@@ -50,7 +50,7 @@ export class AutocompleteList {
 	toJson() {
 
 		const object = new JsonObject();
-		object.addProperty("title", this._title);
+		object.addProp("title", this._title);
 
 		const array = new JsonArray();
 		object.add("items", array);
@@ -61,12 +61,7 @@ export class AutocompleteList {
 		return object;
 	}
 
-	getItems() {
-		return this.items;
-	}
-
 	size() {
 		return this.items.size();
 	}
-
 }

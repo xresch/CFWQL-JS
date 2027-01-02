@@ -13,6 +13,9 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionCountNulls extends CFWQueryFunction {
 
 	static TAGS = ["math", "aggregation"];
+	static SUMMARY = "Aggregation function to create counts.";
+	static SYNTAX = "countnulls(valueOrFieldname)";
+	static SYNTAX_DETAILS = "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the count.</p>";
 
 	isAggregated = false;
 
@@ -28,28 +31,7 @@ export class CFWQueryFunctionCountNulls extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "countnulls(valueOrFieldname)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to create counts.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>(Optional)The value or fieldname used for the count.</p>"
-			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -91,7 +73,7 @@ export class CFWQueryFunctionCountNulls extends CFWQueryFunction {
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				let nullCount = 0;
 				for(let i = 0; i < array.size(); i++) {
@@ -104,7 +86,7 @@ export class CFWQueryFunctionCountNulls extends CFWQueryFunction {
 			}else if(param.isJsonObject()) {
 
 				let nullCount = 0;
-				for(const entry of param.getAsJsonObject().entrySet()){
+				for(const entry of param.asObject().entrySet()){
 
 					if(entry.getValue().isJsonNull()) {
 						nullCount++;

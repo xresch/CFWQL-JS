@@ -14,26 +14,15 @@ import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 export class CFWQueryFunctionEarliestSet extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "earliestSet";
+	static NAME = "earliestSet";
 	static TAGS = ["time"];
+	static SUMMARY = "Takes epoch milliseconds and offsets it by the specified amount, then sets it as the earliest time. ";
+	static SYNTAX = this.NAME+"(timeInMillis, offsetAmount, offsetUnit)";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionEarliestSet.FUNCTION_NAME+"(timeInMillis, offsetAmount, offsetUnit)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Takes epoch milliseconds and offsets it by the specified amount, then sets it as the earliest time. ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return "<ul>"
 				  +"<li><b>timeInMillis:&nbsp;</b>(Optional) The time in epoch milliseconds. If null, current earliest time is used.</li>"
 				  +"<li><b>offsetAmount:&nbsp;</b>(Optional) The amount to offset from present time.(Default: 0)</li>"
@@ -63,20 +52,20 @@ export class CFWQueryFunctionEarliestSet extends CFWQueryFunction {
 		if(size >index) {
 
 			const millisValue = parameters.get(index);
-			if(millisValue.isNumberOrNumberString()) { epochMillis = millisValue.getAsLong(); };
+			if(millisValue.isNumeric()) { epochMillis = millisValue.getAsLong(); };
 			index++;
 
 			//----------------------------------
 			// Offset Amount
 			if(size > index) {
 				const offsetAmmountValue = parameters.get(index);
-				if(offsetAmmountValue.isNumberOrNumberString()) { offsetAmount = offsetAmmountValue.getAsInteger(); };
+				if(offsetAmmountValue.isNumeric()) { offsetAmount = offsetAmmountValue.asInteger(); };
 				index++;
 				//----------------------------------
 				// offset Unit
 				if(size > index) {
 					const offsetUnitValue = parameters.get(index);
-					if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.getAsString(); };
+					if(offsetUnitValue.isString()) { offsetUnit = offsetUnitValue.asString(); };
 					index++;
 				}
 			}

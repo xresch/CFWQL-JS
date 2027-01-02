@@ -8,7 +8,6 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandMetadata extends CFWQueryCommand {
@@ -16,10 +15,13 @@ export class CFWQueryCommandMetadata extends CFWQueryCommand {
 	static META_PROPERTY_NAME = "name";
 	static META_PROPERTY_TEMPLATE = "template";
 
-	static COMMAND_NAME = "metadata";
+	static NAME = "metadata";
 	static TAGS = ["general", "coding"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandMetadata.name);
+	static SUMMARY = "Sets metadata of the query.";
+	static SYNTAX = this.NAME+" <key>=<value> [, <key>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>key:&nbsp;</b>The key of the metadata.</p>"
+		+"<p><b>value:&nbsp;</b>The value of the metadata.</p>";
 
 	assignmentParts = new ArrayList();
 
@@ -35,30 +37,7 @@ export class CFWQueryCommandMetadata extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandMetadata.COMMAND_NAME, "meta"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Sets metadata of the query.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandMetadata.COMMAND_NAME+" <key>=<value> [, <key>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>key:&nbsp;</b>The key of the metadata.</p>"
-			  +"<p><b>value:&nbsp;</b>The value of the metadata.</p>"
-				;
+		return [CFWQueryCommandMetadata.NAME, "meta"];
 	}
 
 	/***********************************************************************************************
@@ -85,8 +64,8 @@ export class CFWQueryCommandMetadata extends CFWQueryCommand {
 			//--------------------------------------
 			// Cancel Execution if Template
 			if((propertyName === CFWQueryCommandMetadata.META_PROPERTY_TEMPLATE)
-			&& valuePart.isBoolOrBoolString()
-			&& valuePart.getAsBoolean() === true) {
+			&& valuePart.isBoolLike()
+			&& valuePart.asBoolean() === true) {
 				this.getParent().cancelExecution();
 			}
 		}

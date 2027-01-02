@@ -15,33 +15,16 @@ import { ArithmeticException } from "../runtime/java/JavaExceptions.js";
 export class CFWQueryFunctionSeparators extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "separators";
+	static NAME = "separators";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionSeparators.FUNCTION_NAME+"(numberOrFieldname, separator, eachDigit)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Adds separators to numbers.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-				  +"<li><b>numberOrFieldname:&nbsp;</b>The number or a fieldname that should get separators.</li>"
-				  +"<li><b>separator:&nbsp;</b>(Optional)The separator to add, default is &quot;'&quot;.</li>"
-				  +"<li><b>eachDigit:&nbsp;</b>(Optional)Number of digits that should be separated, default is 3.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Adds separators to numbers.";
+	static SYNTAX = this.NAME+"(numberOrFieldname, separator, eachDigit)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>numberOrFieldname:&nbsp;</b>The number or a fieldname that should get separators.</li>"
+			+"<li><b>separator:&nbsp;</b>(Optional)The separator to add, default is &quot;'&quot;.</li>"
+			+"<li><b>eachDigit:&nbsp;</b>(Optional)Number of digits that should be separated, default is 3.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -63,20 +46,20 @@ export class CFWQueryFunctionSeparators extends CFWQueryFunction {
 		const valuePart = parameters.get(0);
 
 		if (valuePart == null) return valuePart;
-        if (valuePart.isBoolOrBoolString()) return valuePart;
+        if (valuePart.isBoolLike()) return valuePart;
 
-        const stringValue = valuePart.getAsString();
+        const stringValue = valuePart.asString();
 
 		//----------------------------------
 		// Get Separator
 		if(paramCount > 1 ) {
-			separator = parameters.get(1).getAsString();
+			separator = parameters.get(1).asString();
 		}
 
 		//----------------------------------
 		// Get eachDigit
 		if(paramCount > 2 ) {
-			eachDigit = JavaUtils.unbox(parameters.get(2).getAsInteger());
+			eachDigit = JavaUtils.unbox(parameters.get(2).asInteger());
 		}
 
 		if(eachDigit === 0) { throw new ArithmeticException("/ by zero"); }

@@ -484,6 +484,4 @@ export class CFWQueryTokenizer {
 
 		return true;
 	}
-
-
 }

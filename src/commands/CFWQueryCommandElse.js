@@ -17,8 +17,10 @@ import { Exception } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 
-	static COMMAND_NAME = "else";
+	static NAME = "else";
 	static TAGS = ["coding"];
+	static SUMMARY = "Creates an else or elseif block as part of an if-statement.";
+	static SYNTAX = this.NAME+" [<fieldname><operator><value> ...]";
 
 	targetCommand = null;
 	endCommand = null;
@@ -31,21 +33,7 @@ export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates an else or elseif block as part of an if-statement.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandElse.COMMAND_NAME+" [<fieldname><operator><value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return _CFWQueryCommon.getFilterOperatorDescipriontHTML();
 
 	}
@@ -59,7 +47,7 @@ export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 			this.evaluationGroup = new QueryPartGroup(this.parent.getContext());
 		}
 
-		_CFWQueryCommon.createFilterEvaluatiooGroup(parser, parts, CFWQueryCommandElse.COMMAND_NAME, this.evaluationGroup);;
+		_CFWQueryCommon.createFilterEvaluatiooGroup(parser, parts, CFWQueryCommandElse.NAME, this.evaluationGroup);;
 
 	}
 
@@ -130,7 +118,7 @@ export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 		//----------------------------------------
 		// Check for missing target
 		if(this.targetCommand == null) {
-			throw new Exception(CFWQueryCommandElse.COMMAND_NAME+": could not find a matching end or target for the elseif-block(else, elseif or end).");
+			throw new Exception(CFWQueryCommandElse.NAME+": could not find a matching end or target for the elseif-block(else, elseif or end).");
 		}
 
 	}
@@ -172,7 +160,7 @@ export class CFWQueryCommandElse extends _CFWQueryCommandFlowControl {
 
 				const evalResult = this.evaluationGroup.determineValue(record);
 
-				if(evalResult.getAsBoolean()) {
+				if(evalResult.asBoolean()) {
 					//if matches give to next command in pipeline
 					this.outQueue.add(record);
 				}else {

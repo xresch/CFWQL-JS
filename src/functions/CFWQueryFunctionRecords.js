@@ -14,8 +14,15 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryFunctionRecords extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "records";
+	static NAME = "records";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to create an array of records.";
+	static SYNTAX = this.NAME+"(condition)";
+	static SYNTAX_DETAILS =
+		`<ul>
+		<li><b>condition:&nbsp;</b>(Optional) A boolean or condition to filter records. Records will be added to the aggregation if true.</li>
+</ul>
+`;
 
 	valuesList = new ArrayList();
 	isAggregated = false;
@@ -23,32 +30,7 @@ export class CFWQueryFunctionRecords extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionRecords.FUNCTION_NAME+"(condition)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to create an array of records.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 `<ul>
-		<li><b>condition:&nbsp;</b>(Optional) A boolean or condition to filter records. Records will be added to the aggregation if true.</li>
-</ul>
-`
-		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -65,13 +47,13 @@ export class CFWQueryFunctionRecords extends CFWQueryFunction {
 		let doAdd = true;
 
 		if(parameters.size() > 0) {
-			doAdd = parameters.get(0).getAsBoolean();
+			doAdd = parameters.get(0).asBoolean();
 		}
 
 		//---------------------------
 		// Add Condition
 		if(doAdd) {
-			this.valuesList.add(QueryPartValue.newFromJsonElement(object.getWrappedObject()));
+			this.valuesList.add(QueryPartValue.ofJson(object.getWrappedObject()));
 		}
 
 	}
@@ -89,11 +71,11 @@ export class CFWQueryFunctionRecords extends CFWQueryFunction {
 			let doReturn = true;
 
 			if(parameters.size() > 0) {
-				doReturn = parameters.get(0).getAsBoolean();
+				doReturn = parameters.get(0).asBoolean();
 			}
 
 			if(doReturn) {
-				return QueryPartValue.newFromJsonElement(object.getWrappedObject().deepCopy());
+				return QueryPartValue.ofJson(object.getWrappedObject().deepCopy());
 			}else {
 				return QueryPartValue.newNull();
 			}
@@ -109,7 +91,7 @@ export class CFWQueryFunctionRecords extends CFWQueryFunction {
 		}
 
 		this.valuesList = new ArrayList(); // reset values
-		return QueryPartValue.newFromJsonElement(array);
+		return QueryPartValue.ofJson(array);
 
 	}
 }

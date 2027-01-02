@@ -16,35 +16,17 @@ import { CFWQuerySourceWeb } from "../sources/CFWQuerySourceWeb.js";
 
 export class CFWQueryFunctionSourceWebResponse extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "sourceWebResponse";
+	static NAME = "sourceWebResponse";
 	static TAGS = ["coding", "general"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionSourceWebResponse.FUNCTION_NAME+"()";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the last response of the source web.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p>This function doesn't take any parameters.</p>"
-			;
-	}
+	static SUMMARY = "Returns the last response of the source web.";
+	static SYNTAX = this.NAME+"()";
+	static SYNTAX_DETAILS = "<p>This function doesn't take any parameters.</p>";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureWebExtensions.PACKAGE_RESOURCES, "function_"+CFWQueryFunctionSourceWebResponse.FUNCTION_NAME+".html");
+		return CFW.Files.readPackageResource(FeatureWebExtensions.PACKAGE_RESOURCES, "function_"+CFWQueryFunctionSourceWebResponse.NAME+".html");
 	}
 
 

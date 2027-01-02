@@ -188,7 +188,7 @@ export class CFWQueryExecutor {
 			//-----------------------------------
 			// Get Parameter Commands
 			const commands = parser.parseQuerySpecificCommands(
-					  CFWQueryCommandParamDefaults.COMMAND_NAME
+					  CFWQueryCommandParamDefaults.NAME
 					, CFWQueryCommandParamDefaults.COMMAND_NAME_ALIAS
 				);
 
@@ -204,7 +204,7 @@ export class CFWQueryExecutor {
 						const paramName = assignment.getLeftSideAsString(null);
 						let paramValue = assignment.getRightSide().getOriginalQueryText();
 						paramValue = JavaRegex.replaceAll(paramValue, "^[\"'`]|[\"'`]$", "");
-						defaultParamsObject.addProperty(paramName, paramValue);
+						defaultParamsObject.addProp(paramName, paramValue);
 					}
 				}
 			}
@@ -441,7 +441,7 @@ export class CFWQueryExecutor {
 
 		//============================================
 		// Add Formatting
-		debugState.getDisplaySettings().addProperty("download", true);
+		debugState.getDisplaySettings().addProp("download", true);
 		try {
 			CFWQueryCommandFormatField.addFormatterByName(debugState.getQueryContext(), "VALUE", FieldFormatterName.WHITESPACE.toString());
 
@@ -455,5 +455,4 @@ export class CFWQueryExecutor {
 
 		return resultArray;
 	}
-
 }

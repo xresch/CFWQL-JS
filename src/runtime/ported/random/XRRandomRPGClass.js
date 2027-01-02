@@ -38,41 +38,25 @@ export class RGPClassData {
         /****************************************************************
          *
          ****************************************************************/
-        getStat(stat) {
-
-            return this._stats.getOrDefault( stat.toUpperCase(), 0);
-        }
-
-        /****************************************************************
-         *
-         ****************************************************************/
-        getFormula(stat) {
-
-            return this._formulas.get(stat.toUpperCase());
-        }
-
-        /****************************************************************
-         *
-         ****************************************************************/
         toJsonObject() {
 
             const statsJson = new JsonObject();
 
-            this._stats.forEach( (key, value) => statsJson.addProperty(key, value) );
+            this._stats.forEach( (key, value) => statsJson.addProp(key, value) );
 
             const formulasJson = new JsonObject();
 
-            this._formulas.forEach( (key, value) => formulasJson.addProperty(key, value) );
+            this._formulas.forEach( (key, value) => formulasJson.addProp(key, value) );
 
             const json = new JsonObject();
 
-            json.addProperty("level", this._level);
-            json.addProperty("rarity", this._rarity.name());
-            json.addProperty("class", this._className);
-            json.addProperty("description", this._description);
-            json.addProperty("strengths", this._strengths);
-            json.addProperty("weaknesses", this._weaknesses);
-            json.addProperty("rarityMultiplier", JavaDouble.box(this._rarity.multiplier()));
+            json.addProp("level", this._level);
+            json.addProp("rarity", this._rarity.name());
+            json.addProp("class", this._className);
+            json.addProp("description", this._description);
+            json.addProp("strengths", this._strengths);
+            json.addProp("weaknesses", this._weaknesses);
+            json.addProp("rarityMultiplier", JavaDouble.box(this._rarity.multiplier()));
             json.add("stats", statsJson);
             json.add("formulas", formulasJson);
 
@@ -82,25 +66,18 @@ export class RGPClassData {
         /****************************************************************
          *
          ****************************************************************/
-        toJsonObjectFlat() {
-            return this.appendToJsonObject(new JsonObject());
-        }
-
-        /****************************************************************
-         *
-         ****************************************************************/
         appendToJsonObject(json) {
 
-        	json.addProperty("level", this._level);
-        	json.addProperty("rarity", this._rarity.name());
-            json.addProperty("class", this._className);
-            json.addProperty("description", this._description);
-            json.addProperty("strengths", this._strengths);
-            json.addProperty("weaknesses", this._weaknesses);
-            json.addProperty("rarityMultiplier", JavaDouble.box(this._rarity.multiplier()));
+        	json.addProp("level", this._level);
+        	json.addProp("rarity", this._rarity.name());
+            json.addProp("class", this._className);
+            json.addProp("description", this._description);
+            json.addProp("strengths", this._strengths);
+            json.addProp("weaknesses", this._weaknesses);
+            json.addProp("rarityMultiplier", JavaDouble.box(this._rarity.multiplier()));
 
-            this._stats.forEach( (key, value) => json.addProperty(key, value) );
-            this._formulas.forEach( (key, value) => json.addProperty("MATH_"+key, value) );
+            this._stats.forEach( (key, value) => json.addProp(key, value) );
+            this._formulas.forEach( (key, value) => json.addProp("MATH_"+key, value) );
 
             return json;
         }
@@ -246,27 +223,6 @@ export class XRRandomRPGClass extends JavaEnum {
         return this.description;
     }
 
-    getStrengths() {
-        return this.strengths;
-    }
-
-    getWeaknesses() {
-        return this.weaknesses;
-    }
-
-    getLevelOneStats() {
-        return new LinkedHashMap(this.baseStats);
-    }
-
-    getAllFormulas() {
-        return new LinkedHashMap(this.formulas);
-    }
-
-    getFormula(stat) {
-        return this.formulas.get(stat.toUpperCase());
-    }
-
-
     /****************************************************************
      *
      ****************************************************************/
@@ -307,5 +263,4 @@ export class XRRandomRPGClass extends JavaEnum {
                 this.formulas
         );
     }
-
 }

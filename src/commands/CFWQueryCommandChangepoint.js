@@ -17,8 +17,20 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 
-	static COMMAND_NAME = "changepoint";
+	static NAME = "changepoint";
 	static TAGS = ["analytics"];
+	static SUMMARY = "Detects changepoints int time series.";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
+		+"<li><b>field:&nbsp;</b>Name of the field which contains the value changepoints should be detected in.</li>"
+		+"<li><b>name:&nbsp;</b>The name of the target field to store the detected changepoints. (Default: name+'_changepoint')</li>"
+		+"<li><b>period:&nbsp;</b>The number of datapoints used for the changepoint detection. (Default: 10)</li>"
+		+"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
+		+"<li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li>"
+		+"</ul>";
+
 	static MINUS_ONE = new BigDecimal(-1);
 
 	/** The deviation inside of the windows is smaller than the deviation of the whole period. With this
@@ -37,35 +49,6 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 	period = null;
 	sensitivity = null;
 	windowSize = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Detects changepoints int time series.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandChangepoint.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value changepoints should be detected in.</li>"
-			  +"<li><b>name:&nbsp;</b>The name of the target field to store the detected changepoints. (Default: name+'_changepoint')</li>"
-			  +"<li><b>period:&nbsp;</b>The number of datapoints used for the changepoint detection. (Default: 10)</li>"
-			  +"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
-			  +"<li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li>"
-			  +"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -99,14 +82,14 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 					const fieldnames = assignmentValue.getAsStringArray();
 					this.groupByFieldnames.addAll(fieldnames);
 				}
-				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "sensitivity")) {	this.sensitivity = assignmentValue.getAsBigDecimal(); }
+				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.asString(); }
+				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "sensitivity")) {	this.sensitivity = assignmentValue.asDecimal(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandChangepoint.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+					throw new ParseException(CFWQueryCommandChangepoint.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 				}
 
 			}
@@ -172,8 +155,8 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 
 					const record = group.get(i);
 
-					const valuePart = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
-					const value = valuePart.getAsBigDecimal();
+					const valuePart = QueryPartValue.ofJson(record.get(this.fieldname));
+					const value = valuePart.asDecimal();
 
 					//---------------------------
 					// Check Nulls
@@ -196,8 +179,8 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 
 					const record = group.get(k);
 
-					const valuePart = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
-					let value = valuePart.getAsBigDecimal();
+					const valuePart = QueryPartValue.ofJson(record.get(this.fieldname));
+					let value = valuePart.asDecimal();
 
 					//---------------------------
 					// Handle Nulls
@@ -236,7 +219,7 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 					//---------------------------
 					// Evaluate
 					const recordAtCenter = group.get(windowCenter);
-					recordAtCenter.addProperty(this.name, false);
+					recordAtCenter.addProp(this.name, false);
 
 					const isNear = strongest != null && windowCenter - strongest.index < this.windowSize;
 
@@ -250,10 +233,10 @@ export class CFWQueryCommandChangepoint extends CFWQueryCommand {
 					// difference, which is the first record after the change.
 					if(strongest != null && strongest.meanDiff.signum() === meanDiff.signum()) {
 						if(meanDiff.abs().compareTo(strongest.meanDiff.abs()) <= 0) { continue; }
-						strongest.record.addProperty(this.name, false);
+						strongest.record.addProp(this.name, false);
 					}
 
-					recordAtCenter.addProperty(this.name, true);
+					recordAtCenter.addProp(this.name, true);
 					strongest = { record: recordAtCenter, index: windowCenter, meanDiff: meanDiff };
 				}
 

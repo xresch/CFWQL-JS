@@ -14,36 +14,19 @@ import { DateTimeFormatter, LocalDate } from "../runtime/java/JavaTime.js";
 
 export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "timeformat";
+	static NAME = "timeformat";
 	static TAGS = ["time"];
+	static SUMMARY = "Returns time formatted as a string.";
+	static SYNTAX = this.NAME+"(format, epochMillis, useUTC)";
+	static SYNTAX_DETAILS =
+		 "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have.</p>"
+		+"<p><b>epochMillis:&nbsp;</b>(Optional)The time to be formatted in epoch milliseconds.</p>"
+		+"<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.";
 
 	now = LocalDate.now();
 	formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 	formattedDate = this.now.format(this.formatter);
 	parsedDate = LocalDate.parse(this.formattedDate, this.formatter);
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionTimeFormat.FUNCTION_NAME+"(format, epochMillis, useUTC)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns time formatted as a string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have.</p>"
-			  +"<p><b>epochMillis:&nbsp;</b>(Optional)The time to be formatted in epoch milliseconds.</p>"
-			  +"<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC."
-			;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -65,7 +48,7 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 		// Get dateformat
 		const formatValue = parameters.get(0);
 		if(formatValue.isString()) {
-			dateformat = formatValue.getAsString();
+			dateformat = formatValue.asString();
 		} else {
 			return QueryPartValue.newNull();
 		}
@@ -76,7 +59,7 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 
 		if(paramCount >= 2) {
 			const epochValue = parameters.get(1);
-			if(epochValue.isNumberOrNumberString()) {
+			if(epochValue.isNumeric()) {
 				epochMillis = epochValue.getAsLong();
 			} else {
 				return QueryPartValue.newNull();
@@ -86,8 +69,8 @@ export class CFWQueryFunctionTimeFormat extends CFWQueryFunction {
 			// Get useUTC
 			if(paramCount >= 3) {
 				const useUTCValue = parameters.get(2);
-				if(useUTCValue.isBoolOrBoolString()) {
-					useUTC = useUTCValue.getAsBoolean();
+				if(useUTCValue.isBoolLike()) {
+					useUTC = useUTCValue.asBoolean();
 				}
 			}
 		}

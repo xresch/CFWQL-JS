@@ -11,45 +11,24 @@ import { CFWQueryCommandFormatField } from "./CFWQueryCommandFormatField.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList, HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandFormatLink extends CFWQueryCommand {
 
-	static COMMAND_NAME = "formatlink";
+	static NAME = "formatlink";
 	static TAGS = ["format"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandFormatLink.name);
+	static SUMMARY = "Formats the specified fields as links.";
+	static SYNTAX = this.NAME+" <fieldname>=<url> [, <fieldname>=<url> ...] newtab=<newtab> style=<style>";
+	static SYNTAX_DETAILS =
+		 "<p><b>fieldname:&nbsp;</b>The  name of the field that should me made into a link.</p>"
+		+"<p><b>url:&nbsp;</b>The URL that should be opened by the link.</p>"
+		+"<p><b>newtab:&nbsp;</b>Define if the URL should be opened in a new tab (Default:true).</p>"
+		+"<p><b>style:&nbsp;</b>Defines the CSS style for the link (Default:null).</p>";
 
 	assignmentParts = new ArrayList();
 	newtabPart = null;
 	stylePart = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Formats the specified fields as links.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandFormatLink.COMMAND_NAME+" <fieldname>=<url> [, <fieldname>=<url> ...] newtab=<newtab> style=<style>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldname:&nbsp;</b>The  name of the field that should me made into a link.</p>"
-			  +"<p><b>url:&nbsp;</b>The URL that should be opened by the link.</p>"
-			  +"<p><b>newtab:&nbsp;</b>Define if the URL should be opened in a new tab (Default:true).</p>"
-			  +"<p><b>style:&nbsp;</b>Defines the CSS style for the link (Default:null).</p>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -77,7 +56,7 @@ export class CFWQueryCommandFormatLink extends CFWQueryCommand {
 				}
 
 			}else {
-				parser.throwParseException(CFWQueryCommandFormatLink.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
+				parser.failAt(CFWQueryCommandFormatLink.NAME+": Only parameters(key=value) are allowed.", currentPart);
 			}
 		}
 
@@ -121,7 +100,7 @@ export class CFWQueryCommandFormatLink extends CFWQueryCommand {
 				const url = assignment.getRightSide()
 										.determineValue(record)
 										.convertFieldnameToFieldvalue(record)
-										.getAsString();
+										.asString();
 
 				//-------------------------------------
 				// Iterate Fieldnames
@@ -145,16 +124,16 @@ export class CFWQueryCommandFormatLink extends CFWQueryCommand {
 					// Create object for Special Formatter
 					const specialObject = new JsonObject();
 					let newtab = true;
-					if(this.newtabPart != null) { newtab = this.newtabPart.determineValue(record).getAsBoolean(); }
+					if(this.newtabPart != null) { newtab = this.newtabPart.determineValue(record).asBoolean(); }
 
 					let style = null;
-					if(this.stylePart != null) { style = this.stylePart.determineValue(record).getAsString(); }
+					if(this.stylePart != null) { style = this.stylePart.determineValue(record).asString(); }
 
-					specialObject.addProperty("format", "link");
-					specialObject.addProperty("label", label);
-					specialObject.addProperty("url", url);
-					specialObject.addProperty("newtab", newtab);
-					specialObject.addProperty("style", style);
+					specialObject.addProp("format", "link");
+					specialObject.addProp("label", label);
+					specialObject.addProp("url", url);
+					specialObject.addProp("newtab", newtab);
+					specialObject.addProp("style", style);
 
 					//-------------------------------------
 					// Replace Value

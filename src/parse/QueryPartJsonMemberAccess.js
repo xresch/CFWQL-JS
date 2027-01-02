@@ -144,7 +144,7 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 				const array = (this.rightside);
 				if(array.size() === 1 ) {
 					const indexValue = array.getAsParts().get(0).determineValue(rootObject);
-					if(indexValue.isNumberOrNumberString()) {
+					if(indexValue.isNumeric()) {
 						return functionResult;
 					}
 				}
@@ -153,7 +153,7 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 
 		//----------------------------------
 		// All Other Cases
-		return QueryPartValue.newFromJsonElement( this.accessMemberRecursively(rootObject, currentElement) );
+		return QueryPartValue.ofJson( this.accessMemberRecursively(rootObject, currentElement) );
 
 	}
 
@@ -223,7 +223,7 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 
 				const arrayExpression = this.leftside;
 				nextElement = arrayExpression.getElementOfJsonArray(
-					object, currentElement.getAsJsonArray()
+					object, currentElement.asArray()
 				);
 			}
 
@@ -231,8 +231,8 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 			// JsonObject: access with object.fieldname
 			else if(currentElement.isJsonObject() && !(this.leftside instanceof QueryPartArray) ) {
 
-				const jsonObject = currentElement.getAsJsonObject();
-				const memberName = (this.leftside).determineValue(object).getAsString();
+				const jsonObject = currentElement.asObject();
+				const memberName = (this.leftside).determineValue(object).asString();
 
 				if(jsonObject.has(memberName)) {
 
@@ -274,7 +274,7 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 			}else {
 				if(nextElement.isJsonArray() && (this.rightside instanceof QueryPartArray) ){
 					const valueOfMember = (this.rightside).getElementOfJsonArray(
-							object, nextElement.getAsJsonArray()
+							object, nextElement.asArray()
 						);
 
 					return valueOfMember;
@@ -282,7 +282,7 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 				//--------------------------
 				// JsonObject: access member with object.membername
 				}else if(nextElement.isJsonObject() && !(this.rightside instanceof QueryPartArray) ) {
-					const valueOfMember = nextElement.getAsJsonObject().get(this.rightside.determineValue(object).getAsString());
+					const valueOfMember = nextElement.asObject().get(this.rightside.determineValue(object).asString());
 					return valueOfMember;
 				}
 				//--------------------------
@@ -304,7 +304,7 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 	 *
 	 ******************************************************************************************************/
 	getMemberByFieldnameInArray(rootObject, theElement, partsArray) {
-		const jsonObject = theElement.getAsJsonObject();
+		const jsonObject = theElement.asObject();
 
 		if(partsArray.isEmpty()) {
 			return JsonNull.INSTANCE;
@@ -314,7 +314,7 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 			if(memberNamePart instanceof QueryPartValue) {
 
 				const memberNameValue = (memberNamePart).convertFieldnameToFieldvalue(rootObject);
-				const memberName = memberNameValue.getAsString();
+				const memberName = memberNameValue.asString();
 
 				if(memberName != null && jsonObject.has(memberName)) {
 					theElement = jsonObject.get(memberName);
@@ -373,14 +373,14 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 			// Handle JsonArray
 			const arrayExpression = this.leftside;
 			nextElement = arrayExpression.getElementOfJsonArray(
-					object, currentElement.getAsJsonArray()
+					object, currentElement.asArray()
 			);
 
 			//---------------------------
 			//Create if not exists
 			if(nextElement == null || nextElement.isJsonNull()) {
 				nextElement = this.createNextElementInHierarchy();
-				currentElement.getAsJsonArray().add(nextElement);
+				currentElement.asArray().add(nextElement);
 			}
 
 		}
@@ -388,8 +388,8 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 		else if(currentElement.isJsonObject() && !(this.leftside instanceof QueryPartArray) ) {
 			//--------------------------
 			// Handle JsonObject
-			const jsonObject = currentElement.getAsJsonObject();
-			const memberName = (this.leftside).getAsString();
+			const jsonObject = currentElement.asObject();
+			const memberName = (this.leftside).asString();
 
 			if(jsonObject.has(memberName)) {
 				nextElement = jsonObject.get(memberName);
@@ -429,7 +429,7 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 
 					if(arrayPart.isIndex(object)) {
 						const index = arrayPart.getIndex(object);
-						const array = nextElement.getAsJsonArray();
+						const array = nextElement.asArray();
 						if(array.size() > 0 && index < array.size()) {
 							array.set(index, valueToSet);
 						}else {
@@ -442,8 +442,8 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 					}
 
 				}else if(nextElement.isJsonObject() && !(this.rightside instanceof QueryPartArray) ) {
-					const newMemberName = this.rightside.determineValue(object).getAsString();
-					nextElement.getAsJsonObject()
+					const newMemberName = this.rightside.determineValue(object).asString();
+					nextElement.asObject()
 						.add(newMemberName, valueToSet);
 					return true;
 				}
@@ -480,7 +480,7 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 
 		const debugObject = new JsonObject();
 
-		debugObject.addProperty(QueryPart.FIELD_PARTTYPE, "JsonMemberAccess");
+		debugObject.addProp(QueryPart.FIELD_PARTTYPE, "JsonMemberAccess");
 		debugObject.add("leftside", this.leftside.createDebugObject(object));
 		debugObject.add("rightside", this.rightside.createDebugObject(object));
 
@@ -500,6 +500,4 @@ export class QueryPartJsonMemberAccess extends QueryPart {
 		if(this.rightside != null) {	this.rightside.setParentCommand(parent); }
 
 	}
-
-
 }

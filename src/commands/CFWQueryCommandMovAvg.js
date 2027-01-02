@@ -15,8 +15,18 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandMovAvg extends CFWQueryCommand {
 
-	static COMMAND_NAME = "movavg";
+	static NAME = "movavg";
 	static TAGS = ["analytics", "statistics"];
+	static SUMMARY = "Calculates a moving average for the values of a field.";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
+		+"<li><b>field:&nbsp;</b>Name of the field which contains the value.</li>"
+		+"<li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: name+'_SMA').</li>"
+		+"<li><b>period:&nbsp;</b>The number of datapoints used for creating the moving average(Default: 10).</li>"
+		+"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
+		+"</ul>";
 
 	assignmentParts = new ArrayList();
 
@@ -30,34 +40,6 @@ export class CFWQueryCommandMovAvg extends CFWQueryCommand {
 	precision = null;
 	period = null;
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Calculates a moving average for the values of a field.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandMovAvg.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value.</li>"
-			  +"<li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: name+'_SMA').</li>"
-			  +"<li><b>period:&nbsp;</b>The number of datapoints used for creating the moving average(Default: 10).</li>"
-			  +"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
-			  +"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -91,13 +73,13 @@ export class CFWQueryCommandMovAvg extends CFWQueryCommand {
 					const fieldnames = assignmentValue.getAsStringArray();
 					this.groupByFieldnames.addAll(fieldnames);
 				}
-				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.getAsInteger(); }
+				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.asString(); }
+				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.asInteger(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandMovAvg.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+					throw new ParseException(CFWQueryCommandMovAvg.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 				}
 
 			}
@@ -123,7 +105,7 @@ export class CFWQueryCommandMovAvg extends CFWQueryCommand {
 		//boolean printed = false;
 		while(this.keepPolling()) {
 			const record = this.inQueue.poll();
-			const value = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
+			const value = QueryPartValue.ofJson(record.get(this.fieldname));
 
 			//----------------------------
 			// Create Group String
@@ -136,11 +118,11 @@ export class CFWQueryCommandMovAvg extends CFWQueryCommand {
 			}
 
 			const mathPeriodic = this.periodicMap.get(groupID);
-			const big = value.getAsBigDecimal();
+			const big = value.asDecimal();
 
 			const movavg = mathPeriodic.calcMovAvg(big);
 
-			record.addProperty(this.name, movavg);
+			record.addProp(this.name, movavg);
 
 			this.outQueue.add(record);
 

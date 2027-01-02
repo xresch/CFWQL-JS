@@ -13,29 +13,11 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 
 export class CFWQueryFunctionSourcepage extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "sourcepage";
+	static NAME = "sourcepage";
 	static TAGS = ["coding", "general"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionSourcepage.FUNCTION_NAME+"()";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the current page value of the source as a string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p>This function doesn't take any parameters.</p>"
-			;
-	}
+	static SUMMARY = "Returns the current page value of the source as a string.";
+	static SYNTAX = this.NAME+"()";
+	static SYNTAX_DETAILS = "<p>This function doesn't take any parameters.</p>";
 
 	/***********************************************************************************************
 	 *

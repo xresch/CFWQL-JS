@@ -12,8 +12,11 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 
 export class CFWQueryFunctionMax extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "max";
+	static NAME = "max";
 	static TAGS = ["aggregation"];
+	static SUMMARY = "Aggregation function to find the maximum value.";
+	static SYNTAX = this.NAME+"(valueOrFieldname)";
+	static SYNTAX_DETAILS = "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</p>";
 
 	max = null;
 	isAggregated = false;
@@ -21,28 +24,7 @@ export class CFWQueryFunctionMax extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionMax.FUNCTION_NAME+"(valueOrFieldname)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to find the maximum value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname.</p>"
-			;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -52,9 +34,9 @@ export class CFWQueryFunctionMax extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	addValueToAggregation(value) {
 
-		if(value.isNumberOrNumberString()) {
+		if(value.isNumeric()) {
 
-			const decimal = value.getAsBigDecimal();
+			const decimal = value.asDecimal();
 
 			if(this.max == null ) {
 				this.max = decimal;
@@ -111,24 +93,24 @@ export class CFWQueryFunctionMax extends CFWQueryFunction {
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 
 					//Be lazy, use QueryPart for conversion
-					const value = QueryPartValue.newFromJsonElement(array.get(i));
+					const value = QueryPartValue.ofJson(array.get(i));
 					this.addValueToAggregation(value);
 				}
 				return this.getMaximum();
 
 			}else if(param.isJsonObject()) {
 
-				for(const entry of param.getAsJsonObject().entrySet()){
-					const value = QueryPartValue.newFromJsonElement(entry.getValue());
+				for(const entry of param.asObject().entrySet()){
+					const value = QueryPartValue.ofJson(entry.getValue());
 					this.addValueToAggregation(value);
 				}
 				return this.getMaximum();
-			}else if(param.isNumberOrNumberString()) {
+			}else if(param.isNumeric()) {
 
 				this.addValueToAggregation(param);
 				return this.getMaximum();

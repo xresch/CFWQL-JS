@@ -12,43 +12,22 @@ import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { CFWQueryResultList } from "../core/CFWQueryResultList.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { HashSet } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandResultCopy extends CFWQueryCommand {
 
-	static COMMAND_NAME = "resultcopy";
+	static NAME = "resultcopy";
 	static TAGS = ["coding"];
+	static SUMMARY = "Creates a copy of completed results of previous queries.";
+	static SYNTAX = this.NAME+" <resultname> [, <resultname>, <resultname>...]";
+	static SYNTAX_DETAILS = "<p><b>resultname:&nbsp;</b>(Optional) Names of the results to be copied. Names are set with metadata command. If none is given, all are copied.</p>";
 
 	parts = null;
-
-	static logger = CFWLog.getLogger(CFWQueryCommandResultCopy.name);
 
 	source = null;
 	resultnames = new HashSet();
 
 	encounters = new HashSet();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates a copy of completed results of previous queries.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandResultCopy.COMMAND_NAME+" <resultname> [, <resultname>, <resultname>...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>resultname:&nbsp;</b>(Optional) Names of the results to be copied. Names are set with metadata command. If none is given, all are copied.</p>";
-	}
 
 	/***********************************************************************************************
 	 *
@@ -61,20 +40,20 @@ export class CFWQueryCommandResultCopy extends CFWQueryCommand {
 			if(part instanceof QueryPartAssignment) {
 				// just take whatever assignment comes in, support name = bla
 				const assignment = part;
-				this.resultnames.add(assignment.getRightSide().determineValue(null).getAsString() );
+				this.resultnames.add(assignment.getRightSide().determineValue(null).asString() );
 			}else if(part instanceof QueryPartArray) {
 				const array = part;
 
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.resultnames.add(element.getAsString());
+						this.resultnames.add(element.asString());
 					}
 				}
 			}else {
 				const value = part.determineValue(null);
 				if(!value.isNull()) {
-					this.resultnames.add(value.getAsString());
+					this.resultnames.add(value.asString());
 				}
 			}
 		}

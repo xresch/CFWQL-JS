@@ -10,15 +10,12 @@
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { AutocompleteList } from "../core/autocomplete/AutocompleteList.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandChart extends CFWQueryCommand {
 
-	static COMMAND_NAME = "chart";
+	static NAME = "chart";
 	static TAGS = ["format"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandChart.name);
 
 	assignmentParts = new ArrayList();
 
@@ -94,6 +91,9 @@ export class CFWQueryCommandChart extends CFWQueryCommand {
 	+"<p><b>multichartcolumns:&nbsp;</b> Number of columns for multi chart display.</p>"
 	+"<p><b>zoom:&nbsp;</b> Toggle if the chart can be zoomed(Default: true).</p>"
 	+"<p><b>zoomrefresh:&nbsp;</b> Toggle if zooming should trigger refreshing, like setting the timeframe and reloading a dashboard. (Default: false).</p>";
+	static SUMMARY = "Creates a chart from the results.";
+	static SYNTAX = this.NAME + this.DESCIRPTION_SYNTAX;
+	static SYNTAX_DETAILS = this.DESCRIPTION_SYNTAX_DETAILS;
 
 
 	/***********************************************************************************************
@@ -102,27 +102,6 @@ export class CFWQueryCommandChart extends CFWQueryCommand {
 	constructor(parent) {
 		super(parent);
 		this.isManipulativeCommand(false);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates a chart from the results.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandChart.COMMAND_NAME + CFWQueryCommandChart.DESCIRPTION_SYNTAX;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return CFWQueryCommandChart.DESCRIPTION_SYNTAX_DETAILS;
 	}
 
 	/***********************************************************************************************
@@ -188,7 +167,7 @@ export class CFWQueryCommandChart extends CFWQueryCommand {
 		//--------------------------------------
 		// Do this here to make the command removable for command 'mimic'
 		const displaySettings = this.getParent().getContext().getDisplaySettings();
-		displaySettings.addProperty("as", "chart");
+		displaySettings.addProp("as", "chart");
 
 		for(const assignment of this.assignmentParts) {
 
@@ -198,9 +177,9 @@ export class CFWQueryCommandChart extends CFWQueryCommand {
 
 			if(valuePart.isString()) {
 
-				let value = valuePart.getAsString();
+				let value = valuePart.asString();
 				value = CFW.Security.sanitizeHTML(value);
-				displaySettings.addProperty(propertyName, value);
+				displaySettings.addProp(propertyName, value);
 			}else {
 				valuePart.addToJsonObject(propertyName, displaySettings);
 			}

@@ -12,29 +12,11 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 
 export class CFWQueryFunctionClone extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "clone";
+	static NAME = "clone";
 	static TAGS = ["arrays", "objects"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionClone.FUNCTION_NAME+"(valueOrFieldname)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a clone of an array or JSON object.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value to get create a clone from.</p>"
-			;
-	}
+	static SUMMARY = "Returns a clone of an array or JSON object.";
+	static SYNTAX = this.NAME+"(valueOrFieldname)";
+	static SYNTAX_DETAILS = "<p><b>valueOrFieldname:&nbsp;</b>The value to get create a clone from.</p>";
 
 	/***********************************************************************************************
 	 *

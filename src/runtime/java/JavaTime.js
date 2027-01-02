@@ -223,7 +223,6 @@ export class TimeZone {
 
 	getOffset(epochMillis) { return this.zoneId.getOffset(epochMillis); }
 	toZoneId() { return this.zoneId; }
-	getID() { return this.zoneId.getId(); }
 }
 
 //#############################################################################################################
@@ -233,7 +232,6 @@ export class Duration {
 
 	constructor(millis) { this.millis = millis; }
 	static between(start, end) { return new Duration(end.toEpochMilli() - start.toEpochMilli()); }
-	static ofMillis(millis) { return new Duration(millis); }
 	toMillis() { return Math.trunc(this.millis); }
 }
 
@@ -279,8 +277,6 @@ export class Instant {
 
 	/** The unit is optional, default is milliseconds. */
 	minus(amount, unit = ChronoUnit.MILLIS) { return new Instant(this.epochMillis - amount * unit.millis); }
-	plus(amount, unit = ChronoUnit.MILLIS) { return new Instant(this.epochMillis + amount * unit.millis); }
-
 	atZone(zone) { return new ZonedDateTime(this.epochMillis, zone); }
 	toString() { return new Date(this.epochMillis).toISOString(); }
 }
@@ -306,8 +302,6 @@ export class ZonedDateTime {
 	getMinute() { return this.local.getUTCMinutes(); }
 	getSecond() { return this.local.getUTCSeconds(); }
 	getNano() { return this.local.getUTCMilliseconds() * 1000000; }
-	getZone() { return this.zone; }
-	toInstant() { return new Instant(this.epochMillis); }
 	toEpochMilli() { return this.epochMillis; }
 	format(formatter) { return formatter.format(this); }
 	toString() { return DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXXX").format(this); }
@@ -348,7 +342,6 @@ export class JavaDate {
 
 	constructor(epochMillis = Date.now()) { this.epochMillis = epochMillis; }
 	getTime() { return this.epochMillis; }
-	toInstant() { return new Instant(this.epochMillis); }
 	compareTo(other) { return Math.sign(this.epochMillis - other.epochMillis); }
 	equals(other) { return other instanceof JavaDate && other.epochMillis === this.epochMillis; }
 	hashCode() { return Number(BigInt.asIntN(32, BigInt(this.epochMillis) ^ (BigInt.asUintN(64, BigInt(this.epochMillis)) >> 32n))); }
@@ -400,8 +393,6 @@ export class Calendar {
 
 	setTimeZone(timeZone) { this.zone = timeZone.toZoneId(); this.setTimeInMillis(this.epochMillis); }
 	getTime() { return new JavaDate(this.getTimeInMillis()); }
-	setTime(date) { this.setTimeInMillis(date.getTime()); }
-
 	getTimeInMillis() {
 		this.complete();
 		return this.epochMillis;

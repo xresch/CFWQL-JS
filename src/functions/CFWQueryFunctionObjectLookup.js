@@ -13,33 +13,15 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionObjectLookup extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "objectLookup";
+	static NAME = "objectLookup";
 	static TAGS = ["coding", "objects"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionObjectLookup.FUNCTION_NAME+"(object, key)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the value associated with the key, or null of not found.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>object:&nbsp;</b>The object where to look.</li>"
-			  +"<li><b>key:&nbsp;</b>The key to lookup.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Returns the value associated with the key, or null of not found.";
+	static SYNTAX = this.NAME+"(object, key)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>object:&nbsp;</b>The object where to look.</li>"
+		+"<li><b>key:&nbsp;</b>The key to lookup.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -51,14 +33,14 @@ export class CFWQueryFunctionObjectLookup extends CFWQueryFunction {
 		if(parameters.size() >= 2) {
 
 			const value = parameters.get(0);
-			const key = parameters.get(1).getAsString();
+			const key = parameters.get(1).asString();
 
 			if( ! value.isJsonObject()) { return QueryPartValue.newNull(); }
 
-			const paramObject = value.getAsJsonObject();
+			const paramObject = value.asObject();
 
 			if(paramObject.has(key)) {
-				return QueryPartValue.newFromJsonElement( paramObject.get(key) );
+				return QueryPartValue.ofJson( paramObject.get(key) );
 			}
 
 		}

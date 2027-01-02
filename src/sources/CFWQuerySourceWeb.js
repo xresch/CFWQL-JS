@@ -21,6 +21,8 @@ import { JsonTimerangeChecker } from "../runtime/ported/JsonTimerangeChecker.js"
 
 export class CFWQuerySourceWeb extends CFWQuerySource {
 
+	static SUMMARY = "Takes http parameters as input and loads data from a Web API.";
+
 	static PARAM_METHOD = "method";
 	static PARAM_URL = "url";
 	static PARAM_HEADERS = "headers";
@@ -52,13 +54,6 @@ export class CFWQuerySourceWeb extends CFWQuerySource {
 	 ******************************************************************/
 	uniqueName() {
 		return "web";
-	}
-
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	descriptionShort() {
-		return "Takes http parameters as input and loads data from a Web API.";
 	}
 
 	/******************************************************************
@@ -275,10 +270,10 @@ export class CFWQuerySourceWeb extends CFWQuerySource {
 		const headersMap = new HashMap();
 
 		if(headersString != null && headersString.startsWith("{")) {
-			const headersObject = CFW.JSON.fromJson(headersString).getAsJsonObject();
+			const headersObject = CFW.JSON.fromJson(headersString).asObject();
 
 			for(const entry of headersObject.entrySet()) {
-				headersMap.put(entry.getKey(), entry.getValue().getAsString());
+				headersMap.put(entry.getKey(), entry.getValue().asString());
 			}
 		}
 
@@ -358,6 +353,4 @@ export class CFWQuerySourceWeb extends CFWQuerySource {
 		}
 
 	}
-
-
 }

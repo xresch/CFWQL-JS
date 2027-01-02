@@ -18,8 +18,11 @@ import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 
 export class CFWQueryCommandCrates extends CFWQueryCommand {
 
-	static COMMAND_NAME = "crates";
+	static NAME = "crates";
 	static TAGS = ["analytics", "statistics"];
+	static SUMMARY = "Adds a field to sort a record into a certain 'crate' or 'bin', which contains items with a similar values.";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+
 	static MINUS_ONE = new BigDecimal(-1);
 
 	assignmentParts = new ArrayList();
@@ -36,27 +39,13 @@ export class CFWQueryCommandCrates extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandCrates.COMMAND_NAME, "bin"];
+		return [CFWQueryCommandCrates.NAME, "bin"];
 	}
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Adds a field to sort a record into a certain 'crate' or 'bin', which contains items with a similar values.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandCrates.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return "<ul>"
 			  +"<li><b>by:&nbsp;</b>Name of the field which should be used for determining the crate.</li>"
 			  +"<li><b>type:&nbsp;</b>(Optional)The type of the evaluation, one of the following(Default: number):"
@@ -111,16 +100,16 @@ export class CFWQueryCommandCrates extends CFWQueryCommand {
 
 			if(assignmentName != null) {
 				assignmentName = assignmentName.trim().toLowerCase();
-				if		 ((assignmentName === "type")) {			this.type = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "by")) {			this.byFieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "step")) {			this.step = assignmentValue.getAsBigDecimal(); }
-				else if	 ((assignmentName === "multiplier")) {	this.multiplier = assignmentValue.getAsBigDecimal(); }
-				else if	 ((assignmentName === "timeunit")) {		this.timeunit = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "maxgroups")) {		this.maxgroups = assignmentValue.getAsInteger(); }
+				if		 ((assignmentName === "type")) {			this.type = assignmentValue.asString(); }
+				else if	 ((assignmentName === "by")) {			this.byFieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.asString(); }
+				else if	 ((assignmentName === "step")) {			this.step = assignmentValue.asDecimal(); }
+				else if	 ((assignmentName === "multiplier")) {	this.multiplier = assignmentValue.asDecimal(); }
+				else if	 ((assignmentName === "timeunit")) {		this.timeunit = assignmentValue.asString(); }
+				else if	 ((assignmentName === "maxgroups")) {		this.maxgroups = assignmentValue.asInteger(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandCrates.COMMAND_NAME+": Unsupported argument.", -1);
+					throw new ParseException(CFWQueryCommandCrates.NAME+": Unsupported argument.", -1);
 				}
 
 			}
@@ -138,7 +127,7 @@ export class CFWQueryCommandCrates extends CFWQueryCommand {
 
 		// the Java original never finishes with such a step
 		if(this.type === "alpha" && this.step.intValue() < 1) {
-			throw new ParseException(CFWQueryCommandCrates.COMMAND_NAME+": The parameter 'step' has to be 1 or greater for the type 'alpha'.", -1);
+			throw new ParseException(CFWQueryCommandCrates.NAME+": The parameter 'step' has to be 1 or greater for the type 'alpha'.", -1);
 		}
 
 		//------------------------------------------
@@ -159,13 +148,13 @@ export class CFWQueryCommandCrates extends CFWQueryCommand {
 				this.outQueue.add(record);
 			}else {
 
-				const value = QueryPartValue.newFromJsonElement(record.get(this.byFieldname));
+				const value = QueryPartValue.ofJson(record.get(this.byFieldname));
 
 				switch(this.type) {
 
-					case "number": 		record.addProperty(this.name, this.evaluateNumber(value));	break;
-					case "alpha": 		record.addProperty(this.name, this.evaluateAlpha(value));	break;
-					case "time": 		record.addProperty(this.name,this.evaluateTime(value));	break;
+					case "number": 		record.addProp(this.name, this.evaluateNumber(value));	break;
+					case "alpha": 		record.addProp(this.name, this.evaluateAlpha(value));	break;
+					case "time": 		record.addProp(this.name,this.evaluateTime(value));	break;
 
 				}
 
@@ -183,9 +172,9 @@ export class CFWQueryCommandCrates extends CFWQueryCommand {
 	evaluateNumber(value) {
 
 		let crateName = null;
-		if(value.isNumberOrNumberString()) {
+		if(value.isNumeric()) {
 
-			const number = value.getAsBigDecimal();
+			const number = value.asDecimal();
 			const isPositive = number.compareTo(BigDecimal.ZERO) !== -1;
 			let rangeStart = BigDecimal.ZERO;
 			let finalStep = this.step;
@@ -239,7 +228,7 @@ export class CFWQueryCommandCrates extends CFWQueryCommand {
 		let crateName = null;
 		if(!value.isNullOrEmptyString()) {
 
-			const stringValue = value.getAsString().toUpperCase();
+			const stringValue = value.asString().toUpperCase();
 			const firstChar = stringValue.charAt(0);
 
 			let rangeStart = 0;
@@ -277,7 +266,7 @@ export class CFWQueryCommandCrates extends CFWQueryCommand {
 	evaluateTime(value) {
 
 		let crateValue = null;
-		if(value.isNumberOrNumberString()) {
+		if(value.isNumeric()) {
 
 			const timeMillis = value.getAsLong();
 

@@ -191,5 +191,4 @@ export class CFWQueryFieldnameManager {
 		this.modifications.add( new FieldModification(ModificationType.CLEAR, null, null) );
 		return this;
 	}
-
 }

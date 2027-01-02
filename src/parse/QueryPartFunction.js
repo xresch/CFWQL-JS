@@ -141,7 +141,7 @@ export class QueryPartFunction extends QueryPart {
 
 		builder.append("(");
 			for(let i=0; i < this.functionParameters.size(); i++) {
-				builder.append(this.functionParameters.get(i).determineValue(null).getAsString());
+				builder.append(this.functionParameters.get(i).determineValue(null).asString());
 
 				if(i < this.functionParameters.size()-1) {
 					builder.append(",");
@@ -271,18 +271,11 @@ export class QueryPartFunction extends QueryPart {
 	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
-	getFunctionName() {
-		return this.functionName;
-	}
-
-	/******************************************************************************************************
-	 *
-	 ******************************************************************************************************/
 	createDebugObject(object) {
 
 		const debugObject = new JsonObject();
 
-		debugObject.addProperty(QueryPart.FIELD_PARTTYPE, "Function");
+		debugObject.addProp(QueryPart.FIELD_PARTTYPE, "Function");
 
 		let i = 0;
 		for(const part of this.functionParameters) {
@@ -310,6 +303,4 @@ export class QueryPartFunction extends QueryPart {
 		}
 
 	}
-
-
 }

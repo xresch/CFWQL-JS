@@ -13,32 +13,14 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionCoalesce extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "coalesce";
+	static NAME = "coalesce";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionCoalesce.FUNCTION_NAME+"(value1, value2, ...)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the first non-null value.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>value:&nbsp;</b>The values that are either null or not null.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Returns the first non-null value.";
+	static SYNTAX = this.NAME+"(value1, value2, ...)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>value:&nbsp;</b>The values that are either null or not null.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *

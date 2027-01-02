@@ -7,19 +7,22 @@
  *
  * @license MIT-License
  **************************************************************************************************************/
-import { CFWQueryCommandTop } from "./CFWQueryCommandTop.js";
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandSkip extends CFWQueryCommand {
 
-	static COMMAND_NAME = "skip";
+	static NAME = "skip";
 	static TAGS = ["filter"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandTop.name);
+	static SUMMARY = "Takes the first N records and ignores the rest.";
+	static SYNTAX = this.NAME+" [<recordsToSkip>] [first=<first>]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>recordsToSkip:&nbsp;</b>(Optional) The number of records to skip.(Default: 1) </li>"
+			+"<li><b>first:&nbsp;</b>(Optional) Set this to true to skip the first records instead of the last ones.(Default: false) </li>"
+		+"<ul>";
 
 	recordsToSkip = 1;
 	recordCounter = 1;
@@ -33,32 +36,6 @@ export class CFWQueryCommandSkip extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Takes the first N records and ignores the rest.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandSkip.COMMAND_NAME+" [<recordsToSkip>] [first=<first>]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<ul>"
-					+"<li><b>recordsToSkip:&nbsp;</b>(Optional) The number of records to skip.(Default: 1) </li>"
-					+"<li><b>first:&nbsp;</b>(Optional) Set this to true to skip the first records instead of the last ones.(Default: false) </li>"
-				+"<ul>"
-		);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
 	initializeAction() {
 		//------------------------------------------
 		// Get Fieldnames
@@ -67,20 +44,20 @@ export class CFWQueryCommandSkip extends CFWQueryCommand {
 			if(part instanceof QueryPartAssignment) {
 
 				const parameter = part;
-				const paramName = parameter.getLeftSide().determineValue(null).getAsString();
+				const paramName = parameter.getLeftSide().determineValue(null).asString();
 
 				if((paramName.toLowerCase() === "first")) {
-					this.isFirst = parameter.getRightSide().determineValue(null).getAsBoolean();
+					this.isFirst = parameter.getRightSide().determineValue(null).asBoolean();
 				}else {
-					throw new ParseException(CFWQueryCommandSkip.COMMAND_NAME+": Unknown parameter '"+paramName+"'.", part.position());
+					throw new ParseException(CFWQueryCommandSkip.NAME+": Unknown parameter '"+paramName+"'.", part.position());
 				}
 
 			}else {
 				const value = part.determineValue(null);
-				if(value.isNumberOrNumberString()) {
-					this.recordsToSkip = value.getAsInteger();
+				if(value.isNumeric()) {
+					this.recordsToSkip = value.asInteger();
 				}else if(!value.isNull()) {
-					throw new ParseException(CFWQueryCommandSkip.COMMAND_NAME+": parameter must be an integer value.", part.position());
+					throw new ParseException(CFWQueryCommandSkip.NAME+": parameter must be an integer value.", part.position());
 				}
 			}
 		}

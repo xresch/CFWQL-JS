@@ -18,8 +18,17 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandScore extends CFWQueryCommand {
 
-	static COMMAND_NAME = "score";
+	static NAME = "score";
 	static TAGS = ["analytics"];
+	static SUMMARY = "Creates a score based on various evaluations.";
+	static SYNTAX = this.NAME+" by=<by> scorefield=<scorefield> detailsfield=<scorefield> scoreA=[<weight>, <value>] scoreB=[<weight>, <value>] ...";
+	static SYNTAX_DETAILS =
+		 "</ul>"
+			+ "<li><b>by:&nbsp;</b>(Optional)The names of the fields used to group the scores.</li>"
+			+ "<li><b>scorefield:&nbsp;</b>(Optional)The name of the field where the total score should be stored. (Default: 'score')</li>"
+			+ "<li><b>detailsfield:&nbsp;</b>(Optional)The name of the field where the an object of score details should be stored.(Default: 'scoredetails')</li>"
+			+ "<li><b>[weight, value]:&nbsp;</b>A combination of score weight and the value of the score.</li>"
+		+"</ul>";
 
 	parts = null;
 
@@ -33,34 +42,6 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 	groupedScoringArraysMap = new LinkedHashMap();
 
 	assignments = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Creates a score based on various evaluations.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandScore.COMMAND_NAME+" by=<by> scorefield=<scorefield> detailsfield=<scorefield> scoreA=[<weight>, <value>] scoreB=[<weight>, <value>] ...";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			"</ul>"
-				+ "<li><b>by:&nbsp;</b>(Optional)The names of the fields used to group the scores.</li>"
-				+ "<li><b>scorefield:&nbsp;</b>(Optional)The name of the field where the total score should be stored. (Default: 'score')</li>"
-				+ "<li><b>detailsfield:&nbsp;</b>(Optional)The name of the field where the an object of score details should be stored.(Default: 'scoredetails')</li>"
-				+ "<li><b>[weight, value]:&nbsp;</b>A combination of score weight and the value of the score.</li>"
-			+"</ul>"
-		);
-	}
 
 	/***********************************************************************************************
 	 *
@@ -90,14 +71,14 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 					// Parameter: scorefield
 					else if((assignmentName.trim() === "scorefield")) {
 						const assignmentValue = currentPart.determineValue(null);
-						this.scoreFieldname = assignmentValue.getAsString();
+						this.scoreFieldname = assignmentValue.asString();
 
 					}
 					//--------------------------------------------------
 					// Parameter: detailsfield
 					else if((assignmentName.trim() === "detailsfield")) {
 						const assignmentValue = currentPart.determineValue(null);
-						this.detailsFieldname = assignmentValue.getAsString();
+						this.detailsFieldname = assignmentValue.asString();
 					}
 					//--------------------------------------------------
 					// Any other parameter
@@ -107,23 +88,23 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 							const array = (assignmentValuePart);
 
 							if(array.size() < 2) {
-								throw new ParseException(CFWQueryCommandScore.COMMAND_NAME+": Value must be an array of [<weight>, <value>].", -1);
+								throw new ParseException(CFWQueryCommandScore.NAME+": Value must be an array of [<weight>, <value>].", -1);
 							}
 
 							this.scoringArrayOriginals.put(assignmentName, array);
 
 						}else {
-							throw new ParseException(CFWQueryCommandScore.COMMAND_NAME+": Value must be an array of [<weight>, <value>].", -1);
+							throw new ParseException(CFWQueryCommandScore.NAME+": Value must be an array of [<weight>, <value>].", -1);
 						}
 					}
 
 				}else {
-					throw new ParseException(CFWQueryCommandScore.COMMAND_NAME+": left side of an assignment cannot be null.", -1);
+					throw new ParseException(CFWQueryCommandScore.NAME+": left side of an assignment cannot be null.", -1);
 				}
 
 				this.assignments.add(currentPart);
 			}else {
-				throw new ParseException(CFWQueryCommandScore.COMMAND_NAME+": Only assignment expressions(key=value) allowed.", -1);
+				throw new ParseException(CFWQueryCommandScore.NAME+": Only assignment expressions(key=value) allowed.", -1);
 			}
 		}
 
@@ -185,14 +166,14 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 				const scoreWeight = scoreParts.get(0)
 												  .determineValue(record)
 												  .convertFieldnameToFieldvalue(record)
-												  .getAsBigDecimal();
+												  .asDecimal();
 				const scoreValue = scoreParts.get(1)
 												  .determineValue(record)
 												  .convertFieldnameToFieldvalue(record)
-												  .getAsBigDecimal();
+												  .asDecimal();
 
-				scoreDetailsScores.addProperty(scoreName, scoreValue);
-				scoreDetailsWeights.addProperty(scoreName, scoreWeight);
+				scoreDetailsScores.addProp(scoreName, scoreValue);
+				scoreDetailsWeights.addProp(scoreName, scoreWeight);
 
 				// like it would not be defined for this record
 				if(scoreWeight == null || scoreValue == null) { continue; }
@@ -207,11 +188,11 @@ export class CFWQueryCommandScore extends CFWQueryCommand {
 			const score = (sumWeights.signum() !== 0)
 								? sumWeightedScores.divide(sumWeights, scale, RoundingMode.HALF_UP)
 								: null;
-			scoreDetails.addProperty("_sumWeights",sumWeights);
-			scoreDetails.addProperty("_sumWeightedScores",sumWeightedScores);
-			scoreDetails.addProperty("_score", score);
+			scoreDetails.addProp("_sumWeights",sumWeights);
+			scoreDetails.addProp("_sumWeightedScores",sumWeightedScores);
+			scoreDetails.addProp("_score", score);
 
-			record.addProperty(this.scoreFieldname, score);
+			record.addProp(this.scoreFieldname, score);
 			record.add(this.detailsFieldname, scoreDetails);
 
 			this.outQueue.add(record);

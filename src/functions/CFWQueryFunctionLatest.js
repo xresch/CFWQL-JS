@@ -14,6 +14,11 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionLatest extends CFWQueryFunction {
 
 	static TAGS = ["time"];
+	static SUMMARY = "Returns latest time as epoch time or in a specific format. ";
+	static SYNTAX = "latest(format, useUTC)";
+	static SYNTAX_DETAILS =
+		 "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p>"
+		+ "<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.";
 
 
 	/***********************************************************************************************
@@ -21,28 +26,6 @@ export class CFWQueryFunctionLatest extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	uniqueName() {
 		return "latest";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return "latest(format, useUTC)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns latest time as epoch time or in a specific format. ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p>"
-				 + "<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC."
-				;
 	}
 
 	/***********************************************************************************************
@@ -60,7 +43,7 @@ export class CFWQueryFunctionLatest extends CFWQueryFunction {
 
 		if(size > 0) {
 			const formatValue = parameters.get(0);
-			if(formatValue.isString()) { dateformat = formatValue.getAsString(); };
+			if(formatValue.isString()) { dateformat = formatValue.asString(); };
 		}
 
 		//----------------------------------
@@ -68,7 +51,7 @@ export class CFWQueryFunctionLatest extends CFWQueryFunction {
 		let useUTC = false;
 		if(size > 1) {
 			const useUTCValue = parameters.get(1);
-			if(useUTCValue.isBoolOrBoolString()) { useUTC = useUTCValue.getAsBoolean(); };
+			if(useUTCValue.isBoolLike()) { useUTC = useUTCValue.asBoolean(); };
 		}
 
 		//----------------------------------

@@ -16,8 +16,17 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandOutlier extends CFWQueryCommand {
 
-	static COMMAND_NAME = "outlier";
+	static NAME = "outlier";
 	static TAGS = ["analytics"];
+	static SUMMARY = "Detects outliers int time series based on Inter-Quantile-Range(IQR).";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
+		+"<li><b>field:&nbsp;</b>Name of the field which contains the value outliers should be detected in.</li>"
+		+"<li><b>name:&nbsp;</b>The name of the target field to store the detected outliers. (Default: name+'_outlier')</li>"
+		+"<li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li>"
+		+"</ul>";
 
 	assignmentParts = new ArrayList();
 
@@ -28,33 +37,6 @@ export class CFWQueryCommandOutlier extends CFWQueryCommand {
 	fieldname = null;
 	name = null;
 	sensitivity = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Detects outliers int time series based on Inter-Quantile-Range(IQR).";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandOutlier.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value outliers should be detected in.</li>"
-			  +"<li><b>name:&nbsp;</b>The name of the target field to store the detected outliers. (Default: name+'_outlier')</li>"
-			  +"<li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li>"
-			  +"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -88,12 +70,12 @@ export class CFWQueryCommandOutlier extends CFWQueryCommand {
 					const fieldnames = assignmentValue.getAsStringArray();
 					this.groupByFieldnames.addAll(fieldnames);
 				}
-				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "sensitivity")) {	this.sensitivity = assignmentValue.getAsBigDecimal(); }
+				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.asString(); }
+				else if	 ((assignmentName === "sensitivity")) {	this.sensitivity = assignmentValue.asDecimal(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandOutlier.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+					throw new ParseException(CFWQueryCommandOutlier.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 				}
 
 			}
@@ -152,8 +134,8 @@ export class CFWQueryCommandOutlier extends CFWQueryCommand {
 
 					const record = group.get(i);
 
-					const valuePart = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
-					const value = valuePart.getAsBigDecimal();
+					const valuePart = QueryPartValue.ofJson(record.get(this.fieldname));
+					const value = valuePart.asDecimal();
 
 					values.add(value);
 				}
@@ -166,7 +148,7 @@ export class CFWQueryCommandOutlier extends CFWQueryCommand {
 				// Send All Records to Out Queue
 				for(let k = 0 ; k < group.size(); k++) {
 					const record = group.get(k);
-					record.addProperty(this.name, outliersArray.get(k));
+					record.addProp(this.name, outliersArray.get(k));
 					this.outQueue.add(record);
 				}
 			}

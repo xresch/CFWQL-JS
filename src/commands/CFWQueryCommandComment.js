@@ -8,14 +8,14 @@
  * @license MIT-License
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 
 export class CFWQueryCommandComment extends CFWQueryCommand {
 
-	static COMMAND_NAME = "comment";
+	static NAME = "comment";
 	static TAGS = ["general"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandComment.name);
+	static SUMMARY = "Used to add a comment to the script or turn off another command.";
+	static SYNTAX = this.NAME+" <your comment>";
+	static SYNTAX_DETAILS = "<p><b>your comment:&nbsp;</b>Whatever you have to say or a command you want to turn off.</p>";
 
 	/***********************************************************************************************
 	 *
@@ -31,28 +31,7 @@ export class CFWQueryCommandComment extends CFWQueryCommand {
 	 * be found in the manual. All other will be used as aliases.
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandComment.COMMAND_NAME, "off"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Used to add a comment to the script or turn off another command.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandComment.COMMAND_NAME+" <your comment>";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>your comment:&nbsp;</b>Whatever you have to say or a command you want to turn off.</p>";
+		return [CFWQueryCommandComment.NAME, "off"];
 	}
 
 	/***********************************************************************************************

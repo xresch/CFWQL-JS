@@ -14,35 +14,17 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionRandomColorHSL extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "randomColorHSL";
+	static NAME = "randomColorHSL";
 	static TAGS = ["format"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionRandomColorHSL.FUNCTION_NAME+"(minS, maxS, minL, maxL)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a HSL CSS color string.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<ul>"
-					+"<li><b>minS:&nbsp;</b>(Optional)The minimum saturation in percent 0-100.</li>"
-					+"<li><b>maxS:&nbsp;</b>(Optional)The maximum saturation in percent 0-100.</li>"
-					+"<li><b>minL:&nbsp;</b>(Optional)The minimum lightness in percent 0-100.</li>"
-					+"<li><b>maxL:&nbsp;</b>(Optional)The maximum lightness in percent 0-100.</li>"
-				+ "</ul>"
-		);
-	}
+	static SUMMARY = "Returns a HSL CSS color string.";
+	static SYNTAX = this.NAME+"(minS, maxS, minL, maxL)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>minS:&nbsp;</b>(Optional)The minimum saturation in percent 0-100.</li>"
+			+"<li><b>maxS:&nbsp;</b>(Optional)The maximum saturation in percent 0-100.</li>"
+			+"<li><b>minL:&nbsp;</b>(Optional)The minimum lightness in percent 0-100.</li>"
+			+"<li><b>maxL:&nbsp;</b>(Optional)The maximum lightness in percent 0-100.</li>"
+		+ "</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -61,32 +43,32 @@ export class CFWQueryFunctionRandomColorHSL extends CFWQueryFunction {
 		if(parameters.size() > 0) {
 
 			const minSValue = parameters.get(0);
-			if(minSValue.isNumberOrNumberString()) {
-				minS = minSValue.getAsInteger();
+			if(minSValue.isNumeric()) {
+				minS = minSValue.asInteger();
 			}
 
 			//----------------------------------
 			// MaxS Value
 			if(parameters.size() > 1) {
 				const maxSValue = parameters.get(1);
-				if(maxSValue.isNumberOrNumberString()) {
-					maxS = maxSValue.getAsInteger();
+				if(maxSValue.isNumeric()) {
+					maxS = maxSValue.asInteger();
 				}
 
 				//----------------------------------
 				// MinL Value
 				if(parameters.size() > 2) {
 					const minLValue = parameters.get(2);
-					if(minLValue.isNumberOrNumberString()) {
-						minL = minLValue.getAsInteger();
+					if(minLValue.isNumeric()) {
+						minL = minLValue.asInteger();
 					}
 
 					//----------------------------------
 					// MaxL Value
 					if(parameters.size() > 3) {
 						const maxLValue = parameters.get(3);
-						if(maxLValue.isNumberOrNumberString()) {
-							maxL = maxLValue.getAsInteger();
+						if(maxLValue.isNumeric()) {
+							maxL = maxLValue.asInteger();
 						}
 
 

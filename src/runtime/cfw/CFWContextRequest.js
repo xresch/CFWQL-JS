@@ -65,15 +65,14 @@ export class CFWContextRequest {
 	}
 
 	static getAlertMap() { return CFWContextRequest.current.alertMap; }
-	static clearMessages() { CFWContextRequest.current.alertMap.clear(); }
 	static getDirectData() { return CFWContextRequest.current.directData; }
 
 	static getAlertsAsJSONArray() {
 		const array = new JsonArray();
 		for(const alert of CFWContextRequest.getAlertMap().values()) {
 			const object = new JsonObject();
-			object.addProperty("type", alert.getType().toString());
-			object.addProperty("message", alert.getMessage());
+			object.addProp("type", alert.getType().toString());
+			object.addProp("message", alert.getMessage());
 			array.add(object);
 		}
 		return array;

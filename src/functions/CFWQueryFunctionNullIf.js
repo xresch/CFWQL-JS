@@ -13,33 +13,15 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionNullIf extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "nullif";
+	static NAME = "nullif";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionNullIf.FUNCTION_NAME+"(value, compareTo)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns null if both arguments are equal, else returns the first argument.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>value:&nbsp;</b>The values that should be checked.</li>"
-			  +"<li><b>compareTo:&nbsp;</b>The value the first argument should be compared to.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Returns null if both arguments are equal, else returns the first argument.";
+	static SYNTAX = this.NAME+"(value, compareTo)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>value:&nbsp;</b>The values that should be checked.</li>"
+		+"<li><b>compareTo:&nbsp;</b>The value the first argument should be compared to.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *

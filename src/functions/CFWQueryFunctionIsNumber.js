@@ -13,33 +13,15 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionIsNumber extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "isnumber";
+	static NAME = "isnumber";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionIsNumber.FUNCTION_NAME+"(valueOrFieldname, allowStrings)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns true if the value is a number, false otherwise.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li>"
-			  +"<li><b>allowStrings:&nbsp;</b>(true) If set to false, if the value is of type string will return false even if the string is a number. (Default: true)</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Returns true if the value is a number, false otherwise.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, allowStrings)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li>"
+		+"<li><b>allowStrings:&nbsp;</b>(true) If set to false, if the value is of type string will return false even if the string is a number. (Default: true)</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -55,11 +37,11 @@ export class CFWQueryFunctionIsNumber extends CFWQueryFunction {
 			let allowStrings = true;
 
 			if(parameters.size() >= 2) {
-				allowStrings = parameters.get(1).getAsBoolean();
+				allowStrings = parameters.get(1).asBoolean();
 			}
 
 			if(allowStrings) {
-				return QueryPartValue.newBoolean( value.isNumberOrNumberString() );
+				return QueryPartValue.newBoolean( value.isNumeric() );
 			}else {
 				return QueryPartValue.newBoolean( value.isNumber() );
 			}

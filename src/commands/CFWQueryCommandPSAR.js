@@ -16,8 +16,20 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandPSAR extends CFWQueryCommand {
 
-	static COMMAND_NAME = "psar";
+	static NAME = "psar";
 	static TAGS = ["analytics"];
+	static SUMMARY = "Calculates parabolic SAR (stop and reverse) for the values of a field.";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
+		+"<li><b>high:&nbsp;</b>Name of the field which contains the high value.</li>"
+		+"<li><b>low:&nbsp;</b>Name of the field which contains the low value.</li>"
+		+"<li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: 'psar').</li>"
+		+"<li><b>acceleration:&nbsp;</b>The acceleration for the calculation (Default: 0.02).</li>"
+		+"<li><b>accelerationMax:&nbsp;</b>The maximum acceleration for the calculation (Default: 0.2).</li>"
+		+"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
+		+"</ul>";
 
 	assignmentParts = new ArrayList();
 
@@ -33,36 +45,6 @@ export class CFWQueryCommandPSAR extends CFWQueryCommand {
 	acceleration = null;
 	accelerationMax = null;
 
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Calculates parabolic SAR (stop and reverse) for the values of a field.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandPSAR.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>high:&nbsp;</b>Name of the field which contains the high value.</li>"
-			  +"<li><b>low:&nbsp;</b>Name of the field which contains the low value.</li>"
-			  +"<li><b>name:&nbsp;</b>The name of the target field to store the moving average value(Default: 'psar').</li>"
-			  +"<li><b>acceleration:&nbsp;</b>The acceleration for the calculation (Default: 0.02).</li>"
-			  +"<li><b>accelerationMax:&nbsp;</b>The maximum acceleration for the calculation (Default: 0.2).</li>"
-			  +"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
-			  +"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -96,15 +78,15 @@ export class CFWQueryCommandPSAR extends CFWQueryCommand {
 					const fieldnames = assignmentValue.getAsStringArray();
 					this.groupByFieldnames.addAll(fieldnames);
 				}
-				else if	 ((assignmentName === "high")) {			this.highFieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "low")) {			this.lowFieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.getAsInteger(); }
+				else if	 ((assignmentName === "high")) {			this.highFieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "low")) {			this.lowFieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.asString(); }
+				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.asInteger(); }
 				else if	 ((assignmentName === "acceleration")) {	this.acceleration = assignmentValue.getAsDouble(); }
 				else if	 ((assignmentName === "accelerationmax")) {	this.accelerationMax = assignmentValue.getAsDouble(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandPSAR.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+					throw new ParseException(CFWQueryCommandPSAR.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 				}
 
 			}
@@ -131,8 +113,8 @@ export class CFWQueryCommandPSAR extends CFWQueryCommand {
 		//boolean printed = false;
 		while(this.keepPolling()) {
 			const record = this.inQueue.poll();
-			const high = QueryPartValue.newFromJsonElement(record.get(this.highFieldname));
-			const low = QueryPartValue.newFromJsonElement(record.get(this.lowFieldname));
+			const high = QueryPartValue.ofJson(record.get(this.highFieldname));
+			const low = QueryPartValue.ofJson(record.get(this.lowFieldname));
 
 			//----------------------------
 			// Create Group String
@@ -145,14 +127,14 @@ export class CFWQueryCommandPSAR extends CFWQueryCommand {
 			}
 
 			const mathPeriodic = this.periodicMap.get(groupID);
-			let bigHigh = high.getAsBigDecimal();
-			let bigLow = low.getAsBigDecimal();
+			let bigHigh = high.asDecimal();
+			let bigLow = low.asDecimal();
 			if(bigHigh == null) { bigHigh = BigDecimal.ZERO; }
 			if(bigLow == null) { bigLow = BigDecimal.ZERO; }
 
 			const psar = mathPeriodic.calcPSAR(bigHigh, bigLow);
 
-			record.addProperty(this.name, psar);
+			record.addProp(this.name, psar);
 
 			this.outQueue.add(record);
 

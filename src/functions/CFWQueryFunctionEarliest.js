@@ -14,31 +14,13 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "earliest";
+	static NAME = "earliest";
 	static TAGS = ["time"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionEarliest.FUNCTION_NAME+"(format, useUTC)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns earliest time as epoch time or in a specific format. ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p>"
-			 + "<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC."
-			;
-	}
+	static SUMMARY = "Returns earliest time as epoch time or in a specific format. ";
+	static SYNTAX = this.NAME+"(format, useUTC)";
+	static SYNTAX_DETAILS =
+		 "<p><b>format:&nbsp;</b>(Optional)The format the returned time should have. Default is null, what returns epoch time in milliseconds. (Example: yyyy-MM-dd'T'HH:mm:ss.SSSZ)</p>"
+		+ "<p><b>useUTC:&nbsp;</b>(Optional). Default is false, the time zone of the browser will be used. If set to true, the time will be formatted in UTC.";
 
 	/***********************************************************************************************
 	 *
@@ -56,13 +38,13 @@ export class CFWQueryFunctionEarliest extends CFWQueryFunction {
 		// Get Format
 		if(size > 0) {
 			const formatValue = parameters.get(0);
-			if(formatValue.isString()) { dateformat = formatValue.getAsString(); };
+			if(formatValue.isString()) { dateformat = formatValue.asString(); };
 
 			//----------------------------------
 			// Get useUTC
 			if(size > 1) {
 				const useUTCValue = parameters.get(1);
-				if(useUTCValue.isBoolOrBoolString()) { useUTC = useUTCValue.getAsBoolean(); };
+				if(useUTCValue.isBoolLike()) { useUTC = useUTCValue.asBoolean(); };
 			}
 		}
 

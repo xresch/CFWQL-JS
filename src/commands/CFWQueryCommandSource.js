@@ -27,8 +27,24 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandSource extends CFWQueryCommand {
 
-	static COMMAND_NAME = "source";
+	static NAME = "source";
 	static TAGS = ["general"];
+	static SUMMARY = "Choose the source to read the data from.";
+	static SYNTAX = this.NAME+" <sourcename> [limit=<limit>] [each=<each>] [param1=abc param2=xyz ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>sourcename:&nbsp;</b> The query source to fetch the data from.</li>"
+			+"<li><b>limit:&nbsp;</b>(Optional) The max number of records to fetch from the source. The default and max limit is configured by your administrator.</li>"
+			+"<li><b>each:&nbsp;</b>(Optional) An array of values the source should be called for. Values are retrieved with the meta-function.</li>"
+
+			+"<li><b>pagination:&nbsp;</b>(Optional) Toggle if pagination is used for this source, default false.</li>"
+			+"<li><b>pageinitial:&nbsp;</b>(Optional) The initial page for the pagination, default is 0.</li>"
+			+"<li><b>page:&nbsp;</b>(Optional) An expression that should be executed to determine the next page.</li>"
+			+"<li><b>pageend:&nbsp;</b>(Optional) An expression returning a boolean to determine if the last page has been reached.</li>"
+			+"<li><b>pagemax:&nbsp;</b>(Optional) The maximum amount of pages to fetch, prevents endless loops, default 10.</li>"
+
+			+"<li><b>param1, param2 ...:&nbsp;</b> The parameters that are specific to the source you choose.</li>"
+		+"</ul>";
 
 	static get MESSAGE_LIMIT_REACHED() { return CFWQuerySource.MESSAGE_LIMIT_REACHED; }
 
@@ -70,40 +86,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandSource.COMMAND_NAME, "src"];
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Choose the source to read the data from.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandSource.COMMAND_NAME+" <sourcename> [limit=<limit>] [each=<each>] [param1=abc param2=xyz ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return 	"<ul>"
-					+"<li><b>sourcename:&nbsp;</b> The query source to fetch the data from.</li>"
-					+"<li><b>limit:&nbsp;</b>(Optional) The max number of records to fetch from the source. The default and max limit is configured by your administrator.</li>"
-					+"<li><b>each:&nbsp;</b>(Optional) An array of values the source should be called for. Values are retrieved with the meta-function.</li>"
-
-					+"<li><b>pagination:&nbsp;</b>(Optional) Toggle if pagination is used for this source, default false.</li>"
-					+"<li><b>pageinitial:&nbsp;</b>(Optional) The initial page for the pagination, default is 0.</li>"
-					+"<li><b>page:&nbsp;</b>(Optional) An expression that should be executed to determine the next page.</li>"
-					+"<li><b>pageend:&nbsp;</b>(Optional) An expression returning a boolean to determine if the last page has been reached.</li>"
-					+"<li><b>pagemax:&nbsp;</b>(Optional) The maximum amount of pages to fetch, prevents endless loops, default 10.</li>"
-
-					+"<li><b>param1, param2 ...:&nbsp;</b> The parameters that are specific to the source you choose.</li>"
-				+"</ul>";
+		return [CFWQueryCommandSource.NAME, "src"];
 	}
 
 	/***********************************************************************************************
@@ -151,15 +134,15 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 	autocomplete(result, helper) {
 
 		let description =
-				 "<b>Description:&nbsp</b>"+this.descriptionShort()
-				+"<br><b>Syntax:&nbsp</b>"+CFW.Security.escapeHTMLEntities(this.descriptionSyntax());
+				 "<b>Description:&nbsp</b>"+this.summary()
+				+"<br><b>Syntax:&nbsp</b>"+CFW.Security.escapeHTMLEntities(this.syntax());
 
 		//-------------------------------------
 		// Create Autocomplete List
 
 		if( helper.getCommandTokenCount() <= 1 ) {
 			description =
-					CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.COMMAND, CFWQueryCommandSource.COMMAND_NAME, "Manual: source")
+					CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.COMMAND, CFWQueryCommandSource.NAME, "Manual: source")
 					+ "<br>"
 					+ description;
 
@@ -173,7 +156,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 				// propagate autocomplete
 				const source = CFWQueryCommandSource.getCachedSources().get(sourceName);
 
-				description = CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.COMMAND, CFWQueryCommandSource.COMMAND_NAME, "Manual: source")
+				description = CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.COMMAND, CFWQueryCommandSource.NAME, "Manual: source")
 						  + CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.SOURCE, sourceName, "Manual: "+sourceName)
 						  + "<br>"
 						  + description
@@ -194,7 +177,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 				// propagate autocomplete
 				const source = CFWQueryCommandSource.getCachedSources().get(sourceName);
 				description =
-						  CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.COMMAND, CFWQueryCommandSource.COMMAND_NAME, "Manual: source")
+						  CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.COMMAND, CFWQueryCommandSource.NAME, "Manual: source")
 						+ CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.SOURCE, sourceName, "Manual: "+sourceName)
 						+ "<br>"
 						+ description
@@ -236,7 +219,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 					((filter == null) ? "" : filter)
 				  , currentName+" "
 				  , currentName
-				  , source.descriptionShort()
+				  , source.summary()
 				)
 			);
 
@@ -275,15 +258,15 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 		const nameValue = namePart.determineValue(null);
 
 		if( nameValue.isNull() || !nameValue.isString()) {
-			throw new ParseException(CFWQueryCommandSource.COMMAND_NAME+": expected source name.", -1);
+			throw new ParseException(CFWQueryCommandSource.NAME+": expected source name.", -1);
 		}
 
-		this.sourceName = nameValue.getAsString().trim();
+		this.sourceName = nameValue.asString().trim();
 
 		//------------------------------------------
 		// Get Source
 		if(!CFW.Registry.Query.sourceExists(this.sourceName)) {
-			throw new ParseException(CFWQueryCommandSource.COMMAND_NAME+": the source does not exist: '"+this.sourceName+"'", -1);
+			throw new ParseException(CFWQueryCommandSource.NAME+": the source does not exist: '"+this.sourceName+"'", -1);
 		}
 
 		// cannot be cached!
@@ -307,12 +290,12 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 				if((paramName.toLowerCase() === "limit")) {
 					const limitValue = assignment.getRightSide().determineValue(null);
 					if(limitValue.isInteger()) {
-						const newLimit = limitValue.getAsInteger();
+						const newLimit = limitValue.asInteger();
 						const maxLimit = CFW.DB.Config.getConfigAsInt(FeatureQuery.CONFIG_CATEGORY, FeatureQuery.CONFIG_FETCH_LIMIT_MAX);
 						if(newLimit <= maxLimit) {
 							this.fetchLimit = newLimit;
 						}else {
-							throw new ParseException(CFWQueryCommandSource.COMMAND_NAME+":The value chosen for limit exceeds the maximum of "+maxLimit+".", assignment.position());
+							throw new ParseException(CFWQueryCommandSource.NAME+":The value chosen for limit exceeds the maximum of "+maxLimit+".", assignment.position());
 						}
 					}
 					continue;
@@ -323,9 +306,9 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 				if((paramName.toLowerCase() === "each")) {
 					const eachValue = assignment.getRightSide().determineValue(null);
 					if(eachValue.isJsonArray()) {
-						this.paramEach = eachValue.getAsJsonArray();
+						this.paramEach = eachValue.asArray();
 					}else {
-						throw new ParseException(CFWQueryCommandSource.COMMAND_NAME+": The value specified for the each-parameter must be an array.", assignment.position());
+						throw new ParseException(CFWQueryCommandSource.NAME+": The value specified for the each-parameter must be an array.", assignment.position());
 					}
 					continue;
 				}
@@ -334,10 +317,10 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 				// Param Pagination
 				if((paramName.toLowerCase() === "pagination")) {
 					const paginationValue = assignment.getRightSide().determineValue(null);
-					if(paginationValue.isBoolOrBoolString()) {
-						this.doPagination = paginationValue.getAsBoolean();
+					if(paginationValue.isBoolLike()) {
+						this.doPagination = paginationValue.asBoolean();
 					}else {
-						throw new ParseException(CFWQueryCommandSource.COMMAND_NAME+": The value specified for the each-parameter must be a boolean.", assignment.position());
+						throw new ParseException(CFWQueryCommandSource.NAME+": The value specified for the each-parameter must be a boolean.", assignment.position());
 					}
 					continue;
 				}
@@ -367,10 +350,10 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 				// Param Page Max
 				if((paramName.toLowerCase() === "pagemax")) {
 					const pagemaxValue = assignment.getRightSide().determineValue(null);
-					if(pagemaxValue.isNumberOrNumberString()) {
-						this.pagemax = pagemaxValue.getAsInteger();
+					if(pagemaxValue.isNumeric()) {
+						this.pagemax = pagemaxValue.asInteger();
 					}else {
-						throw new ParseException(CFWQueryCommandSource.COMMAND_NAME+": The value specified for the each-parameter must be a number.", assignment.position());
+						throw new ParseException(CFWQueryCommandSource.NAME+": The value specified for the each-parameter must be a number.", assignment.position());
 					}
 					continue;
 				}
@@ -380,7 +363,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 				this.assignmentsArray.add(assignment);
 
 			}else {
-				throw new ParseException(CFWQueryCommandSource.COMMAND_NAME+": Only source name and parameters(key=value) are allowed.", -1);
+				throw new ParseException(CFWQueryCommandSource.NAME+": Only source name and parameters(key=value) are allowed.", -1);
 			}
 		}
 
@@ -445,7 +428,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 
 			const item = this.inQueue.poll();
 			if(!item.has("_source")) {
-				item.addProperty("_source", this.source.uniqueName());
+				item.addProp("_source", this.source.uniqueName());
 			}
 
 			//------------------------------------------
@@ -525,7 +508,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 				for(const element of this.paramEach) {
 					if(this.isEnoughFetched(localQueue)) { break; }
 
-					this.currentEachValue = QueryPartValue.newFromJsonElement(element);
+					this.currentEachValue = QueryPartValue.ofJson(element);
 					yield* this.executeSource(localQueue);
 				}
 			}
@@ -545,7 +528,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 
 		//---------------------------------
 		// Pagination or No Pagination
-		this.currentPageValue = this.pageinitalValue.determineValue(null).getAsString();
+		this.currentPageValue = this.pageinitalValue.determineValue(null).asString();
 
 		if( !this.doPagination ) {
 			const paramsForSource = this.prepareParamsForSource();
@@ -560,7 +543,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 
 				//-----------------------------
 				// Update Current Page
-				this.currentPageValue = this.pageValuePart.determineValue(null).getAsString();
+				this.currentPageValue = this.pageValuePart.determineValue(null).asString();
 				if(this.currentPageValue == null) {
 					break; // stop processing
 				}
@@ -572,7 +555,7 @@ export class CFWQueryCommandSource extends CFWQueryCommand {
 
 				//-----------------------------
 				// Check Last Page Reached
-				lastPageReached = this.pageEndPart.determineValue(null).getAsBoolean();
+				lastPageReached = this.pageEndPart.determineValue(null).asBoolean();
 
 				pageCounter++;
 			}

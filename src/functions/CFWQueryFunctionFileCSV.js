@@ -15,33 +15,15 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionFileCSV extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "fileCSV";
+	static NAME = "fileCSV";
 	static TAGS = ["coding", "file"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionFileCSV.FUNCTION_NAME+"(fileID, separator)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the contents of a CSV file stored in the file manager.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li>"
-			  +"<li><b>separator:&nbsp;</b>The separator used in the CSV file. (default: ',')</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Returns the contents of a CSV file stored in the file manager.";
+	static SYNTAX = this.NAME+"(fileID, separator)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li>"
+		+"<li><b>separator:&nbsp;</b>The separator used in the CSV file. (default: ',')</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -67,7 +49,7 @@ export class CFWQueryFunctionFileCSV extends CFWQueryFunction {
 		const fileID = _CFWQueryCommon.getIDFromValue(parameters.get(0));
 
 		if(fileID == null) {
-			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileCSV.FUNCTION_NAME+": The ID "+fileID+" could not be resolved to an integer.");
+			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileCSV.NAME+": The ID "+fileID+" could not be resolved to an integer.");
 			return QueryPartValue.newNull();
 		}
 
@@ -77,7 +59,7 @@ export class CFWQueryFunctionFileCSV extends CFWQueryFunction {
 		// the documentation says it is ','
 		let separator =  ",";
 		if(parameters.size() >= 2) {
-			separator = parameters.get(1).getAsString();
+			separator = parameters.get(1).asString();
 		}
 
 		//------------------------------------
@@ -85,7 +67,7 @@ export class CFWQueryFunctionFileCSV extends CFWQueryFunction {
 		const file = CFW.DB.StoredFile.selectByID(fileID);
 
 		if(file == null) {
-			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileCSV.FUNCTION_NAME+": The file with ID "+fileID+" could not be found.");
+			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileCSV.NAME+": The file with ID "+fileID+" could not be found.");
 			return QueryPartValue.newNull();
 		}
 
@@ -100,7 +82,7 @@ export class CFWQueryFunctionFileCSV extends CFWQueryFunction {
 				, true
 			);
 
-		return QueryPartValue.newFromJsonElement( array );
+		return QueryPartValue.ofJson( array );
 
 	}
 }

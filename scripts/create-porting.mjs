@@ -20,7 +20,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatJson } from "./format-json.mjs";
 import { createInventory, hasJavaProject } from "./porting/inventory.mjs";
-import { ADAPTED, REMOVED_METHODS } from "./porting/notes.mjs";
+import { ADAPTED, REMOVED_METHODS, RENAMED } from "./porting/notes.mjs";
 import { readJavaScript } from "./porting/tokens.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -47,7 +47,7 @@ const createTable = (header, rows) => ["| "+header.join(" | ")+" |", "|"+header.
 const pages = Object.fromEntries(["sources", "commands", "functions"].map(folder => [folder, fs.readdirSync(path.join(root, "docs", folder))]));
 const componentsWithoutPage = [];
 
-/** Returns the value of a constant like: static FUNCTION_NAME = "abs"; */
+/** Returns the value of a constant like: static NAME = "abs"; */
 function findConstant(tokens, constant) {
 	const index = tokens.findIndex((token, i) => token.value === constant && tokens[i-1]?.value === "static" && tokens[i+1]?.value === "=");
 	return (tokens[index+2]?.type === "string") ? tokens[index+2].value : undefined;
@@ -57,7 +57,7 @@ function findConstant(tokens, constant) {
  * The page of the manual is "function_{name}.html" by default, see descriptionHTML() in the base classes. If a
  * component uses another page, it is defined in its code in one of these two forms:
  *   "function_randomfrom.html"
- *   "function_"+CFWQueryFunctionGlobals.FUNCTION_NAME+".html"
+ *   "function_"+CFWQueryFunctionGlobals.NAME+".html"
  * Short forms like g() do not define a page, they extend the class of the long form and use its page.
  **************************************************************************************************************/
 function findPage(folder, className, componentName) {
@@ -130,9 +130,15 @@ ${createComponentTable("functions", inventory.functions, false)}
 
 ## Methods That Do Not Exist in JavaScript
 
-All other methods of the classes above exist with the same name, either in the class itself or in its base class.
+All other methods of the classes above exist, either in the class itself or in its base class. They have the same name, except for the ones in the next chapter.
 
 ${Object.entries(REMOVED_METHODS).flatMap(([className, methods]) => Object.entries(methods).map(([method, reason]) => "- `"+className+"."+method+"()`: "+reason)).join("\n")}
+
+## Names That Are Shorter in JavaScript
+
+Applies to all classes, so that the files load faster.
+
+${createTable(["Java", "JavaScript"], Object.entries(RENAMED).map(names => names.map(name => "`"+name+"`")))}
 
 ${fs.readFileSync(path.join(root, "scripts/porting/deviations.md"), "utf8").replaceAll("\r\n", "\n").trim()}
 

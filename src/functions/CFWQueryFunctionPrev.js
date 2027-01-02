@@ -15,36 +15,18 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 export class CFWQueryFunctionPrev extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "prev";
+	static NAME = "prev";
 	static TAGS = ["general", "math"];
+	static SUMMARY = "Returns a previous value given to this function.";
+	static SYNTAX = this.NAME+"(fieldname, offset, default)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>fieldname:&nbsp;</b>The number you want the absolute value for.</li>"
+		+"<li><b>offset:&nbsp;</b>The number of values you want to go back. If there are not enough values will returns null. (Default: 1)</li>"
+		+"<li><b>default:&nbsp;</b>The value that should be returned if there are not enough values yet. (Default: null)</li>"
+		+"</ul>";
 
 	previousList = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionPrev.FUNCTION_NAME+"(fieldname, offset, default)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a previous value given to this function.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>fieldname:&nbsp;</b>The number you want the absolute value for.</li>"
-			+"<li><b>offset:&nbsp;</b>The number of values you want to go back. If there are not enough values will returns null. (Default: 1)</li>"
-			+"<li><b>default:&nbsp;</b>The value that should be returned if there are not enough values yet. (Default: null)</li>"
-			+"</ul>"
-		);
-	}
 
 	/***********************************************************************************************
 	 *
@@ -67,7 +49,7 @@ export class CFWQueryFunctionPrev extends CFWQueryFunction {
 		// Get Offset
 		let offset = 1;
 		if(paramCount > 1) {
-			offset = JavaUtils.unbox(parameters.get(1).getAsInteger());
+			offset = JavaUtils.unbox(parameters.get(1).asInteger());
 		}
 
 		//-------------------------------------------

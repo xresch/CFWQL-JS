@@ -13,8 +13,15 @@ import { BigDecimal, RoundingMode } from "../runtime/java/BigDecimal.js";
 
 export class CFWQueryFunctionAvg extends CFWQueryFunction {
 
-	static FUNCTION_NAME = "avg";
+	static NAME = "avg";
 	static TAGS = ["math", "aggregation"];
+	static SUMMARY = "Aggregation function to create average.";
+	static SYNTAX = this.NAME+"(valueOrFieldname, includeNulls, precision)";
+	static SYNTAX_DETAILS =
+		 "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the average.</p>"
+		+ "<p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the average(Default:false).</p>"
+		+ "<p><b>precision:&nbsp;</b>(Optional)Decimal precision of the result.(Default:3)</p>";
+
 	count = 0;
 	sum = new BigDecimal(0);
 
@@ -24,30 +31,7 @@ export class CFWQueryFunctionAvg extends CFWQueryFunction {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionAvg.FUNCTION_NAME+"(valueOrFieldname, includeNulls, precision)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Aggregation function to create average.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>valueOrFieldname:&nbsp;</b>The value or fieldname used for the average.</p>"
-			 + "<p><b>includeNulls:&nbsp;</b>(Optional)Toggle if null values should be included in the average(Default:false).</p>"
-			 + "<p><b>precision:&nbsp;</b>(Optional)Decimal precision of the result.(Default:3)</p>"
-			 ;
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return true;
 	}
 
@@ -57,9 +41,9 @@ export class CFWQueryFunctionAvg extends CFWQueryFunction {
 	 ***********************************************************************************************/
 	addValueToAggregation(value, countNulls) {
 
-		if(value.isNumberOrNumberString()) {
+		if(value.isNumeric()) {
 			this.count++;
-			this.sum = this.sum.add(value.getAsBigDecimal());
+			this.sum = this.sum.add(value.asDecimal());
 		}else if(countNulls && value.isNull()) {
 			this.count++;
 			// sum + 0
@@ -93,12 +77,12 @@ export class CFWQueryFunctionAvg extends CFWQueryFunction {
 		const value = parameters.get(0);
 		let countNulls = false;
 		if(parameters.size() > 1) {
-			countNulls = parameters.get(1).getAsBoolean();
+			countNulls = parameters.get(1).asBoolean();
 		}
 
 		if(parameters.size() > 2
-		&& parameters.get(2).isNumberOrNumberString()) {
-			this.precision = parameters.get(2).getAsInteger();
+		&& parameters.get(2).isNumeric()) {
+			this.precision = parameters.get(2).asInteger();
 		}
 
 		this.addValueToAggregation(value, countNulls);
@@ -121,34 +105,34 @@ export class CFWQueryFunctionAvg extends CFWQueryFunction {
 			const param = parameters.get(0);
 			let countNulls = false;
 			if(parameters.size() > 1) {
-				countNulls = parameters.get(1).getAsBoolean();
+				countNulls = parameters.get(1).asBoolean();
 			}
 
 			if(parameters.size() > 2
-			&& parameters.get(2).isNumberOrNumberString()) {
-				this.precision = parameters.get(2).getAsInteger();
+			&& parameters.get(2).isNumeric()) {
+				this.precision = parameters.get(2).asInteger();
 			}
 
 			if(param.isJsonArray()) {
 
-				const array = param.getAsJsonArray();
+				const array = param.asArray();
 
 				for(let i = 0; i < array.size(); i++) {
 
 					//Be lazy, use QueryPart for conversion
-					const value = QueryPartValue.newFromJsonElement(array.get(i));
+					const value = QueryPartValue.ofJson(array.get(i));
 					this.addValueToAggregation(value, countNulls);
 				}
 				return this.calculateAverage();
 
 			}else if(param.isJsonObject()) {
 
-				for(const entry of param.getAsJsonObject().entrySet()){
-					const value = QueryPartValue.newFromJsonElement(entry.getValue());
+				for(const entry of param.asObject().entrySet()){
+					const value = QueryPartValue.ofJson(entry.getValue());
 					this.addValueToAggregation(value, countNulls);
 				}
 				return this.calculateAverage();
-			}else if(param.isNumberOrNumberString()) {
+			}else if(param.isNumeric()) {
 
 				this.addValueToAggregation(param, countNulls);
 				return this.calculateAverage();

@@ -24,6 +24,8 @@ import { JsonTimerangeChecker } from "../runtime/ported/JsonTimerangeChecker.js"
 
 export class CFWQuerySourceDirect extends CFWQuerySource {
 
+	static SUMMARY = "Uses the JavaScript objects or the text that have been passed to the query.";
+
 	static FIELDNAME_AS = "as";
 	static FIELDNAME_TIMEFIELD = "timefield";
 	static FIELDNAME_TIMEFORMAT = "timeformat";
@@ -44,13 +46,6 @@ export class CFWQuerySourceDirect extends CFWQuerySource {
 	 ******************************************************************/
 	uniqueName() {
 		return "direct";
-	}
-
-	/******************************************************************
-	 *
-	 ******************************************************************/
-	descriptionShort() {
-		return "Uses the JavaScript objects or the text that have been passed to the query.";
 	}
 
 	/******************************************************************
@@ -160,7 +155,7 @@ export class CFWQuerySourceDirect extends CFWQuerySource {
 		const data = CFW.Context.Request.getDirectData();
 		const isText = (data != null && data.isJsonPrimitive() && data.isString());
 
-		if(data == null || (isText && Strings.isBlank(data.getAsString())) ) {
+		if(data == null || (isText && Strings.isBlank(data.asString())) ) {
 			context.addMessageWarning("source direct: There is no data. Use the method .data(...) of CFWQuery to pass an array, an object or a text.");
 			return;
 		}
@@ -170,7 +165,7 @@ export class CFWQuerySourceDirect extends CFWQuerySource {
 		let elements;
 		if(isText) {
 			const csvSeparator = parameters.getField(CFWQuerySourceDirect.FIELDNAME_CSVSEPARATOR).getValue();
-			elements = this.parseText(data.getAsString(), parseAs, csvSeparator);
+			elements = this.parseText(data.asString(), parseAs, csvSeparator);
 		}else {
 			if(![CFWQuerySourceDirect.AS_AUTO, "json", "jsonlines"].includes(parseAs)) {
 				context.addMessageInfo("source direct: as='"+parseAs+"' has been ignored, because the data is not a text. JavaScript objects and arrays are used as they are.");
@@ -211,7 +206,7 @@ export class CFWQuerySourceDirect extends CFWQuerySource {
 	 * A single object is one record.
 	 ******************************************************************/
 	static toElements(data) {
-		return data.isJsonArray() ? data.getAsJsonArray() : [data];
+		return data.isJsonArray() ? data.asArray() : [data];
 	}
 
 	/******************************************************************
@@ -258,5 +253,4 @@ export class CFWQuerySourceDirect extends CFWQuerySource {
 			return [];
 		}
 	}
-
 }

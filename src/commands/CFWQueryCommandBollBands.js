@@ -16,8 +16,18 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandBollBands extends CFWQueryCommand {
 
-	static COMMAND_NAME = "bollbands";
+	static NAME = "bollbands";
 	static TAGS = ["analytics"];
+	static SUMMARY = "Calculates the bollinger bands for the values of a field.";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
+		+"<li><b>field:&nbsp;</b>Name of the field which contains the value.</li>"
+		+"<li><b>prefix:&nbsp;</b>The prefix of the target fields to store the bollinger band values(Default: 'BOLL_').</li>"
+		+"<li><b>period:&nbsp;</b>(Optional)The number of datapoints used for creating the bollinger bands(Default: 20).</li>"
+		+"<li><b>precision:&nbsp;</b>(Optional)The decimal precision of the moving average (Default: 3, Max: 6).</li>"
+		+"</ul>";
 
 	assignmentParts = new ArrayList();
 
@@ -31,34 +41,6 @@ export class CFWQueryCommandBollBands extends CFWQueryCommand {
 	precision = null;
 	period = null;
 	stdevMultiplier = 2;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Calculates the bollinger bands for the values of a field.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandBollBands.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value.</li>"
-			  +"<li><b>prefix:&nbsp;</b>The prefix of the target fields to store the bollinger band values(Default: 'BOLL_').</li>"
-			  +"<li><b>period:&nbsp;</b>(Optional)The number of datapoints used for creating the bollinger bands(Default: 20).</li>"
-			  +"<li><b>precision:&nbsp;</b>(Optional)The decimal precision of the moving average (Default: 3, Max: 6).</li>"
-			  +"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -86,13 +68,13 @@ export class CFWQueryCommandBollBands extends CFWQueryCommand {
 					const fieldnames = assignmentValue.getAsStringArray();
 					this.groupByFieldnames.addAll(fieldnames);
 				}
-				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "prefix")) {		this.prefix = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.getAsInteger(); }
+				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "prefix")) {		this.prefix = assignmentValue.asString(); }
+				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.asInteger(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandBollBands.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+					throw new ParseException(CFWQueryCommandBollBands.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 				}
 
 			}
@@ -132,7 +114,7 @@ export class CFWQueryCommandBollBands extends CFWQueryCommand {
 		//boolean printed = false;
 		while(this.keepPolling()) {
 			const record = this.inQueue.poll();
-			const value = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
+			const value = QueryPartValue.ofJson(record.get(this.fieldname));
 
 			//----------------------------
 			// Create Group String
@@ -145,7 +127,7 @@ export class CFWQueryCommandBollBands extends CFWQueryCommand {
 			}
 
 			const groupedValues = this.valuesMap.get(groupID);
-			groupedValues.add(value.getAsBigDecimal());
+			groupedValues.add(value.asDecimal());
 
 			const movavg = CFW.Math.bigMovAvg(groupedValues, this.period, this.precision);
 			const movstdev = CFW.Math.bigMovStdev(groupedValues, this.period, false, this.precision);
@@ -159,9 +141,9 @@ export class CFWQueryCommandBollBands extends CFWQueryCommand {
 				bollLower = movavg.subtract(offset).setScale(this.precision, RoundingMode.HALF_UP);
 			}
 
-			record.addProperty(this.prefix+"upper", bollUpper);
-			record.addProperty(this.prefix+"movavg", movavg);
-			record.addProperty(this.prefix+"lower", bollLower);
+			record.addProp(this.prefix+"upper", bollUpper);
+			record.addProp(this.prefix+"movavg", movavg);
+			record.addProp(this.prefix+"lower", bollLower);
 
 			this.outQueue.add(record);
 

@@ -130,12 +130,12 @@ This creates the files in the folder `dist`. Build again after changing somethin
 
 | File | Size | Content |
 |---|---|---|
-| `cfwquery-bundle.js` | 3.0 MB | Everything in one file: the core, the manual, the styles and all external libraries |
-| `cfwquery-core.js` | 1.2 MB | The language, the display of results and the editor, including the short descriptions for the suggestions of the editor |
+| `cfwquery-bundle.js` | 2.0 MB | Everything in one file: the core, the manual, the styles and all external libraries |
+| `cfwquery-core.js` | 1.1 MB | The language, the display of results and the editor, including the short descriptions for the suggestions of the editor |
 | `cfwquery-manual.js` | 0.3 MB | The manual. Optional, needs `cfwquery-core.js` |
 | `cfwquery.css` | 32 KB | The styles for results, the editor and the manual |
 
-The files are not minified. They do not contain the comments of the source code, see the folder `src` for them.
+The files are not minified, except for the external libraries in the bundle. They do not contain the comments of the source code, see the folder `src` for them.
 
 Use either the bundle, or the core with the other files:
 
@@ -394,9 +394,9 @@ You can add your own sources, commands and functions: extend the base class, and
 
 Put them into your own script, and load it directly after `cfwquery-core.js` or `cfwquery-bundle.js`, before the editor or the manual is created. They are then available in all queries, in the suggestions of the editor and in the manual. The project does not have to be built again.
 
-- The base classes contain defaults for methods that are often the same. For example, you can define the name and tags as constants instead of methods: `static FUNCTION_NAME = "initial";` (`COMMAND_NAME` for commands) and `static TAGS = ["strings"];`. `aggregate()`, `supportsAggregation()` and `autocomplete()` are only needed if your component uses them.
+- The base classes read the name, the tags and the descriptions from constants like `NAME`, `TAGS` and `SUMMARY`. If a text cannot be a constant, override the method instead, for example `summary()`. `autocomplete()`, `aggregate()` and `canAggregate()` of commands and functions are only needed if your component uses them.
 - The names have to be unique. If a name already exists, the component is not registered: call `CFWQuery.enableConsole()` first to see the error in the console.
-- The methods `description...()` return HTML for the editor and the manual, except `descriptionSyntax()`, which is shown as text.
+- The descriptions are HTML for the editor and the manual, except `SYNTAX`, which is shown as text.
 - Errors thrown in `execute()` are shown as messages in the result. The method cannot wait for a Promise, so load your data before the query is executed.
 - All methods are described in the base classes in `src/core`. The folders `src/sources`, `src/commands` and `src/functions` contain many more examples.
 
@@ -414,8 +414,9 @@ const tasks = [
 
 class TasksSource extends CFWQuerySource {
 
+	static SUMMARY = "Reads the tasks of the project.";
+
 	uniqueName() { return "tasks"; }
-	descriptionShort() { return "Reads the tasks of the project."; }
 	descriptionTime() { return "Not applicable"; }
 	descriptionHTML() { return "<p>Returns one record for every task.</p>"; }
 	descriptionRequiredPermission() { return "None"; }
@@ -459,16 +460,17 @@ const { CFWQueryCommand, CFWQueryRegistry, ParseException, QueryPartAssignment }
 
 class RowNumberCommand extends CFWQueryCommand {
 
+	static NAME = "rownumber";
+	static TAGS = ["general"];
+	static SUMMARY = "Adds a field with the number of the row.";
+	static SYNTAX = "rownumber [name=<fieldname>]";
+	static SYNTAX_DETAILS = "<ul><li><b>name:&nbsp;</b>(Optional) Name of the new field. (Default: ROW)</li></ul>";
+
 	fieldname = "ROW";
 	counter = 0;
 
-	uniqueNameAndAliases() { return ["rownumber", "rownum"]; }
-	getTags() { return ["general"]; }
-	descriptionShort() { return "Adds a field with the number of the row."; }
-	descriptionSyntax() { return "rownumber [name=<fieldname>]"; }
-	descriptionSyntaxDetailsHTML() { return "<ul><li><b>name:&nbsp;</b>(Optional) Name of the new field. (Default: ROW)</li></ul>"; }
+	uniqueNameAndAliases() { return ["rownumber", "rownum"]; } // only needed for aliases
 	descriptionHTML() { return "<p>The first row has the number 1.</p>"; }
-	autocomplete(result, helper) { /* no additional suggestions */ }
 
 	// called when the query is parsed: only check the parameters here
 	setAndValidateQueryParts(parser, parts) {
@@ -481,7 +483,7 @@ class RowNumberCommand extends CFWQueryCommand {
 			if(!(part instanceof QueryPartAssignment) || part.getLeftSideAsString(null) !== "name") {
 				throw new ParseException("rownumber: only the parameter 'name' is supported.", -1);
 			}
-			this.fieldname = part.determineValue(null).getAsString();
+			this.fieldname = part.determineValue(null).asString();
 		}
 		// new fields are only shown if they are added here
 		this.fieldnameAdd(this.fieldname);
@@ -490,7 +492,7 @@ class RowNumberCommand extends CFWQueryCommand {
 	execute(context) {
 		while(this.keepPolling()) {
 			const record = this.inQueue.poll();
-			record.addProperty(this.fieldname, ++this.counter);
+			record.addProp(this.fieldname, ++this.counter);
 			this.outQueue.add(record);
 		}
 		this.setDoneIfPreviousDone();
@@ -516,21 +518,22 @@ const { CFWQueryFunction, CFWQueryRegistry, QueryPartValue } = CFWQuery.internal
 
 class InitialFunction extends CFWQueryFunction {
 
-	uniqueName() { return "initial"; }
-	getTags() { return ["strings"]; }
-	descriptionShort() { return "Returns the first letter of a text."; }
-	descriptionSyntax() { return "initial(textOrFieldname)"; }
-	descriptionSyntaxDetailsHTML() { return "<ul><li><b>textOrFieldname:&nbsp;</b>The text or the name of a field.</li></ul>"; }
+	static NAME = "initial";
+	static TAGS = ["strings"];
+	static SUMMARY = "Returns the first letter of a text.";
+	static SYNTAX = "initial(textOrFieldname)";
+	static SYNTAX_DETAILS = "<ul><li><b>textOrFieldname:&nbsp;</b>The text or the name of a field.</li></ul>";
+
 	descriptionHTML() { return "<p>Returns null if there is no text.</p>"; }
 
 	// for commands like stats: return true, collect the values in aggregate(), return the result in execute()
-	supportsAggregation() { return false; }
+	canAggregate() { return false; }
 	aggregate(object, parameters) { /* not supported */ }
 
 	// the parameters are already evaluated: names of fields are replaced with the values of the record
 	execute(object, parameters, unevalParams) {
 		if(parameters.size() === 0 || parameters.get(0).isNullOrEmptyString()) { return QueryPartValue.newNull(); }
-		return QueryPartValue.newString(parameters.get(0).getAsString().charAt(0));
+		return QueryPartValue.newString(parameters.get(0).asString().charAt(0));
 	}
 }
 

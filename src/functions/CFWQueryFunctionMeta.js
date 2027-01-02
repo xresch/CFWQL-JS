@@ -15,37 +15,19 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionMeta extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "meta";
+	static NAME = "meta";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionMeta.FUNCTION_NAME+"(propertyName [, propertyValue])";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Sets or gets the value for the metadata property set with the command metadata.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<p><b>propertyName:&nbsp;</b>The name of the property to get or set.</p>"
-			  + "<p><b>propertyValue:&nbsp;</b>(Optional)if given, the value will be set.</p>"
-		);
-	}
+	static SUMMARY = "Sets or gets the value for the metadata property set with the command metadata.";
+	static SYNTAX = this.NAME+"(propertyName [, propertyValue])";
+	static SYNTAX_DETAILS =
+		 "<p><b>propertyName:&nbsp;</b>The name of the property to get or set.</p>"
+		+ "<p><b>propertyValue:&nbsp;</b>(Optional)if given, the value will be set.</p>";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
 	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionMeta.FUNCTION_NAME+".html");
+		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".functions", "function_"+CFWQueryFunctionMeta.NAME+".html");
 	}
 
 
@@ -60,7 +42,7 @@ export class CFWQueryFunctionMeta extends CFWQueryFunction {
 
 		//----------------------------------
 		// Get / Set Metadata Value
-		const propertyName = parameters.get(0).getAsString();
+		const propertyName = parameters.get(0).asString();
 
 		if(propertyName != null) {
 
@@ -74,7 +56,7 @@ export class CFWQueryFunctionMeta extends CFWQueryFunction {
 
 			//----------------------------------
 			// Get Metadata Value
-			return QueryPartValue.newFromJsonElement(metadataObject.get(propertyName));
+			return QueryPartValue.ofJson(metadataObject.get(propertyName));
 		}
 
 		return QueryPartValue.newString("");

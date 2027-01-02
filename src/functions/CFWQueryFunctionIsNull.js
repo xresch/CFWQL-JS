@@ -13,32 +13,14 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionIsNull extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "isnull";
+	static NAME = "isnull";
 	static TAGS = ["coding"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionIsNull.FUNCTION_NAME+"(valueOrFieldname)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns true if the value is null, false otherwise.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Returns true if the value is null, false otherwise.";
+	static SYNTAX = this.NAME+"(valueOrFieldname)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>valueOrFieldname:&nbsp;</b>The value or field that should be checked.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *

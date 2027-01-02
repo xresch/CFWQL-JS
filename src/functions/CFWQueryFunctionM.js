@@ -12,18 +12,7 @@ import { CFWQueryFunctionMeta } from "./CFWQueryFunctionMeta.js";
 export class CFWQueryFunctionM extends CFWQueryFunctionMeta {
 
 
-	static FUNCTION_NAME = "m";
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionM.FUNCTION_NAME+"(propertyName [, propertyValue])";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Shorthand for the meta()-function. Sets or gets the value for the meta property set with the command meta.";
-	}
+	static NAME = "m";
+	static SUMMARY = "Shorthand for the meta()-function. Sets or gets the value for the meta property set with the command meta.";
+	static SYNTAX = this.NAME+"(propertyName [, propertyValue])";
 }

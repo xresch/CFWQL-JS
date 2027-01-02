@@ -16,32 +16,15 @@ import { Strings } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionSplit extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "split";
+	static NAME = "split";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionSplit.FUNCTION_NAME+"(stringOrFieldname, regex)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Splits the string by a regular expression.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-				  +"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should be substringed.</li>"
-				  +"<li><b>regex:&nbsp;</b>The delimiting regular expression.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Splits the string by a regular expression.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, regex)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should be substringed.</li>"
+			+"<li><b>regex:&nbsp;</b>The delimiting regular expression.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -70,7 +53,7 @@ export class CFWQueryFunctionSplit extends CFWQueryFunction {
 			//----------------------------------
 			// Get String
 			const initialValue = parameters.get(0);
-			const initialString = initialValue.getAsString();
+			const initialString = initialValue.asString();
 
 			if(Strings.isNullOrEmpty(initialString)) { return initialValue; }
 
@@ -82,7 +65,7 @@ export class CFWQueryFunctionSplit extends CFWQueryFunction {
 				 return initialValue.convertToArray();
 			}
 
-			regexString = parameters.get(1).getAsString();
+			regexString = parameters.get(1).asString();
 
 			//----------------------------------
 			// Do The Split
@@ -93,10 +76,10 @@ export class CFWQueryFunctionSplit extends CFWQueryFunction {
 				array.add(part);
 			}
 
-			return QueryPartValue.newFromJsonElement(array);
+			return QueryPartValue.ofJson(array);
 		}
 
 		// return empty in other cases
-		return QueryPartValue.newFromJsonElement( new JsonArray() );
+		return QueryPartValue.ofJson( new JsonArray() );
 	}
 }

@@ -17,8 +17,19 @@ import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandMovOutlier extends CFWQueryCommand {
 
-	static COMMAND_NAME = "movoutlier";
+	static NAME = "movoutlier";
 	static TAGS = ["analytics"];
+	static SUMMARY = "Detects outliers using a Modified Z-Score Algorithm.";
+	static SYNTAX = this.NAME+" <param>=<value> [<param>=<value> ...]";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
+		+"<li><b>field:&nbsp;</b>Name of the field which contains the value outliers should be detected in.</li>"
+		+"<li><b>name:&nbsp;</b>The name of the target field to store the detected outliers. (Default: name+'_outlier')</li>"
+		+"<li><b>period:&nbsp;</b>The number of datapoints used for the outlier detection. (Default: 10)</li>"
+		+"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
+		+"<li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li>"
+		+"</ul>";
 
 	assignmentParts = new ArrayList();
 
@@ -32,35 +43,6 @@ export class CFWQueryCommandMovOutlier extends CFWQueryCommand {
 	period = null;
 	sensitivity = null;
 	windowSize = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Detects outliers using a Modified Z-Score Algorithm.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandMovOutlier.COMMAND_NAME+" <param>=<value> [<param>=<value> ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>by:&nbsp;</b>Array of the fieldnames which should be used for grouping.</li>"
-			  +"<li><b>field:&nbsp;</b>Name of the field which contains the value outliers should be detected in.</li>"
-			  +"<li><b>name:&nbsp;</b>The name of the target field to store the detected outliers. (Default: name+'_outlier')</li>"
-			  +"<li><b>period:&nbsp;</b>The number of datapoints used for the outlier detection. (Default: 10)</li>"
-			  +"<li><b>precision:&nbsp;</b>The decimal precision of the moving average (Default: 6, what is also the maximum).</li>"
-			  +"<li><b>sensitivity:&nbsp;</b>A sensitivity multiplier, higher values make the detection less sensitive. (Default: 1.5).</li>"
-			  +"</ul>"
-				;
-	}
 
 	/***********************************************************************************************
 	 *
@@ -94,14 +76,14 @@ export class CFWQueryCommandMovOutlier extends CFWQueryCommand {
 					const fieldnames = assignmentValue.getAsStringArray();
 					this.groupByFieldnames.addAll(fieldnames);
 				}
-				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.getAsString(); }
-				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.getAsInteger(); }
-				else if	 ((assignmentName === "sensitivity")) {	this.sensitivity = assignmentValue.getAsBigDecimal(); }
+				else if	 ((assignmentName === "field")) {			this.fieldname = assignmentValue.asString(); }
+				else if	 ((assignmentName === "name")) {			this.name = assignmentValue.asString(); }
+				else if	 ((assignmentName === "precision")) {		this.precision = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "period")) {	this.period = assignmentValue.asInteger(); }
+				else if	 ((assignmentName === "sensitivity")) {	this.sensitivity = assignmentValue.asDecimal(); }
 
 				else {
-					throw new ParseException(CFWQueryCommandMovOutlier.COMMAND_NAME+": Unsupported parameter '"+assignmentName+"'", -1);
+					throw new ParseException(CFWQueryCommandMovOutlier.NAME+": Unsupported parameter '"+assignmentName+"'", -1);
 				}
 
 			}
@@ -164,8 +146,8 @@ export class CFWQueryCommandMovOutlier extends CFWQueryCommand {
 
 					const record = group.get(i);
 
-					const valuePart = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
-					const value = valuePart.getAsBigDecimal();
+					const valuePart = QueryPartValue.ofJson(record.get(this.fieldname));
+					const value = valuePart.asDecimal();
 
 					//---------------------------
 					// Check Nulls
@@ -188,8 +170,8 @@ export class CFWQueryCommandMovOutlier extends CFWQueryCommand {
 
 					const record = group.get(k);
 
-					const valuePart = QueryPartValue.newFromJsonElement(record.get(this.fieldname));
-					let value = valuePart.getAsBigDecimal();
+					const valuePart = QueryPartValue.ofJson(record.get(this.fieldname));
+					let value = valuePart.asDecimal();
 
 					//---------------------------
 					// Handle Nulls
@@ -213,8 +195,8 @@ export class CFWQueryCommandMovOutlier extends CFWQueryCommand {
 
 					const recordAtCenter = group.get(windowCenter);
 					const valueAtCenter =
-							QueryPartValue.newFromJsonElement(recordAtCenter.get(this.fieldname))
-										  .getAsBigDecimal();
+							QueryPartValue.ofJson(recordAtCenter.get(this.fieldname))
+										  .asDecimal();
 
 					const fullWindow = values.subList(periodStart, periodEnd);
 
@@ -222,7 +204,7 @@ export class CFWQueryCommandMovOutlier extends CFWQueryCommand {
 
 					//---------------------------
 					// Evaluate
-					recordAtCenter.addProperty(this.name, isOutlier );
+					recordAtCenter.addProp(this.name, isOutlier );
 
 				}
 

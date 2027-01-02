@@ -10,42 +10,21 @@
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { ArrayList } from "../runtime/java/JavaCollections.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandKeep extends CFWQueryCommand {
 
-	static COMMAND_NAME = "keep";
+	static NAME = "keep";
 	static TAGS = ["format", "general"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandKeep.name);
+	static SUMMARY = "Keeps the specified fields and removes all other.";
+	static SYNTAX = this.NAME+" <fieldname> [, <fieldname>, <fieldname>...]";
+	static SYNTAX_DETAILS = "<p><b>fieldname:&nbsp;</b> Names of the fields that should be kept.</p>";
 
 	parts = null;
 
 	fieldnames = new ArrayList();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Keeps the specified fields and removes all other.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandKeep.COMMAND_NAME+" <fieldname> [, <fieldname>, <fieldname>...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>fieldname:&nbsp;</b> Names of the fields that should be kept.</p>";
-	}
 
 	/***********************************************************************************************
 	 *
@@ -55,7 +34,7 @@ export class CFWQueryCommandKeep extends CFWQueryCommand {
 		//------------------------------------------
 		// Get Fieldnames
 		if(parts.size() === 0) {
-			throw new ParseException(CFWQueryCommandKeep.COMMAND_NAME+": please specify at least one fieldname.", -1);
+			throw new ParseException(CFWQueryCommandKeep.NAME+": please specify at least one fieldname.", -1);
 		}
 
 		this.parts = parts;
@@ -71,14 +50,14 @@ export class CFWQueryCommandKeep extends CFWQueryCommand {
 
 			if(part instanceof QueryPartAssignment) {
 				const parameter = part;
-				const paramName = parameter.getLeftSide().determineValue(null).getAsString();
+				const paramName = parameter.getLeftSide().determineValue(null).asString();
 
 			}else if(part instanceof QueryPartArray) {
 				const array = part;
-				for(const element of array.getAsJsonArray(null, true)) {
+				for(const element of array.asArray(null, true)) {
 
 					if(!element.isJsonNull() && element.isJsonPrimitive()) {
-						this.fieldnames.add(element.getAsString());
+						this.fieldnames.add(element.asString());
 					}
 				}
 			}else {
@@ -86,7 +65,7 @@ export class CFWQueryCommandKeep extends CFWQueryCommand {
 				if(value.isJsonArray()) {
 					this.fieldnames.addAll(value.getAsStringArray());
 				}else if(!value.isNull()) {
-					this.fieldnames.add(value.getAsString());
+					this.fieldnames.add(value.asString());
 				}
 			}
 		}

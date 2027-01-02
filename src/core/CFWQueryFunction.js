@@ -1,8 +1,11 @@
 /**************************************************************************************************************
- * Base class of all functions. A function defines its name and its tags as constants:
+ * Base class of all functions. A function defines its name, its tags and its descriptions as constants:
  *
- *   static FUNCTION_NAME = "abs";
+ *   static NAME = "abs";
  *   static TAGS = ["math"];
+ *   static SUMMARY = "Returns the absolute value of a number.";
+ *   static SYNTAX = this.NAME+"(number)";
+ *   static SYNTAX_DETAILS = "<ul><li><b>number:&nbsp;</b>The number you want the absolute value for.</li></ul>";
  *
  * Methods that are the same for most functions are implemented here, override them if a function differs.
  *
@@ -27,14 +30,14 @@ export class CFWQueryFunction {
 
 	/***********************************************************************************************
 	 * Return the unique name of the function.
-	 * By default, this is the constant FUNCTION_NAME of the class.
+	 * By default, this is the constant NAME of the class.
 	 ***********************************************************************************************/
 	uniqueName() {
-		return this.constructor.FUNCTION_NAME;
+		return this.constructor.NAME;
 	}
 
 	/***********************************************************************************************
-	 * Return the tags, the manual uses them to group the functions.
+	 * Return the tags, they describe what the function is used for.
 	 * By default, this is the constant TAGS of the class.
 	 ***********************************************************************************************/
 	getTags() {
@@ -44,20 +47,29 @@ export class CFWQueryFunction {
 	/***********************************************************************************************
 	 * Return a short description that can be shown in content assist and will be used as intro text
 	 * in the manual. Do not use newlines in this description.
+	 * By default, this is the constant SUMMARY of the class.
 	 ***********************************************************************************************/
-	descriptionShort() { throw new Error("CFWQueryFunction.descriptionShort() has to be implemented."); }
+	summary() {
+		return this.constructor.SUMMARY;
+	}
 
 	/***********************************************************************************************
 	 * Return the syntax as a single line. This will be shown in the manual and in content assist.
 	 * Will be added in the manual under the header " <h2>Syntax</h2>" as a "<pre><code>" element.
+	 * By default, this is the constant SYNTAX of the class.
 	 ***********************************************************************************************/
-	descriptionSyntax() { throw new Error("CFWQueryFunction.descriptionSyntax() has to be implemented."); }
+	syntax() {
+		return this.constructor.SYNTAX;
+	}
 
 	/***********************************************************************************************
 	 * Describe the parameters of this function.
 	 * If you add headers to your description it is recommended to use <h3> or lower headers.
+	 * By default, this is the constant SYNTAX_DETAILS of the class.
 	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() { throw new Error("CFWQueryFunction.descriptionSyntaxDetailsHTML() has to be implemented."); }
+	syntaxDetails() {
+		return this.constructor.SYNTAX_DETAILS;
+	}
 
 	/***********************************************************************************************
 	 * Return the description for the manual page.
@@ -73,7 +85,7 @@ export class CFWQueryFunction {
 	 * Return true if this function supports aggregation. Override aggregate()
 	 * as well in this case.
 	 *************************************************************************/
-	supportsAggregation() {
+	canAggregate() {
 		return false;
 	}
 
@@ -153,19 +165,10 @@ export class CFWQueryFunction {
 	}
 
 	/***********************************************************************************************
-	 * Returns the parent command of this function.
-	 ***********************************************************************************************/
-	getParentCommand() {
-		return this.parent;
-	}
-
-	/***********************************************************************************************
 	 * INTERNAL USE
 	 * Set the command which is the parent of the function.
 	 ***********************************************************************************************/
 	setParentCommand(parent) {
 		this.parent = parent;
 	}
-
-
 }

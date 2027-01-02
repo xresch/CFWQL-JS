@@ -15,32 +15,14 @@ import { CFW } from "../runtime/cfw/CFW.js";
 export class CFWQueryFunctionFileJson extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "fileJson";
+	static NAME = "fileJson";
 	static TAGS = ["coding", "file"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionFileJson.FUNCTION_NAME+"(fileID)";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the contents of a JSON file stored in the file manager.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-			  +"<li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Returns the contents of a JSON file stored in the file manager.";
+	static SYNTAX = this.NAME+"(fileID)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>fileID:&nbsp;</b>The id of the file, either an integer or object including field 'id'.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -66,7 +48,7 @@ export class CFWQueryFunctionFileJson extends CFWQueryFunction {
 		const fileID = _CFWQueryCommon.getIDFromValue(parameters.get(0));
 
 		if(fileID == null) {
-			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileJson.FUNCTION_NAME+": The ID "+fileID+" could not be resolved to an integer.");
+			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileJson.NAME+": The ID "+fileID+" could not be resolved to an integer.");
 			return QueryPartValue.newNull();
 		}
 
@@ -75,7 +57,7 @@ export class CFWQueryFunctionFileJson extends CFWQueryFunction {
 		const file = CFW.DB.StoredFile.selectByID(fileID);
 
 		if(file == null) {
-			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileJson.FUNCTION_NAME+": The file with ID "+fileID+" could not be found.");
+			CFW.Messages.addWarningMessage("function "+CFWQueryFunctionFileJson.NAME+": The file with ID "+fileID+" could not be found.");
 			return QueryPartValue.newNull();
 		}
 
@@ -83,7 +65,7 @@ export class CFWQueryFunctionFileJson extends CFWQueryFunction {
 		// Read as JSON
 		const dataString = CFW.DB.StoredFile.retrieveDataAsString(file);
 
-		return QueryPartValue.newFromJsonElement( CFW.JSON.fromJson(dataString) );
+		return QueryPartValue.ofJson( CFW.JSON.fromJson(dataString) );
 
 	}
 }

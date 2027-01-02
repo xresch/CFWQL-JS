@@ -40,10 +40,6 @@ export class AutocompleteResult {
 		return this;
 	}
 
-	getLists() {
-		return this.listArray;
-	}
-
 	getHTMLDescription() {
 		return this.htmlDescription;
 	}
@@ -70,5 +66,4 @@ export class AutocompleteResult {
 
 		return resultObject;
 	}
-
 }

@@ -303,17 +303,17 @@ export class CFWQuery {
 		const { offset, earliest, latest, clientTimezoneOffset } = this.timeframeSettings;
 
 		const settings = new JsonObject();
-		if(clientTimezoneOffset != null) { settings.addProperty(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, clientTimezoneOffset); }
+		if(clientTimezoneOffset != null) { settings.addProp(CFWTimeframe.MEMBER_CLIENT_TIMEZONE_OFFSET, clientTimezoneOffset); }
 
 		if(offset != null) {
 			if(!/^\d+-\S+$/.test(offset)) { throw new Error("The offset of the time frame has to look like '30-m', but it is '"+offset+"'."); }
-			settings.addProperty(CFWTimeframe.MEMBER_OFFSET, offset);
+			settings.addProp(CFWTimeframe.MEMBER_OFFSET, offset);
 		}else if(earliest != null || latest != null) {
 			const latestMillis = CFWQuery.toMillis(latest ?? Date.now());
-			settings.addProperty(CFWTimeframe.MEMBER_LATEST, latestMillis);
-			settings.addProperty(CFWTimeframe.MEMBER_EARLIEST, (earliest != null) ? CFWQuery.toMillis(earliest) : XRTimeUnit.m.offset(latestMillis, -30));
+			settings.addProp(CFWTimeframe.MEMBER_LATEST, latestMillis);
+			settings.addProp(CFWTimeframe.MEMBER_EARLIEST, (earliest != null) ? CFWQuery.toMillis(earliest) : XRTimeUnit.m.offset(latestMillis, -30));
 		}else {
-			settings.addProperty(CFWTimeframe.MEMBER_OFFSET, "30-m");
+			settings.addProp(CFWTimeframe.MEMBER_OFFSET, "30-m");
 		}
 
 		return new CFWTimeframe(settings.toString());

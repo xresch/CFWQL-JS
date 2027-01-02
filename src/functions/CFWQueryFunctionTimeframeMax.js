@@ -15,26 +15,15 @@ import { XRTimeUnit } from "../runtime/ported/XRTimeUnit.js";
 export class CFWQueryFunctionTimeframeMax extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "timeframeMax";
+	static NAME = "timeframeMax";
 	static TAGS = ["time"];
+	static SUMMARY = "Set the maximum duration allowed for the selected timeframe.";
+	static SYNTAX = this.NAME+"(amount, timeUnit)";
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionTimeframeMax.FUNCTION_NAME+"(amount, timeUnit)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Set the maximum duration allowed for the selected timeframe.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return "<ul>"
 				  +"<li><b>unit:&nbsp;</b>(Optional) The unit used to represent the duration. One of the following(Default: 'm'):"
 				  + XRTimeUnit.getOptionsHTMLList()
@@ -60,13 +49,13 @@ export class CFWQueryFunctionTimeframeMax extends CFWQueryFunction {
 		if(size >index) {
 
 			const offsetAmmountValue = parameters.get(index);
-			if(offsetAmmountValue.isNumberOrNumberString()) { maxAmount = offsetAmmountValue.getAsInteger(); };
+			if(offsetAmmountValue.isNumeric()) { maxAmount = offsetAmmountValue.asInteger(); };
 			index++;
 			//----------------------------------
 			// offset Unit
 			if(size > index) {
 				const offsetUnitValue = parameters.get(index);
-				if(offsetUnitValue.isString()) { timeUnit = offsetUnitValue.getAsString(); };
+				if(offsetUnitValue.isString()) { timeUnit = offsetUnitValue.asString(); };
 				index++;
 			}
 
@@ -92,7 +81,7 @@ export class CFWQueryFunctionTimeframeMax extends CFWQueryFunction {
 						);
 			}
 		}else {
-			CFW.Messages.addWarningMessage(CFWQueryFunctionTimeframeMax.FUNCTION_NAME+": Unsupported time unit: "+timeUnit);
+			CFW.Messages.addWarningMessage(CFWQueryFunctionTimeframeMax.NAME+": Unsupported time unit: "+timeUnit);
 		}
 
 		return QueryPartValue.newNumber(duration);

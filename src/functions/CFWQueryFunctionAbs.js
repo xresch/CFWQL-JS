@@ -13,32 +13,14 @@ import { QueryPartValue } from "../parse/QueryPartValue.js";
 export class CFWQueryFunctionAbs extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "abs";
+	static NAME = "abs";
 	static TAGS = ["math"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionAbs.FUNCTION_NAME+"(number)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the absolute value of a number.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>number:&nbsp;</b>The number you want the absolute value for.</li>"
-			+"</ul>"
-		);
-	}
+	static SUMMARY = "Returns the absolute value of a number.";
+	static SYNTAX = this.NAME+"(number)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>number:&nbsp;</b>The number you want the absolute value for.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -52,10 +34,10 @@ export class CFWQueryFunctionAbs extends CFWQueryFunction {
 
 		const initialValue = parameters.get(0);
 
-		if(initialValue.isNumberOrNumberString()) {
+		if(initialValue.isNumeric()) {
 
 			return QueryPartValue.newNumber(
-					initialValue.getAsBigDecimal().abs()
+					initialValue.asDecimal().abs()
 				);
 		}
 

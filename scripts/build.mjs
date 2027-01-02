@@ -11,7 +11,7 @@
  * The code works with a <script> tag (defines the global variable CFWQuery). The core and the manual also work with
  * require() in Node. External libraries are only included in the bundle.
  *
- * The comments of the source code are not part of the files, they would be a third of their size.
+ * To keep the files small, they do not contain the comments of the source code, and the libraries are minified.
  *
  * @ai-provider Anthropic
  * @ai-model Claude Opus 5.6
@@ -72,7 +72,11 @@ const createVirtual = (name, loader, getContents) => ({
 	}
 });
 
-const manualPages = createVirtual("virtual:manual-pages", "json", () => JSON.stringify(readManualPages()));
+/** Long texts are written in backticks: quotes and line breaks do not have to be escaped, what makes them smaller. */
+const toTemplate = text => "`"+text.replace(/\\|`|\$\{/g, "\\$&")+"`";
+
+const manualPages = createVirtual("virtual:manual-pages", "js", () =>
+		"export default {"+Object.entries(readManualPages()).map(([file, html]) => JSON.stringify(file)+": "+toTemplate(html)).join(",\n")+"};");
 
 /**
  * The manual uses the classes of the core that is loaded in the page, and not a copy of them: there must only be
@@ -90,6 +94,15 @@ const useCore = {
 			const names = [...read("src/internals.js").matchAll(/^export \{([^}]*)\}/gm)].flatMap(([, list]) => list.split(",").map(name => name.trim()));
 			return { contents: "export const CFWQuery = core;\nexport const { "+names.join(", ")+" } = core.internals;", loader: "js" };
 		});
+	}
+};
+
+/** The libraries are created as a separate part, as they are minified and the other code is not. */
+const useLibraries = {
+	name: "use-libraries"
+	, setup(build) {
+		build.onResolve({ filter: /^\.\/libraries\.js$/ }, () => ({ path: "libraries", namespace: "use-libraries" }));
+		build.onLoad({ filter: /.*/, namespace: "use-libraries" }, () => ({ contents: "export const { libraries } = minifiedLibraries;", loader: "js" }));
 	}
 };
 
@@ -151,25 +164,48 @@ function removeComments(code) {
 }
 
 //--------------------------------------------------
+// Indentation
+/**
+ * esbuild writes two blanks for every level. Replaces them with a tab, except in templates, where they are a part
+ * of the text.
+ */
+function useTabs(code) {
+	const indent = text => text.replace(/\n( +)/g, (all, blanks) => "\n"+"\t".repeat(blanks.length / 2)+" ".repeat(blanks.length % 2));
+	const templates = [];
+	parse(code, { ecmaVersion: "latest", onToken: token => { if(token.type.label === "template") { templates.push(token); } } });
+
+	let result = "";
+	let position = 0;
+	for(const { start, end } of templates) {
+		result += indent(code.substring(position, start))+code.substring(start, end);
+		position = end;
+	}
+	return result+indent(code.substring(position));
+}
+
+//--------------------------------------------------
 // Build
 const files = {};
 
+const COMMON_OPTIONS = {
+	  absWorkingDir: root
+	, write: false
+	, bundle: true
+	, platform: "browser"
+	// limited by the flag "v" of regular expressions, also mentioned in README.md and JavaRegex.js
+	, target: ["chrome112", "edge112", "firefox116", "safari17"]
+	, charset: "utf8"
+	, legalComments: "none"
+	, logLevel: "warning"
+};
+
 async function build(name, entry, options) {
-	const { outputFiles, metafile } = await esbuild.build({
-		  absWorkingDir: root
-		, metafile: true
+	const { outputFiles } = await esbuild.build({
+		  ...COMMON_OPTIONS
 		, entryPoints: [path.join(root, entry)]
 		, outfile: path.join(root, "dist", name)
-		, write: false
-		, bundle: true
 		, format: "cjs"
-		, platform: "browser"
-		// limited by the flag "v" of regular expressions, also mentioned in README.md and JavaRegex.js
-		, target: ["chrome112", "edge112", "firefox116", "safari17"]
-		, charset: "utf8"
 		, keepNames: true			// messages contain names of classes
-		, legalComments: "none"
-		, logLevel: "warning"
 		// things that are always a mistake stop the build
 		, logOverride: {
 			  "assign-to-constant": "error"
@@ -182,8 +218,23 @@ async function build(name, entry, options) {
 		, define: { "CFWQUERY_VERSION": JSON.stringify(version), ...options.define }
 	});
 	const { text } = outputFiles[0];
-	files[name] = name.endsWith(".js") ? removeComments(text) : text;
-	return Object.keys(metafile.inputs);
+	files[name] = name.endsWith(".js") ? useTabs(removeComments(text)) : text;
+}
+
+/** Returns the minified code that defines the variable "minifiedLibraries", and the files it was created of. */
+async function buildLibraries() {
+	const { outputFiles, metafile } = await esbuild.build({
+		  ...COMMON_OPTIONS
+		, metafile: true
+		, entryPoints: [path.join(root, "src/libraries.js")]
+		, format: "iife"
+		, globalName: "minifiedLibraries"
+		, minify: true
+		, plugins: [withoutHammer]
+		// the libraries would register themselves at the module loader of the website
+		, define: { "define": "undefined" }
+	});
+	return { code: outputFiles[0].text, inputs: Object.keys(metafile.inputs) };
 }
 
 await Promise.all([
@@ -199,17 +250,22 @@ await Promise.all([
 	})
 ]);
 
-const styles = createVirtual("virtual:bundle-styles", "text", () =>
-		[read("node_modules/codemirror/lib/codemirror.css"), read("node_modules/codemirror/addon/hint/show-hint.css"), files["cfwquery.css"]].join("\n"));
+const styles = createVirtual("virtual:bundle-styles", "js", () => "export default "
+		+toTemplate([read("node_modules/codemirror/lib/codemirror.css"), read("node_modules/codemirror/addon/hint/show-hint.css"), files["cfwquery.css"]].join("\n")));
 
-const inputs = await build("cfwquery-bundle.js", "src/bundle.js", {
-	  plugins: [manualPages, styles, withoutHammer]
-	// the libraries would register themselves at the module loader of the website
-	, define: { "define": "undefined" }
-	, banner: { js: createTitle(", with all libraries.\n * The licenses of the libraries are at the end of this file.")+DEFINE_CFWQUERY }
-	, footer: { js: "return module.exports.default;\n});" }
-});
-files["cfwquery-bundle.js"] += "/*!\n"+readLicenses(inputs)+"\n*/\n";
+const BUNDLE_START = createTitle(", with all libraries.\n * The licenses of the libraries are at the end of this file.")+DEFINE_CFWQUERY;
+const [libraries] = await Promise.all([
+	  buildLibraries()
+	, build("cfwquery-bundle.js", "src/bundle.js", {
+		  plugins: [manualPages, styles, useLibraries]
+		, banner: { js: BUNDLE_START }
+		, footer: { js: "return module.exports.default;\n});" }
+	})
+]);
+if(!files["cfwquery-bundle.js"].startsWith(BUNDLE_START)) { throw new Error("The start of the bundle was not found."); }
+files["cfwquery-bundle.js"] = BUNDLE_START+"\n"+libraries.code
+		+files["cfwquery-bundle.js"].substring(BUNDLE_START.length + 1)
+		+"/*!\n"+readLicenses(libraries.inputs)+"\n*/\n";
 
 //--------------------------------------------------
 // Compare or Save

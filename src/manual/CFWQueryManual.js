@@ -73,7 +73,7 @@ export class CFWQueryManual {
 				if(!CFWQueryRegistry.sourceExists(name)) { return null; }
 				const source = CFWQueryRegistry.createSourceInstance(new CFWInternalQuery(), name);
 				return "<h1>Source: "+escape(source.uniqueName())+"</h1>"
-						+"<p>"+source.descriptionShort()+"</p>"
+						+"<p>"+source.summary()+"</p>"
 						+"<h2>Parameters</h2>"+source.getParameterListHTML()
 						+"<h2>Time Handling</h2><p>"+source.descriptionTime()+"</p>"
 						+"<h2>Usage</h2>"+source.descriptionHTML();
@@ -88,19 +88,19 @@ export class CFWQueryManual {
 				}
 				const names = [...command.uniqueNameAndAliases()];
 				return "<h1>Command: "+escape(command.getUniqueName())+"</h1>"
-						+"<p>"+command.descriptionShort()+"</p>"
+						+"<p>"+command.summary()+"</p>"
 						+((names.length > 1) ? "<p><b>Aliases:&nbsp;</b>"+names.slice(1).map(escape).join(", ")+"</p>" : "")
-						+"<h2>Syntax</h2><pre><code class=\"language-cfwquery syntax\">"+escape(command.descriptionSyntax())+"</code></pre>"
-						+(command.descriptionSyntaxDetailsHTML() ?? "")
+						+"<h2>Syntax</h2><pre><code class=\"language-cfwquery syntax\">"+escape(command.syntax())+"</code></pre>"
+						+(command.syntaxDetails() ?? "")
 						+"<h2>Usage</h2>"+command.descriptionHTML();
 			}
 			case "FUNCTION": {
 				if(!CFWQueryRegistry.functionExists(name)) { return null; }
 				const func = CFWQueryRegistry.createFunctionInstance(new CFWQueryContext(), name);
 				return "<h1>Function: "+escape(func.uniqueName())+"()</h1>"
-						+"<p>"+func.descriptionShort()+"</p>"
-						+"<h2>Syntax</h2><pre><code class=\"language-cfwquery syntax\">"+escape(func.descriptionSyntax())+"</code></pre>"
-						+(func.descriptionSyntaxDetailsHTML() ?? "")
+						+"<p>"+func.summary()+"</p>"
+						+"<h2>Syntax</h2><pre><code class=\"language-cfwquery syntax\">"+escape(func.syntax())+"</code></pre>"
+						+(func.syntaxDetails() ?? "")
 						+"<h2>Usage</h2>"+func.descriptionHTML();
 			}
 			default: return null;

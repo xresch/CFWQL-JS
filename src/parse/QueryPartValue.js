@@ -65,7 +65,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	static newNumber(value) {
 		if(value == null) { return QueryPartValue.newNull(); }
 
-		// always use BigDecimal to improve performance of getAsBigDecimal()
+		// always use BigDecimal to improve performance of asDecimal()
 		if(typeof value === "number") {
 			value = new BigDecimal(value);
 		}
@@ -106,7 +106,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	/******************************************************************************************************
 	 * Creates a new QueryPart based on the type of the JsonElement
 	 ******************************************************************************************************/
-	static newFromJsonElement(value) {
+	static ofJson(value) {
 
 		if(value == null || value.isJsonNull()) {
 			return QueryPartValue.newNull();
@@ -115,9 +115,9 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 		if(value.isJsonPrimitive()) {
 			const primitive = value.getAsJsonPrimitive();
 
-			if(primitive.isNumber()) {		return QueryPartValue.newNumber(value.getAsBigDecimal()); }
-			if(primitive.isString()) {		return QueryPartValue.newString(value.getAsString()); }
-			if(primitive.isBoolean()) {		return QueryPartValue.newBoolean(value.getAsBoolean()); }
+			if(primitive.isNumber()) {		return QueryPartValue.newNumber(value.asDecimal()); }
+			if(primitive.isString()) {		return QueryPartValue.newString(value.asString()); }
+			if(primitive.isBoolean()) {		return QueryPartValue.newBoolean(value.asBoolean()); }
 		}
 
 		return QueryPartValue.newJson(value);
@@ -154,13 +154,13 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 		}
 
 		switch(this._type) {
-			case QueryPartValueType.STRING: 	object.addProperty(propertyName, this.value);
+			case QueryPartValueType.STRING: 	object.addProp(propertyName, this.value);
 							break;
 
-			case QueryPartValueType.NUMBER:	object.addProperty(propertyName, this.value);
+			case QueryPartValueType.NUMBER:	object.addProp(propertyName, this.value);
 							break;
 
-			case QueryPartValueType.BOOLEAN:	object.addProperty(propertyName, this.value);
+			case QueryPartValueType.BOOLEAN:	object.addProp(propertyName, this.value);
 							break;
 
 			case QueryPartValueType.JSON:		object.add(propertyName, this.value);
@@ -190,14 +190,6 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	type() {
 		return this._type;
 	}
-
-	/******************************************************************************************************
-	 *
-	 ******************************************************************************************************/
-	isOfType(type) {
-		return this._type === type;
-	}
-
 
 	/******************************************************************************************************
 	 * If the value is null, change it to a number of value zero.
@@ -241,7 +233,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	isBooleanString() {
 
 		if(this._type === QueryPartValueType.STRING) {
-			const value = this.getAsString().trim().toLowerCase();
+			const value = this.asString().trim().toLowerCase();
 			return  (value === "true") || (value === "false")   ;
 		}
 
@@ -251,7 +243,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	/******************************************************************************************************
 	 * Check if the value is string representation of a boolean.
 	 ******************************************************************************************************/
-	isBoolOrBoolString() {
+	isBoolLike() {
 
 		return this.isBoolean() || this.isBooleanString();
 	}
@@ -269,7 +261,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	 ******************************************************************************************************/
 	isNumberString() {
 		if(this._type === QueryPartValueType.STRING) {
-			const value = this.getAsString().trim();
+			const value = this.asString().trim();
 
 			return NumberUtils.isParsable(value);
 
@@ -282,7 +274,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	/******************************************************************************************************
 	 * Check if the value is a number or a number string
 	 ******************************************************************************************************/
-	isNumberOrNumberString() {
+	isNumeric() {
 
 		return this.isNumber() || this.isNumberString();
 	}
@@ -388,7 +380,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 								return null;
 							}
 
-			case QueryPartValueType.JSON:		return (this.value).getAsBigDecimal();
+			case QueryPartValueType.JSON:		return (this.value).asDecimal();
 
 			default:		return null;
 
@@ -399,7 +391,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	/******************************************************************************************************
 	 * It is recommended to use isInteger() first to make sure number value is really a Integer.
 	 ******************************************************************************************************/
-	getAsInteger() {
+	asInteger() {
 
 		const number = this.getAsNumber();
 
@@ -455,7 +447,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
-	getAsBigDecimal() {
+	asDecimal() {
 
 		//--------------------------------
 		// Most numbers are be stored as BigDecimal
@@ -467,7 +459,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 		//--------------------------------
 		// Handle Number Strings
 		if(this.isNumberString()) {
-			return new BigDecimal(this.getAsString());
+			return new BigDecimal(this.asString());
 		}
 
 		//--------------------------------
@@ -487,7 +479,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
-	getAsBoolean() {
+	asBoolean() {
 
 		switch(this._type) {
 
@@ -503,7 +495,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 				const element = this.value;
 				if(element.isJsonPrimitive()) {
 					if(element.getAsJsonPrimitive().isBoolean()) {
-						return element.getAsBoolean();
+						return element.asBoolean();
 					}else {
 						return false;
 					}
@@ -543,15 +535,15 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	 * If value is converted, resulting object contains two fields: type and value.
 	 * Use getAsJsonElement for not having conversion.
 	 ******************************************************************************************************/
-	getAsJsonObject() {
+	asObject() {
 		let object = new JsonObject();
 		switch(this._type) {
 			case QueryPartValueType.JSON:		const element = (this.value);
 							if(element.isJsonObject()) {
-								object = element.getAsJsonObject();
+								object = element.asObject();
 							}else if(element.isJsonArray()) {
 
-								object.addProperty("type", "array");
+								object.addProp("type", "array");
 								object.add("value", element);
 							}else {
 								//this code should never be reached
@@ -560,23 +552,23 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 							}
 							break;
 
-			case QueryPartValueType.NUMBER:	object.addProperty("type", "number");
-							object.addProperty("value", this.value);
+			case QueryPartValueType.NUMBER:	object.addProp("type", "number");
+							object.addProp("value", this.value);
 							break;
 
-			case QueryPartValueType.BOOLEAN:	object.addProperty("type", "boolean");
-							object.addProperty("value", this.value);
+			case QueryPartValueType.BOOLEAN:	object.addProp("type", "boolean");
+							object.addProp("value", this.value);
 							break;
 
-			case QueryPartValueType.STRING:	object.addProperty("type", "string");
-							object.addProperty("value", this.value);
+			case QueryPartValueType.STRING:	object.addProp("type", "string");
+							object.addProp("value", this.value);
 							break;
 
-			case QueryPartValueType.NULL:		object.addProperty("type", "null");
+			case QueryPartValueType.NULL:		object.addProp("type", "null");
 							object.add("value", JsonNull.INSTANCE);
 							break;
 
-			default:		object.addProperty("type", "null");
+			default:		object.addProp("type", "null");
 							object.add("value", JsonNull.INSTANCE);
 							break;
 		}
@@ -594,19 +586,19 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 			return this;
 		}
 
-		return QueryPartValue.newFromJsonElement(
-				this.getAsJsonArray()
+		return QueryPartValue.ofJson(
+				this.asArray()
 			);
 	}
 	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
-	getAsJsonArray() {
+	asArray() {
 		let array;
 
 		switch(this._type) {
 			case QueryPartValueType.JSON:		if(this.isJsonArray()) {
-								return (this.value).getAsJsonArray();
+								return (this.value).asArray();
 							}else {
 								array = new JsonArray();
 				 				array.add(this.value);
@@ -636,7 +628,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	 ******************************************************************************************************/
 	getAsStringArray() {
 		 return CFW.JSON.jsonToStringArrayList(
-				 this.getAsJsonArray()
+				 this.asArray()
 			);
 	}
 
@@ -668,12 +660,12 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	/******************************************************************************************************
 	 * Returns a string representation of this value, except if the value is null.
 	 ******************************************************************************************************/
-	getAsString() {
+	asString() {
 		if(this.value == null) return null;
 
 		// convert numbers to string without scientific notation
 		if(this._type === QueryPartValueType.NUMBER) {
-			return this.getAsBigDecimal().stripTrailingZeros().toPlainString();
+			return this.asDecimal().stripTrailingZeros().toPlainString();
 		}
 
 		return this.value.toString();
@@ -689,9 +681,9 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 
 		if(this.isString() && !this.isLiteral()){
 
-			const potentialFieldname = this.getAsString();
+			const potentialFieldname = this.asString();
 			if(object.has(potentialFieldname)) {
-				return QueryPartValue.newFromJsonElement(object.get(potentialFieldname));
+				return QueryPartValue.ofJson(object.get(potentialFieldname));
 			}
 		}
 
@@ -715,11 +707,11 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 				if(element.isJsonPrimitive()) {
 					const primitive = element.getAsJsonPrimitive();
 					if(primitive.isBoolean()) {
-						if(primitive.getAsBoolean() === this.getAsBoolean()) {
+						if(primitive.asBoolean() === this.asBoolean()) {
 							return true;
 						}
 					}else if(primitive.isString() || primitive.isNumber()) {
-						if(JavaUtils.equalsIgnoreCase(primitive.getAsString(), this.getAsString()) ) {
+						if(JavaUtils.equalsIgnoreCase(primitive.asString(), this.asString()) ) {
 							return true;
 						}
 					}
@@ -734,7 +726,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 							return true;
 						}
 					}else if(primitive.isString() || primitive.isBoolean()) {
-						if((primitive.getAsString() === this.getAsString()) ) {
+						if((primitive.asString() === this.asString()) ) {
 							return true;
 						}
 					}
@@ -746,27 +738,27 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 				if(element.isJsonPrimitive()) {
 					const primitive = element.getAsJsonPrimitive();
 					if(primitive.isString()) {
-						if((primitive.getAsString() === this.getAsString()) ) {
+						if((primitive.asString() === this.asString()) ) {
 							return true;
 						}
 					}else if(primitive.isBoolean()) {
-						if(JavaUtils.equalsIgnoreCase(this.getAsString(), primitive.getAsBoolean()+"") ) {
+						if(JavaUtils.equalsIgnoreCase(this.asString(), primitive.asBoolean()+"") ) {
 							return true;
 						}
 					}else if(primitive.isNumber()) {
-						if((this.getAsString() === primitive.getAsNumber()+"") ) {
+						if((this.asString() === primitive.getAsNumber()+"") ) {
 							return true;
 						}
 					}
 				}else if(element.isJsonNull()) {
-					return (this.getAsString() === "null");
+					return (this.asString() === "null");
 				}
 				break;
 
 
 			case QueryPartValueType.NULL:
 				if(element.isJsonNull()
-				|| ( element.isJsonPrimitive() && (element.getAsString() === "null") )
+				|| ( element.isJsonPrimitive() && (element.asString() === "null") )
 				) {
 					return true;
 				}
@@ -793,7 +785,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 		if(element.isJsonNull()) {
 			if(this.isNull()) return true;
 
-			return "null".includes(this.getAsString());
+			return "null".includes(this.asString());
 		}
 
 		switch(this.type()) {
@@ -801,8 +793,8 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 			case QueryPartValueType.STRING:
 				if(element.isJsonPrimitive()) {
 
-					const primitiveString = element.getAsString();
-					let thisString = this.getAsString();
+					const primitiveString = element.asString();
+					let thisString = this.asString();
 
 					// compare booleans case insensitive
 					if(element.getAsJsonPrimitive().isBoolean()) {
@@ -815,14 +807,14 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 
 			case QueryPartValueType.BOOLEAN:
 				if(element.isJsonPrimitive()) {
-					const primitiveString = element.getAsString();
-					return primitiveString.toLowerCase().includes(this.getAsString().toLowerCase());
+					const primitiveString = element.asString();
+					return primitiveString.toLowerCase().includes(this.asString().toLowerCase());
 				}
 				break;
 
 			case QueryPartValueType.NULL:
 				if(element.isJsonPrimitive()) {
-					const primitiveString = element.getAsString();
+					const primitiveString = element.asString();
 					return primitiveString.includes("null");
 				}
 
@@ -844,7 +836,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 
 		const debugObject = new JsonObject();
 
-		debugObject.addProperty(QueryPart.FIELD_PARTTYPE, "Value");
+		debugObject.addProp(QueryPart.FIELD_PARTTYPE, "Value");
 
 		debugObject.add("value", this.getAsJsonElement());
 
@@ -876,7 +868,7 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 		){
 			return false;
 		}else {
-			(this.getAsString() === other.getAsString());
+			(this.asString() === other.asString());
 		}
 
 		return false;
@@ -904,14 +896,14 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 
 		//---------------------------------
 		// Compare
-		return (this.getAsString() === other.getAsString());
+		return (this.asString() === other.asString());
 	}
 
 	/******************************************************************************************************
 	 *
 	 ******************************************************************************************************/
 	compareTo(o) {
-		return CFW.Text.compareStringsAlphanum(this.getAsString(), o.getAsString());
+		return CFW.Text.compareStringsAlphanum(this.asString(), o.asString());
 	}
 
 	/******************************************************************************************************
@@ -920,6 +912,4 @@ export class QueryPartValue extends QueryPart /* implements Comparable<QueryPart
 	setParentCommand(parent) {
 		this.parent = parent;
 	}
-
-
 }

@@ -13,7 +13,6 @@
  **************************************************************************************************************/
 import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, Arrays, LinkedBlockingQueue } from "../runtime/java/JavaCollections.js";
-import { StringBuilder } from "../runtime/java/JavaUtils.js";
 import { Steps } from "./Steps.js";
 
 export class Pipeline {
@@ -126,14 +125,6 @@ export class Pipeline {
 	}
 
 	/*************************************************************************************
-	 * Returns true if this action is cancelled.
-	 *
-	 *************************************************************************************/
-	isCancelled() {
-		return this._isCancelled;
-	}
-
-	/*************************************************************************************
 	 * Returns true if all actions have completed and the last queue is empty.
 	 * Useful to poll everything from the last queue manually.
 	 *
@@ -223,22 +214,6 @@ export class Pipeline {
 	}
 
 	/*************************************************************************************
-	 *
-	 * @param args
-	 * @return
-	 *************************************************************************************/
-	resultToString() {
-
-		const builder = new StringBuilder();
-
-		while(!this.lastQueue.isEmpty()) {
-			builder.append(this.lastQueue.poll().toString()).append("\n");
-		}
-
-		return builder.toString();
-	}
-
-	/*************************************************************************************
 	 * @param args
 	 * @return
 	 *************************************************************************************/
@@ -258,22 +233,5 @@ export class Pipeline {
 
 		return this.actionArray.get(this.actionArray.size()-1);
 
-	}
-
-	/*************************************************************************************
-	 *
-	 *************************************************************************************/
-	dumpActionStatus() {
-
-		const builder = new StringBuilder();
-
-		for(const action of this.actionArray) {
-			builder
-				.append(action.constructor.name)
-				.append(" {isDone: ").append(action.isDone()).append(", ")
-				.append("inQueueSize: ").append(action.inQueue.size()).append(", ")
-				.append("outQueueSize: ").append(action.outQueue.size()).append("}\n");
-		}
-		return builder.toString();
 	}
 }

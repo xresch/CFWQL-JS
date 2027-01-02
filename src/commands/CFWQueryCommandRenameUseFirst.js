@@ -9,16 +9,16 @@
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { JsonObject } from "../runtime/gson/Gson.js";
 import { HashMap } from "../runtime/java/JavaCollections.js";
 
 export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 
-	static COMMAND_NAME = "renameUseFirst";
+	static NAME = "renameUseFirst";
 	static TAGS = ["format"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandRenameUseFirst.name);
+	static SUMMARY = "Renames all the fields by using the first row's values as the names.";
+	static SYNTAX = this.NAME+"";
+	static SYNTAX_DETAILS = "<p>This command does not take any parameters.</p>";
 
 	parts = null;
 
@@ -26,27 +26,6 @@ export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 
 	// key:oldname / value: newname
 	fieldnameMap = new JsonObject();
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Renames all the fields by using the first row's values as the names.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandRenameUseFirst.COMMAND_NAME+"";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p>This command does not take any parameters.</p>";
-	}
 
 	/***********************************************************************************************
 	 *
@@ -74,10 +53,10 @@ export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 			const record = this.inQueue.poll();
 			for(const entry of record.getWrappedObject().entrySet()) {
 				const oldName = entry.getKey();
-				const newName = QueryPartValue.newFromJsonElement(entry.getValue()).getAsString();
+				const newName = QueryPartValue.ofJson(entry.getValue()).asString();
 
 				if( ! occurrenceCounter.containsKey(newName) ) {
-					this.fieldnameMap.addProperty(oldName, newName);
+					this.fieldnameMap.addProp(oldName, newName);
 					occurrenceCounter.put(newName, 1);
 				}else {
 
@@ -85,7 +64,7 @@ export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 
 					occurrence++;
 
-					this.fieldnameMap.addProperty(oldName, newName+"("+occurrence+")" );
+					this.fieldnameMap.addProp(oldName, newName+"("+occurrence+")" );
 					occurrenceCounter.put(newName, occurrence);
 				}
 			}
@@ -93,7 +72,7 @@ export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 			//------------------------
 			// Set New Names
 			for(const entry of this.fieldnameMap.entrySet()) {
-				this.fieldnameRename(entry.getKey(), entry.getValue().getAsString());
+				this.fieldnameRename(entry.getKey(), entry.getValue().asString());
 			}
 
 		}
@@ -105,7 +84,7 @@ export class CFWQueryCommandRenameUseFirst extends CFWQueryCommand {
 
 			for(const oldName of this.fieldnameMap.keySet()) {
 				if( record.has(oldName) ) {
-					record.add( this.fieldnameMap.get(oldName).getAsString(), record.remove(oldName) );
+					record.add( this.fieldnameMap.get(oldName).asString(), record.remove(oldName) );
 				}
 			}
 

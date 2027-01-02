@@ -14,32 +14,14 @@ import { RoundingMode } from "../runtime/java/BigDecimal.js";
 export class CFWQueryFunctionFloor extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "floor";
+	static NAME = "floor";
 	static TAGS = ["math"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionFloor.FUNCTION_NAME+"(number)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns the number rounded down to the next integer.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-			 "<ul>"
-			+"<li><b>number:&nbsp;</b>The value that should be rounded down.</li>"
-			+"</ul>"
-		);
-	}
+	static SUMMARY = "Returns the number rounded down to the next integer.";
+	static SYNTAX = this.NAME+"(number)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+		+"<li><b>number:&nbsp;</b>The value that should be rounded down.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -53,10 +35,10 @@ export class CFWQueryFunctionFloor extends CFWQueryFunction {
 
 		const initialValue = parameters.get(0);
 
-		if(initialValue.isNumberOrNumberString()) {
+		if(initialValue.isNumeric()) {
 
 			return QueryPartValue.newNumber(
-					initialValue.getAsBigDecimal().setScale(0, RoundingMode.FLOOR)
+					initialValue.asDecimal().setScale(0, RoundingMode.FLOOR)
 				);
 		}
 

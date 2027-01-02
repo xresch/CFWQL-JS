@@ -16,32 +16,15 @@ import { Strings } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionMatches extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "matches";
+	static NAME = "matches";
 	static TAGS = ["strings"];
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionMatches.FUNCTION_NAME+"(stringOrFieldname, regex)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Checks if a string matches a regular expression.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<ul>"
-				  +"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should match the regex.</li>"
-				  +"<li><b>regex:&nbsp;</b>The regular expression.</li>"
-			  +"</ul>"
-			;
-	}
+	static SUMMARY = "Checks if a string matches a regular expression.";
+	static SYNTAX = this.NAME+"(stringOrFieldname, regex)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>stringOrFieldname:&nbsp;</b>The string or or a fieldname that should match the regex.</li>"
+			+"<li><b>regex:&nbsp;</b>The regular expression.</li>"
+		+"</ul>";
 
 	/***********************************************************************************************
 	 *
@@ -70,7 +53,7 @@ export class CFWQueryFunctionMatches extends CFWQueryFunction {
 			//----------------------------------
 			// Get String
 			const initialValue = parameters.get(0);
-			let initialString = initialValue.getAsString();
+			let initialString = initialValue.asString();
 
 			if(Strings.isNullOrEmpty(initialString)) { initialString = "" ; }
 
@@ -82,7 +65,7 @@ export class CFWQueryFunctionMatches extends CFWQueryFunction {
 				 return QueryPartValue.newBoolean(false);
 			}
 
-			regexString = parameters.get(1).getAsString();
+			regexString = parameters.get(1).asString();
 
 			//----------------------------------
 			// Do The Split
@@ -92,6 +75,6 @@ export class CFWQueryFunctionMatches extends CFWQueryFunction {
 		}
 
 		// return empty in other cases
-		return QueryPartValue.newFromJsonElement( new JsonArray() );
+		return QueryPartValue.ofJson( new JsonArray() );
 	}
 }

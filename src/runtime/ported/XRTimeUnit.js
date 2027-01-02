@@ -220,6 +220,4 @@ export class XRTimeUnit extends JavaEnum {
 
 		return Math.trunc(millis / this.toMillis());
 	}
-
-
 }

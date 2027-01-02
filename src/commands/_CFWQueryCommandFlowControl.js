@@ -19,5 +19,4 @@ export class _CFWQueryCommandFlowControl extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	putIntoFlowControlQueue(object) { throw new Error("_CFWQueryCommandFlowControl.putIntoFlowControlQueue() has to be implemented."); }
-
 }

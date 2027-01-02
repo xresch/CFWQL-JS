@@ -16,41 +16,23 @@ import { JavaUtils } from "../runtime/java/JavaUtils.js";
 export class CFWQueryFunctionRandomColorGroup extends CFWQueryFunction {
 
 
-	static FUNCTION_NAME = "randomColorGroup";
+	static NAME = "randomColorGroup";
 	static TAGS = ["format"];
+	static SUMMARY = "Returns a HSL CSS color string for a group.";
+	static SYNTAX = this.NAME+"(group, minS, maxS, minL, maxL)";
+	static SYNTAX_DETAILS =
+		 "<ul>"
+			+"<li><b>group:&nbsp;</b>(Optional)The name of the group.</li>"
+			+"<li><b>minS:&nbsp;</b>(Optional)The minimum saturation in percent 0-100.</li>"
+			+"<li><b>maxS:&nbsp;</b>(Optional)The maximum saturation in percent 0-100.</li>"
+			+"<li><b>minL:&nbsp;</b>(Optional)The minimum lightness in percent 0-100.</li>"
+			+"<li><b>maxL:&nbsp;</b>(Optional)The maximum lightness in percent 0-100.</li>"
+		+ "</ul>";
 
 	// contains group and color
 	groupColorsCache = new HashMap();
 
 	lastHueValue = 0;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryFunctionRandomColorGroup.FUNCTION_NAME+"(group, minS, maxS, minL, maxL)";
-	}
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Returns a HSL CSS color string for a group.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return (
-				"<ul>"
-					+"<li><b>group:&nbsp;</b>(Optional)The name of the group.</li>"
-					+"<li><b>minS:&nbsp;</b>(Optional)The minimum saturation in percent 0-100.</li>"
-					+"<li><b>maxS:&nbsp;</b>(Optional)The maximum saturation in percent 0-100.</li>"
-					+"<li><b>minL:&nbsp;</b>(Optional)The minimum lightness in percent 0-100.</li>"
-					+"<li><b>maxL:&nbsp;</b>(Optional)The maximum lightness in percent 0-100.</li>"
-				+ "</ul>"
-		);
-	}
 
 	/***********************************************************************************************
 	 *
@@ -70,7 +52,7 @@ export class CFWQueryFunctionRandomColorGroup extends CFWQueryFunction {
 		if(parameters.size() > 0) {
 
 			const groupValue = parameters.get(0);
-			group = groupValue.getAsString();
+			group = groupValue.asString();
 
 			if(this.groupColorsCache.containsKey(group)) {
 				return this.groupColorsCache.get(group);
@@ -81,32 +63,32 @@ export class CFWQueryFunctionRandomColorGroup extends CFWQueryFunction {
 			if(parameters.size() > 1) {
 
 				const minSValue = parameters.get(1);
-				if(minSValue.isNumberOrNumberString()) {
-					minS = minSValue.getAsInteger();
+				if(minSValue.isNumeric()) {
+					minS = minSValue.asInteger();
 				}
 
 				//----------------------------------
 				// MaxS Value
 				if(parameters.size() > 2) {
 					const maxSValue = parameters.get(2);
-					if(maxSValue.isNumberOrNumberString()) {
-						maxS = maxSValue.getAsInteger();
+					if(maxSValue.isNumeric()) {
+						maxS = maxSValue.asInteger();
 					}
 
 					//----------------------------------
 					// MinL Value
 					if(parameters.size() > 3) {
 						const minLValue = parameters.get(3);
-						if(minLValue.isNumberOrNumberString()) {
-							minL = minLValue.getAsInteger();
+						if(minLValue.isNumeric()) {
+							minL = minLValue.asInteger();
 						}
 
 						//----------------------------------
 						// MaxL Value
 						if(parameters.size() > 4) {
 							const maxLValue = parameters.get(4);
-							if(maxLValue.isNumberOrNumberString()) {
-								maxL = maxLValue.getAsInteger();
+							if(maxLValue.isNumeric()) {
+								maxL = maxLValue.asInteger();
 							}
 
 

@@ -9,41 +9,20 @@
  **************************************************************************************************************/
 import { CFWQueryCommand } from "../core/CFWQueryCommand.js";
 import { QueryPartValue } from "../parse/QueryPartValue.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ParseException } from "../runtime/java/JavaExceptions.js";
 
 export class CFWQueryCommandTop extends CFWQueryCommand {
 
-	static COMMAND_NAME = "top";
+	static NAME = "top";
 	static TAGS = ["filter"];
-
-	static logger = CFWLog.getLogger(CFWQueryCommandTop.name);
+	static SUMMARY = "Takes the first N records and ignores the rest.";
+	static SYNTAX = this.NAME+" [<number>]";
+	static SYNTAX_DETAILS = "<p><b>number:&nbsp;</b>The number of records to pass to the next command.(Optional, default is 100) </p>";
 
 	numberOfRecords = 100;
 
 	recordCounter = 0;
 	parts = null;
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Takes the first N records and ignores the rest.";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandTop.COMMAND_NAME+" [<number>]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>number:&nbsp;</b>The number of records to pass to the next command.(Optional, default is 100) </p>";
-	}
 
 	/***********************************************************************************************
 	 *
@@ -58,7 +37,7 @@ export class CFWQueryCommandTop extends CFWQueryCommand {
 				const parameter = part;
 
 				if(parameter.isInteger()) {
-					this.numberOfRecords = parameter.getAsInteger();
+					this.numberOfRecords = parameter.asInteger();
 
 					// ignore the rest
 					break;
@@ -66,10 +45,10 @@ export class CFWQueryCommandTop extends CFWQueryCommand {
 
 			}else {
 				const value = part.determineValue(null);
-				if(value.isNumberOrNumberString()) {
-					this.numberOfRecords = value.getAsInteger();
+				if(value.isNumeric()) {
+					this.numberOfRecords = value.asInteger();
 				}else if(!value.isNull()) {
-					throw new ParseException(CFWQueryCommandTop.COMMAND_NAME+": parameter must be an integer value.", part.position());
+					throw new ParseException(CFWQueryCommandTop.NAME+": parameter must be an integer value.", part.position());
 				}
 			}
 		}

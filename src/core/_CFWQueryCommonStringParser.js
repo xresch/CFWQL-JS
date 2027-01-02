@@ -177,7 +177,7 @@ export class _CFWQueryCommonStringParser {
 		// Handle Object
 		if(element.isJsonObject()) {
 
-			result.add( new EnhancedJsonObject(element.getAsJsonObject()) );
+			result.add( new EnhancedJsonObject(element.asObject()) );
 			return result;
 		}
 
@@ -185,9 +185,9 @@ export class _CFWQueryCommonStringParser {
 		// Handle Array
 		if(element.isJsonArray()) {
 
-			for(const current of element.getAsJsonArray()) {
+			for(const current of element.asArray()) {
 				if(current.isJsonObject()) {
-					result.add( new EnhancedJsonObject(current.getAsJsonObject()) );
+					result.add( new EnhancedJsonObject(current.asObject()) );
 				}
 			}
 
@@ -210,7 +210,7 @@ export class _CFWQueryCommonStringParser {
 		const array = CFW.XML.convertDocumentToJson(document, "", true);
 
 		for(const element of array) {
-			const object = new EnhancedJsonObject(element.getAsJsonObject());
+			const object = new EnhancedJsonObject(element.asObject());
 			result.add( object );
 		}
 
@@ -230,7 +230,7 @@ export class _CFWQueryCommonStringParser {
 		const array = CFW.CSV.toJsonArray(data, separator, false, true);
 
 		for(const element of array) {
-			const object = new EnhancedJsonObject(element.getAsJsonObject());
+			const object = new EnhancedJsonObject(element.asObject());
 			result.add( object );
 		}
 
@@ -251,7 +251,7 @@ export class _CFWQueryCommonStringParser {
 		const array = CFW.XML.convertDocumentToJson(document, "", false);
 
 		for(const element of array) {
-			const object = new EnhancedJsonObject(element.getAsJsonObject());
+			const object = new EnhancedJsonObject(element.asObject());
 			result.add( object );
 		}
 
@@ -272,7 +272,7 @@ export class _CFWQueryCommonStringParser {
 		const array = CFW.HTML.convertDocumentToJson(document, "", true);
 
 		for(const element of array) {
-			const object = new EnhancedJsonObject(element.getAsJsonObject());
+			const object = new EnhancedJsonObject(element.asObject());
 			result.add( object );
 		}
 
@@ -294,7 +294,7 @@ export class _CFWQueryCommonStringParser {
 		const array = CFW.HTML.convertDocumentToJson(document, "", false);
 
 		for(const element of array) {
-			const object = new EnhancedJsonObject(element.getAsJsonObject());
+			const object = new EnhancedJsonObject(element.asObject());
 			result.add( object );
 		}
 
@@ -315,7 +315,7 @@ export class _CFWQueryCommonStringParser {
 		const array = CFW.HTML.extractTablesAsJsonArray(document);
 
 		for(const element of array) {
-			const object = new EnhancedJsonObject(element.getAsJsonObject());
+			const object = new EnhancedJsonObject(element.asObject());
 			result.add( object );
 		}
 
@@ -333,7 +333,7 @@ export class _CFWQueryCommonStringParser {
 		//------------------------------------
 		// Parse Data
 		const object = new EnhancedJsonObject();
-		object.addProperty("result", data);
+		object.addProp("result", data);
 		result.add( object );
 
 		return result;
@@ -354,7 +354,7 @@ export class _CFWQueryCommonStringParser {
 
 			for(const line of JavaRegex.split(data, "\n\r|\n")){
 				const object = new EnhancedJsonObject();
-				object.addProperty("line", line);
+				object.addProp("line", line);
 				result.add( object );
 			}
 		}
@@ -373,16 +373,14 @@ export class _CFWQueryCommonStringParser {
 		//------------------------------------
 		// Parse Data
 		const object = new EnhancedJsonObject();
-		object.addProperty("url", response.getURL().toString());
-		object.addProperty("status", response.getStatus());
-		object.addProperty("duration", response.getDuration());
+		object.addProp("url", response.getURL().toString());
+		object.addProp("status", response.getStatus());
+		object.addProp("duration", response.getDuration());
 		object.add("headers", response.getHeadersAsJson());
-		object.addProperty("body", response.getResponseBody());
+		object.addProp("body", response.getResponseBody());
 		result.add( object );
 
 		return result;
 
 	}
-
-
 }

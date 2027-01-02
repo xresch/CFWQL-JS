@@ -55,7 +55,7 @@ export class CFWQueryAutocompleteHandler extends CFWAutocompleteHandler {
 						""
 					  , sourceCommand.getUniqueName()
 					  , sourceCommand.getUniqueName()
-					  , sourceCommand.descriptionShort()
+					  , sourceCommand.summary()
 					)
 			 );
 			CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.COMMAND, "source");
@@ -79,7 +79,7 @@ export class CFWQueryAutocompleteHandler extends CFWAutocompleteHandler {
 								""
 							  , commandName
 							  , commandName
-							  , command.descriptionShort()
+							  , command.summary()
 							)
 					);
 
@@ -127,9 +127,9 @@ export class CFWQueryAutocompleteHandler extends CFWAutocompleteHandler {
 					const func = CFW.Registry.Query.createFunctionInstance(new CFWQueryContext(), functionName);
 					result.setHTMLDescription(
 							CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.FUNCTION, func.uniqueName())
-							+ "<br><b>Description:&nbsp</b>"+func.descriptionShort()
-							+ "<br><b>Syntax:&nbsp</b>"+CFW.Security.escapeHTMLEntities(func.descriptionSyntax())
-							+ func.descriptionSyntaxDetailsHTML()
+							+ "<br><b>Description:&nbsp</b>"+func.summary()
+							+ "<br><b>Syntax:&nbsp</b>"+CFW.Security.escapeHTMLEntities(func.syntax())
+							+ func.syntaxDetails()
 						);
 
 					func.autocomplete(result, helper);
@@ -198,9 +198,9 @@ export class CFWQueryAutocompleteHandler extends CFWAutocompleteHandler {
 					const command = commandMap.get(partialOrFullCommandName);
 					result.setHTMLDescription(
 						CFWQueryAutocompleteHelper.createManualButton(CFWQueryComponentType.COMMAND, command.getUniqueName())
-						+ "<br><b>Description:&nbsp</b>"+command.descriptionShort()
-						+ "<br><b>Syntax:&nbsp</b>"+CFW.Security.escapeHTMLEntities(command.descriptionSyntax())
-						+ command.descriptionSyntaxDetailsHTML()
+						+ "<br><b>Description:&nbsp</b>"+command.summary()
+						+ "<br><b>Syntax:&nbsp</b>"+CFW.Security.escapeHTMLEntities(command.syntax())
+						+ command.syntaxDetails()
 					);
 
 					command.autocomplete(result, helper);
@@ -242,7 +242,7 @@ export class CFWQueryAutocompleteHandler extends CFWAutocompleteHandler {
 						partialOrFullCommandName
 					  , currentName
 					  , currentName
-					  , command.descriptionShort()
+					  , command.summary()
 					)
 				);
 
@@ -278,7 +278,7 @@ export class CFWQueryAutocompleteHandler extends CFWAutocompleteHandler {
 								replaceThis
 								, currentName+"("
 								, currentName+"()"
-								, command.descriptionShort()
+								, command.summary()
 								)
 						);
 
@@ -294,5 +294,4 @@ export class CFWQueryAutocompleteHandler extends CFWAutocompleteHandler {
 		}
 
 	}
-
 }

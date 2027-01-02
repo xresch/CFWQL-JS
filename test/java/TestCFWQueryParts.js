@@ -56,8 +56,8 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertFalse(part.isInteger());
 		Assertions.assertFalse(part.isNumber());
 		Assertions.assertEquals(null, part.getAsNumber());
-		Assertions.assertEquals(null, part.getAsString());
-		Assertions.assertEquals(false, part.getAsBoolean());
+		Assertions.assertEquals(null, part.asString());
+		Assertions.assertEquals(false, part.asBoolean());
 		Assertions.assertEquals(JsonNull.INSTANCE, part.getAsJsonElement());
 
 		//-------------------------------
@@ -73,8 +73,8 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertFalse(part.isInteger());
 		Assertions.assertTrue(part.isNumber());
 		Assertions.assertEquals(Math.fround(12.1), JavaUtils.floatValue(part.getAsNumber()));
-		Assertions.assertEquals("12.1", part.getAsString());
-		Assertions.assertEquals(true, part.getAsBoolean());
+		Assertions.assertEquals("12.1", part.asString());
+		Assertions.assertEquals(true, part.asBoolean());
 		Assertions.assertEquals(Math.fround(12.1), part.getAsJsonElement().getAsFloat());
 
 		//-------------------------------
@@ -90,8 +90,8 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertTrue(part.isInteger());
 		Assertions.assertTrue(part.isNumber());
 		Assertions.assertEquals(8008, JavaUtils.intValue(part.getAsNumber()));
-		Assertions.assertEquals("8008", part.getAsString());
-		Assertions.assertEquals(true, part.getAsBoolean());
+		Assertions.assertEquals("8008", part.asString());
+		Assertions.assertEquals(true, part.asBoolean());
 		Assertions.assertEquals(8008, part.getAsJsonElement().getAsInt());
 
 		//-------------------------------
@@ -106,10 +106,10 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertFalse(part.isJson());
 		Assertions.assertFalse(part.isInteger());
 		Assertions.assertFalse(part.isNumber());
-		Assertions.assertEquals(false, part.getAsBoolean());
-		Assertions.assertEquals("false", part.getAsString());
+		Assertions.assertEquals(false, part.asBoolean());
+		Assertions.assertEquals("false", part.asString());
 		Assertions.assertEquals(0, part.getAsNumber());
-		Assertions.assertEquals(false, part.getAsJsonElement().getAsBoolean());
+		Assertions.assertEquals(false, part.getAsJsonElement().asBoolean());
 
 		//-------------------------------
 		// String
@@ -123,17 +123,17 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertFalse(part.isJson());
 		Assertions.assertFalse(part.isInteger());
 		Assertions.assertFalse(part.isNumber());
-		Assertions.assertEquals("False", part.getAsString());
-		Assertions.assertEquals(false, part.getAsBoolean());
+		Assertions.assertEquals("False", part.asString());
+		Assertions.assertEquals(false, part.asBoolean());
 		// NumberFormatException
 		// Assertions.assertEquals(0, part.getAsNumber());
-		Assertions.assertEquals(false, part.getAsJsonElement().getAsBoolean());
-		Assertions.assertEquals("False", part.getAsJsonElement().getAsString());
+		Assertions.assertEquals(false, part.getAsJsonElement().asBoolean());
+		Assertions.assertEquals("False", part.getAsJsonElement().asString());
 		//-------------------------------
 		// Json Element
 		//-------------------------------
 		const object = new JsonObject();
-		object.addProperty("key", "value");
+		object.addProp("key", "value");
 
 		part = QueryPartValue.newJson(object);
 
@@ -144,12 +144,12 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertTrue(part.isJson());
 		Assertions.assertFalse(part.isInteger());
 		Assertions.assertFalse(part.isNumber());
-		Assertions.assertEquals("value", part.getAsJsonElement().getAsJsonObject().get("key").getAsString());
-		Assertions.assertEquals("{\"key\":\"value\"}", part.getAsString());
+		Assertions.assertEquals("value", part.getAsJsonElement().asObject().get("key").asString());
+		Assertions.assertEquals("{\"key\":\"value\"}", part.asString());
 		// UnsupportedOperationException
-		// Assertions.assertEquals(false, part.getAsBoolean());
+		// Assertions.assertEquals(false, part.asBoolean());
 		// Assertions.assertEquals(0, part.getAsNumber());
-		// Assertions.assertEquals(false, part.getAsJson().getAsBoolean());
+		// Assertions.assertEquals(false, part.getAsJson().asBoolean());
 	}
 
 	/****************************************************************
@@ -172,15 +172,15 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 		arrayPart.add(QueryPartValue.newString("YEEEHAAAA!!!"));
 
-		const array = arrayPart.getAsJsonArray(new EnhancedJsonObject(), true);
+		const array = arrayPart.asArray(new EnhancedJsonObject(), true);
 
 		Assertions.assertFalse(arrayPart.isIndex(null));
 		Assertions.assertEquals(4, array.size());
 
 		Assertions.assertTrue(array.get(0).isJsonNull());
-		Assertions.assertFalse(array.get(1).getAsBoolean());
+		Assertions.assertFalse(array.get(1).asBoolean());
 		Assertions.assertEquals(42, array.get(2).getAsInt());
-		Assertions.assertEquals("YEEEHAAAA!!!", array.get(3).getAsString());
+		Assertions.assertEquals("YEEEHAAAA!!!", array.get(3).asString());
 
 		//-------------------------------
 		// Check Index
@@ -203,7 +203,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		const object =
 				CFW.JSON.fromJson(
 						CFW.Files.readPackageResource("com.xresch.cfw.tests.features.query.testdata", "testQueryPartJsonMemberAccess_Object.json")
-				).getAsJsonObject();
+				).asObject();
 
 		let level1, level2, level3;
 
@@ -216,12 +216,12 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 		let memberAccessPart = QueryPartJsonMemberAccess.createMemberAccess(context, level1, level2);
 
-		Assertions.assertEquals("memba.submemba", memberAccessPart.determineValue(null).getAsString());
+		Assertions.assertEquals("memba.submemba", memberAccessPart.determineValue(null).asString());
 
 		Assertions.assertEquals("Itse mee, Mario!",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 
 		//-------------------------------
@@ -238,7 +238,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals(42,
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsInteger()
+				).asInteger()
 			);
 
 		//-------------------------------
@@ -252,7 +252,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals("B",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 
 		//-------------------------------
@@ -269,7 +269,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals("valueB",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 	}
 
@@ -284,7 +284,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		const object =
 				CFW.JSON.fromJson(
 						CFW.Files.readPackageResource("com.xresch.cfw.tests.features.query.testdata", "testQueryPartJsonMemberAccess_Object.json")
-				).getAsJsonObject();
+				).asObject();
 
 		let level1, level2, level3;
 
@@ -297,14 +297,14 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 		let memberAccessPart = QueryPartJsonMemberAccess.createMemberAccess(context, level1, level2);
 
-		Assertions.assertEquals("memba.submemba", memberAccessPart.determineValue(null).getAsString());
+		Assertions.assertEquals("memba.submemba", memberAccessPart.determineValue(null).asString());
 
 		(memberAccessPart).setValueOfMember(new EnhancedJsonObject(object), new JsonPrimitive("Itse not-e mee, itse Luigi!"));
 
 		Assertions.assertEquals("Itse not-e mee, itse Luigi!",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 
 		//-------------------------------
@@ -339,7 +339,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals("Bla",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 
 		//-------------------------------
@@ -358,7 +358,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals("Be the value",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 
 		//-------------------------------
@@ -377,7 +377,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals("Be the value",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 
 		//-------------------------------
@@ -396,7 +396,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals("a new value",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 
 		//-------------------------------
@@ -415,7 +415,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals("a new value",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 	}
 
@@ -454,12 +454,12 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals(1, queryResults.getRecordCount());
 
 		const record = queryResults.getRecordAsObject(0);
-		Assertions.assertEquals("hello", record.get("OBJECT").getAsString());
-		Assertions.assertEquals("hello", record.get("OBJECT_B").getAsString());
-		Assertions.assertEquals("hello", record.get("OBJECT_C").getAsString());
-		Assertions.assertEquals("World", record.get("ARRAY").getAsString());
-		Assertions.assertEquals("World", record.get("ARRAY_B").getAsString());
-		Assertions.assertEquals("tiramisu", record.get("FUNC_ACCESS").getAsString());
+		Assertions.assertEquals("hello", record.get("OBJECT").asString());
+		Assertions.assertEquals("hello", record.get("OBJECT_B").asString());
+		Assertions.assertEquals("hello", record.get("OBJECT_C").asString());
+		Assertions.assertEquals("World", record.get("ARRAY").asString());
+		Assertions.assertEquals("World", record.get("ARRAY_B").asString());
+		Assertions.assertEquals("tiramisu", record.get("FUNC_ACCESS").asString());
 		Assertions.assertEquals(42, record.get("FUNC_SUBACCESS").getAsInt());
 
 
@@ -513,16 +513,16 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals(1, queryResults.getRecordCount());
 
 		const record = queryResults.getRecordAsObject(0);
-		Assertions.assertEquals("Alejandra", record.get("name").getAsString() );
-		Assertions.assertEquals("Martinez", record.get("subname").getAsString() );
-		Assertions.assertEquals("two", record.get("multiarray").getAsString() );
-		Assertions.assertEquals("y", record.get("functionArray").getAsString() );
+		Assertions.assertEquals("Alejandra", record.get("name").asString() );
+		Assertions.assertEquals("Martinez", record.get("subname").asString() );
+		Assertions.assertEquals("two", record.get("multiarray").asString() );
+		Assertions.assertEquals("y", record.get("functionArray").asString() );
 		Assertions.assertEquals("{\"tira\":\"misu\"}", record.get("fieldObjectArray").toString() );
-		Assertions.assertEquals("misu", record.get("functionArrayMember").getAsString() );
-		Assertions.assertEquals("misu2", record.get("functionField").getAsString() );
-		Assertions.assertEquals("misu3", record.get("functionDotField").getAsString() );
-		Assertions.assertEquals("Alejandra", record.get("arrayDotFunction").getAsString() );
-		Assertions.assertEquals("Martinez", record.get("arrayDotFunctionExtreme").getAsString() );
+		Assertions.assertEquals("misu", record.get("functionArrayMember").asString() );
+		Assertions.assertEquals("misu2", record.get("functionField").asString() );
+		Assertions.assertEquals("misu3", record.get("functionDotField").asString() );
+		Assertions.assertEquals("Alejandra", record.get("arrayDotFunction").asString() );
+		Assertions.assertEquals("Martinez", record.get("arrayDotFunctionExtreme").asString() );
 
 	}
 
@@ -577,19 +577,19 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals(1, queryResults.getRecordCount());
 
 		const record = queryResults.getRecordAsObject(0);
-		Assertions.assertEquals("@Hera", record.get("front").getAsString() );
-		Assertions.assertEquals("Hera@", record.get("back").getAsString() );
-		Assertions.assertEquals("@Hera@", record.get("both").getAsString() );
-		Assertions.assertEquals("@Jones@", record.get("subname").getAsString() );
-		Assertions.assertEquals("@two@", record.get("multiarray").getAsString() );
-		Assertions.assertEquals("@y@", record.get("functionArray").getAsString() );
-		Assertions.assertEquals("@{\"tira\":\"misu\"}@", record.get("fieldObjectArray").getAsString() );
-		Assertions.assertEquals("@misu@", record.get("functionArrayMember").getAsString() );
-		Assertions.assertEquals("@misu1@", record.get("functionField").getAsString() );
-		Assertions.assertEquals("@misu2@", record.get("functionFieldArray").getAsString() );
-		Assertions.assertEquals("@misu3@", record.get("functionDotField").getAsString() );
-		Assertions.assertEquals("@Hera@", record.get("arrayDotFunction").getAsString() );
-		Assertions.assertEquals("@Jones@", record.get("arrayDotFunctionExtreme").getAsString() );
+		Assertions.assertEquals("@Hera", record.get("front").asString() );
+		Assertions.assertEquals("Hera@", record.get("back").asString() );
+		Assertions.assertEquals("@Hera@", record.get("both").asString() );
+		Assertions.assertEquals("@Jones@", record.get("subname").asString() );
+		Assertions.assertEquals("@two@", record.get("multiarray").asString() );
+		Assertions.assertEquals("@y@", record.get("functionArray").asString() );
+		Assertions.assertEquals("@{\"tira\":\"misu\"}@", record.get("fieldObjectArray").asString() );
+		Assertions.assertEquals("@misu@", record.get("functionArrayMember").asString() );
+		Assertions.assertEquals("@misu1@", record.get("functionField").asString() );
+		Assertions.assertEquals("@misu2@", record.get("functionFieldArray").asString() );
+		Assertions.assertEquals("@misu3@", record.get("functionDotField").asString() );
+		Assertions.assertEquals("@Hera@", record.get("arrayDotFunction").asString() );
+		Assertions.assertEquals("@Jones@", record.get("arrayDotFunctionExtreme").asString() );
 
 	}
 
@@ -628,19 +628,19 @@ export class TestCFWQueryParts extends DBTestMaster {
 		// First Record
 		let record = queryResults.getRecordAsObject(++i);
 		Assertions.assertEquals(1, record.get("length").getAsInt() );
-		Assertions.assertEquals("A0", record.get("value").getAsString() );
+		Assertions.assertEquals("A0", record.get("value").asString() );
 
 		//------------------------------
 		// 2nd Record
 		record = queryResults.getRecordAsObject(++i);
 		Assertions.assertEquals(2, record.get("length").getAsInt() );
-		Assertions.assertEquals("A1", record.get("value").getAsString() );
+		Assertions.assertEquals("A1", record.get("value").asString() );
 
 		//------------------------------
 		// 3rd Record
 		record = queryResults.getRecordAsObject(++i);
 		Assertions.assertEquals(3, record.get("length").getAsInt() );
-		Assertions.assertEquals("A2", record.get("value").getAsString() );
+		Assertions.assertEquals("A2", record.get("value").asString() );
 
 
 	}
@@ -656,7 +656,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		const object =
 				CFW.JSON.fromJson(
 						CFW.Files.readPackageResource("com.xresch.cfw.tests.features.query.testdata", "testQueryPartJsonMemberAccess_Object.json")
-				).getAsJsonObject();
+				).asObject();
 
 		let level1, level2, level3;
 		let assignment;
@@ -675,7 +675,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		assignment.assignToJsonObject(new EnhancedJsonObject(object));
 
 		Assertions.assertEquals("Itse not-e mee, itse Luigi!",
-				object.get(level1.toString()).getAsString()
+				object.get(level1.toString()).asString()
 			);
 
 		//-------------------------------
@@ -693,7 +693,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 		System.out.println(CFW.JSON.toJSON(object));
 		Assertions.assertEquals(false,
-				object.get(level1.toString()).getAsBoolean()
+				object.get(level1.toString()).asBoolean()
 			);
 
 
@@ -723,7 +723,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 		const memberAccessPart = QueryPartJsonMemberAccess.createMemberAccess(context, level1, level2);
 
-		Assertions.assertEquals("memba.submemba", memberAccessPart.determineValue(null).getAsString());
+		Assertions.assertEquals("memba.submemba", memberAccessPart.determineValue(null).asString());
 
 		assignment = new QueryPartAssignment(context, memberAccessPart, QueryPartValue.newString("Itse not-e mee, itse Luigi!"));
 
@@ -732,7 +732,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals("Itse not-e mee, itse Luigi!",
 				memberAccessPart.determineValue(
 					new EnhancedJsonObject(object)
-				).getAsString()
+				).asString()
 			);
 	}
 
@@ -760,7 +760,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Negative Test Expression ==
@@ -775,7 +775,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Positive Test Expression !=
@@ -790,7 +790,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Negative Test Expression !=
@@ -805,7 +805,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Positive Test Expression = (Contains)
@@ -820,7 +820,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Negative Test Expression = (Contains)
@@ -835,7 +835,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 	}
 
@@ -862,7 +862,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Positive Test Expression == Reverse
@@ -877,7 +877,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Negative Test Expression ==
@@ -892,7 +892,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 		//=================================================================
 
@@ -909,7 +909,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Negative Test Expression !=
@@ -924,7 +924,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//=================================================================
 
@@ -941,7 +941,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Positive Test Expression >= Equals
@@ -956,7 +956,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Positive Test Expression >= Both Strings
@@ -971,7 +971,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Negative Test Expression >=
@@ -985,7 +985,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		evaluationResult = expression.determineValue(null);
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 		//=================================================================
 
@@ -1002,7 +1002,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Positive Test Expression <= Equals
@@ -1017,7 +1017,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Negative Test Expression <=
@@ -1031,7 +1031,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 		evaluationResult = expression.determineValue(null);
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 
 		//=================================================================
@@ -1049,7 +1049,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Negative Test Expression > (Equals)
@@ -1064,7 +1064,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 		//=================================================================
 
@@ -1081,7 +1081,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertTrue(evaluationResult.getAsBoolean());
+		Assertions.assertTrue(evaluationResult.asBoolean());
 
 		//-------------------------------
 		// Negative Test Expression < (Equals)
@@ -1096,7 +1096,7 @@ export class TestCFWQueryParts extends DBTestMaster {
 
 
 		Assertions.assertTrue(evaluationResult.isBoolean());
-		Assertions.assertFalse(evaluationResult.getAsBoolean());
+		Assertions.assertFalse(evaluationResult.asBoolean());
 
 	}
 
@@ -1214,9 +1214,9 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals(1, queryResults.getRecordCount());
 
 		const record = queryResults.getRecordAsObject(0);
-		Assertions.assertEquals("7.5", record.get("addition").getAsString() );
-		Assertions.assertEquals("3.5", record.get("subtraction").getAsString() );
-		Assertions.assertEquals("12.5", record.get("addsub").getAsString() );
+		Assertions.assertEquals("7.5", record.get("addition").asString() );
+		Assertions.assertEquals("3.5", record.get("subtraction").asString() );
+		Assertions.assertEquals("12.5", record.get("addsub").asString() );
 		Assertions.assertEquals(12  , record.get("multiplication").getAsInt() );
 		Assertions.assertEquals(5   , record.get("division").getAsInt() );
 		Assertions.assertEquals(34  , record.get("addmulti").getAsInt() );
@@ -1293,32 +1293,32 @@ export class TestCFWQueryParts extends DBTestMaster {
 		Assertions.assertEquals(1, queryResults.getRecordCount());
 
 		const record = queryResults.getRecordAsObject(0);
-		Assertions.assertEquals("1020", record.get("MINUS_BRACE").getAsString());
-		Assertions.assertEquals("1010", record.get("MINUS_BRACE_REVERSE").getAsString());
+		Assertions.assertEquals("1020", record.get("MINUS_BRACE").asString());
+		Assertions.assertEquals("1010", record.get("MINUS_BRACE_REVERSE").asString());
 		Assertions.assertEquals("[1000]", CFW.JSON.toJSON(record.get("MINUS_BRACKET")));
 		Assertions.assertEquals("[990]", CFW.JSON.toJSON(record.get("MINUS_BRACKET_BRACE")));
 		Assertions.assertEquals("[980]", CFW.JSON.toJSON(record.get("MINUS_MADNESS")));
 
-		Assertions.assertEquals("1030", record.get("PLUS_BRACE").getAsString());
-		Assertions.assertEquals("1040", record.get("PLUS_BRACE_REVERSE").getAsString());
+		Assertions.assertEquals("1030", record.get("PLUS_BRACE").asString());
+		Assertions.assertEquals("1040", record.get("PLUS_BRACE_REVERSE").asString());
 		Assertions.assertEquals("[1050]", CFW.JSON.toJSON(record.get("PLUS_BRACKET")));
 		Assertions.assertEquals("[1060]", CFW.JSON.toJSON(record.get("PLUS_BRACKET_BRACE")));
 		Assertions.assertEquals("[1070]", CFW.JSON.toJSON(record.get("PLUS_MADNESS")));
 
-		Assertions.assertEquals("1.000", record.get("DIVIDE_BRACE").getAsString());
-		Assertions.assertEquals("2.000", record.get("DIVIDE_BRACE_REVERSE").getAsString());
+		Assertions.assertEquals("1.000", record.get("DIVIDE_BRACE").asString());
+		Assertions.assertEquals("2.000", record.get("DIVIDE_BRACE_REVERSE").asString());
 		Assertions.assertEquals("[2.000]", CFW.JSON.toJSON(record.get("DIVIDE_BRACKET")));
 		Assertions.assertEquals("[4.000]", CFW.JSON.toJSON(record.get("DIVIDE_BRACKET_BRACE")));
 		Assertions.assertEquals("[8.000]", CFW.JSON.toJSON(record.get("DIVIDE_MADNESS")));
 
-		Assertions.assertEquals("1024", record.get("MULTIPLY_BRACE").getAsString());
-		Assertions.assertEquals("512.0", record.get("MULTIPLY_BRACE_REVERSE").getAsString());
+		Assertions.assertEquals("1024", record.get("MULTIPLY_BRACE").asString());
+		Assertions.assertEquals("512.0", record.get("MULTIPLY_BRACE_REVERSE").asString());
 		Assertions.assertEquals("[256.00]", CFW.JSON.toJSON(record.get("MULTIPLY_BRACKET")));
 		Assertions.assertEquals("[128.000]", CFW.JSON.toJSON(record.get("MULTIPLY_BRACKET_BRACE")));
 		Assertions.assertEquals("[64.0000]", CFW.JSON.toJSON(record.get("MULTIPLY_MADNESS")));
 
-		Assertions.assertEquals("100", record.get("MODULO_BRACE").getAsString());
-		Assertions.assertEquals("200", record.get("MODULO_BRACE_REVERSE").getAsString());
+		Assertions.assertEquals("100", record.get("MODULO_BRACE").asString());
+		Assertions.assertEquals("200", record.get("MODULO_BRACE_REVERSE").asString());
 		Assertions.assertEquals("[300]", CFW.JSON.toJSON(record.get("MODULO_BRACKET")));
 		Assertions.assertEquals("[400]", CFW.JSON.toJSON(record.get("MODULO_BRACKET_BRACE")));
 		Assertions.assertEquals("[500]", CFW.JSON.toJSON(record.get("MODULO_MADNESS")));

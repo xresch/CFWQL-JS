@@ -15,8 +15,15 @@ import { ArrayList } from "../runtime/java/JavaCollections.js";
 export class CFWQueryCommandExecute extends CFWQueryCommand {
 
 
-	static COMMAND_NAME = "execute";
+	static NAME = "execute";
 	static TAGS = ["coding"];
+	static SUMMARY = "Executes one or multiple functions exactly once. This command does not have access to any data of any records. ";
+	static SYNTAX = this.NAME+" function(params...) [function(params...) ...]";
+	static SYNTAX_DETAILS =
+		 "<p><b>function:&nbsp;</b>A function call to be executed.</p>"
+		+"<p><b>params:&nbsp;</b>Parameters of the function.</p>"
+		+"</p>";
+
 	functions = new ArrayList();
 	isExecuted = false;
 
@@ -26,30 +33,6 @@ export class CFWQueryCommandExecute extends CFWQueryCommand {
 	constructor(parent) {
 		super(parent);
 		this.isManipulativeCommand(false);
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionShort() {
-		return "Executes one or multiple functions exactly once. This command does not have access to any data of any records. ";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandExecute.COMMAND_NAME+" function(params...) [function(params...) ...]";
-	}
-
-	/***********************************************************************************************
-	 *
-	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
-		return "<p><b>function:&nbsp;</b>A function call to be executed.</p>"
-			  +"<p><b>params:&nbsp;</b>Parameters of the function.</p>"
-			  +"</p>"
-				;
 	}
 
 	/***********************************************************************************************
@@ -67,7 +50,7 @@ export class CFWQueryCommandExecute extends CFWQueryCommand {
 			if(currentPart instanceof QueryPartFunction) {
 				this.functions.add(currentPart);
 			}else {
-				parser.throwParseException(CFWQueryCommandExecute.COMMAND_NAME+": Only functions calls are allowed.", currentPart);
+				parser.failAt(CFWQueryCommandExecute.NAME+": Only functions calls are allowed.", currentPart);
 			}
 		}
 

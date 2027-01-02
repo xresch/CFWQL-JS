@@ -14,7 +14,6 @@ import { LeftRightEvaluatable } from "../parse/LeftRightEvaluatable.js";
 import { QueryPartArray } from "../parse/QueryPartArray.js";
 import { QueryPartAssignment } from "../parse/QueryPartAssignment.js";
 import { CFW } from "../runtime/cfw/CFW.js";
-import { CFWLog } from "../runtime/cfw/CFWLog.js";
 import { ArrayList, HashSet, LinkedHashMap, TreeSet } from "../runtime/java/JavaCollections.js";
 import { JavaEnum } from "../runtime/java/JavaEnum.js";
 import { IllegalStateException, ParseException } from "../runtime/java/JavaExceptions.js";
@@ -72,11 +71,9 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 
 	static METADATA_ISMATCHED = "ResultJoin-matched";
 
-	static COMMAND_NAME = "resultjoin";
+	static NAME = "resultjoin";
 
 	assignmentParts = new ArrayList();
-
-	static logger = CFWLog.getLogger(CFWQueryCommandResultJoin.name);
 
 	source = null;
 
@@ -107,7 +104,7 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 	 * be found in the manual. All other will be used as aliases.
 	 ***********************************************************************************************/
 	uniqueNameAndAliases() {
-		return [CFWQueryCommandResultJoin.COMMAND_NAME];
+		return [CFWQueryCommandResultJoin.NAME];
 	}
 
 	/***********************************************************************************************
@@ -122,21 +119,21 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionShort() {
+	summary() {
 		return "Joins two results based on field values.";
 	}
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntax() {
-		return CFWQueryCommandResultJoin.COMMAND_NAME+" on=<onCondition> [join=<joinType>] [remove=<doRemove>] [left=<resultNameLeft>] [right=<resultNameRight>]";
+	syntax() {
+		return CFWQueryCommandResultJoin.NAME+" on=<onCondition> [join=<joinType>] [remove=<doRemove>] [left=<resultNameLeft>] [right=<resultNameRight>]";
 	}
 
 	/***********************************************************************************************
 	 *
 	 ***********************************************************************************************/
-	descriptionSyntaxDetailsHTML() {
+	syntaxDetails() {
 		return  "<ul>"
 				+"<li><b>onCondition:&nbsp;</b>The condition, if evaluates to true, the records are joined together.</li>"
 				+"<li><b>joinType:&nbsp;</b>(Optional) The type of the join, either, 'inner', 'left' or 'right'. (Default: left) </li>"
@@ -151,7 +148,7 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 	 *
 	 ***********************************************************************************************/
 	descriptionHTML() {
-		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandResultJoin.COMMAND_NAME+".html");
+		return CFW.Files.readPackageResource(FeatureQuery.PACKAGE_MANUAL+".commands", "command_"+CFWQueryCommandResultJoin.NAME+".html");
 	}
 
 	/***********************************************************************************************
@@ -169,7 +166,7 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 				this.assignmentParts.add(currentPart);
 
 			}else {
-				parser.throwParseException(CFWQueryCommandResultJoin.COMMAND_NAME+": Only parameters(key=value) are allowed.", currentPart);
+				parser.failAt(CFWQueryCommandResultJoin.NAME+": Only parameters(key=value) are allowed.", currentPart);
 			}
 		}
 	}
@@ -210,17 +207,17 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 								const arrayPart = assignmentValuePart;
 								const array = arrayPart.getAsParts();
 								if(array.size() === 1) {
-									this.onConditionFastLeft =  array.get(0).determineValue(null).getAsString();
+									this.onConditionFastLeft =  array.get(0).determineValue(null).asString();
 									this.onConditionFastRight = this.onConditionFastLeft;
 								}
 								else if(array.size() > 1) {
-									this.onConditionFastLeft =  array.get(0).determineValue(null).getAsString();
-									this.onConditionFastRight =  array.get(1).determineValue(null).getAsString();
+									this.onConditionFastLeft =  array.get(0).determineValue(null).asString();
+									this.onConditionFastRight =  array.get(1).determineValue(null).asString();
 								}
 							}else if(assignmentValuePart instanceof LeftRightEvaluatable) {
 								this.onConditionSlow = assignmentValuePart;
 							}else {
-								this.onConditionFastLeft =  assignmentValuePart.determineValue(null).getAsString();
+								this.onConditionFastLeft =  assignmentValuePart.determineValue(null).asString();
 								this.onConditionFastRight = this.onConditionFastLeft;
 							}
 							break;
@@ -229,14 +226,14 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 						//
 						//-------------------------------------
 						case "join":
-							let join = currentPart.determineValue(null).getAsString();
+							let join = currentPart.determineValue(null).asString();
 							if(join == null) { join = "left"; }
 							join = join.trim().toLowerCase();
 							if(CFWQueryCommandResultJoinType.has(join)) {
 								this.joinType = CFWQueryCommandResultJoinType.valueOf(join);
 							}else {
 								throw new ParseException(
-										CFWQueryCommandResultJoin.COMMAND_NAME
+										CFWQueryCommandResultJoin.NAME
 										+": The value '"+this.joinType+"' for parameter 'join' is not supported: "
 										+ CFW.JSON.toJSON( CFWQueryCommandResultJoinType.getNames() )
 										, -1);
@@ -247,33 +244,33 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 						//
 						//-------------------------------------
 						case "left":
-							this.leftName = currentPart.determineValue(null).getAsString();
+							this.leftName = currentPart.determineValue(null).asString();
 							break;
 
 						//-------------------------------------
 						//
 						//-------------------------------------
 						case "right":
-							this.rightName = currentPart.determineValue(null).getAsString();
+							this.rightName = currentPart.determineValue(null).asString();
 							break;
 
 							//-------------------------------------
 							//
 							//-------------------------------------
 						case "remove":
-							this.remove = currentPart.determineValue(null).getAsBoolean();
+							this.remove = currentPart.determineValue(null).asBoolean();
 							break;
 
 						default:
-							throw new ParseException(CFWQueryCommandResultJoin.COMMAND_NAME+": Unknown parameter: '"+assignmentName+".", -1);
+							throw new ParseException(CFWQueryCommandResultJoin.NAME+": Unknown parameter: '"+assignmentName+".", -1);
 					}
 
 				}else {
-					throw new ParseException(CFWQueryCommandResultJoin.COMMAND_NAME+": left side of an assignment cannot be null.", -1);
+					throw new ParseException(CFWQueryCommandResultJoin.NAME+": left side of an assignment cannot be null.", -1);
 				}
 
 			}else {
-				throw new ParseException(CFWQueryCommandResultJoin.COMMAND_NAME+": Only assignment expressions(key=value) allowed.", -1);
+				throw new ParseException(CFWQueryCommandResultJoin.NAME+": Only assignment expressions(key=value) allowed.", -1);
 			}
 		}
 
@@ -299,7 +296,7 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 
 			const results = this.getQueryContext().getResultList();
 			if(results.size() < 2) {
-				throw new IllegalStateException(CFWQueryCommandResultJoin.COMMAND_NAME+": There must be at least two results to be able to join");
+				throw new IllegalStateException(CFWQueryCommandResultJoin.NAME+": There must be at least two results to be able to join");
 			}
 
 			//------------------------------
@@ -311,7 +308,7 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 			}
 
 			if(left  == null) {
-				throw new IllegalStateException(CFWQueryCommandResultJoin.COMMAND_NAME+": Left result could not be found.");
+				throw new IllegalStateException(CFWQueryCommandResultJoin.NAME+": Left result could not be found.");
 			}
 
 			//------------------------------
@@ -323,7 +320,7 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 			}
 
 			if(right  == null) {
-				throw new IllegalStateException(CFWQueryCommandResultJoin.COMMAND_NAME+": Right result could not be found.");
+				throw new IllegalStateException(CFWQueryCommandResultJoin.NAME+": Right result could not be found.");
 			}
 
 			//----------------------------
@@ -484,10 +481,10 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 				let evalResult = false;
 				switch(this.joinType) {
 					case CFWQueryCommandResultJoinType.inner:
-					case CFWQueryCommandResultJoinType.left:	evalResult = this.onConditionSlow.evaluateLeftRightValues(baseObject, matchObject).getAsBoolean();
+					case CFWQueryCommandResultJoinType.left:	evalResult = this.onConditionSlow.evaluateLeftRightValues(baseObject, matchObject).asBoolean();
 								break;
 
-					case CFWQueryCommandResultJoinType.right: evalResult = this.onConditionSlow.evaluateLeftRightValues(matchObject, baseObject).getAsBoolean();
+					case CFWQueryCommandResultJoinType.right: evalResult = this.onConditionSlow.evaluateLeftRightValues(matchObject, baseObject).asBoolean();
 								break;
 
 					default:	break;
@@ -512,5 +509,4 @@ export class CFWQueryCommandResultJoin extends CFWQueryCommand {
 
 		}
 	}
-
 }
