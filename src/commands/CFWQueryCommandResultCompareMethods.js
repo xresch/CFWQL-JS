@@ -174,7 +174,8 @@ export class ComparableData {
 								}
 							}else {
 								const diff = youngPart.getAsBigDecimal().subtract(oldPart.getAsBigDecimal());
-								const diffPerc = diff.divide(oldPart.getAsBigDecimal(), 6, RoundingMode.HALF_UP);
+								// positive if the value is rising, also for negative numbers
+								const diffPerc = diff.divide(oldPart.getAsBigDecimal().abs(), 6, RoundingMode.HALF_UP);
 								resultObject.addProperty(fieldname+this.settings._labelDiffPercent, diffPerc.multiply(BigDecimal.valueOf(100)));
 							}
 						}

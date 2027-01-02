@@ -97,6 +97,7 @@ export class XRMathPeriodic {
 
 		//-------------------------------
 		// Handle Nulls
+		const isMissing = (value == null);
 		if(value == null) {
 			if(this.nonNullFound) {value = XRMath.ZERO;}
 			else{ return null; }
@@ -117,22 +118,19 @@ export class XRMathPeriodic {
 
 		//---------------------------------
 		// Handle Zeros
-		if(youngerValue.compareTo(XRMath.ZERO) === 0) {
-			if(olderValue.compareTo(XRMath.ZERO) === 0) {
-				return XRMath.ZERO;
-			}
-
-			return null;
-		}else if(olderValue.compareTo(XRMath.ZERO) === 0) {
-			return null;
+		if(olderValue.compareTo(XRMath.ZERO) === 0) {
+			return (youngerValue.compareTo(XRMath.ZERO) === 0) ? XRMath.ZERO : null;
 		}
 
+		// a missing value is not a drop to zero
+		if(isMissing) { return null; }
+
 		//---------------------------------
-		// Calculate
+		// Calculate, positive if the value is rising, also for negative numbers
 		const diffPercent = youngerValue
 									.subtract(olderValue)
 									.multiply(XRMath.BIG_100)
-									.divide(olderValue, this.precision, XRMath.ROUND_UP);
+									.divide(olderValue.abs(), this.precision, XRMath.ROUND_UP);
 
 		return diffPercent;
 

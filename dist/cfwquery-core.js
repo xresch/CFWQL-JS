@@ -4489,6 +4489,7 @@ var XRMathPeriodic = class {
    * null value at the beginning of the data.
    ***********************************************************************************************/
   calcMovDiff(value) {
+    const isMissing = value == null;
     if (value == null) {
       if (this.nonNullFound) {
         value = XRMath.ZERO;
@@ -4504,15 +4505,13 @@ var XRMathPeriodic = class {
     }
     const youngerValue = this.inputValues.get(this.inputValues.size() - 1);
     const olderValue = this.inputValues.get(this.inputValues.size() - this.period);
-    if (youngerValue.compareTo(XRMath.ZERO) === 0) {
-      if (olderValue.compareTo(XRMath.ZERO) === 0) {
-        return XRMath.ZERO;
-      }
-      return null;
-    } else if (olderValue.compareTo(XRMath.ZERO) === 0) {
+    if (olderValue.compareTo(XRMath.ZERO) === 0) {
+      return youngerValue.compareTo(XRMath.ZERO) === 0 ? XRMath.ZERO : null;
+    }
+    if (isMissing) {
       return null;
     }
-    const diffPercent = youngerValue.subtract(olderValue).multiply(XRMath.BIG_100).divide(olderValue, this.precision, XRMath.ROUND_UP);
+    const diffPercent = youngerValue.subtract(olderValue).multiply(XRMath.BIG_100).divide(olderValue.abs(), this.precision, XRMath.ROUND_UP);
     return diffPercent;
   }
   /***********************************************************************************************
@@ -27571,7 +27570,7 @@ var ComparableData = class {
                 }
               } else {
                 const diff = youngPart.getAsBigDecimal().subtract(oldPart.getAsBigDecimal());
-                const diffPerc = diff.divide(oldPart.getAsBigDecimal(), 6, RoundingMode.HALF_UP);
+                const diffPerc = diff.divide(oldPart.getAsBigDecimal().abs(), 6, RoundingMode.HALF_UP);
                 resultObject.addProperty(fieldname + this.settings._labelDiffPercent, diffPerc.multiply(BigDecimal.valueOf(100)));
               }
             }

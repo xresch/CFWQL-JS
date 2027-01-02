@@ -285,6 +285,51 @@ describe("calculations with zero and null", () => {
 });
 
 /*****************************************************************************************************
+ * Differences in percent: positive if the value is rising, and negative if it is falling.
+ *****************************************************************************************************/
+describe("differences in percent", () => {
+
+	// old value, new value >> difference
+	const DIFFERENCES = [
+		  [-10, -5, 50]
+		, [-5, -10, -100]
+		, [-10, 10, 200]
+		, [10, -10, -200]
+		, [10, 15, 50]
+		, [10, 5, -50]
+		, [10, 0, -100]
+		, [-10, 0, 100]
+		, [-10, -10, 0]
+		, [0, 0, 0]
+	];
+
+	//================================================================
+	// Compares a value with the one before.
+	//================================================================
+	it("movdiff", () => {
+		const run = values => getRecords(new CFWQuery("| source direct | movdiff field=V name=R period=2").data(values.map(V => ({ V })))).map(({ R }) => R);
+		for(const [older, younger, expected] of DIFFERENCES) {
+			assert.deepEqual(run([older, younger]), [null, expected], older+" >> "+younger);
+		}
+
+		//-------------------------------------------
+		// No difference: old value is zero, or there is no new value
+		assert.deepEqual(run([0, 5]), [null, null]);
+		assert.deepEqual(run([10, null]), [null, null]);
+	});
+
+	//================================================================
+	// Compares the values of two results.
+	//================================================================
+	it("resultcompare", () => {
+		const createResult = index => "| record [N, V] "+DIFFERENCES.map((row, i) => "["+i+", "+row[index]+"]").join(" ");
+		const records = getRecords(new CFWQuery(createResult(0)+" ; "+createResult(1)+" ; | resultcompare by=N | sort N"));
+		assert.deepEqual(records.map(record => [record.V_A, record.V_B, record["V_%"]]), DIFFERENCES);
+		assert.deepEqual(records.map(record => record.V_Diff), DIFFERENCES.map(([older, younger]) => younger - older));
+	});
+});
+
+/*****************************************************************************************************
  * Command topn: keeps the highest values, and summarizes the others.
  *****************************************************************************************************/
 describe("topn", () => {

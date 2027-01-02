@@ -1200,6 +1200,14 @@ Fix if not already fixed:
 - `decompose` with two nulls in a row
 ````
 
+### Prompt 66: Fix differences in percent
+
+````text
+Fix these:
+- `movdiff` and `resultcompare` show a rise from -10 to -5 as -50%.
+- `movdiff` returns null instead of -100% when a value drops to 0.
+````
+
 
 ## Open Points
 

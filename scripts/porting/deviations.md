@@ -80,6 +80,8 @@ Found by reading the Java code while porting it. They have not been executed in 
 | `score` with a field name as weight | NullPointerException, only the value can be a field name | Uses the value of the field |
 | `outlier`, all values of a group are null | NullPointerException, no result | The result is null for these records |
 | `decompose` with two null values in a row | NullPointerException, only the first one is replaced with the previous value | All are replaced with the previous value |
+| `movdiff` and `resultcompare` with a negative old value | The sign of the percentage is wrong, from -10 to -5 is -50% | Positive if the value is rising, 50% |
+| `movdiff`, a value drops to 0 | The result is null | -100%. Still null if the value is missing |
 | `topn others=true` | The last record is missing in the sum of "Others" | Sum of all other records |
 | `fileCSV()` without separator | Empty separator, documented is `,` | Uses `,` |
 | `function().member` | The member access is changed permanently, following records use the path of earlier ones | Changed for the current record only |
