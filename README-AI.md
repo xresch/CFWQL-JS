@@ -1225,6 +1225,12 @@ Improve the following:
 - `percentiles` gives equal values different percentiles.
 ````
 
+### Prompt 69: Features in the README
+
+````text
+Task: Document features of the query language at the beginning of the README.md.
+````
+
 
 ## Open Points
 

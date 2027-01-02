@@ -6,6 +6,83 @@ The query language of the Core Framework (CFWQL) in pure JavaScript. Queries are
 let result = new CFWQuery("| source text data = 'This is my text' | display as=table").execute();
 ```
 
+## Features of the Query Language
+
+A query reads data from a source, and passes the records from one command to the next one. Commands are separated with `|`:
+
+```
+| source json data='[
+	  {"PRODUCT": "Table", "PRICE": 120, "SOLD": 3}
+	, {"PRODUCT": "Chair", "PRICE": 45, "SOLD": 8}
+	, {"PRODUCT": "Chair", "PRICE": 50, "SOLD": 2}
+	, {"PRODUCT": "Pen", "PRICE": 2, "SOLD": 30}
+]'
+| filter PRICE >= 10                  # only keep some of the records
+| set REVENUE = PRICE * SOLD          # calculate a new field
+| stats by=PRODUCT                    # one record for every product
+	ORDERS = count(PRODUCT)
+	REVENUE = sum(REVENUE)
+| sort REVENUE reverse=true
+| formatfield REVENUE=['postfix', " $"]
+| display as=table                    # or: chart type=bar x=PRODUCT y=REVENUE
+```
+
+| PRODUCT | ORDERS | REVENUE |
+|---|---|---|
+| Chair | 2 | 460 $ |
+| Table | 1 | 360 $ |
+
+### What You Can Do with It
+
+| Feature | Description | Commands |
+|---|---|---|
+| **Read data** | Data of your website, web servers, CSV, JSON, XML, HTML and text. Multiple sources can be combined in one query. Random data for tests | `source`, `record`, `parsecsv` |
+| **Filter and sort** | Conditions with AND, OR, NOT, functions and regular expressions. Remove duplicates, take the first, last or highest records | `filter`, `sort`, `distinct`, `top`, `tail`, `skip`, `topn` |
+| **Change fields** | Calculate, rename, reorder, hide and remove fields, replace missing values | `set`, `keep`, `remove`, `rename`, `move`, `hide`, `unhide`, `nullto`, `forwardfill` |
+| **Statistics** | Group records and calculate count, sum, average, median, percentiles, standard deviation, correlation and more. Pivot tables and ranges of values | `stats`, `aggregate`, `statsmatrix`, `crates`, `percentiles` |
+| **Analyze time series** | Moving averages and differences, outliers, points where the level changes, trend and seasonality, scores | `movavg`, `movdiff`, `movstdev`, `movoutlier`, `outlier`, `changepoint`, `decompose`, `index`, `score` |
+| **Analyze prices** | Relative strength index, Bollinger bands, parabolic SAR | `rsi`, `bollbands`, `psar` |
+| **Objects and arrays** | Read and change values inside of them, convert them to rows or columns | `set`, `unbox`, `maparrays` |
+| **Multiple results** | Compare, join, combine and copy the results of multiple queries | `resultcompare`, `resultjoin`, `resultconcat`, `resultcopy`, `resultremove` |
+| **Reuse queries** | Repeat the commands of another query, insert stored queries, use parameters with default values | `mimic`, `stored`, `paramdefaults`, `globals`, `metadata` |
+| **Conditions** | Execute commands only for some of the records | `if`, `else`, `end` |
+| **Display results** | Tables, panels, cards, tiles, status maps, CSV, JSON, XML and more, also inside of a single field | `display`, `displayfields` |
+| **Charts** | Line, area, bar, scatter, pie, doughnut, radar, polar, Gantt and sparklines, also inside of a single field | `chart`, `chartfields` |
+| **Format values** | Colors by thresholds or conditions, dates, durations, units, links, box plots, buttons that execute a query | `formatfield`, `formatrecord`, `formatcss`, `formatlink`, `formatboxplot`, `formatquery` |
+| **Show messages** | Inform the user about problems in the data | `message` |
+
+### Functions
+
+Functions can be used wherever a command accepts a value, for example `| set NAME = uppercase(trim(NAME))`:
+
+| Topic | Examples |
+|---|---|
+| **Statistics** | `count()`, `countif()`, `sum()`, `avg()`, `min()`, `max()`, `median()`, `perc()`, `stdev()`, `corr()` |
+| **Numbers** | `round()`, `ceil()`, `floor()`, `abs()`, `random()` |
+| **Text** | `contains()`, `replace()`, `substring()`, `split()`, `extract()` with regular expressions, `extractBounds()`, `encodeBase64()` |
+| **Time** | `now()`, `earliest()`, `latest()`, `timeformat()`, `timeparse()`, `timeoffset()`, `timetruncate()`, `interval()` |
+| **Conditions** | `if()`, `case()`, `coalesce()`, `nullif()`, `isNull()`, `isNumber()` |
+| **Objects and arrays** | `object()`, `array()`, `arrayAdd()`, `arrayLookup()`, `objectLookup()`, `length()`, `tojson()` |
+| **Other records and queries** | `prev()` for the previous value, `subquery()` for the result of another query, `param()` for a parameter |
+
+### Syntax
+
+| Element | Syntax |
+|---|---|
+| **Calculate** | `+`, `-`, `*`, `/`, `%` (modulo), `^` (power), and round brackets. Text is joined with `+` |
+| **Compare** | `==`, `!=`, `<`, `<=`, `>`, `>=`, and `~=` for regular expressions |
+| **Combine conditions** | `AND`, `OR`, `NOT` |
+| **Text** | In single quotes, double quotes or backticks, can have multiple lines |
+| **Names of fields** | Without quotes, for example `PRICE`. Values of objects with a dot: `ADDRESS.CITY` |
+| **Arrays and objects** | `[1, 2, 3]` and `{name: "Juno", value: 29}` |
+| **Multiple queries** | Separated with `;`. Every query has its own result |
+| **Comments** | `#` until the end of the line, or `/* ... */`. Write `off` in front of a command to turn it off |
+
+All sources, commands and functions are described in the manual, with examples. Open `index.html` and click on "Manual", or see the [manual online](https://xresch.github.io/CFWQL-JS/). The examples in `index.html` show most of the features.
+
+
+## About this Project
+
 - Load one single file with everything, or only the files you need, see [Files in the Folder dist](#files-in-the-folder-dist).
 - The sources `csv`, `direct`, `empty`, `json`, `random`, `text` and `web`, and all commands and functions of the Java version.
 - External libraries are loaded from a CDN, or are already included if you use the single file.
