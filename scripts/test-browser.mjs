@@ -1421,6 +1421,32 @@ async function checkPageWithoutManual() {
 	await takePicture("no-manual");
 }
 
+/*****************************************************************************************************
+ * index-bundle.html only loads the minified bundle, and shows a chart and the manual with it.
+ *****************************************************************************************************/
+async function checkPageWithBundle() {
+	loaded.length = 0;
+	// openExamplePage() waits for an address without parameters, but the visible manual adds the current page
+	await send("Page.navigate", { url: pathToFileURL(path.join(root, "index-bundle.html")).href });
+	await waitFor("chart of index-bundle.html", () => run(() => document.title === "CFWQuery - Everything in One File"
+			&& document.querySelector("#editor canvas") !== null));
+	await addCountColored();
+	await wait(500);
+	const state = await run(() => ({
+		  coloredPixels: window.countColored(document.querySelector("#editor canvas"))
+		, messages: [...document.querySelectorAll("#editor .cfwq-message")].map(element => element.textContent)
+		, hasAllPages: document.querySelectorAll("#manual nav button").length === CFWQuery.CFWQueryManual.getPages().length
+	}));
+	state.files = loaded.map(({ url }) => url.split("/").pop()).filter(name => name.includes(".js") || name.includes(".css"));
+
+	const isOk = state.coloredPixels > MIN_COLORED
+			&& state.messages.length === 0
+			&& state.hasAllPages
+			&& state.files.join() === "cfwquery-bundle.min.js";
+	checkState("index-bundle.html only needs the minified bundle", isOk, state);
+	await takePicture("index-bundle");
+}
+
 //#############################################################################################################
 // Results in the Cells of a Table
 //#############################################################################################################
@@ -1817,6 +1843,7 @@ try {
 	await checkManualLinks();
 	await checkQueryLinks();
 	await checkPageWithoutManual();
+	await checkPageWithBundle();
 	await checkBundle();
 	await checkCore();
 

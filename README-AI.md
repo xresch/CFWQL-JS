@@ -1424,6 +1424,18 @@ Implement the following changes, I have removed some suggestions and also change
 - **Class names:** shortening the prefixes, like `CFWQueryFunctionAbs` to `FnAbs`, would save another 6 KB.
 ````
 
+### Prompt 76: Minified files
+
+````text
+Improvement: for each of the js dist files, a ".min.js" and ".min.js.map" should be created when building the project.For CSS a ".min.css" file should be created.
+
+Tasks:
+1. Add the minifaction to the build.
+2. Change the html files to use the minified files.
+3. Add a index-bundle.html which uses the bundled js file.
+4. Run all tests to verify the build.
+````
+
 
 ## Open Points
 

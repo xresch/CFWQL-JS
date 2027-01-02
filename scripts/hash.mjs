@@ -12,7 +12,14 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** Everything that is created by scripts/build.mjs. */
-export const BUILD_FILES = ["dist/cfwquery-core.js", "dist/cfwquery-manual.js", "dist/cfwquery-bundle.js", "dist/cfwquery.css"];
+export const BUILD_FILES = [
+	  ...["core", "manual", "bundle"].flatMap(name => [".js", ".min.js", ".min.js.map"].map(ending => "dist/cfwquery-"+name+ending))
+	, "dist/cfwquery.css"
+	, "dist/cfwquery.min.css"
+];
+
+/** The pages that show how to use the files. */
+export const EXAMPLE_PAGES = ["index.html", "index-noManual.html", "index-bundle.html"];
 
 /**************************************************************************************************************
  * One hash for multiple files.
@@ -43,5 +50,5 @@ export function hashTests(root) {
 			.flatMap(folder => fs.readdirSync(path.join(root, folder), { recursive: true, withFileTypes: true })
 					.filter(entry => entry.isFile()).map(entry => path.join(entry.parentPath, entry.name)))
 			.map(name => path.relative(root, name).replaceAll("\\", "/"));
-	return hashFiles(root, [...files, "scripts/test.mjs", "scripts/test-events.mjs", "index.html", "index-noManual.html", "examples.js"]);
+	return hashFiles(root, [...files, "scripts/test.mjs", "scripts/test-events.mjs", ...EXAMPLE_PAGES, "examples.js"]);
 }

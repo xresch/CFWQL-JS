@@ -5,13 +5,16 @@
  *   dist/cfwquery.css           all css files in src, see src/index.css
  *   dist/cfwquery-bundle.js     all of the above and the external libraries in one file
  *
+ * Every file is also created minified: *.min.js and *.min.css. The files *.min.js.map tell the developer tools of
+ * the browser which line of the source code belongs to the minified code.
+ *
  *   npm run build
  *   npm run build -- --check      only checks if the files are up to date
  *
  * The code works with a <script> tag (defines the global variable CFWQuery). The core and the manual also work with
  * require() in Node. External libraries are only included in the bundle.
  *
- * To keep the files small, they do not contain the comments of the source code, and the libraries are minified.
+ * The files that are not minified do not contain the comments of the source code, and their libraries are minified.
  *
  * @ai-provider Anthropic
  * @ai-model Claude Opus 5.6
@@ -132,9 +135,9 @@ const DEFINE_CFWQUERY = `
 	else { root.CFWQuery = factory(); }
 })(typeof globalThis !== "undefined" ? globalThis : this, function() {`+START;
 
-const EXTEND_CFWQUERY = `
+const extendCFWQuery = coreFile => `
 (function(root, factory) {
-	if(typeof module === "object" && module.exports) { module.exports = factory(require("./cfwquery-core.js")); }
+	if(typeof module === "object" && module.exports) { module.exports = factory(require("./${coreFile}")); }
 	else if(root.CFWQuery === undefined) { throw new Error("Load the file cfwquery-core.js before cfwquery-manual.js."); }
 	else { factory(root.CFWQuery); }
 })(typeof globalThis !== "undefined" ? globalThis : this, function(core) {`+START;
@@ -199,11 +202,16 @@ const COMMON_OPTIONS = {
 	, logLevel: "warning"
 };
 
-async function build(name, entry, options) {
-	const { outputFiles } = await esbuild.build({
+/**
+ * Creates a file, its minified version and the map for it.
+ * @param name of the file, like "cfwquery-core"
+ * @param getOptions function(suffix) that returns the additional options, suffix is "" or ".min"
+ */
+async function build(name, entry, getOptions) {
+	const create = (suffix, minifyOptions) => esbuild.build({
 		  ...COMMON_OPTIONS
 		, entryPoints: [path.join(root, entry)]
-		, outfile: path.join(root, "dist", name)
+		, outfile: path.join(root, "dist", name+suffix+".js")
 		, format: "cjs"
 		, keepNames: true			// messages contain names of classes
 		// things that are always a mistake stop the build
@@ -214,11 +222,39 @@ async function build(name, entry, options) {
 			, "duplicate-case": "error"
 			, "import-is-undefined": "error"
 		}
-		, ...options
-		, define: { "CFWQUERY_VERSION": JSON.stringify(version), ...options.define }
+		, define: { "CFWQUERY_VERSION": JSON.stringify(version) }
+		, ...minifyOptions
+		, ...getOptions(suffix)
 	});
-	const { text } = outputFiles[0];
-	files[name] = name.endsWith(".js") ? useTabs(removeComments(text)) : text;
+	const [readable, minified] = await Promise.all([create("", {}), create(".min", { minify: true, sourcemap: "linked" })]);
+
+	files[name+".js"] = useTabs(removeComments(readable.outputFiles[0].text));
+	for(const { path: file, text } of minified.outputFiles) {
+		files[path.basename(file)] = file.endsWith(".map") ? normalizeMap(text) : text;
+	}
+}
+
+/** The map contains the source code. Makes it independent of the line breaks that are used on this computer. */
+function normalizeMap(text) {
+	const map = JSON.parse(text);
+	map.sourcesContent = map.sourcesContent.map(code => code.replaceAll("\r\n", "\n"));
+	return JSON.stringify(map);
+}
+
+async function minifyCSS(css) {
+	const { code } = await esbuild.transform(css, { loader: "css", minify: true, target: COMMON_OPTIONS.target, charset: "utf8", legalComments: "inline" });
+	return code;
+}
+
+async function buildCSS() {
+	const { outputFiles } = await esbuild.build({
+		  ...COMMON_OPTIONS
+		, entryPoints: [path.join(root, "src/index.css")]
+		, outfile: path.join(root, "dist/cfwquery.css")
+		, banner: { css: createTitle() }
+	});
+	files["cfwquery.css"] = outputFiles[0].text;
+	files["cfwquery.min.css"] = await minifyCSS(outputFiles[0].text);
 }
 
 /** Returns the minified code that defines the variable "minifiedLibraries", and the files it was created of. */
@@ -237,35 +273,27 @@ async function buildLibraries() {
 	return { code: outputFiles[0].text, inputs: Object.keys(metafile.inputs) };
 }
 
+const [libraries] = await Promise.all([buildLibraries(), buildCSS()]);
+
+const styles = [read("node_modules/codemirror/lib/codemirror.css"), read("node_modules/codemirror/addon/hint/show-hint.css"), files["cfwquery.css"]].join("\n");
+const minifiedStyles = await minifyCSS(styles);
+
 await Promise.all([
-	  build("cfwquery.css", "src/index.css", { banner: { css: createTitle() } })
-	, build("cfwquery-core.js", "src/index.js", {
+	  build("cfwquery-core", "src/index.js", () => ({
 		  banner: { js: createTitle()+DEFINE_CFWQUERY }
 		, footer: { js: "return module.exports.default;\n});" }
-	})
-	, build("cfwquery-manual.js", "src/manual/index.js", {
+	}))
+	, build("cfwquery-manual", "src/manual/index.js", suffix => ({
 		  plugins: [manualPages, useCore]
-		, banner: { js: createTitle(", manual")+EXTEND_CFWQUERY }
+		, banner: { js: createTitle(", manual")+extendCFWQuery("cfwquery-core"+suffix+".js") }
 		, footer: { js: "return core;\n});" }
-	})
+	}))
+	, build("cfwquery-bundle", "src/bundle.js", suffix => ({
+		  plugins: [manualPages, useLibraries, createVirtual("virtual:bundle-styles", "js", () => "export default "+toTemplate(suffix === ".min" ? minifiedStyles : styles))]
+		, banner: { js: createTitle(", with all libraries.\n * The licenses of the libraries are at the end of this file.")+DEFINE_CFWQUERY+"\n"+libraries.code }
+		, footer: { js: "return module.exports.default;\n});\n/*!\n"+readLicenses(libraries.inputs)+"\n*/" }
+	}))
 ]);
-
-const styles = createVirtual("virtual:bundle-styles", "js", () => "export default "
-		+toTemplate([read("node_modules/codemirror/lib/codemirror.css"), read("node_modules/codemirror/addon/hint/show-hint.css"), files["cfwquery.css"]].join("\n")));
-
-const BUNDLE_START = createTitle(", with all libraries.\n * The licenses of the libraries are at the end of this file.")+DEFINE_CFWQUERY;
-const [libraries] = await Promise.all([
-	  buildLibraries()
-	, build("cfwquery-bundle.js", "src/bundle.js", {
-		  plugins: [manualPages, styles, useLibraries]
-		, banner: { js: BUNDLE_START }
-		, footer: { js: "return module.exports.default;\n});" }
-	})
-]);
-if(!files["cfwquery-bundle.js"].startsWith(BUNDLE_START)) { throw new Error("The start of the bundle was not found."); }
-files["cfwquery-bundle.js"] = BUNDLE_START+"\n"+libraries.code
-		+files["cfwquery-bundle.js"].substring(BUNDLE_START.length + 1)
-		+"/*!\n"+readLicenses(libraries.inputs)+"\n*/\n";
 
 //--------------------------------------------------
 // Compare or Save

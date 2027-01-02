@@ -92,6 +92,7 @@ All sources, commands and functions are described in the manual, with examples. 
 | `dist` | The files for your website |
 | `index.html` | Example page with editor, API examples and manual. Can be opened with a double click, needs internet access for the libraries |
 | `index-noManual.html` | Example page that does not load the manual, to test the links to the manual on the website of the project |
+| `index-bundle.html` | Example page that only loads the bundle, works without internet access |
 | `examples.js` | The example queries of `index.html`, grouped by tab. Add your own examples here, the beginning of the file describes how |
 | `docs` | Documentation of the language: `general`, `sources`, `commands` and `functions` |
 | `docs/general/900_query_api.html` | Documentation of the JavaScript API |
@@ -128,14 +129,19 @@ This creates the files in the folder `dist`. Build again after changing somethin
 
 ## Files in the Folder dist
 
-| File | Size | Content |
-|---|---|---|
-| `cfwquery-bundle.js` | 2.0 MB | Everything in one file: the core, the manual, the styles and all external libraries |
-| `cfwquery-core.js` | 1.1 MB | The language, the display of results and the editor, including the short descriptions for the suggestions of the editor |
-| `cfwquery-manual.js` | 0.3 MB | The manual. Optional, needs `cfwquery-core.js` |
-| `cfwquery.css` | 32 KB | The styles for results, the editor and the manual |
+| File | Size | Minified | Content |
+|---|---|---|---|
+| `cfwquery-bundle.js` | 2.0 MB | 1.6 MB | Everything in one file: the core, the manual, the styles and all external libraries |
+| `cfwquery-core.js` | 1.1 MB | 0.7 MB | The language, the display of results and the editor, including the short descriptions for the suggestions of the editor |
+| `cfwquery-manual.js` | 0.3 MB | 0.3 MB | The manual. Optional, needs `cfwquery-core.js` |
+| `cfwquery.css` | 32 KB | 27 KB | The styles for results, the editor and the manual |
 
-The files are not minified, except for the external libraries in the bundle. They do not contain the comments of the source code, see the folder `src` for them.
+Every file exists in two versions that do the same:
+
+- **Minified:** `.min.js` and `.min.css`, for example `cfwquery-core.min.js`. Use these on your website, they load faster. The example pages use them too.
+- **Readable:** `.js` and `.css`, without the comments of the source code. Only the external libraries in the bundle are minified.
+
+The files `.min.js.map` contain the source code for the developer tools of the browser. They are only loaded if the tools are open, and can be left away.
 
 Use either the bundle, or the core with the other files:
 
@@ -149,6 +155,8 @@ Use either the bundle, or the core with the other files:
 ## Integrate It into a Website
 
 ### 1. Load the Files
+
+The examples use the readable files. Replace `.js` with `.min.js` and `.css` with `.min.css` for the minified ones.
 
 #### Option A: One File
 

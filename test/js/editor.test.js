@@ -824,8 +824,8 @@ describe("query links", () => {
 		// The pages of this project: copies a link, opens the page with it and executes
 		// the query.
 		//================================================================
-		it("works with index.html and index-noManual.html", async () => {
-			for(const file of ["index.html", "index-noManual.html"]) {
+		it("works with index.html, index-noManual.html and index-bundle.html", async () => {
+			for(const file of ["index.html", "index-noManual.html", "index-bundle.html"]) {
 				//-------------------------------------------
 				// Copy Link
 				const copied = [];
@@ -2810,8 +2810,8 @@ describe("files", () => {
 	it("cfwquery-core.js does not contain the pages of the manual", () => {
 		const read = name => fs.readFileSync(new URL("../../dist/"+name, import.meta.url), "utf8");
 		const [, title] = /<h1>([^<]+)<\/h1>/.exec(fs.readFileSync(new URL("../../docs/general/900_query_api.html", import.meta.url), "utf8"));
-		assert.equal(read("cfwquery-core.js").includes("<h1>"+title), false);
-		for(const name of ["cfwquery-manual.js", "cfwquery-bundle.js"]) { assert.ok(read(name).includes("<h1>"+title), name); }
+		for(const name of ["cfwquery-core.js", "cfwquery-core.min.js"]) { assert.equal(read(name).includes("<h1>"+title), false, name); }
+		for(const name of ["cfwquery-manual.js", "cfwquery-manual.min.js", "cfwquery-bundle.js", "cfwquery-bundle.min.js"]) { assert.ok(read(name).includes("<h1>"+title), name); }
 	});
 
 	//================================================================
@@ -2823,35 +2823,57 @@ describe("files", () => {
 	});
 
 	//================================================================
+	// The developer tools use the map to show the source code. The names of the
+	// classes are part of messages, and must not be shortened.
+	//================================================================
+	it("the minified files have a map of the source code, and keep the names of classes", () => {
+		const read = name => fs.readFileSync(new URL("../../dist/"+name, import.meta.url), "utf8");
+		for(const [name, source] of [["core", "src/index.js"], ["manual", "src/manual/index.js"], ["bundle", "src/bundle.js"]]) {
+			const file = "cfwquery-"+name+".min.js";
+			assert.ok(read(file).trimEnd().endsWith("//# sourceMappingURL="+file+".map"), file);
+			assert.ok(read(file).length < read("cfwquery-"+name+".js").length, file);
+			const map = JSON.parse(read(file+".map"));
+			assert.ok(map.sources.includes("../"+source), file);
+			assert.equal(map.sourcesContent.length, map.sources.length);
+		}
+		assert.ok(read("cfwquery.min.css").length < read("cfwquery.css").length);
+
+		const { CFWQuery } = createPage([], { files: ["cfwquery-core.min.js", "cfwquery-manual.min.js"] });
+		assert.equal(CFWQuery.internals.CFWQueryRegistry.getCommandList().get("sort").name, "CFWQueryCommandSort");
+	});
+
+	//================================================================
 	// The bundle contains all libraries. It must not replace or add global
 	// variables, because the website may use other versions.
 	//================================================================
-	it("cfwquery-bundle.js needs no other file, and does not change the libraries of the website", async () => {
-		//-------------------------------------------
-		// Load the bundle in a website with its own jQuery
-		const page = createPage([], { files: ["cfwquery-bundle.js"], beforeLoad: window => {
-			window.jQuery = "of the website";
-			window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-		} });
-		for(const name of ["$", "moment", "Chart", "CodeMirror"]) { assert.equal(page.window[name], undefined, name); }
-		assert.equal(page.window.jQuery, "of the website");
+	for(const file of ["cfwquery-bundle.js", "cfwquery-bundle.min.js"]) {
+		it(file+" needs no other file, and does not change the libraries of the website", async () => {
+			//-------------------------------------------
+			// Load the bundle in a website with its own jQuery
+			const page = createPage([], { files: [file], beforeLoad: window => {
+				window.jQuery = "of the website";
+				window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+			} });
+			for(const name of ["$", "moment", "Chart", "CodeMirror"]) { assert.equal(page.window[name], undefined, name); }
+			assert.equal(page.window.jQuery, "of the website");
 
-		//-------------------------------------------
-		// Create a chart
-		const editor = page.CFWQuery.createEditor(page.target, { query: "| source random type=series records=20 | chart by=ITEM x=TIME y=COUNT" });
-		await editor.execute();
-		assert.equal(page.target.querySelectorAll(".cfwq-editor-results canvas").length, 1);
-		assert.equal(page.target.querySelectorAll(".cfwq-message").length, 0);
+			//-------------------------------------------
+			// Create a chart
+			const editor = page.CFWQuery.createEditor(page.target, { query: "| source random type=series records=20 | chart by=ITEM x=TIME y=COUNT" });
+			await editor.execute();
+			assert.equal(page.target.querySelectorAll(".cfwq-editor-results canvas").length, 1);
+			assert.equal(page.target.querySelectorAll(".cfwq-message").length, 0);
 
-		//-------------------------------------------
-		// Check the styles of CFWQuery and CodeMirror
-		assert.equal(page.window.getComputedStyle(editor.codeMirror.getWrapperElement()).backgroundColor, "rgb(13, 17, 23)");
-		assert.equal(page.window.getComputedStyle(editor.codeMirror.getWrapperElement()).position, "relative");
+			//-------------------------------------------
+			// Check the styles of CFWQuery and CodeMirror
+			assert.equal(page.window.getComputedStyle(editor.codeMirror.getWrapperElement()).backgroundColor, "rgb(13, 17, 23)");
+			assert.equal(page.window.getComputedStyle(editor.codeMirror.getWrapperElement()).position, "relative");
 
-		//-------------------------------------------
-		// Open the manual
-		findButton(page.target, "Manual").click();
-		assert.equal(page.document.querySelectorAll(".cfwq-modal nav button").length, page.CFWQuery.CFWQueryManual.getPages().length);
-		assert.deepEqual(page.errors, []);
-	});
+			//-------------------------------------------
+			// Open the manual
+			findButton(page.target, "Manual").click();
+			assert.equal(page.document.querySelectorAll(".cfwq-modal nav button").length, page.CFWQuery.CFWQueryManual.getPages().length);
+			assert.deepEqual(page.errors, []);
+		});
+	}
 });

@@ -25,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { BUILD_FILES, hashBuild, hashTests } from "./hash.mjs";
+import { BUILD_FILES, EXAMPLE_PAGES, hashBuild, hashTests } from "./hash.mjs";
 import { createInventory, describeTests, hash, hasJavaProject, REQUESTED_SOURCES } from "./porting/inventory.mjs";
 import { CHANGED_QUERIES, CHANGED_VALUES, REMOVED_METHODS, RENAMED } from "./porting/notes.mjs";
 import { readJava, readJavaScript, readMethods } from "./porting/tokens.mjs";
@@ -429,7 +429,7 @@ function checkLibraries() {
 	const readLibraries = page => [...read(page).matchAll(/(?:src|href)="https:\/\/cdn\.jsdelivr\.net\/npm\/([\w.-]+)@([\w.-]+)\//g)]
 			.map(([, name, version]) => ({ name, version }));
 
-	for(const page of ["index.html", "index-noManual.html"]) {
+	for(const page of EXAMPLE_PAGES) {
 		for(const { name, version } of readLibraries(page)) {
 			if(versions[name] !== version) {
 				problems.push(page+" uses "+name+" "+version+", tested is "+versions[name]);
@@ -444,8 +444,11 @@ function checkLibraries() {
 	for(const name of ["jquery", "moment", "chart.js", "codemirror"]) {
 		if(!libraries.some(library => library.name === name)) { problems.push("index.html does not load "+name); }
 	}
-	if(!html.includes("<script src=\"dist/cfwquery-core.js\">")) {
-		problems.push("index.html does not load dist/cfwquery-core.js");
+	if(!html.includes("<script src=\"dist/cfwquery-core.min.js\">")) {
+		problems.push("index.html does not load dist/cfwquery-core.min.js");
+	}
+	if(readLibraries("index-bundle.html").length > 0) {
+		problems.push("index-bundle.html loads libraries, but the bundle already contains them");
 	}
 
 	//-------------------------------------------
@@ -482,7 +485,7 @@ function checkTextAsCode() {
  * The files that are needed by the users of the project.
  *****************************************************************************************************/
 function checkRequiredFiles() {
-	const files = ["index.html", "index-noManual.html", "examples.js", "README.md", "LICENSE", "docs/PORTING.md", ...BUILD_FILES];
+	const files = [...EXAMPLE_PAGES, "examples.js", "README.md", "LICENSE", "docs/PORTING.md", ...BUILD_FILES];
 	const missing = files.filter(file => !exists(file));
 
 	check("Files exist: "+files.join(", "), missing.map(file => "missing: "+file));

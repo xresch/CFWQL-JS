@@ -127,7 +127,7 @@ export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https
 	beforeLoad?.(window);
 
 	// jsdom does not load files of a <link>
-	if(!files.includes("cfwquery-bundle.js")) {
+	if(!files.some(file => file.startsWith("cfwquery-bundle"))) {
 		const style = window.document.createElement("style");
 		style.textContent = source("dist/cfwquery.css");
 		window.document.head.append(style);
@@ -141,7 +141,7 @@ export function createPage(libraries = ALL_LIBRARIES, { beforeLoad, url = "https
 
 /**************************************************************************************************************
  * Opens index.html or another page of the project. The libraries are the ones of the folder node_modules instead
- * of the ones of the CDN, all other scripts are loaded in the order of the page.
+ * of the ones of the CDN, if the page uses them. All other scripts are loaded in the order of the page.
  *
  * @param file name of the page
  * @param search the part of the address with the parameters, like "?a=1"
@@ -155,9 +155,11 @@ export function openExamplePage({ file: pageFile = "index.html", search = "", be
 	virtualConsole.on("jsdomError", error => errors.push(error));
 
 	const scripts = [];
+	let isUsingLibraries = false;
 	const html = read(pageFile).replace(/<script(?: src="([^"]+)"[^>]*)?>([\s\S]*?)<\/script>/g, (all, file, code) => {
 		if(file === undefined) { scripts.push(code); }
-		else if(!file.startsWith("https:")) { scripts.push(source(file)); }
+		else if(file.startsWith("https:")) { isUsingLibraries = true; }
+		else { scripts.push(source(file)); }
 		return "";
 	});
 
@@ -172,7 +174,7 @@ export function openExamplePage({ file: pageFile = "index.html", search = "", be
 		element.textContent = code;
 		window.document.head.append(element);
 	};
-	for(const name of ALL_LIBRARIES) { execute(source(FILES[name])); }
+	for(const name of isUsingLibraries ? ALL_LIBRARIES : []) { execute(source(FILES[name])); }
 	scripts.forEach(execute);
 
 	return { window, document: window.document, errors, evaluate: code => window.eval(code) };
